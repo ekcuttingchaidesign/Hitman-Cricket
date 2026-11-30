@@ -2534,8 +2534,9 @@ row, CHANGE MODE (`#ko-modes`, `.ko-modes-key`, `knockoutModes` in
 moved up 32 for it (`has-modes`). Out early, the end screen and its Results
 led only to each other or to another room, and a friend of the owner's could
 only reload the page (30 November 2026); every other mode's end card has a
-MODE key. Its icon is Choose a mode's rail (`icon-modes.svg`: a poster in
-front, its neighbours either side), not the kit's grid. It lands on Choose a
+MODE key. Its icon is that key's grid drawn finer (`icon-modes.svg`, a 1.5
+stroke): a carousel of posters was tried and the owner kept the grid,
+cleaner. It lands on Choose a
 mode with the Knockout poster in front, the room let go. A practice room, a
 match over and WINNER go straight there; out of a match still being played it
 asks first in the challenges' leave sheet (`knockoutLeave`, `#ko-leave`:

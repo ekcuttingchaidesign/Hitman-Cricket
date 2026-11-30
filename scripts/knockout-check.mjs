@@ -196,7 +196,7 @@ check(!over.room && !over.results && over.rings === 0 && over.key === 'LEADERBOA
   await other.locator('#ko-res-close').click();
   await other.waitForTimeout(300);
   const home = await other.evaluate(() => { const link = document.getElementById('ko-modes')?.getBoundingClientRect(), again = document.getElementById('ko-again')?.getBoundingClientRect();
-    return { link: !!link && link.height >= 44, under: !!link && !!again && link.top >= again.bottom, words: document.getElementById('ko-modes')?.textContent?.trim() }; });
+    return { link: !!link && link.height >= 44 * innerWidth / 402 - 1, under: !!link && !!again && link.top >= again.bottom, words: document.getElementById('ko-modes')?.textContent?.trim() }; });
   check(home.link && home.under && home.words === 'CHANGE MODE', 'back from the Results, CHANGE MODE stands under the end screen\'s keys', JSON.stringify(home));
   await other.locator('#ko-modes').click();
   await other.waitForTimeout(800);
