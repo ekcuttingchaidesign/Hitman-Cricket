@@ -1,4 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
+import { readdirSync, rmSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { memoryChallenges, memoryStore } from './src/server/memory-store';
 import type { SurviveInnings } from './src/game/survive-board';
 import {
@@ -525,6 +527,7 @@ function portalPage(): Plugin {
         .replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
         .replace(/\s*<link rel="manifest"[^>]*>/g, '')
         .replace(/\s*<link rel="apple-touch-icon"[^>]*>/g, '')
+        .replace(/\s*<link rel="icon"[^>]*>/g, '')
         .replace(/\s*<meta name="apple-mobile-web-app-[^>]*>/g, '')
         .replace(/\s*<!--[\s\S]*?-->/g, '')
         .replace(/<h1>[\s\S]*?<\/h1>/, `<h1>${title}</h1>`)
@@ -536,6 +539,47 @@ function portalPage(): Plugin {
   };
 }
 
+/**
+ * What the portal build keeps of `public/`, which Vite otherwise copies whole:
+ * the files its three modes ask for at run time and nothing else. The rest is
+ * stories, Rival Matches, Super Knockout and Super10 (none of which it plays),
+ * the site's own icons, QR code and link card, and art nothing uses any more,
+ * about seventeen of the folder's eighteen megabytes. A portal judges a game
+ * on how fast it loads, and CrazyGames' mobile homepage takes 20 MB at most.
+ * A new file in `public/` that the portal build needs goes on this list.
+ */
+const PORTAL_PUBLIC = [
+  /^avatars\/avatar_\d+\.webp$/,
+  /^lotties\/fireworks\.json$/,
+  /^cover_theme\.mp3$/,
+  /^test_survival_glory\.aac$/,
+  // Rival Matches' sheet, never opened on a portal, is in the page from the start and its picture with it.
+  /^fireball\.webp$/,
+];
+function portalPrune(): Plugin {
+  let outDir = '';
+  return {
+    name: 'hitman-portal-prune',
+    apply: 'build',
+    configResolved: config => { outDir = resolvePath(config.root, config.build.outDir); },
+    closeBundle: () => {
+      if (!process.env.VITE_PORTAL) return;
+      const walk = (dir: string, base = ''): void => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const rel = base ? `${base}/${entry.name}` : entry.name;
+          if (rel === 'assets' || rel === 'index.html') continue;
+          const full = resolvePath(dir, entry.name);
+          if (entry.isDirectory()) {
+            walk(full, rel);
+            if (!readdirSync(full).length) rmSync(full, { recursive: true });
+          } else if (!PORTAL_PUBLIC.some(keep => keep.test(rel))) rmSync(full);
+        }
+      };
+      walk(outDir);
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   // Which Vercel environment built this bundle, for the one thing the page
@@ -543,7 +587,7 @@ export default defineConfig({
   // Unset anywhere off Vercel, which the page reads as not production, as the
   // functions read their key prefix.
   define: { 'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? '') },
-  plugins: [boardEndpoints(), noCounter(), portalPage()],
+  plugins: [boardEndpoints(), noCounter(), portalPage(), portalPrune()],
   // Git worktrees get made inside `.claude/`, and a worktree is a whole second
   // copy of this repository — tests included. Left to its default globs vitest
   // collects those copies too, so one checkout's run reports another checkout's

@@ -1,4 +1,5 @@
 import { TITLE as BRAND_TITLE } from '../game/brand';
+import { ON_PORTAL } from '../game/portal';
 import type { KnockoutScreen } from '../game/knockout-screen';
 import * as THREE from 'three';
 import { DIWALI_FONTS, DIWALI_SIX_MS, paintDiwaliSix } from './diwaliSix';
@@ -776,7 +777,8 @@ export class Showboards {
    * faces, for the scene to send to the GPU.
    */
   warm(): THREE.Texture[] {
-    if (this.screen && typeof document !== 'undefined') {
+    // The stings are Super10's alone, and the portal build has no Super10: they are not in it to fetch.
+    if (this.screen && typeof document !== 'undefined' && !ON_PORTAL) {
       prefetchFilms(STINGS.map(name => `super10-${name}` as Film));
       // One film built at a time, a moment apart, so no one frame of the walk out pays for all five.
       STINGS.forEach((name, i) => setTimeout(() => this.film(name), 300 * i));
