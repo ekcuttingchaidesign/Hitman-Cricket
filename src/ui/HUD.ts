@@ -1366,6 +1366,27 @@ ${knockoutRulesMarkup()}
     go('#iv-accept', on.accept); go('#iv-decline', on.decline); go('#iv-later'); go('#iv-back', on.back); go('#iv-close');
   }
 
+  /**
+   * CHANGE MODE under a match's end screen while the match is still on (section 59): leaving lets the seat go, so it
+   * asks first, in the challenges' leave sheet. The place stands and pays; only the room's next match goes on without
+   * them. STAY is the big key, as KEEP BATTING is there.
+   */
+  knockoutLeave(place: string | null, leave: () => void) {
+    const line = place
+      ? `You finished ${escape(place)}, and that stands. The room plays on, and its next match goes on without you.`
+      : 'Your place comes with the cut, and it stands. The room plays on, and its next match goes on without you.';
+    const layer = this.sheetLayer('ko-leave', `<div class="cc-scrim" data-close></div>
+      <section class="cc-sheet" role="dialog" aria-modal="true" aria-labelledby="ko-leave-title">
+        <i class="cc-grab" aria-hidden="true"></i>
+        <h2 id="ko-leave-title" class="cc-title">LEAVE THE ROOM?</h2>
+        <p class="cc-line">${line}</p>
+        ${cta({ kind: 'primary', label: 'STAY', id: 'ko-leave-stay', wide: true })}
+        <button id="ko-leave-go" type="button" class="cc-link is-loss">Leave the room</button>
+      </section>`, this.viewport);
+    layer.querySelector<HTMLElement>('#ko-leave-stay')!.onclick = () => this.shutLayer(layer);
+    layer.querySelector<HTMLElement>('#ko-leave-go')!.onclick = () => { this.shutLayer(layer); leave(); };
+  }
+
   /** Leaving an innings that is part of a challenge (B7, D4): what it costs, asked first. */
   leaveSheet(kind: 'set' | 'chase', name: string, leave: () => void) {
     const layer = this.sheetLayer('cc-leave', leaveSheetMarkup(kind, name), this.viewport);
@@ -3099,7 +3120,7 @@ ${knockoutRulesMarkup()}
   /** The cut landed on a player whose end screen went up when they were out: the place stamped on it. */
   knockoutSettle(view: MomentView) { this.koMoment?.settle(view); }
   /** The end of the player's knockout match, over the card: KNOCKED OUT or WINNER (`KnockoutMoment.ts`). */
-  knockoutEnd(view: MomentView | null, sound?: (cue: MomentSound) => void, watch?: (id: number | null) => void, board?: () => void) {
+  knockoutEnd(view: MomentView | null, sound?: (cue: MomentSound) => void, watch?: (id: number | null) => void, board?: () => void, modes?: () => void) {
     this.koMoment?.close(); this.koMoment = null;
     this.koResults?.close(); this.koResults = null;
     this.viewport.classList.remove('ko-drop');
@@ -3107,7 +3128,7 @@ ${knockoutRulesMarkup()}
     this.koMoment = new KnockoutMoment(this.viewport, view, {
       again: () => { this.koMoment = null; this.$('again').click(); },
       card: () => { this.koMoment = null; this.$('again').focus(); },
-      sound, watch, board,
+      sound, watch, board, modes,
       share: now => { void this.shareKnockout({ won: now.won, place: now.place, of: now.of, name: now.you.name, face: now.you.face, runs: now.you.runs, balls: now.you.balls, sixes: now.you.sixes }); },
     });
   }

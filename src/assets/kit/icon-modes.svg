@@ -1,0 +1,7 @@
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/modes">
+<rect id="Poster" x="6" y="2.5" width="8" height="15" rx="1.75" stroke-width="2" stroke-linejoin="round" stroke="#F5EFE6"/>
+<path id="Before" d="M2.5 6v8" stroke-width="2" stroke-linecap="round" stroke="#F5EFE6"/>
+<path id="After" d="M17.5 6v8" stroke-width="2" stroke-linecap="round" stroke="#F5EFE6"/>
+</g>
+</svg>

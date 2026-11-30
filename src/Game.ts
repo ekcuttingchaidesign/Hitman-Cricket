@@ -7480,7 +7480,7 @@ export class Game {
     if (pending) { this.hud.knockout(null); this.hud.knockoutTrack(null); this.hud.knockoutFreeHit(null, false, false); }
     // Knocked out, the glass is heard (`MomentSound`) and Moye moye comes in with the lights going out.
     this.hud.knockoutEnd(view, view.won ? undefined : cue => { if (cue === 'music') this.audio.music('knockout'); else this.audio.layer(cue); },
-      view.won || room.done ? undefined : id => this.watch(id), () => this.openStandings());
+      view.won || room.done ? undefined : id => this.watch(id), () => this.openStandings(), this.knockoutModes);
     // In a match with friends the way on is the room, where the next match is started.
     this.hud.knockoutAgain(this.matchPlay ? 'BACK TO ROOM' : null);
     // The store's result was in before this screen went up (the match ended on the ball that settled this player): said on it now.
@@ -7491,6 +7491,35 @@ export class Game {
     // Won, WINNER plays and then counts to the room's Results, as any room's end does (section 52): never left standing.
     if (view.won) this.room = { nextAt: Infinity, watching: null, ball: null, ending: { from: performance.now() + WON_RESULTS_MS, lit: true, shown: false, wiped: false, done: false } };
   }
+  /**
+   * CHANGE MODE under a Super Knockout end screen (Battle Royale page, section 59): the way home a player out early
+   * had none of, the end screen and its Results leading only to each other or to another room. A practice room is let
+   * go at once. A match still being played asks first (`knockoutLeave`), since leaving lets the seat go: the place
+   * stands and pays, and the room's next match goes on without them. Once the match is over it goes straight there,
+   * as leaving the room from anywhere else does. Choose a mode opens on the Knockout poster, so another room is one
+   * tap away.
+   */
+  private knockoutModes = () => {
+    const play = this.matchPlay, room = this.knockout;
+    const go = () => {
+      this.mark('knockout-change-mode', 'Left Super Knockout from its end screen');
+      if (this.room && this.room.watching !== null) this.unwatch(true);
+      if (this.matchPlay) this.endMatch(!this.matchDone);
+      document.body.classList.remove('ko-parked');
+      this.knockout = null; this.room = null;
+      this.hud.knockoutWatch(null, this.watchKeys);
+      this.hud.knockoutWaiting(null); this.hud.knockoutResults(null); this.hud.knockoutEnd(null);
+      this.hud.knockoutTrack(null); this.hud.knockout(null); this.hud.knockoutWatched(null);
+      this.audio.music(null);
+      this.modes('KNOCKOUT');
+    };
+    if (play && !play.onlooker && room && !room.done) {
+      const place = room.you.place;
+      this.hud.knockoutLeave(place === null ? null : ordinal(place).toLowerCase(), go);
+      return;
+    }
+    go();
+  };
   /**
    * The cut has fallen on a player whose end screen is already up: the place goes on its stamp.
    * An out player a cut passed over (more were out than it took) waits on for the next; one who
