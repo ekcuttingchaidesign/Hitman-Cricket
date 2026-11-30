@@ -1,3 +1,4 @@
+import { GAME_NAME } from '../game/brand';
 import * as THREE from 'three';
 
 /**
@@ -19,7 +20,7 @@ import * as THREE from 'three';
 interface Ad { bg: string; ink: string; big: string; small?: string; accent?: string }
 
 const ADS: Ad[] = [
-  { bg: '#16304a', ink: '#ffffff', big: 'HITMAN CRICKET', accent: '#8fd3ff' },
+  { bg: '#16304a', ink: '#ffffff', big: GAME_NAME.toUpperCase(), accent: '#8fd3ff' },
   { bg: '#1f5fd6', ink: '#ffffff', big: 'COVER DRIVE', small: 'MOTORS' },
   { bg: '#3b1f6e', ink: '#ffd23f', big: 'GOLDEN DUCK', small: 'INSURANCE' },
   { bg: '#f4f6f8', ink: '#16304a', big: 'SILLY POINT', small: 'PAINTS', accent: '#1f9d8b' },

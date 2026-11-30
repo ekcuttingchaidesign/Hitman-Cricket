@@ -1,3 +1,4 @@
+import { TITLE as BRAND_TITLE } from './brand';
 import { kitColour, avatarSrc } from '../config/board';
 import { DOUBLE, FIFTY, HUNDRED, runsPerInnings, survivals, type BlastCareer, type CareerMode, type MarathonCareer, type Super10Career, type SurviveCareer } from './career';
 import { cardTheme, nextLine, standingOf, type Granted, type Standing, type Theme, type Tier } from './tier';
@@ -27,7 +28,7 @@ import { cardTheme, nextLine, standingOf, type Granted, type Standing, type Them
 
 import { TIER_CARD, paintTierCard, prepareTierCard } from './TierCard';
 
-const titleArt = new URL('../assets/title.webp', import.meta.url).href;
+const titleArt = BRAND_TITLE;
 const coverArt = new URL('../assets/cover.webp', import.meta.url).href;
 
 export const STATS_CARD = {

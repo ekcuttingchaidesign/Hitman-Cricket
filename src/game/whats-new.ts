@@ -255,7 +255,7 @@ const DIWALI_RUN: readonly Story[] = [...DIWALI_STORIES, ...RIVALS_STORIES];
  * in `src/Game.ts`), production included since its release; never the Pages
  * builds, which have no Knockout and go on telling the batting cams.
  */
-export const KNOCKOUT_TOLD = !import.meta.env.VITE_SURVIVE_ONLY && !import.meta.env.VITE_SUPER10_ONLY;
+export const KNOCKOUT_TOLD = !import.meta.env.VITE_SURVIVE_ONLY && !import.meta.env.VITE_SUPER10_ONLY && !import.meta.env.VITE_PORTAL;
 /** The updates a link can ask for by name (`?whatsnew=cams`), for looking at one the build no longer tells. */
 const BY_NAME: Record<string, readonly Story[]> = { knockout: KNOCKOUT_STORIES, cams: CAMERA_STORIES, rivals: RIVALS_STORIES };
 const asked = (name: string) => { try { return new URLSearchParams(location.search).get(name); } catch { return null; } };

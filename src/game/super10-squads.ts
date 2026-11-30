@@ -1,5 +1,6 @@
 import type { Super10KitId } from './super10-kits';
 import { SUPER10_NUMBERS } from './super10-kits';
+import { ON_PORTAL } from './portal.js';
 
 /**
  * Who bats with the player in Super10. The opener is the player, by the name
@@ -29,7 +30,7 @@ export interface Squad {
   spin: readonly [string, string];
 }
 
-export const SQUADS: Record<Super10KitId, Squad> = {
+const PARODY_SQUADS: Record<Super10KitId, Squad> = {
   's10-purple': {
     batters: ['Josh Butlin', 'Shubh Gilani', 'Rishav Panth', 'Henrik Klassen', 'Tilok Varman'],
     pace: ['Jaspreet Bumra', 'Pat Cummings'],
@@ -61,6 +62,49 @@ export const SQUADS: Record<Super10KitId, Squad> = {
     spin: ['Wani Hasaranga', 'Varun Chakra'],
   },
 };
+
+/**
+ * The squads in the web-portal build (`src/game/portal.ts`): names made up
+ * from nothing, sounding like nobody. The parody names above are a joke for
+ * fans at home; a portal rejects a game that leans on real people, so there
+ * the teams are the game's own. Fifteen letters at most, every surname once.
+ */
+const PORTAL_SQUADS: Record<Super10KitId, Squad> = {
+  's10-purple': {
+    batters: ['Arjun Malvade', 'Leo Prentice', 'Kabir Sethna', 'Owen Halloway', 'Ravi Dhondse'],
+    pace: ['Marcus Velde', 'Tanay Bhorkar'],
+    spin: ['Imran Qazimi', 'Noah Trelawny'],
+  },
+  's10-neon': {
+    batters: ['Siddh Varekar', 'Callum Pryde', 'Dev Anchan', 'Jonty Marlow', 'Aryan Khatod'],
+    pace: ['Brody Kessel', 'Faizan Darvesh'],
+    spin: ['Nikhil Odedra', 'Sami Haddad'],
+  },
+  's10-yellow': {
+    batters: ['Rohan Pethe', 'Felix Ashdown', 'Manav Kurup', 'Tom Wexley', 'Zayd Karimi'],
+    pace: ['Kofi Amponsah', 'Pranav Ghule'],
+    spin: ['Elias Varga', 'Ishaan Tamboli'],
+  },
+  's10-cherry': {
+    batters: ['Kunal Sabnis', 'Hugo Ferrand', 'Aditya Bhosle', 'Liam Corrie', 'Yusuf Bhamji'],
+    pace: ['Dane Rourke', 'Varun Nagle'],
+    spin: ['Omar Shaikhi', 'Theo Lindqvist'],
+  },
+  's10-orange': {
+    batters: ['Neel Kamath', 'Sean Fallow', 'Vihaan Desale', 'Jamie Treloar', 'Ayaan Merchant'],
+    pace: ['Rhys Calder', 'Sameer Joglekar'],
+    spin: ['Tariq Fazal', 'Milo Barnaby'],
+  },
+  's10-violet': {
+    batters: ['Veer Raje', 'Ethan Blackwood', 'Kartik Iyengar', 'Lucas Ferrante', 'Dhruv Kashyap'],
+    pace: ['Jayden Stroud', 'Harsh Vaidya'],
+    spin: ['Rafi Anwari', 'Aarav Nimbkar'],
+  },
+};
+/** The squads this build bats with: the made-up ones on a portal, the parody ones everywhere else. */
+export const SQUADS: Record<Super10KitId, Squad> = ON_PORTAL ? PORTAL_SQUADS : PARODY_SQUADS;
+/** Both sets, for the tests that hold each to the rules. */
+export const ALL_SQUADS = { parody: PARODY_SQUADS, portal: PORTAL_SQUADS } as const;
 
 /** Everybody in a squad, batters first. */
 export const squadNames = (squad: Squad): string[] => [...squad.batters, ...squad.pace, ...squad.spin];

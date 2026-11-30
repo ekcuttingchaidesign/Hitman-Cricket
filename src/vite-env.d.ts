@@ -53,6 +53,8 @@ interface ImportMetaEnv {
   readonly VITE_BOARD_API?: string;
   readonly VITE_SURVIVE_ONLY?: string;
   readonly VITE_SUPER10_ONLY?: string;
+  /** The web-portal build (`src/game/portal.ts`): `crazygames`, `poki`, or any other portal's name. */
+  readonly VITE_PORTAL?: string;
   readonly VITE_SPIN_ONLY?: string;
   readonly VITE_CHARGE_ONLY?: string;
   readonly VITE_CHARGE_SLOWMO?: string;

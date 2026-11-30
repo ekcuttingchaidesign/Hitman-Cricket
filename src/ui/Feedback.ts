@@ -1,3 +1,4 @@
+import { TITLE as BRAND_TITLE } from '../game/brand';
 import { track } from '../game/analytics';
 import { sendFeedback } from '../game/feedback-api';
 import {
@@ -8,7 +9,7 @@ import type { Rating } from '../game/rating';
 import { gameLink } from '../game/Share';
 import { cta } from './Kit';
 
-const TITLE = new URL('../assets/title.webp', import.meta.url).href;
+const TITLE = BRAND_TITLE;
 /** The cross on the close key (Figma 133:12750). */
 const CROSS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4 4 12M4 4l8 8"/></svg>';
 /** The tick in a chosen answer's mark (Figma 133:12767). */

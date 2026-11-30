@@ -17,13 +17,14 @@
  * `#best-label` / `#best` lines inside the widget.
  */
 
+import { GAME_NAME, TITLE as BRAND_TITLE } from '../game/brand';
 import { avatarSrc } from '../config/board';
 import type { Player } from '../game/player';
 import { escape } from './Leaderboard';
 import { cta, icon } from './Kit';
 
 const POSTER = new URL('../assets/entry/cover-poster.webp', import.meta.url).href;
-const TITLE = new URL('../assets/title.webp', import.meta.url).href;
+const TITLE = BRAND_TITLE;
 const BEAM_LEFT = new URL('../assets/entry/beam-left.svg', import.meta.url).href;
 const BEAM_RIGHT = new URL('../assets/entry/beam-right.svg', import.meta.url).href;
 const FLASH = new URL('../assets/entry/flash.svg', import.meta.url).href;
@@ -188,7 +189,7 @@ export function coverMarkup(view: CoverView): string {
             ${motion()}
           </div>
           <div class="cover-top">${profileChip(view.player)}</div>
-          <div class="cover-title-wrap"><img class="cover-title" src="${TITLE}" alt="Hitman Cricket" decoding="async"><span class="cover-shine" aria-hidden="true"></span></div>
+          <div class="cover-title-wrap"><img class="cover-title" src="${TITLE}" alt="${GAME_NAME}" decoding="async"><span class="cover-shine" aria-hidden="true"></span></div>
           <div class="cover-actions">
             <button id="cover-board" type="button" class="cover-best">
               <span class="cover-best-trophy">${icon('trophy')}</span>

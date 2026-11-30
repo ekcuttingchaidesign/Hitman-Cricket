@@ -1,3 +1,4 @@
+import { TITLE as BRAND_TITLE } from '../game/brand';
 import { keyCardMarkup, type KeyView } from './CareerKey';
 import { passwordCardMarkup } from './Password';
 import { restoreLinkMarkup } from './Restore';
@@ -81,7 +82,7 @@ export interface StatsSheetView {
 /** The switch's words, shorter than the modes' names: the switch is narrow. */
 const SHORT: Record<string, string> = { classic: 'Blast', survive: 'Survival', marathon: 'Marathon', super10: 'Super10' };
 
-const TITLE = new URL('../assets/title.webp', import.meta.url).href;
+const TITLE = BRAND_TITLE;
 /** Super10's card carries its own mark (Figma section 22). */
 const SUPER10_MARK = new URL('../assets/super10/logo.svg', import.meta.url).href;
 

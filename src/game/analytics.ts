@@ -42,6 +42,8 @@ export function counting(where: { hostname: string; search: string }, vercelEnv:
   if (vercelEnv === 'preview' || vercelEnv === 'development') return false;
   // Super10's playtest build on Pages: its testers are not the game's players.
   if (import.meta.env.VITE_SUPER10_ONLY) return false;
+  // The portal build: the portals measure their own players, and send nothing to outside hosts.
+  if (import.meta.env.VITE_PORTAL) return false;
   return !/^(localhost|127\.0\.0\.1|\[::1\]|::1)$/.test(where.hostname);
 }
 

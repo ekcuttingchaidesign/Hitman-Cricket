@@ -1,5 +1,5 @@
 import type { BlastCareer, CareerMode, MarathonCareer, MarathonTally, Super10Career, Super10Tally, SurviveCareer, SurviveTally } from './career';
-import { emptyBlast, emptyMarathon, emptySuper10, emptySurvive } from './career';
+import { BLAST_CAREER, MARATHON_CAREER, SUPER10_CAREER, SURVIVE_CAREER, emptyBlast, emptyMarathon, emptySuper10, emptySurvive } from './career';
 import type { Innings } from './leaderboard';
 
 /**
@@ -111,6 +111,26 @@ export async function countInnings<C extends AnyCareer>(
   // exactly the minute after an innings, when both are being looked at.
   if (answer.counted) delete cached[mode];
   return mine;
+}
+
+/**
+ * The innings, counted on this device: the portal build's `countInnings`
+ * (`src/game/portal.ts`), which has no store to send it to. The same ladders
+ * the store merges with, so a career counts the same either way, mirrored as
+ * the store's answer would be; the mirror is the career there. A portal keeps
+ * its players' storage on their account, which carries it between devices.
+ */
+export function countLocally<C extends AnyCareer>(
+  mode: CareerMode, innings: Innings | SurviveTally | MarathonTally | Super10Tally,
+  who: { name: string; avatar: number } | null,
+): MyCareer<C> {
+  const ladder = (mode === 'survive' ? SURVIVE_CAREER : mode === 'marathon' ? MARATHON_CAREER
+    : mode === 'super10' ? SUPER10_CAREER : BLAST_CAREER) as unknown as {
+      merge: (held: AnyCareer | null, tally: unknown) => AnyCareer; figures: (from: AnyCareer) => AnyCareer;
+    };
+  const career = ladder.figures(ladder.merge(heldCareer(mode), innings));
+  mirror(mode, career);
+  return { career: career as C, name: who?.name ?? '', avatar: who?.avatar ?? 0, granted: null };
 }
 
 /**

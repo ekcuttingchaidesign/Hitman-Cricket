@@ -848,6 +848,8 @@ body.start-screen #sound{
     -webkit-mask:url('./assets/title.webp') center/contain no-repeat;mask:url('./assets/title.webp') center/contain no-repeat;
     animation:cover-shine 5s infinite
   }
+  /* The portal build's logo (`src/game/brand.ts`) gets the shine in its own shape. */
+  body.portal .cover-intro .cover-shine{-webkit-mask-image:url('./assets/portal/title.webp');mask-image:url('./assets/portal/title.webp')}
   /* PLAY: a soft orange halo breathing behind the ledge. */
   .cover-intro #start{animation:cover-halo 2.4s ease-in-out infinite}
 }
@@ -4408,6 +4410,11 @@ body.marathon-mode #end :is(#challenge-set,#card-share){display:none}
    entirely, rather than offering a key that can only ever say it is unreachable. */
 /* A build with no server behind it (Pages): nothing that opens a board, a career, a restore or a form that posts. */
 body.no-board :is(#cover-board,#panel-board,#board,.ec-doors,.restore-panel,#feedback-pause,#feedback-card,#feedback-open,#cover-profile,#profile-played){display:none!important}
+/* The web-portal build (`src/game/portal.ts`): portals allow no links or promotion out of a game, their own
+   fullscreen and no other, and no play with friends but through their SDK. So no key shares a card or a link
+   (each carries the game's own address), Rival Matches and matches with friends are gone, and so is the
+   fullscreen key. Knockout keeps its practice room against eleven subs. */
+body.portal :is(#fullscreen,#share,#mcard-share,#survive-share,#challenge-more,#stats-brag,#levelup-share,#ko-share,#board-share,#modes-challenges,#mode-challenge,#ko-friends,#player-invite,#challenge-set){display:none!important}
 @container app (max-width:560px){
   .hit-burst span{font-size:36px}
 }

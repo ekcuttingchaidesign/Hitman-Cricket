@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SUPER10_KIT_IDS } from '../src/game/super10-kits';
-import { SQUADS, drawFrom, lineupOf, squadNames } from '../src/game/super10-squads';
+import { ALL_SQUADS, SQUADS, drawFrom, lineupOf, squadNames } from '../src/game/super10-squads';
 import { battingCardMarkup, battingOf } from '../src/ui/EndCard';
 
 /** A roll that hands back the given numbers in turn. */
@@ -16,6 +16,16 @@ describe("Super10's squads", () => {
 
   it('keeps every name short enough for the card', () => {
     for (const id of SUPER10_KIT_IDS) for (const name of squadNames(SQUADS[id])) expect(name.length).toBeLessThanOrEqual(15);
+  });
+
+  it('gives the portal build squads of its own, held to the same rules, sharing no surname with the parody ones', () => {
+    const portal = SUPER10_KIT_IDS.flatMap(id => squadNames(ALL_SQUADS.portal[id]));
+    expect(portal).toHaveLength(54);
+    const surnameOf = (name: string) => name.split(' ').slice(-1)[0].toUpperCase();
+    expect(new Set(portal.map(surnameOf)).size).toBe(54);
+    for (const name of portal) expect(name.length).toBeLessThanOrEqual(15);
+    const parody = new Set(SUPER10_KIT_IDS.flatMap(id => squadNames(ALL_SQUADS.parody[id])).map(surnameOf));
+    for (const name of portal) expect(parody.has(surnameOf(name))).toBe(false);
   });
 
   it('draws two different batters, then a pace bowler and a spinner either way round', () => {

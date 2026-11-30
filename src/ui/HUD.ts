@@ -1,3 +1,4 @@
+import { TITLE as BRAND_TITLE } from '../game/brand';
 import { KnockoutMoment, type MomentView, type MomentSound } from './KnockoutMoment';
 import { WatchView, type MatchOverView, type RingView, type WatchHeader } from './KnockoutWatch';
 import { KnockoutResults, type ResultsView } from './KnockoutResults';
@@ -126,7 +127,7 @@ import { fieldLine } from '../game/super10-field';
 import { replayAnimation, replayClass } from './replay';
 /** Super10's mark, on the band a replay is wiped in and out under. */
 const REPLAY_MARK = new URL('../assets/super10/logo.svg', import.meta.url).href;
-const REPLAY_TITLE = new URL('../assets/title.webp', import.meta.url).href;
+const REPLAY_TITLE = BRAND_TITLE;
 import type { OwnActivity } from '../game/profile-api';
 import wifiOff from '../assets/board/wifi-off.svg?raw';
 /** Each poster on Choose a mode's rail, by its mode, to its dot in the pager under it. */
@@ -507,7 +508,10 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
               <p class="pause-counts">Only finished innings count toward your career.</p>
               <button id="feedback-pause" class="ghost-link hidden" type="button">Tell me what you think</button>
               <span class="start-hint keyboard-only"><kbd>Esc</kbd> to resume · <kbd>R</kbd> to restart</span>
-              <p class="pause-credit">Crowd sounds by <a href="https://gregor-quendel.itch.io/free-crowd-cheering-sounds" target="_blank" rel="noopener">Gregor Quendel</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+              <p class="pause-credit">${import.meta.env.VITE_PORTAL
+                // The credit the licence asks for, as words: portals allow no links out of a game.
+                ? 'Crowd sounds by Gregor Quendel, CC BY 4.0'
+                : 'Crowd sounds by <a href="https://gregor-quendel.itch.io/free-crowd-cheering-sounds" target="_blank" rel="noopener">Gregor Quendel</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'}</p>
             </div>
             <div class="pause-dock">
               <button id="resume" class="k-cta k-cta--primary is-wide pause-resume" type="button"><span class="k-cta-face"><span>RESUME INNINGS</span></span></button>

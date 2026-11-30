@@ -499,7 +499,40 @@ function surviveFigures(raw: unknown): SurviveInnings {
 function noCounter(): Plugin {
   return {
     name: 'hitman-no-counter',
-    transformIndexHtml: html => process.env.VITE_SUPER10_ONLY ? html.replace(/<script data-goatcounter[^>]*><\/script>\s*/, '') : html,
+    transformIndexHtml: html => process.env.VITE_SUPER10_ONLY || process.env.VITE_PORTAL ? html.replace(/<script data-goatcounter[^>]*><\/script>\s*/, '') : html,
+  };
+}
+
+/**
+ * The web-portal build's page (`VITE_PORTAL`, `src/game/portal.ts`): its own
+ * name, and nothing that points at hitmancricket.in. Portals forbid links or
+ * promotion to a game's own site, so the address, the canonical link, the
+ * social cards, the structured data and the desktop note's QR code go. The
+ * desktop note keeps its keys, so the 16:9 window round the phone column still
+ * says how to bat.
+ */
+function portalPage(): Plugin {
+  const title = 'Super Slogger Cricket';
+  return {
+    name: 'hitman-portal-page',
+    transformIndexHtml: html => {
+      if (!process.env.VITE_PORTAL) return html;
+      return html
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
+        .replace(/\s*<link rel="canonical"[^>]*>/g, '')
+        .replace(/\s*<meta (?:property|name)="(?:og|twitter):[^"]*"[^>]*>/g, '')
+        .replace(/\s*<meta name="description"[^>]*>/g, '')
+        .replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+        .replace(/\s*<link rel="manifest"[^>]*>/g, '')
+        .replace(/\s*<link rel="apple-touch-icon"[^>]*>/g, '')
+        .replace(/\s*<meta name="apple-mobile-web-app-[^>]*>/g, '')
+        .replace(/\s*<!--[\s\S]*?-->/g, '')
+        .replace(/<h1>[\s\S]*?<\/h1>/, `<h1>${title}</h1>`)
+        .replace(/<h2>Made for your phone<\/h2>/, '<h2>How to bat</h2>')
+        .replace(/\s*<p>[^<]*Scan to bat on your phone\.<\/p>/, '')
+        .replace(/\s*<div class="desk-qr">[\s\S]*?<\/div>/, '')
+        .replace(/<p>Or bat here on the keyboard:<\/p>/, '<p>Swipe on a phone, or play every shot on the keyboard:</p>');
+    },
   };
 }
 
@@ -510,7 +543,7 @@ export default defineConfig({
   // Unset anywhere off Vercel, which the page reads as not production, as the
   // functions read their key prefix.
   define: { 'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? '') },
-  plugins: [boardEndpoints(), noCounter()],
+  plugins: [boardEndpoints(), noCounter(), portalPage()],
   // Git worktrees get made inside `.claude/`, and a worktree is a whole second
   // copy of this repository — tests included. Left to its default globs vitest
   // collects those copies too, so one checkout's run reports another checkout's

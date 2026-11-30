@@ -1,3 +1,4 @@
+import { ON_PORTAL, PORTAL_TITLE } from './portal.js';
 /**
  * The star rating, and when it is asked for.
  *
@@ -48,7 +49,7 @@ export const NEW_MODES: readonly RatedMode[] = ['survive', 'marathon', 'rivals',
 
 /** What each is called on the prompt. */
 export const RATED_NAME: Record<RatedThing, string> = {
-  game: 'Hitman Cricket',
+  game: ON_PORTAL ? PORTAL_TITLE : 'Hitman Cricket',
   classic: 'The Blast',
   survive: 'Test Survival',
   marathon: 'Test Marathon',

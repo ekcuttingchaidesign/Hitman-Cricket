@@ -1,3 +1,4 @@
+import { TITLE as BRAND_TITLE } from '../game/brand';
 import type { KnockoutScreen } from '../game/knockout-screen';
 import * as THREE from 'three';
 import { DIWALI_FONTS, DIWALI_SIX_MS, paintDiwaliSix } from './diwaliSix';
@@ -324,7 +325,7 @@ const MARKS = {
   lime: new URL('../assets/super10/mark-lime.png', import.meta.url).href,
 };
 /** The game's own title, for the screen outside Super10 (`plain`). */
-const LOGO = new URL('../assets/title.webp', import.meta.url).href;
+const LOGO = BRAND_TITLE;
 /** The game's faces, as its screens set them: Jaro for the figures, Satoshi for the words. */
 const JARO = (size: number) => `${size}px Jaro, "Arial Narrow", Impact, sans-serif`;
 const SATOSHI = (size: number) => `800 ${size}px Satoshi, "Segoe UI", Arial, sans-serif`;

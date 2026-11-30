@@ -1,3 +1,4 @@
+import { TITLE as BRAND_TITLE } from './brand';
 import { GAME } from '../config/gameplay';
 import type { ScoreManager } from './ScoreManager';
 
@@ -13,7 +14,7 @@ import type { ScoreManager } from './ScoreManager';
  * moves there it has to move here, and tests/share.test.ts is what notices.
  */
 
-const titleArt = new URL('../assets/title.webp', import.meta.url).href;
+const titleArt = BRAND_TITLE;
 const coverArt = new URL('../assets/cover.webp', import.meta.url).href;
 
 export const CARD = {

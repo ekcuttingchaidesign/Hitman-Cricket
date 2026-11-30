@@ -96,7 +96,7 @@ import { statsFacts, type StatsFacts } from './game/StatsCard';
 import { gameLink, keyWhatsappLink } from './game/Share';
 import { keyImage, keyImageName, prepareKeyAssets } from './game/KeyImage';
 import {
-  countInnings, fetchCareerBoards, fetchMyCareer, forgetCareer, heldCareer, mintNonce,
+  countInnings, countLocally, fetchCareerBoards, fetchMyCareer, forgetCareer, heldCareer, mintNonce,
   type CareerBoards, type CareerRow,
 } from './game/career-api';
 import { blastTally, emptyBlast, emptyMarathon, emptySuper10, emptySurvive, type BlastTally, type CareerMode, type MarathonTally, type Super10Tally, type SurviveTally } from './game/career';
@@ -190,6 +190,7 @@ import { cleanMatchCode } from './game/match-code';
 import { AWAY_MS, STALL_MS } from './server/knockout-store';
 import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
+import { ON_PORTAL } from './game/portal';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
 
@@ -226,7 +227,7 @@ const SURVIVE_ONLY = !!import.meta.env.VITE_SURVIVE_ONLY;
  */
 const SUPER10_ONLY = !!import.meta.env.VITE_SUPER10_ONLY;
 /** A build published where nothing answers `/api`: no board, and nothing that goes looking for one. */
-const NO_BOARD = SURVIVE_ONLY || SUPER10_ONLY;
+const NO_BOARD = SURVIVE_ONLY || SUPER10_ONLY || ON_PORTAL;
 /** How often the list of matches is asked again while the cover or a card is up: a challenge sent mid-visit arrives within this. */
 const LIST_REFRESH_MS = 2 * 60_000;
 /** How long DECLINE can be taken back. */
@@ -258,7 +259,7 @@ const DAY_ASKED = (() => {
   const at = named ?? Number(asked);
   return Number.isFinite(at) ? Math.min(1, Math.max(0, at)) : null;
 })();
-const SHOW_SURVIVE = SURVIVE_ONLY || !!import.meta.env.VITE_SHOW_SURVIVE;
+const SHOW_SURVIVE = SURVIVE_ONLY || ON_PORTAL || !!import.meta.env.VITE_SHOW_SURVIVE;
 /**
  * Whether the Test Marathon has a card on the picker.
  *
@@ -267,7 +268,7 @@ const SHOW_SURVIVE = SURVIVE_ONLY || !!import.meta.env.VITE_SHOW_SURVIVE;
  * from Select Mode rather than from a link somebody remembered.
  * `VITE_SHOW_MARATHON` is the switch launch turns on for production.
  */
-const SHOW_MARATHON = !SURVIVE_ONLY && (!!import.meta.env.VITE_SHOW_MARATHON
+const SHOW_MARATHON = !SURVIVE_ONLY && (!!import.meta.env.VITE_SHOW_MARATHON || ON_PORTAL
   || import.meta.env.VITE_VERCEL_ENV !== 'production');
 /**
  * Whether the Test Marathon can be reached from here, and so whether its board
@@ -279,7 +280,7 @@ const SHOW_MARATHON = !SURVIVE_ONLY && (!!import.meta.env.VITE_SHOW_MARATHON
  * production only: a preview nobody has played them on shows a board worth
  * looking at, and a real innings still lands in its true place among them.
  */
-const PREVIEW_FILL = !SURVIVE_ONLY && import.meta.env.VITE_VERCEL_ENV !== 'production';
+const PREVIEW_FILL = !SURVIVE_ONLY && !ON_PORTAL && import.meta.env.VITE_VERCEL_ENV !== 'production';
 /** The ground a link asks for (`?ground=`), which every innings is then played on: otherwise the game and the lights pick it (`groundFor`). */
 const ASKED_GROUND = askedGround(location.search);
 /**
@@ -349,7 +350,8 @@ const KNOCKOUT_ASKED = !NO_BOARD && new URLSearchParams(location.search).get('kn
 const LOBBY_BEAT_MS = 8000;
 /** How often a phone with a friend's story open says who it is watching (the store lets it lapse after `WATCH_FRESH_MS`). */
 const WATCH_BEAT_MS = 10_000;
-const KNOCKOUT_OPEN = !NO_BOARD && !SURVIVE_ONLY && !SUPER10_ONLY;
+// The portal build has the practice room against eleven subs, which needs no store; matches with friends stay shut there (`friendsOpen`).
+const KNOCKOUT_OPEN = (!NO_BOARD || ON_PORTAL) && !SURVIVE_ONLY && !SUPER10_ONLY;
 /** `?matchlog=1`: where a match with friends stands on this phone, on a line over the screen (`matchLog`). */
 const MATCH_LOG = new URLSearchParams(location.search).get('matchlog') === '1';
 /** How often a player who is not batting is asked whether somebody has invited them to a match. */
@@ -2272,7 +2274,8 @@ export class Game {
    * nobody is playing.
    */
   private get profileDue() {
-    if (profileDone() || this.demoing) return false;
+    // Never on a portal: its player is its guest, and the first tap there is to be the first ball.
+    if (profileDone() || this.demoing || ON_PORTAL) return false;
     return !this.debug || new URLSearchParams(location.search).get('profile') === '1';
   }
   /** What the gate is holding up: the innings it was put in front of. */
@@ -4501,6 +4504,13 @@ export class Game {
    * looking has not used up one of the two they are given.
    */
   private play = () => {
+    // On a portal a new player's first tap is the first innings (CrazyGames lets a game ask one
+    // click of a new player, Poki none): PLAY walks out into the Blast, and Choose a mode is there
+    // from the next PLAY on, once they have batted.
+    if (ON_PORTAL && !this.locked && this.careerInnings() === 0 && !(heldCareer('super10').innings > 0)) {
+      this.choose('CLASSIC');
+      return;
+    }
     const go = () => (this.locked ? this.walkOut() : this.modes());
     // A build with nothing but one mode in it has no update to tell.
     if (NO_BOARD || !whatsNewDue()) return go();
@@ -4618,7 +4628,8 @@ export class Game {
    * of the count as it is left out of the career, and a demo room is nobody's.
    */
   private rateThisInnings() {
-    if (this.practising || this.demoing) return;
+    // Not on a portal: it rates games itself, and nothing a player says here could reach us there.
+    if (this.practising || this.demoing || ON_PORTAL) return;
     const mode: RatedMode = this.challenge.playing ? 'rivals' : this.careerMode;
     const memory = counted(readMemory(), mode);
     writeMemory(memory);
@@ -7249,7 +7260,8 @@ export class Game {
    * it has already seen.
    */
   private countThisInnings() {
-    if (!this.player || !this.canRegister || this.practising) return;
+    // The portal build counts on the device (`countLocally`): its player is a guest, never registered.
+    if (!this.player || (!this.canRegister && !ON_PORTAL) || this.practising) return;
     const mode = this.careerMode;
     // The career's own tally, not the board's row: it carries what each batsman
     // made, which the six totals on a row cannot say. The Marathon's is the very
@@ -7275,7 +7287,8 @@ export class Game {
     // own last word on the career and it is what the card would have drawn.
     const was = this.myCareer[mode]?.career ?? heldCareer(mode);
     let climbed = false;
-    const send = () => countInnings<AnyCareer>(this.player!, mode, tally, readPlayer(), nonce, look, this.scene.cameraId).then(mine => {
+    const send = () => (ON_PORTAL ? Promise.resolve(countLocally<AnyCareer>(mode, tally, readPlayer()))
+      : countInnings<AnyCareer>(this.player!, mode, tally, readPlayer(), nonce, look, this.scene.cameraId)).then(mine => {
       if (this.disposed) return true;
       if (!mine?.career) return false;
       const granted = mine.granted ?? null;

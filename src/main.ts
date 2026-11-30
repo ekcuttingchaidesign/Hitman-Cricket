@@ -58,7 +58,23 @@ void (async () => {
   // slate above, which takes the ticket with it.
   // Super10's Pages build has no server: the player stays in the browser, as a
   // private window's does, and nobody is told to go somewhere else to keep it.
-  const serverless = !!import.meta.env.VITE_SUPER10_ONLY;
+  // The portal build has none either: the player is the portal's guest, kept in the browser
+  // (a portal saves its players' storage to their account), and a private window plays the same.
+  const serverless = !!import.meta.env.VITE_SUPER10_ONLY || !!import.meta.env.VITE_PORTAL;
+  // On a portal nothing answers `/api`, and Poki blocks every request it has not approved: the
+  // store is never asked, so no screen waits on a request that cannot land and nothing is sent.
+  // Every caller already reads a failure as no answer.
+  if (import.meta.env.VITE_PORTAL) {
+    const fetched = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (/^(?:\.?\/)?api\//.test(url) || new URL(url, location.href).pathname.startsWith('/api/')) {
+        return Promise.reject(new TypeError('No store in the portal build'));
+      }
+      return fetched(input, init);
+    };
+    document.body.classList.add('portal', 'no-board');
+  }
   if (!serverless) await comeBack();
   const hidden = serverless || await privateWindow();
   // Asked once a session: a player who has read the notice and chosen to bat on

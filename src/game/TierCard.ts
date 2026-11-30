@@ -1,3 +1,4 @@
+import { TITLE as BRAND_TITLE } from './brand';
 import { avatarSrc, kitColour } from '../config/board';
 import { measureName } from './tier';
 import type { StatsFacts } from './StatsCard';
@@ -15,7 +16,7 @@ import { SUPER10_CARD_ART } from './super10-card-art';
 
 export const TIER_CARD = { width: 362, height: 214, radius: 24 } as const;
 
-const titleArt = new URL('../assets/title.webp', import.meta.url).href;
+const titleArt = BRAND_TITLE;
 const super10Art = new URL('../assets/super10/logo.svg', import.meta.url).href;
 const starArt = new URL('../assets/kit/card-star.svg', import.meta.url).href;
 const batsmanArt = new URL('../assets/kit/card-batsman.svg', import.meta.url).href;
