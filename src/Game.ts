@@ -332,7 +332,8 @@ const MARATHON_OPEN = SHOW_MARATHON || (!SURVIVE_ONLY
 const SURGE_WAIT_MS = 1600;
 /** The overs a Super10 crowd sends a Mexican wave round the arena at the top of: the third, sixth and eighth. */
 const WAVE_OVERS = [2, 5, 7];
-const SUPER10_OPEN = SUPER10_ONLY || !SURVIVE_ONLY;
+// The portal build plays the three modes the owner chose for it: the Blast, the Test Marathon and Test Survival.
+const SUPER10_OPEN = SUPER10_ONLY || (!SURVIVE_ONLY && !ON_PORTAL);
 /**
  * Super Knockout, stage one: `?knockout=1` walks out into a practice room of
  * the player and eleven subs, the Blast's ball with one wicket, the lowest
@@ -350,8 +351,7 @@ const KNOCKOUT_ASKED = !NO_BOARD && new URLSearchParams(location.search).get('kn
 const LOBBY_BEAT_MS = 8000;
 /** How often a phone with a friend's story open says who it is watching (the store lets it lapse after `WATCH_FRESH_MS`). */
 const WATCH_BEAT_MS = 10_000;
-// The portal build has the practice room against eleven subs, which needs no store; matches with friends stay shut there (`friendsOpen`).
-const KNOCKOUT_OPEN = (!NO_BOARD || ON_PORTAL) && !SURVIVE_ONLY && !SUPER10_ONLY;
+const KNOCKOUT_OPEN = !NO_BOARD && !SURVIVE_ONLY && !SUPER10_ONLY;
 /** `?matchlog=1`: where a match with friends stands on this phone, on a line over the screen (`matchLog`). */
 const MATCH_LOG = new URLSearchParams(location.search).get('matchlog') === '1';
 /** How often a player who is not batting is asked whether somebody has invited them to a match. */
@@ -4507,7 +4507,7 @@ export class Game {
     // On a portal a new player's first tap is the first innings (CrazyGames lets a game ask one
     // click of a new player, Poki none): PLAY walks out into the Blast, and Choose a mode is there
     // from the next PLAY on, once they have batted.
-    if (ON_PORTAL && !this.locked && this.careerInnings() === 0 && !(heldCareer('super10').innings > 0)) {
+    if (ON_PORTAL && !this.locked && this.careerInnings() === 0) {
       this.choose('CLASSIC');
       return;
     }

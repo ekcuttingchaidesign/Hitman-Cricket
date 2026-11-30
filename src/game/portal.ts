@@ -8,8 +8,10 @@
  * challenges and matches with friends are not reached), the player is a guest
  * of the portal, and what an innings earns (the career, its rungs, the Dressing
  * Room's unlocks) is counted on the device instead (`countLocally` in
- * `career-api.ts`). The value says which portal, for what differs between
- * them; any value turns the build on.
+ * `career-api.ts`). It plays three modes, the Blast, the Test Marathon and
+ * Test Survival (`SUPER10_OPEN` and `KNOCKOUT_OPEN` in `src/Game.ts`). The
+ * value says which portal, for what differs between them; any value turns
+ * the build on.
  */
 // `env` is missing where Node loads this (the dev server's config, and the functions, which reach
 // it through the squads and compile without Vite's types): there it is no portal build.
