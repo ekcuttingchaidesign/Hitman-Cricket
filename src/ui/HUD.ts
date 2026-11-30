@@ -510,7 +510,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
               <span class="start-hint keyboard-only"><kbd>Esc</kbd> to resume · <kbd>R</kbd> to restart</span>
               <p class="pause-credit">${import.meta.env.VITE_PORTAL
                 // The credit the licence asks for, as words: portals allow no links out of a game.
-                ? 'Crowd sounds by Gregor Quendel, CC BY 4.0'
+                ? 'Music: Smiling Faces by Infraction. Crowd sounds by Gregor Quendel, CC BY 4.0'
                 : 'Crowd sounds by <a href="https://gregor-quendel.itch.io/free-crowd-cheering-sounds" target="_blank" rel="noopener">Gregor Quendel</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'}</p>
             </div>
             <div class="pause-dock">

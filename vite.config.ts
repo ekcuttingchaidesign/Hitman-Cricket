@@ -551,7 +551,7 @@ function portalPage(): Plugin {
 const PORTAL_PUBLIC = [
   /^avatars\/avatar_\d+\.webp$/,
   /^lotties\/fireworks\.json$/,
-  /^cover_theme\.mp3$/,
+  /^cover_slogger\.mp3$/,
   /^test_survival_glory\.aac$/,
   // Rival Matches' sheet, never opened on a portal, is in the page from the start and its picture with it.
   /^fireball\.webp$/,

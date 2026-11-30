@@ -1,5 +1,6 @@
 import type { ShotOutcome } from './types';
 import { GROAN_SHAPE, type Cheer, type CheerSize, type Groan } from './crowd';
+import { ON_PORTAL } from './portal';
 type Sound = 'hit' | 'boundary' | 'bounce' | 'wicket' | 'sledge' | 'edge' | 'stumps' | 'defeat' | KnockoutSound;
 /** Super Knockout's glass break (the owner's clips): three cracks spreading, then the shatter. */
 export type KnockoutSound = 'crack1' | 'crack2' | 'crack3' | 'shatter';
@@ -35,7 +36,8 @@ export type Track = 'cover' | 'result' | 'knockout' | 'winner';
  * does not try to carry two megabytes of music as a data URI.
  */
 const TRACKS: Record<Track, string> = {
-  cover: 'cover_theme.mp3',
+  // The portal build's cover has a theme of its own: see `LOOPS`.
+  cover: ON_PORTAL ? 'cover_slogger.mp3' : 'cover_theme.mp3',
   result: 'test_survival_glory.aac',
   knockout: 'moye_moye.mp3',
   winner: 'winner.mp3',
@@ -57,7 +59,30 @@ const MUSIC_GAIN = .5;
 // Moye moye measures −8.9 LUFS, 7.3 dB hotter than the card's track (−16.2): let through at a little over its
 // share of that, the sting being the point.
 // The winner's clip measures −11.0 LUFS, 5.2 dB over the card's: let through a touch over its share, as a celebration.
-const LEVEL: Record<Track, number> = { cover: .16, result: 1, knockout: .5, winner: .62 };
+// The portal's cover theme measures −9.5 LUFS, half a decibel over Hitman's: let through that much less.
+const LEVEL: Record<Track, number> = { cover: ON_PORTAL ? .151 : .16, result: 1, knockout: .5, winner: .62 };
+/**
+ * Where a track loops, in seconds of the file, where it is not the whole file.
+ *
+ * The portal build's cover theme (`public/cover_slogger.mp3`) is sixteen bars
+ * of "Smiling Faces" by Infraction, 35.13 seconds in at 164 beats a minute:
+ * two phrases of its first full section, from the downbeat of one to the
+ * downbeat after the second, whose end matches its start most closely of every
+ * bar-long loop in the song. The file is the loop with a quarter of a second of
+ * the song either side of it, and its last 250 ms before `end` are the 250 ms
+ * before `start`, crossfaded in over 150 ms and then the song itself: so the
+ * jump back is between two copies of the same audio, and a decoder that keeps
+ * an MP3's priming samples (shifting everything a few tens of milliseconds)
+ * still jumps between identical audio. Played from `start`, on its downbeat.
+ */
+const LOOPS: Partial<Record<Track, { start: number; end: number }>> = ON_PORTAL
+  ? { cover: { start: .25, end: 23.664626 } } : {};
+/** Where `at` seconds into a track falls once it has looped, from where it started. */
+export function loopedAt(at: number, duration: number, loop?: { start: number; end: number }): number {
+  if (!loop) return at % duration;
+  if (at < loop.end) return at;
+  return loop.start + ((at - loop.start) % (loop.end - loop.start));
+}
 const gainOf = (track: Track) => MUSIC_GAIN * LEVEL[track];
 /** How long a track started off a tap stays silent before it is let through. */
 const FADE_IN_MS = 220;
@@ -362,13 +387,15 @@ export class GameAudio {
     }
     const source = context.createBufferSource(), gain = context.createGain(), now = context.currentTime;
     source.buffer = buffer; source.loop = true;
+    const loop = LOOPS[track];
+    if (loop) { source.loopStart = loop.start; source.loopEnd = Math.min(loop.end, buffer.duration); }
     if (afterGesture) {
       gain.gain.setValueAtTime(0, now);
       gain.gain.setValueAtTime(0, now + FADE_IN_MS / 1000);
       gain.gain.linearRampToValueAtTime(gainOf(track), now + FADE_IN_MS / 1000 + .25);
     } else gain.gain.value = gainOf(track);
     source.connect(gain); gain.connect(context.destination);
-    const from = (this.positions.get(track) ?? 0) % buffer.duration;
+    const from = loopedAt(this.positions.get(track) ?? loop?.start ?? 0, buffer.duration, loop);
     source.start(0, from);
     this.playing = { track, source, gain, from, at: now };
   }
@@ -403,7 +430,7 @@ export class GameAudio {
     if (playing) {
       this.playing = null;
       const elapsed = (this.context?.currentTime ?? playing.at) - playing.at;
-      this.positions.set(playing.track, rewind ? 0 : (playing.from + elapsed) % playing.source.buffer!.duration);
+      this.positions.set(playing.track, rewind ? LOOPS[playing.track]?.start ?? 0 : loopedAt(playing.from + elapsed, playing.source.buffer!.duration, LOOPS[playing.track]));
       try { playing.source.stop(); } catch { /* Already stopped. */ }
       playing.source.disconnect(); playing.gain.disconnect();
     } else if (rewind && this.wanted) this.positions.delete(this.wanted);

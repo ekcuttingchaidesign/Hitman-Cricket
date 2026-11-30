@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seeded } from './turf';
+import { ON_PORTAL } from '../game/portal';
 
 /**
  * A crowd that is never still, for the arena: everybody in the stands bobbing
@@ -151,11 +152,12 @@ export function flags(world: THREE.Object3D, seats: THREE.Matrix4[], life: Crowd
 
 /** What the banners say, a row of the sheet each: the fans' own words, in the brand's colours. */
 export const BANNERS = [
-  { text: 'SUPER10', ink: '#c6ff1a', cloth: '#2a0e5c' },
+  // The portal build plays no Super10 and is not Hitman: its fans hold up their own game's words.
+  { text: ON_PORTAL ? 'SLOG IT!' : 'SUPER10', ink: '#c6ff1a', cloth: '#2a0e5c' },
   { text: 'HIT IT HERE', ink: '#12052b', cloth: '#ffffff' },
   { text: '6 6 6', ink: '#ffffff', cloth: '#e2401c' },
-  { text: 'TEN OVERS. FULL CHARGE.', ink: '#ffffff', cloth: '#1f4fd6' },
-  { text: 'HITMAN!', ink: '#2a0e5c', cloth: '#ffffff' },
+  { text: ON_PORTAL ? 'OUT OF THE PARK' : 'TEN OVERS. FULL CHARGE.', ink: '#ffffff', cloth: '#1f4fd6' },
+  { text: ON_PORTAL ? 'SLOGGER!' : 'HITMAN!', ink: '#2a0e5c', cloth: '#ffffff' },
   { text: 'MAXIMUM', ink: '#c6ff1a', cloth: '#12052b' },
 ] as const;
 const BANNER = { width: 3.4, height: .62, rows: BANNERS.length, far: 9, round: 5 } as const;
