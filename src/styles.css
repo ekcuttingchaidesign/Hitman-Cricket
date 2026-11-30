@@ -4414,7 +4414,7 @@ body.no-board :is(#cover-board,#panel-board,#board,.ec-doors,.restore-panel,#fee
    fullscreen and no other, and no play with friends but through their SDK. So no key shares a card or a link
    (each carries the game's own address), Rival Matches and matches with friends are gone, and so is the
    fullscreen key. Knockout keeps its practice room against eleven subs. */
-body.portal :is(#fullscreen,#share,#mcard-share,#survive-share,#challenge-more,#stats-brag,#levelup-share,#ko-share,#board-share,#modes-challenges,#mode-challenge,#ko-friends,#player-invite,#challenge-set){display:none!important}
+body.portal :is(#fullscreen,#share,#mcard-share,#survive-share,#challenge-more,#stats-brag,#levelup-share,#ko-share,#board-share,#modes-challenges,#mode-challenge,#ko-friends,#player-invite,#challenge-set,.stats-note:has(#stats-restore)){display:none!important}
 @container app (max-width:560px){
   .hit-burst span{font-size:36px}
 }

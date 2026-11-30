@@ -1,5 +1,9 @@
+import { ON_PORTAL } from '../game/portal';
 import * as THREE from 'three';
 import type { Milestone } from '../game/milestone';
+
+/** What the crowd's banners shout for their batter: the game's top rung, as this build names it. */
+const CHANT = ON_PORTAL ? 'SLOGGER!' : 'HITMAN!';
 
 /** How long the stands take to sit back down. */
 const SETTLE_MS = 450;
@@ -19,12 +23,12 @@ export type CrowdMoment = 'hit-four' | 'hit-six' | Milestone;
 interface Reaction { ms: number; strength: number; labels: (mark: number) => string[]; priority: number }
 export const CROWD_MOMENTS: Record<CrowdMoment, Reaction> = {
   'hit-four': { ms: 2400, strength: .48, labels: () => ['4', 'FOUR!', 'CLASS!', 'SHOT!', 'CRACKING!', 'ALONG THE CARPET'], priority: 1 },
-  'hit-six': { ms: 3200, strength: .75, labels: () => ['6', 'SIX!', 'HITMAN!', 'MAXIMUM!', 'OUT OF HERE!', 'INTO ORBIT'], priority: 1 },
-  fifty: { ms: 3800, strength: .85, labels: () => ['50', 'FIFTY!', '{NAME} 50', 'KEEP GOING!', 'HITMAN!'], priority: 2 },
+  'hit-six': { ms: 3200, strength: .75, labels: () => ['6', 'SIX!', CHANT, 'MAXIMUM!', 'OUT OF HERE!', 'INTO ORBIT'], priority: 1 },
+  fifty: { ms: 3800, strength: .85, labels: () => ['50', 'FIFTY!', '{NAME} 50', 'KEEP GOING!', CHANT], priority: 2 },
   // 150, 250 and 350: the raised bat, and the placards say which.
-  raise: { ms: 3800, strength: .85, labels: mark => [String(mark), 'WELL BATTED!', `{NAME} ${mark}`, 'NOT DONE YET', 'HITMAN!'], priority: 2 },
+  raise: { ms: 3800, strength: .85, labels: mark => [String(mark), 'WELL BATTED!', `{NAME} ${mark}`, 'NOT DONE YET', CHANT], priority: 2 },
   century: { ms: 4800, strength: 1, labels: () => ['100', 'TAKE A BOW', '{NAME} 100*', 'HERO!', 'CENTURY!', 'GO {NAME}!'], priority: 3 },
-  'six-sixes': { ms: 4800, strength: 1, labels: () => ['6 x 6', 'UNREAL!', 'SIX SIXES!', '{NAME} 6 x 6', 'HITMAN!'], priority: 3 },
+  'six-sixes': { ms: 4800, strength: 1, labels: () => ['6 x 6', 'UNREAL!', 'SIX SIXES!', '{NAME} 6 x 6', CHANT], priority: 3 },
   double: { ms: 5200, strength: 1, labels: () => ['200', 'DOUBLE!', '{NAME} 200*', 'DOUBLE TON!', 'GO {NAME}!'], priority: 3 },
   triple: { ms: 5200, strength: 1, labels: () => ['300', 'TRIPLE!', '{NAME} 300*', 'LEGEND!', 'HISTORY!'], priority: 3 },
   four: { ms: 5600, strength: 1, labels: () => ['400', 'FOUR HUNDRED', '{NAME} 400*', 'LEGEND!', 'IMMORTAL'], priority: 3 },

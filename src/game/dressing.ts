@@ -1,3 +1,4 @@
+import { ON_PORTAL } from './portal.js';
 import type { BlastCareer, CareerMode, MarathonCareer, Super10Career, SurviveCareer } from './career';
 import { TIERS, tierMeasure } from './tier';
 import { SUPER10_KITS, SUPER10_KIT_IDS, SUPER10_LADDER, type Super10Kit, type Super10KitId } from './super10-kits';
@@ -146,7 +147,7 @@ export const ALL_BATS: readonly BatSkin[] = [
   { id: 'savage', name: 'Savage', grip: '#FF2BD6', glow: '#C04BFF', line: 'A hundred in every mode. Nobody messes with Savage.', short: 'A hundred in every mode', stickers: true },
   { id: 'reign', name: 'Reign', grip: '#1E3A8A', glow: '#F5C542', line: '10,000 career runs. Long may it last.', short: '10,000 runs', stickers: true },
   { id: 'inferno', name: 'Inferno', grip: '#FF5A1F', glow: '#FF6A1F', line: 'Star everywhere. Then prove it again.', short: 'Star in every mode', stickers: true },
-  { id: 'hitman', name: 'Hitman', grip: '#C8FF1E', glow: '#B6FF2E', line: 'Top of the game.', short: 'Hitman tier', stickers: true },
+  { id: 'hitman', name: ON_PORTAL ? 'Super Slogger' : 'Hitman', grip: '#C8FF1E', glow: '#B6FF2E', line: 'Top of the game.', short: ON_PORTAL ? 'Super Slogger tier' : 'Hitman tier', stickers: true },
 ];
 
 /** The kits on the shelf, the limited ones only while they are up (as the page loaded). */

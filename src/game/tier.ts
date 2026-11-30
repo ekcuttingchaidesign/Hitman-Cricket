@@ -1,4 +1,5 @@
 import type { BlastCareer, CareerMode, MarathonCareer, Super10Career, SurviveCareer } from './career';
+import { ON_PORTAL } from './portal.js';
 
 /**
  * What a player *is*, rather than what they have.
@@ -243,8 +244,9 @@ export const TIERS: readonly Tier[] = [
   },
   {
     key: 'hitman',
-    name: 'HITMAN',
-    short: 'Hitman',
+    // SUPER SLOGGER in the portal build, the game's name there (`src/game/portal.ts`); the key stays, so a saved career reads the same.
+    name: ON_PORTAL ? 'SUPER SLOGGER' : 'HITMAN',
+    short: ON_PORTAL ? 'Super Slogger' : 'Hitman',
     at: { classic: 15000, survive: 4250, marathon: 30000, super10: 25000 },
     blurb: 'The one the game is named for.',
     // Black and gold, and the only card in the game that gets to be either.

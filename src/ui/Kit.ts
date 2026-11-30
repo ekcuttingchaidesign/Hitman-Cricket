@@ -253,8 +253,10 @@ export function roadToHitman(mode: CareerMode, standing: Standing): string {
   const pin = road.position > 0 && road.position < 1
     ? `<div class="k-road-you"><span class="k-t-tag">${standing.measure.toLocaleString('en-US')}</span></div>` : '';
   const goal = escape(road.goal).replace(/^([\d,]+ \w+)/, '<span>$1</span>');
-  return `<section class="k-road" aria-label="Road to Hitman: ${escape(road.goal)}">
-    <div class="k-road-head"><span class="k-road-title">ROAD TO HITMAN</span><p class="k-road-goal">${goal}</p></div>
+  // Named for the top rung, whatever this build calls it (SUPER SLOGGER on the portals).
+  const top = road.rungs[last]?.short ?? 'Hitman';
+  return `<section class="k-road" aria-label="Road to ${escape(top)}: ${escape(road.goal)}">
+    <div class="k-road-head"><span class="k-road-title">ROAD TO ${escape(top.toUpperCase())}</span><p class="k-road-goal">${goal}</p></div>
     <div class="k-road-track" style="--at:${road.position.toFixed(4)}">
       <span class="k-road-line"></span><span class="k-road-fill"></span>${rungs}${pin}
     </div>
