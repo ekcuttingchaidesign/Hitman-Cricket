@@ -1,3 +1,4 @@
+import { ON_PORTAL } from './portal.js';
 import type { CareerMode } from './career';
 
 /**
@@ -26,8 +27,13 @@ import type { CareerMode } from './career';
  * stopping, so there is no step to explain.
  */
 
-/** How much wider the OK window and the clean block are, innings by innings in a mode. */
-export const EASE: readonly number[] = [1.35, 1.2, 1.1];
+/**
+ * How much wider the OK window and the clean block are, innings by innings in
+ * a mode. The portal build (`src/game/portal.ts`) helps for five innings, the
+ * first two at the full width: a portal's player has come for a quick game,
+ * and is gone after the first that goes badly.
+ */
+export const EASE: readonly number[] = ON_PORTAL ? [1.35, 1.35, 1.25, 1.2, 1.1] : [1.35, 1.2, 1.1];
 
 /** How many innings in a mode are helped at all. */
 export const NEWCOMER_INNINGS = EASE.length;

@@ -191,6 +191,7 @@ import { AWAY_MS, STALL_MS } from './server/knockout-store';
 import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
 import { ON_PORTAL } from './game/portal';
+import { swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
 
@@ -368,6 +369,10 @@ const KNOCKOUT_LIMITS: InningsLimits = { totalBalls: KNOCKOUT.maxBalls, maxWicke
 const SUPER10_CHALLENGES = SUPER10_OPEN && !NO_BOARD;
 /** Super10's kits on the Dressing Room's kit shelf: wherever Super10 is played beside the other modes. */
 const SUPER10_SHELF = SUPER10_OPEN && !SUPER10_ONLY;
+/** How long the bowler waits at his mark while the portal build's swipe hint plays: two swipes and a beat. */
+const SWIPE_HINT_MS = 2800;
+/** Set once a browser has been shown it. */
+const SWIPE_HINT_KEY = 'hitman-swipe-hint';
 /** The mode a browser played last, which Choose a mode's rail opens on; a new player starts on the Blast. */
 const LAST_MODE_KEY = 'hitman-last-mode';
 /** Which walk-on film this browser saw last, so the next visit opens on the other (`nextFilm`). */
@@ -3444,7 +3449,8 @@ export class Game {
     (document.activeElement as HTMLElement | null)?.blur();
     // The coachmarks and the chase's card wait for the walk-on, where there is one.
     // A challenge's card goes first, and the coachmarks follow it on LET'S BAT (`afterCard`).
-    const told = () => { if (this.marathoning) this.introduce(); else if (!this.cardFirst) this.teachShots(); this.startChase(); };
+    // On a portal there are no cards before the first ball: a swipe drawn over the bat, once a browser (`swipeHint`).
+    const told = () => { if (ON_PORTAL) this.showSwipeHint(); else if (this.marathoning) this.introduce(); else if (!this.cardFirst) this.teachShots(); this.startChase(); };
     if (this.introAsked && !this.walkedIn.has(this.mode) && !this.demoing && !this.challenge.playing && !this.matchPlay) this.walkOn(told); else told();
     // A match with friends: the first look at the room, and the first check-in.
     if (this.matchPlay) { this.matchStep(); this.matchWaitLine(); }
@@ -3606,6 +3612,8 @@ export class Game {
    * unless `?keeperintro=1` asks for it.
    */
   private teachKeeper() {
+    // No cards on a portal: the keeper is left to be found out.
+    if (ON_PORTAL) return;
     const asked = new URLSearchParams(location.search).get('keeperintro') === '1';
     if (this.lesson >= 0 || this.demoing || this.challenge.playing || (this.debug && !asked) || this.hud.introOpen) return;
     // Asked for by the link, once a visit; otherwise once a browser.
@@ -3619,6 +3627,23 @@ export class Game {
       // A beat to get set before he runs in: straight off the card, the ball was on him before his thumb was ready.
       this.keeperHeld = this.elapsed + KEEPER_SETTLE_MS;
     }, [KEEPER_STEP], { game: this.coachGame, place: spot => spot === 'keeper' ? this.scene.keeperOnScreen() : null });
+  }
+  /**
+   * The portal build's first-innings tutorial, in place of every coachmark
+   * (`src/ui/SwipeHint.ts`): a thumb drawn swiping up from the bat, while the
+   * bowler waits at his mark `SWIPE_HINT_MS`, once a browser (`SWIPE_HINT_KEY`).
+   * It takes no touch, and the first one, or the bowler setting off, puts it
+   * away. Not in a demo, nor under `?debug=1`, whose checks time the first ball.
+   */
+  private showSwipeHint() {
+    if (this.demoing || this.debug || readStored(SWIPE_HINT_KEY)) return;
+    writeStored(SWIPE_HINT_KEY, '1');
+    this.mark('swipe-hint', 'Swipe hint shown');
+    this.bannerUntil = this.elapsed + SWIPE_HINT_MS;
+    // Up the middle of the screen from just under his boots, the swipe a straight drive is.
+    const at = this.scene.batterOnScreen();
+    const hint = swipeHint(this.hud.viewport, { x: at.width / 2, y: at.feet.y + 40 });
+    window.setTimeout(() => hint.close(), SWIPE_HINT_MS + 400);
   }
   /** The keeper's card has been up this visit: `?keeperintro=1` shows it once a visit, not every spinner's ball. */
   private keeperTold = false;

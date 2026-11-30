@@ -30,102 +30,25 @@ const ADS: Ad[] = [
 ];
 
 /**
- * The portal build's boards (`src/game/portal.ts`): a design on each, and no
- * words, neither the game's name nor a sponsor's, made-up or not. Six panels
- * in the sponsors' colours, none of them orange for the same reason: the
- * lean of the brand's chevrons, stripes, a halftone, the seam of a ball,
- * waves and a bolt. Each is drawn into its panel's box, `w` by `h` from `x`.
+ * The portal build's boards (`src/game/portal.ts`): no words, neither the
+ * game's name nor a sponsor's, made-up or not, and no pattern either, only
+ * two solid colours a board each in turn: navy and the brand's royal blue,
+ * the sponsors' colours, and still not orange, for the fielders' sake.
  */
-type Pattern = (ctx: CanvasRenderingContext2D, x: number, w: number, h: number) => void;
-const LEAN = Math.tan(12 * Math.PI / 180);
-const PATTERNS: Pattern[] = [
-  // Navy, gold chevrons running along it.
-  (ctx, x, w, h) => {
-    ctx.fillStyle = '#10223a'; ctx.fillRect(x, 0, w, h);
-    ctx.fillStyle = '#ffc531';
-    for (let i = 0; i < 9; i++) {
-      const cx = x + 30 + i * 70, alpha = 0.25 + 0.75 * (i / 8);
-      ctx.globalAlpha = alpha;
-      ctx.beginPath(); ctx.moveTo(cx, 24); ctx.lineTo(cx + 26, h / 2); ctx.lineTo(cx, h - 24);
-      ctx.lineTo(cx + 16, h - 24); ctx.lineTo(cx + 42, h / 2); ctx.lineTo(cx + 16, 24); ctx.closePath(); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  },
-  // Royal blue, white stripes at the brand's lean.
-  (ctx, x, w, h) => {
-    ctx.fillStyle = '#1f5fd6'; ctx.fillRect(x, 0, w, h);
-    ctx.save(); ctx.beginPath(); ctx.rect(x, 0, w, h); ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for (let i = -2; i < 12; i++) {
-      const bx = x + i * 64;
-      ctx.beginPath(); ctx.moveTo(bx + h * LEAN, 0); ctx.lineTo(bx + h * LEAN + 18, 0); ctx.lineTo(bx + 18, h); ctx.lineTo(bx, h); ctx.closePath(); ctx.fill();
-    }
-    ctx.fillStyle = '#0d2f7a'; ctx.fillRect(x, h - 14, w, 14);
-    ctx.restore();
-  },
-  // Purple, a lime halftone growing across it.
-  (ctx, x, w, h) => {
-    ctx.fillStyle = '#3b1f6e'; ctx.fillRect(x, 0, w, h);
-    ctx.fillStyle = '#b8f24a';
-    const step = 20;
-    for (let cx = step / 2; cx < w; cx += step) {
-      for (let cy = step / 2; cy < h; cy += step) {
-        const r = 1 + 7 * Math.pow(cx / w, 1.4) * (0.75 + 0.25 * Math.sin(cy / 9));
-        ctx.beginPath(); ctx.arc(x + cx, cy, r, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-  },
-  // White, a ball's red seam curving across it with its stitches.
-  (ctx, x, w, h) => {
-    ctx.fillStyle = '#f4f6f8'; ctx.fillRect(x, 0, w, h);
-    const y = (t: number) => h / 2 + Math.sin(t * Math.PI * 2) * 26;
-    ctx.strokeStyle = '#c4122f'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-    for (const off of [-9, 9]) {
-      ctx.beginPath();
-      for (let i = 0; i <= 64; i++) { const t = i / 64; const px = x + t * w; i ? ctx.lineTo(px, y(t) + off) : ctx.moveTo(px, y(t) + off); }
-      ctx.stroke();
-    }
-    ctx.lineWidth = 3; ctx.strokeStyle = '#7a0a1c';
-    for (let i = 1; i < 40; i++) {
-      const t = i / 40, px = x + t * w, py = y(t);
-      ctx.beginPath(); ctx.moveTo(px - 4, py - 16); ctx.lineTo(px + 4, py - 3); ctx.moveTo(px - 4, py + 3); ctx.lineTo(px + 4, py + 16); ctx.stroke();
-    }
-    ctx.fillStyle = '#16304a'; ctx.fillRect(x, h - 12, w, 12);
-  },
-  // Teal, three waves of mint laid over each other.
-  (ctx, x, w, h) => {
-    ctx.fillStyle = '#0e7c7b'; ctx.fillRect(x, 0, w, h);
-    const tones = ['rgba(184,240,230,0.35)', 'rgba(184,240,230,0.55)', 'rgba(255,255,255,0.85)'];
-    tones.forEach((tone, k) => {
-      ctx.fillStyle = tone; ctx.beginPath(); ctx.moveTo(x, h);
-      for (let i = 0; i <= 80; i++) {
-        const t = i / 80;
-        ctx.lineTo(x + t * w, h * (0.42 + 0.17 * k) + Math.sin((t * 3 + k * 0.33) * Math.PI * 2) * (12 - k * 2));
-      }
-      ctx.lineTo(x + w, h); ctx.closePath(); ctx.fill();
-    });
-  },
-  // Black, a lime bolt zigzagging along it.
-  (ctx, x, w, h) => {
-    ctx.fillStyle = '#111418'; ctx.fillRect(x, 0, w, h);
-    ctx.strokeStyle = 'rgba(184,242,74,0.25)'; ctx.lineWidth = 22; ctx.lineJoin = 'miter';
-    const zig = () => { ctx.beginPath(); for (let i = 0; i <= 10; i++) { const px = x + 20 + i * 60, py = i % 2 ? h - 30 : 30; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); };
-    zig(); ctx.strokeStyle = '#b8f24a'; ctx.lineWidth = 8; zig();
-  },
-];
+const PLAIN = ['#16304a', '#1f5fd6', '#16304a', '#1f5fd6', '#16304a', '#1f5fd6'];
 
 /** Boards per sponsor round the ground. */
 const LAPS = 5;
 /** How many boards make the ring: a word put up on all of them repeats this often. */
-export const BOARD_PANELS = (ON_PORTAL ? PATTERNS.length : ADS.length) * LAPS;
+export const BOARD_PANELS = (ON_PORTAL ? PLAIN.length : ADS.length) * LAPS;
 
 function boardTexture(anisotropy: number) {
   const panelW = 640, H = 128;
-  const panels = ON_PORTAL ? PATTERNS.length : ADS.length;
+  const panels = ON_PORTAL ? PLAIN.length : ADS.length;
   const canvas = document.createElement('canvas'); canvas.width = panelW * panels; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  if (ON_PORTAL) PATTERNS.forEach((paint, i) => {
-    paint(ctx, i * panelW, panelW, H);
+  if (ON_PORTAL) PLAIN.forEach((colour, i) => {
+    ctx.fillStyle = colour; ctx.fillRect(i * panelW, 0, panelW, H);
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(i * panelW, 0, 3, H);
   });
   const font = (weight: number, size: number) => `${weight} ${size}px "Arial Black", "Helvetica Neue", Arial, system-ui, sans-serif`;

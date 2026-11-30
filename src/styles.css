@@ -9032,3 +9032,21 @@ video.whatsnew-film.is-fit{height:auto;object-fit:contain;
   .lu-line{display:none}
   .lu-stage{gap:calc(var(--u) * 10)}
 }
+
+/* The portal build's swipe hint (`src/ui/SwipeHint.ts`): a thumb swiping up from the bat towards the
+   bowler, twice, over SWIPE TO HIT, taking no touch. Sizes in --u, so the desktop column scales it too. */
+.swipe-hint{position:absolute;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .25s ease}
+.swipe-hint.is-on{opacity:1}
+.swipe-hint .sh-thumb{position:absolute;left:var(--x);top:var(--y);width:calc(var(--u) * 46);height:calc(var(--u) * 46);margin:calc(var(--u) * -23) 0 0 calc(var(--u) * -23);border-radius:50%;
+  background:radial-gradient(circle,#fff 0 38%,rgba(255,255,255,.35) 40% 62%,rgba(255,255,255,0) 64%);
+  box-shadow:0 0 calc(var(--u) * 18) rgba(255,255,255,.55);animation:sh-swipe 1.25s cubic-bezier(.3,.6,.25,1) infinite}
+.swipe-hint .sh-trail{position:absolute;left:var(--x);top:calc(var(--y) - var(--u) * 190);width:calc(var(--u) * 14);height:calc(var(--u) * 190);margin-left:calc(var(--u) * -7);border-radius:calc(var(--u) * 7);
+  background:linear-gradient(to top,rgba(255,255,255,0),rgba(255,255,255,.7));transform-origin:50% 100%;animation:sh-trail 1.25s cubic-bezier(.3,.6,.25,1) infinite}
+.swipe-hint .sh-word{position:absolute;left:var(--x);top:calc(var(--y) + var(--u) * 34);transform:translateX(-50%);white-space:nowrap;
+  font-family:var(--f-display);font-size:calc(var(--u) * 26);letter-spacing:.04em;color:#fff;text-shadow:0 calc(var(--u) * 2) calc(var(--u) * 10) rgba(0,0,0,.6)}
+@keyframes sh-swipe{0%{transform:translateY(0) scale(.8);opacity:0}12%{opacity:1;transform:translateY(0) scale(1)}62%{transform:translateY(calc(var(--u) * -190)) scale(1);opacity:1}82%,100%{transform:translateY(calc(var(--u) * -200)) scale(.9);opacity:0}}
+@keyframes sh-trail{0%,12%{transform:scaleY(0);opacity:0}62%{transform:scaleY(1);opacity:1}82%,100%{transform:scaleY(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .swipe-hint .sh-thumb{animation:none;transform:translateY(calc(var(--u) * -190))}
+  .swipe-hint .sh-trail{animation:none;transform:none}
+}
