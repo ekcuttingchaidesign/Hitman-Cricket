@@ -191,6 +191,19 @@ check(!over.room && !over.results && over.rings === 0 && over.key === 'LEADERBOA
   await other.evaluate(() => window.__cricket.knockoutEndAt(null));
   await other.waitForFunction(() => !!document.getElementById('ko-results'), null, { timeout: 60000 }).catch(() => {});
   check(await other.evaluate(() => !!document.getElementById('ko-results')), 'and the count runs out into the Results by itself');
+  // CHANGE MODE (section 59): back from the Results the end screen has a way home under its keys, and it lands on
+  // Choose a mode with the Knockout poster in front, the room let go. Before it, the two led only to each other.
+  await other.locator('#ko-res-close').click();
+  await other.waitForTimeout(300);
+  const home = await other.evaluate(() => { const link = document.getElementById('ko-modes')?.getBoundingClientRect(), again = document.getElementById('ko-again')?.getBoundingClientRect();
+    return { link: !!link && link.height >= 44 * innerWidth / 402 - 1, under: !!link && !!again && link.top >= again.bottom, words: document.getElementById('ko-modes')?.textContent?.trim() }; });
+  check(home.link && home.under && home.words === 'CHANGE MODE', 'back from the Results, CHANGE MODE stands under the end screen\'s keys', JSON.stringify(home));
+  await other.locator('#ko-modes').click();
+  await other.waitForTimeout(800);
+  const landed = await other.evaluate(() => { const rail = document.getElementById('modes-rail')?.getBoundingClientRect(), poster = document.getElementById('mode-knockout-poster')?.getBoundingClientRect();
+    return { modes: !!document.getElementById('modes')?.offsetParent, moment: !!document.getElementById('ko-moment'), room: !!window.__cricket.knockout?.(), up: document.body.classList.contains('ko-up'),
+      front: !!rail && !!poster && Math.abs((poster.left + poster.right) / 2 - (rail.left + rail.right) / 2) < 40 }; });
+  check(landed.modes && !landed.moment && !landed.room && !landed.up && landed.front, 'CHANGE MODE lets the room go and lands on Choose a mode, the Knockout poster in front', JSON.stringify(landed));
   await other.close();
 }
 // The room over, LEADERBOARD is its Results again; and PLAY AGAIN puts the end screen away for a new room.

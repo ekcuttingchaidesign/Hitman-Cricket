@@ -2528,7 +2528,21 @@ as it stands, kept up as balls arrive through `hud.knockoutStandings`,
 redrawn where it is scrolled to); once it is over, its Results. The innings'
 own scorecard is not reached from there any more. SHARE is a square green
 key at the head of the row (`#ko-share`, `.ko-share-key`), so neither of the
-two gives up its place, and sends the finish as a picture (below).
+two gives up its place, and sends the finish as a picture (below). Under the
+row, CHANGE MODE (`#ko-modes`, `.ko-modes-key`, `knockoutModes` in
+`src/Game.ts`; Battle Royale page, section 59): the way home, quiet, the keys
+moved up 32 for it (`has-modes`). Out early, the end screen and its Results
+led only to each other or to another room, and a friend of the owner's could
+only reload the page (30 November 2026); every other mode's end card has a
+MODE key. Its icon is that key's grid drawn finer (`icon-modes.svg`, a 1.5
+stroke): a carousel of posters was tried and the owner kept the grid,
+cleaner. It lands on Choose a
+mode with the Knockout poster in front, the room let go. A practice room, a
+match over and WINNER go straight there; out of a match still being played it
+asks first in the challenges' leave sheet (`knockoutLeave`, `#ko-leave`:
+LEAVE THE ROOM?, STAY the wide key), since leaving lets the seat go: the
+place stands and pays, and only the room's next match goes on without them.
+`knockout-check` and `friends-check` walk both.
 KNOCKED OUT opens on the glass break (Figma section 37, "Knocked out,
 version 2: it should hurt", `830:8574`, the owner's pick on 18 November
 2026), about 3.4 seconds before the keys: the hit, a white frame and the

@@ -226,16 +226,16 @@ export class KnockoutMoment {
   /** The scoreboard's box on the screen, for its cracks before it goes. */
   private bugAt: { x: number; y: number; ix: number; iy: number } | null = null;
 
-  constructor(private readonly host: HTMLElement, private view: MomentView, keys: { again(): void; card(): void; sound?(cue: MomentSound): void; watch?(id: number | null): void; board?(): void; share?(view: MomentView): void }) {
+  constructor(private readonly host: HTMLElement, private view: MomentView, keys: { again(): void; card(): void; sound?(cue: MomentSound): void; watch?(id: number | null): void; board?(): void; share?(view: MomentView): void; modes?(): void }) {
     this.sound = keys.sound ?? null;
     this.times = view.won ? TIMES.won : TIMES.lost;
     this.root = document.createElement('div');
-    this.root.className = `ko-moment ${view.won ? 'is-won' : 'is-lost'}`;
+    this.root.className = `ko-moment ${view.won ? 'is-won' : 'is-lost'}${keys.modes ? ' has-modes' : ''}`;
     this.root.id = 'ko-moment';
     this.root.setAttribute('role', 'dialog');
     this.root.innerHTML = `${view.won ? '' : '<div class="ko-drain" aria-hidden="true"></div>'}<canvas class="ko-moment-stage" aria-hidden="true"></canvas>
       <p class="ko-moment-said"></p>
-      <div class="ko-moment-keys">${keys.share ? `<button type="button" class="ko-share-key" id="ko-share" aria-label="Share your finish as a picture">${icon('share')}</button>` : ''}${cta({ kind: 'secondary', label: 'SCORECARD', id: 'ko-card', icon: 'trophy' })}${cta({ kind: 'primary', label: 'PLAY AGAIN', id: 'ko-again', moving: true })}</div>`;
+      <div class="ko-moment-keys">${keys.share ? `<button type="button" class="ko-share-key" id="ko-share" aria-label="Share your finish as a picture">${icon('share')}</button>` : ''}${cta({ kind: 'secondary', label: 'SCORECARD', id: 'ko-card', icon: 'trophy' })}${cta({ kind: 'primary', label: 'PLAY AGAIN', id: 'ko-again', moving: true })}</div>${keys.modes ? `<button type="button" class="ko-modes-key" id="ko-modes">${icon('modes')}<span>CHANGE MODE</span></button>` : ''}`;
     host.append(this.root);
     this.say();
     // The card waits underneath, out of sight: what shows through the dark is the match.
@@ -244,6 +244,12 @@ export class KnockoutMoment {
     this.drain = this.root.querySelector<HTMLElement>('.ko-drain');
     this.ctx = this.canvas.getContext('2d')!;
     this.root.querySelector<HTMLButtonElement>('#ko-again')!.onclick = event => { event.stopPropagation(); this.close(); keys.again(); };
+    // CHANGE MODE (Battle Royale page, section 59): the way home. Out early, the end screen had SHARE, LEADERBOARD and
+    // PLAY AGAIN, and the Results' back key came straight back here, so a player who did not want another room could
+    // only reload the page (a friend of the owner's, 30 November 2026). Quiet, under the row, in reach of the thumb and
+    // never taken for PLAY AGAIN. Whether it asks first is the game's (`knockoutModes`).
+    const modes = this.root.querySelector<HTMLButtonElement>('#ko-modes');
+    if (modes) modes.onclick = event => { event.stopPropagation(); keys.modes!(); };
     // SHARE (K11, K9 v2): the finish as a picture, X7. A square key beside the two, so neither gives up its place; not
     // while the place is still to come with the cut.
     const share = this.root.querySelector<HTMLButtonElement>('#ko-share');
