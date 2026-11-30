@@ -223,6 +223,9 @@ body.ko-glass .stage.result-open .score-stack{display:block;z-index:9}
 .ko-modes-key .k-icon{width:calc(var(--u,1px) * 18);height:calc(var(--u,1px) * 18)}
 .ko-modes-key:active{color:#fff;background:#ffffff14}
 .ko-modes-key:focus-visible{outline:2px solid #ffffffb3;outline-offset:2px}
+/* Its question in a match (`knockoutLeave`) is the challenges' leave sheet, laid over the end screen: in its own layer's
+   place, under it, nothing showed and the end screen's keys took the taps. */
+#ko-leave.cc-layer{z-index:130}
 @media (prefers-reduced-motion:reduce){.ko-moment-keys,.ko-drain,.ko-modes-key{transition:none}}
 
 /*
