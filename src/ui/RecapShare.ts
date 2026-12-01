@@ -74,6 +74,27 @@ function load(src: string): Promise<HTMLImageElement> {
   });
 }
 
+let scaling: Promise<boolean> | null = null;
+/**
+ * Whether this browser scales HTML in an SVG picture by a transform: a 10-pixel
+ * square scaled by two must fill the point at 15, 15. Asked once; where it does
+ * not, the poster is painted at its own size and enlarged as a picture.
+ */
+function scalesInside(): Promise<boolean> {
+  scaling ??= (async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><foreignObject x="0" y="0" width="40" height="40">'
+      + '<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:40px;height:40px"><div style="position:absolute;left:0;top:0;width:20px;height:20px;transform:scale(2);transform-origin:0 0">'
+      + '<div style="position:absolute;left:5px;top:5px;width:10px;height:10px;background:#ff0000"></div></div></div></foreignObject></svg>';
+    const img = await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0);
+    const [r, g, b, a] = ctx.getImageData(25, 25, 1, 1).data;
+    return a > 200 && r > 200 && g < 60 && b < 60;
+  })().catch(() => false);
+  return scaling;
+}
+
 /**
  * The poster drawn into a canvas at `scale` of the design's pixel, finished:
  * every element printed, the batter in if he has been rendered, no SHARE key.
@@ -113,12 +134,19 @@ export async function paintPoster(section: HTMLElement, ground: string, scale: n
     copy.style.position = 'absolute'; copy.style.left = '0'; copy.style.top = '0';
     copy.style.width = `${W}px`; copy.style.height = `${H}px`; copy.style.opacity = '1';
     const xml = new XMLSerializer().serializeToString(copy);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * scale}" height="${H * scale}" viewBox="0 0 ${W} ${H}">`
-      + `<style>${await faceRules()}</style>`
-      + `<foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${ground}">${xml}</div></foreignObject></svg>`;
-    const img = await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    // Drawn at the picture's own size and scaled up by a transform inside it:
+    // Safari does not scale a foreignObject's HTML by the SVG's viewBox, and
+    // sent the poster out at 60% in the print's top-left corner (on WhatsApp,
+    // 1 December 2026).
     const out = document.createElement('canvas');
     out.width = Math.round(W * scale); out.height = Math.round(H * scale);
+    const inside = await scalesInside(), k = inside ? scale : 1;
+    const w = Math.round(W * k), h = Math.round(H * k);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">`
+      + `<style>${await faceRules()}</style>`
+      + `<foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${w}px;height:${h}px;overflow:hidden;background:${ground}">`
+      + `<div style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;transform:scale(${k});transform-origin:0 0">${xml}</div></div></foreignObject></svg>`;
+    const img = await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
     const ctx = out.getContext('2d')!;
     // Safari can draw an SVG image before its faces are in: draw it, give it a moment, draw it again.
     ctx.drawImage(img, 0, 0, out.width, out.height);

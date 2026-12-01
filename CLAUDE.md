@@ -1159,7 +1159,13 @@ copy laid out off screen at 402 by 874 with every move finished
 (`.rc-still`), each element's computed style written onto it, the faces and
 pictures inlined as data (an SVG image fetches nothing), the batter's canvas
 copied across as a picture, and the lot drawn into a canvas through an SVG
-`foreignObject`. It goes through the share sheet as a file where one can go
+`foreignObject`. The SVG is drawn at the picture's own size with the poster
+scaled up by a transform inside it, never by the SVG's viewBox: Safari does
+not scale a `foreignObject`'s HTML by a viewBox, and the first pictures the
+owner sent on WhatsApp had the poster at 60% in the print's top-left corner.
+A ten-pixel test picture asks the browser once whether the transform holds
+(`scalesInside`); where it does not, the poster is painted at its own size
+and enlarged. It goes through the share sheet as a file where one can go
 and is saved where not (`sendPicture`, with a note saying so). Each poster's
 picture is made ahead once it has printed in (`PRINTED`, 2.6 s) and as the
 finger lands on the key, since Safari will not open a sheet a second after
