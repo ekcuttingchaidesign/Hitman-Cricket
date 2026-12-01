@@ -1041,12 +1041,9 @@ export class Game {
     this.hud.onNoticeRow = notice => this.noticeRow(notice);
     this.hud.onNoticesBoard = () => { track('notices-board', 'The boards opened from an empty Notifications'); this.showBoard(); };
     this.hud.on('modes-stats', this.showStats);
-    // In December the year recap's tile takes My Profile's place beside the
-    // boards (`recap-door.ts`); the avatar at the top still opens My Profile.
-    if (RECAP_DOOR && !NO_BOARD) {
-      document.getElementById('modes-stats')?.classList.add('hidden');
-      document.getElementById('modes-recap')?.classList.remove('hidden');
-    }
+    // In December the year recap's card stands under the rail, above Super
+    // Knockout's, where the first screen of Choose a mode shows it (`recap-door.ts`).
+    if (RECAP_DOOR && !NO_BOARD) document.getElementById('modes-recap')?.classList.remove('hidden');
     this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
@@ -1457,6 +1454,7 @@ export class Game {
     // The picker replaces the card, and the stars were asked of the card.
     this.putRatingAway();
     this.hud.modes(at);
+    this.warmRecap();
     // What this browser already knows goes up with the screen, and the places
     // the store keeps are asked for behind it.
     const view = this.modeSelectView();
@@ -4515,6 +4513,7 @@ export class Game {
     const go = () => (this.locked ? this.walkOut() : this.modes());
     // A build with nothing but one mode in it has no update to tell.
     if (NO_BOARD || !whatsNewDue()) return go();
+    if (STORIES.some(one => one.sunset)) this.warmRecap();
     markWhatsNewShown();
     // Put away, or moved on from by themselves, the Super10 film's stories land on its poster.
     const told = STORIES.some(one => one.opens === 'super10') && SUPER10_OPEN && !SUPER10_ONLY;
@@ -4552,6 +4551,19 @@ export class Game {
   }
 
   private recapOpen = false;
+  private recapWarm = false;
+  /**
+   * The recap's code, faces, renderer and song fetched while a door to it is
+   * on screen, not on the tap: opened cold it took seconds to come up, the
+   * owner found on a phone (1 December 2026).
+   */
+  private warmRecap() {
+    if (!RECAP_DOOR || NO_BOARD || this.recapWarm) return;
+    this.recapWarm = true;
+    this.audio.warm('recap');
+    void import('./ui/Recap').then(m => m.warmRecap()).catch(() => undefined);
+    void import('./ui/RecapPreview').catch(() => undefined);
+  }
   /**
    * The year recap, opened from one of its doors with its song under it, and
    * the screen's own music back when it is closed. Until it reads the player's
@@ -4565,7 +4577,8 @@ export class Game {
       const [{ openRecap }, { sampleSeason }] = await Promise.all([import('./ui/Recap'), import('./ui/RecapPreview')]);
       const { posters, avatar } = sampleSeason();
       await openRecap(this.appRoot, posters, {
-        avatar, music: on => this.audio.music(on ? 'recap' : 'cover'), onClose: () => { this.recapOpen = false; },
+        // Crossed over, the cover's music fading out under the recap's and back.
+        avatar, music: on => this.audio.music(on ? 'recap' : 'cover', 700), onClose: () => { this.recapOpen = false; },
       });
     } catch (error) {
       this.recapOpen = false;

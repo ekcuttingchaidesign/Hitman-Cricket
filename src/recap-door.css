@@ -1,5 +1,5 @@
 /*
-  The year recap's two ways in, the pink sunset (`RecapStory.ts`; Figma Year Recap page, "Getting in", S1 and T1).
+  The year recap's two ways in, the pink sunset (`RecapStory.ts`; Figma Year Recap page, "Getting in", S1 and its card).
 
   One sky drawn twice: a pink ground, a marigold sun setting into an ink crease with two marigold lines across it,
   and the game's batter at the top of a lofted six in silhouette, ink with a cream edge where the light catches him.
@@ -12,28 +12,34 @@
 @font-face{font-family:'Poppins';src:url('./assets/poppins-devanagari-900-normal.woff2') format('woff2');font-weight:900;font-display:block;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09}
 
 .rd-sky{position:absolute;inset:0;overflow:hidden;background:#ff3da8;pointer-events:none}
-.rd-sky>*{position:absolute;display:block}
+.rd-sky>i{position:absolute;display:block}
+.rd-scene{position:absolute}
+.rd-scene>*{position:absolute;display:block;margin:0}
 .rd-sun{border-radius:50%;background:radial-gradient(circle,#ffc634 0 66%,#ffb000 66.5%)}
 .rd-batter{background:#0b0b0f;-webkit-mask:var(--batter) center/contain no-repeat;mask:var(--batter) center/contain no-repeat}
 .rd-batter.is-edge{background:#f2e8d5}
 .rd-grain{inset:0;opacity:.6;background:url('./assets/entry/grain.webp') 0 0/50px 50px}
 
-/* The story's sky: the crease 334 up from the foot, the sun's middle 70 over it, the batter's boots over the line. */
+/*
+  The story. The ink ground holds the words, 334 up from the foot. The sky over it is the design's own, from 88 down
+  to the crease at 540 on its 874-high phone, drawn as one scene and scaled as one (--s, `fitRecapStory`) to the
+  room a shorter screen leaves between the chrome and the crease: the sun, the batter and the Hindi shrink together
+  and never into each other.
+*/
 .is-recap{
   --ground:calc(var(--u) * 334 + env(safe-area-inset-bottom,0px));
-  /* The batter is 430 tall on the design's phone, his crown 140 down; on a shorter screen he is shrunk to keep it
-     there, so देखो वो आ गया! never lands on his helmet. */
-  --bh:min(calc(var(--u) * 430),calc(100cqh - var(--ground) + var(--u) * 30 - var(--u) * 156 - env(safe-area-inset-top,0px)));
   width:100%;max-width:none;display:block;padding:0;background:#ff3da8;color:#f2e8d5;font-family:var(--f-ui)
 }
 .is-recap>*{position:absolute;margin:0}
 .is-recap .rds-stage{inset:0;pointer-events:none}
-.rd-sky:not(.is-tile) .rd-sun{left:50%;width:calc(var(--u) * 360);height:calc(var(--u) * 360);margin-left:calc(var(--u) * -180);bottom:calc(var(--ground) - var(--u) * 110)}
-.rd-sky:not(.is-tile) .rd-batter{left:calc(var(--u) * 30);width:calc(var(--bh) * .805);height:var(--bh);bottom:calc(var(--ground) - var(--u) * 30)}
-.rd-sky:not(.is-tile) .rd-batter.is-edge{transform:translate(calc(var(--u) * 4),calc(var(--u) * -3))}
-.rd-sky:not(.is-tile) .rd-ground{left:0;right:0;bottom:0;height:var(--ground);
+.is-recap .rd-scene{left:50%;bottom:var(--ground);width:calc(var(--u) * 402);height:calc(var(--u) * 452);margin-left:calc(var(--u) * -201);
+  transform:scale(var(--s,1));transform-origin:50% 100%}
+.is-recap .rd-sun{left:calc(var(--u) * 21);top:calc(var(--u) * 202);width:calc(var(--u) * 360);height:calc(var(--u) * 360)}
+.is-recap .rd-batter{left:calc(var(--u) * 30);top:calc(var(--u) * 52);width:calc(var(--u) * 346);height:calc(var(--u) * 430)}
+.is-recap .rd-batter.is-edge{transform:translate(calc(var(--u) * 4),calc(var(--u) * -3))}
+.is-recap .rd-ground{left:0;right:0;bottom:0;height:var(--ground);
   background:linear-gradient(#ffb000 0 calc(var(--u) * 6),#0b0b0f calc(var(--u) * 6) calc(var(--u) * 16),#ffb000 calc(var(--u) * 16) calc(var(--u) * 19),#0b0b0f calc(var(--u) * 19))}
-.rds-hindi{position:absolute;left:calc(var(--u) * 24);top:calc(var(--u) * 92 + env(safe-area-inset-top,0px));display:flex;flex-direction:column;
+.rds-hindi{left:calc(var(--u) * 24);top:calc(var(--u) * 4);display:flex;flex-direction:column;
   font:900 calc(var(--u) * 38)/1.3 Poppins,'Noto Sans Devanagari',sans-serif;color:#0b0b0f;transform:rotate(-4deg);transform-origin:0 0}
 .rds-hindi span{display:block}
 
@@ -60,19 +66,22 @@
 .rds-later{min-height:44px;padding:0;border:0;background:none;color:#f2e8d5;cursor:pointer;font:400 calc(var(--u) * 16)/1 var(--f-display);letter-spacing:.12em}
 .rds-open:focus-visible,.rds-later:focus-visible,.rds-x:focus-visible{outline:2px solid #f2e8d5;outline-offset:3px}
 
-/* The tile, in My Profile's place: the same sky shrunk to the square. */
-.ms-card.ms-recap{display:block;padding:0;overflow:hidden;border-color:#ffffff1f;background:#ff3da8;color:#0b0b0f;cursor:pointer;
-  font-family:var(--f-ui);text-align:left;-webkit-tap-highlight-color:transparent}
-.rd-sky.is-tile .rd-sun{left:calc(var(--u) * 58);top:calc(var(--u) * 102);width:calc(var(--u) * 140);height:calc(var(--u) * 140)}
-.rd-sky.is-tile .rd-batter{left:calc(var(--u) * 80);top:calc(var(--u) * 56);width:calc(var(--u) * 95);height:calc(var(--u) * 118)}
-.rd-sky.is-tile .rd-batter.is-edge{transform:translate(calc(var(--u) * 2),calc(var(--u) * -2))}
-.rd-sky.is-tile .rd-ground{display:none}
-.ms-recap-words{position:absolute;left:calc(var(--u) * 14);top:calc(var(--u) * 14);display:flex;flex-direction:column;gap:calc(var(--u) * 5)}
-.ms-recap-eyebrow{font:700 calc(var(--u) * 9)/1 'Space Grotesk',var(--f-ui);letter-spacing:.08em}
-.ms-recap-title{font:400 calc(var(--u) * 17)/calc(var(--u) * 18) var(--f-display);letter-spacing:.01em}
-.ms-recap-open{position:absolute;left:calc(var(--u) * 14);top:calc(var(--u) * 136);width:calc(var(--u) * 60);height:calc(var(--u) * 24);border-radius:999px;
-  display:grid;place-items:center;background:#0b0b0f;color:#f2e8d5;font:400 calc(var(--u) * 12)/1 var(--f-display);letter-spacing:.04em;box-shadow:0 calc(var(--u) * 3) 0 #0000004d}
-.ms-recap::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:45%;pointer-events:none;transform:skewX(-12deg);
+/* The card under the rail on Choose a mode, above Super Knockout's: the same sky, wide, the batter at the right. */
+.ms-recap{position:relative;flex-shrink:0;display:block;width:100%;height:calc(var(--u) * 110);margin:0;padding:0;overflow:hidden;isolation:isolate;
+  border:1.5px solid #ffffff2e;border-radius:24px;background:#ff3da8;color:#0b0b0f;cursor:pointer;font-family:var(--f-ui);text-align:left;
+  box-shadow:0 14px 30px #00000080,0 0 24px #ff3da826;-webkit-tap-highlight-color:transparent}
+.ms-recap:active{transform:scale(.985)}
+.rd-sky.is-wide .rd-scene{inset:0}
+.rd-sky.is-wide .rd-sun{left:calc(var(--u) * 222);top:calc(var(--u) * 34);width:calc(var(--u) * 156);height:calc(var(--u) * 156)}
+.rd-sky.is-wide .rd-batter{left:calc(var(--u) * 222);top:calc(var(--u) * -12);width:calc(var(--u) * 105);height:calc(var(--u) * 130)}
+.rd-sky.is-wide .rd-batter.is-edge{transform:translate(calc(var(--u) * 2),calc(var(--u) * -2))}
+.rd-sky.is-wide .rd-ground{display:none}
+.ms-recap-words{position:absolute;left:calc(var(--u) * 16);top:calc(var(--u) * 14);display:flex;flex-direction:column;gap:calc(var(--u) * 5)}
+.ms-recap-eyebrow{font:700 calc(var(--u) * 10)/1 'Space Grotesk',var(--f-ui);letter-spacing:.08em}
+.ms-recap-title{font:400 calc(var(--u) * 20)/calc(var(--u) * 21) var(--f-display);letter-spacing:.01em}
+.ms-recap-open{position:absolute;left:calc(var(--u) * 16);top:calc(var(--u) * 74);width:calc(var(--u) * 66);height:calc(var(--u) * 24);border-radius:999px;
+  display:grid;place-items:center;background:#0b0b0f;color:#f2e8d5;font:400 calc(var(--u) * 13)/1 var(--f-display);letter-spacing:.04em;box-shadow:0 calc(var(--u) * 3) 0 #0000004d}
+.ms-recap::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:40%;pointer-events:none;transform:skewX(-12deg);
   background:linear-gradient(90deg,#fff0,#ffffff3d,#fff0);opacity:0}
 
 @media (prefers-reduced-motion:no-preference){
@@ -90,7 +99,7 @@
   .rds-keys{animation:rd-fade .4s ease-out 1.85s both}
   .rds-open::after{content:"";position:absolute;inset:0 auto 0 -40%;width:30%;transform:skewX(-12deg);
     background:linear-gradient(90deg,#fff0,#ffffffa6,#fff0);animation:rd-glint 4s ease-in-out 2.6s infinite}
-  /* The tile: the sun rises into its corner on sight, and every six seconds a soft band of light crosses it. */
+  /* The card: the sun rises into its corner on sight, and every six seconds a soft band of light crosses it. */
   .ms-recap .rd-sun{animation:rd-rise .9s cubic-bezier(.2,.9,.25,1) .2s both}
   .ms-recap::after{animation:rd-band 6s ease-in-out 1.5s infinite}
 }

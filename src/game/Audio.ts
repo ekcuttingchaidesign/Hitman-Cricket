@@ -310,16 +310,36 @@ export class GameAudio {
    * it: the sheet is a screen on top of the innings-end card, not a screen
    * instead of it, so nothing tells the music to stop and it does not.
    */
-  music(track: Track | null) {
+  /**
+   * `fadeMs` crosses over rather than cutting: what is playing fades out over
+   * it and the track asked for fades in over it, as the year recap opens over
+   * the cover's music and hands it back (a cut there was a jolt, the owner
+   * found, 1 December 2026). Without it, the cut every other screen has.
+   */
+  music(track: Track | null, fadeMs = 0) {
     // Music means a screen that is not the innings, so the crowd goes.
     if (track) this.crowd(null);
     if (this.disposed || track === this.wanted) return;
     // KNOCKED OUT's music is a sting, and the winner's a fanfare: each from its top every time.
     // The recap opens on its intro every time.
     if (track === 'knockout' || track === 'winner' || track === 'recap') this.positions.delete(track);
-    this.hush(true);
+    if (fadeMs > 0) this.letGo(fadeMs); else this.hush(true);
     this.wanted = track;
-    this.resume();
+    this.resume(false, fadeMs);
+  }
+  /** What is playing faded out over `ms` and rewound, rather than stopped dead. */
+  private letGo(ms: number) {
+    const playing = this.playing, context = this.context;
+    if (!playing || !context) { this.hush(true); return; }
+    this.disarm();
+    this.playing = null;
+    this.positions.set(playing.track, 0);
+    const now = context.currentTime, gain = playing.gain.gain, end = now + ms / 1000;
+    gain.cancelScheduledValues?.(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(0, end);
+    playing.source.onended = () => { playing.source.disconnect(); playing.gain.disconnect(); };
+    try { playing.source.stop(end + .05); } catch { playing.source.disconnect(); playing.gain.disconnect(); }
   }
   /**
    * Fetches a track without playing it. The card's music is a megabyte, and a
@@ -363,7 +383,7 @@ export class GameAudio {
    * the card — and by the time the fade is over, whatever that tap started has
    * already taken the music away if it was going to.
    */
-  private resume(afterGesture = false) {
+  private resume(afterGesture = false, fadeMs = 0) {
     const track = this.wanted;
     if (!track || this.musicOff || this.backgrounded || this.disposed || this.broken.has(track)) return;
     if (this.playing?.track === track) return;
@@ -371,7 +391,7 @@ export class GameAudio {
     if (!context) { this.plain.add(track); this.resumeElement(track, afterGesture); return; }
     const buffer = this.decoded.get(track);
     // Still arriving: it starts itself when it lands, if it is still wanted.
-    if (!buffer) { void this.track(track).then(() => { if (this.wanted === track) this.resume(afterGesture); }); return; }
+    if (!buffer) { void this.track(track).then(() => { if (this.wanted === track) this.resume(afterGesture, fadeMs); }); return; }
     // A context that is not running yet is asked to, and armed for the next
     // touch in case asking is not enough — nobody has touched the page yet.
     // Whichever lets it through first starts the track, faded in, since either
@@ -393,6 +413,9 @@ export class GameAudio {
       gain.gain.setValueAtTime(0, now);
       gain.gain.setValueAtTime(0, now + FADE_IN_MS / 1000);
       gain.gain.linearRampToValueAtTime(gainOf(track), now + FADE_IN_MS / 1000 + .25);
+    } else if (fadeMs > 0) {
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(gainOf(track), now + fadeMs / 1000);
     } else gain.gain.value = gainOf(track);
     source.connect(gain); gain.connect(context.destination);
     const from = loopedAt(track, this.positions.get(track) ?? 0, 0, buffer.duration);

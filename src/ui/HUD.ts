@@ -79,6 +79,7 @@ import { Super10Spark } from './Super10Card';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
 import { playKnockoutStory } from './KnockoutStory';
+import { fitRecapStory } from './RecapStory';
 import { applyNearing, endNearing, nearingMarkup } from './Nearing';
 import type { Nearing, NearingEnd } from '../game/milestone';
 import { milestoneDoodle, powerDoodle, pullDoodle, type BatterOnScreen, type PowerStyle, type PullPen } from './Milestone';
@@ -2124,6 +2125,8 @@ ${knockoutRulesMarkup()}
     // A card of Super Knockout's story: its piece fitted to the room it has and set going, stopped when it is left.
     this.storyScene?.(); this.storyScene = null;
     if (story?.scene && sheet instanceof HTMLElement) this.storyScene = playKnockoutStory(sheet, story.scene);
+    // The year recap's card: its sky scaled as one to the room the screen leaves.
+    else if (story?.sunset && sheet instanceof HTMLElement) this.storyScene = fitRecapStory(sheet);
     const later = document.getElementById('whatsnew-later');
     if (later) later.onclick = () => this.closeStories();
     const open = document.getElementById('whatsnew-open');

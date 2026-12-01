@@ -98,7 +98,7 @@ export function recapPreview(root: HTMLElement) {
   let open: { close(): void } | null = null;
   // The game's own audio, so the sound setting a player left is the one it obeys.
   const audio = new GameAudio();
-  const music = (on: boolean) => audio.music(on ? 'recap' : null);
+  const music = (on: boolean) => audio.music(on ? 'recap' : null, 700);
   const play = async (sample: Sample) => {
     keys.querySelectorAll('button').forEach(b => b.classList.toggle('is-on', b.textContent === sample.key));
     const posters = postersOf(sample);

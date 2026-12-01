@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECAP_FROM, RECAP_LIVE, RECAP_UNTIL, recapDoorOpen } from '../src/game/recap-door';
 import { RECAP_STORIES, storiesAt, updateAt } from '../src/game/whats-new';
 import { storyHolds } from '../src/ui/WhatsNew';
-import { recapStoryMarkup, recapTileMarkup, splitTitle } from '../src/ui/RecapStory';
+import { recapCardMarkup, recapStoryMarkup, splitTitle } from '../src/ui/RecapStory';
 
 const INDIA = 5.5 * 3600_000;
 const india = (y: number, m: number, d: number, h = 0) => Date.UTC(y, m - 1, d, h) - INDIA;
@@ -50,7 +50,12 @@ describe('the recap\'s story card', () => {
   it('breaks the headline where the design does', () => {
     expect(splitTitle('YOUR HITMAN RECAP IS HERE.')).toEqual(['YOUR HITMAN', 'RECAP IS HERE.']);
   });
-  it('draws the tile hidden, for the game to show in December', () => {
-    expect(recapTileMarkup()).toMatch(/id="modes-recap" class="ms-card ms-recap hidden"/);
+  it('draws the card hidden, for the game to show in December', () => {
+    expect(recapCardMarkup()).toMatch(/id="modes-recap" class="ms-recap hidden"/);
+  });
+  it('draws the Hindi inside the story\'s one scaled scene, with the sun and the batter', () => {
+    const html = recapStoryMarkup({ story, bars: '', where: 'intro', opens: 'OPEN MY RECAP' });
+    const scene = html.slice(html.indexOf('rd-scene'), html.indexOf('rd-ground'));
+    for (const part of ['rd-sun', 'rd-batter', 'rds-hindi']) expect(scene).toContain(part);
   });
 });

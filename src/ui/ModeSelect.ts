@@ -20,7 +20,7 @@
  * by `modeSelectParts`, so a key bound at start-up never goes stale.
  */
 
-import { recapTileMarkup } from './RecapStory';
+import { recapCardMarkup } from './RecapStory';
 import { avatarSrc } from '../config/board';
 import type { RivalsRecord } from '../game/challenge-api';
 import type { Player } from '../game/player';
@@ -179,6 +179,7 @@ export function modeSelectMarkup(): string {
             </div>
             <div class="ms-pager" aria-hidden="true"><i class="is-blast"></i><i class="is-marathon"></i><i class="is-super10"></i><i class="is-knockout hidden"></i><i class="is-survival"></i></div>
             ${super10CardMarkup(SUPER10_PICTURE, SUPER10_LOGO)}
+            ${recapCardMarkup()}
             ${knockoutCardMarkup()}
             <button id="modes-dressing" class="ms-dressing" type="button">
               <img class="ms-art" src="${DRESSING_CARD}" alt="" decoding="async">
@@ -209,7 +210,7 @@ export function modeSelectMarkup(): string {
                 <span class="ms-card-head"><span>MY PROFILE</span>${icon('chevron-right')}</span>
                 <span class="ms-stats-body"><b id="modes-stats-runs">0</b><span>career runs</span></span>
                 <span id="modes-stats-tier" class="ms-stats-tier">DEBUTANT</span>
-              </button>${recapTileMarkup()}
+              </button>
             </div>
             <div id="mode-key" class="key-slot hidden"></div>
           </div>

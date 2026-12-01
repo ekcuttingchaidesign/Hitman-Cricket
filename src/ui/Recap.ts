@@ -534,9 +534,20 @@ export interface RecapOptions {
 
 const DWELL = 6500, COVER_DWELL = 4000;
 
+const FACES = ['122px Jaro', '700 12px "Space Grotesk"', '500 13px "Space Grotesk"', '900 40px Poppins'];
+/**
+ * Everything the recap waits on before its first poster, asked for ahead of
+ * the tap that opens it: its faces and the renderer its batters are drawn by.
+ * A door on screen calls it, so the tap opens the recap at once.
+ */
+export function warmRecap() {
+  for (const f of FACES) void document.fonts.load(f, f.includes('Poppins') ? 'रन मशीन' : 'AZ09').catch(() => undefined);
+  void import('../game/recap-render').catch(() => undefined);
+}
+
 /** Opens the recap over `host` and hands back a way to close it. */
 export async function openRecap(host: HTMLElement, posters: Poster[], opts: RecapOptions): Promise<{ close(): void; show(i: number): void; ready: Promise<void> }> {
-  await Promise.all(['122px Jaro', '700 12px "Space Grotesk"', '500 13px "Space Grotesk"', '900 40px Poppins'].map(f =>
+  await Promise.all(FACES.map(f =>
     document.fonts.load(f, f.includes('Poppins') ? 'रन मशीन' : 'AZ09').catch(() => undefined)));
   const root = document.createElement('div');
   root.className = 'rc';

@@ -1171,21 +1171,30 @@ tenth before the end and the second after it copied from round the start, so
 the seam holds even where a decoder shifts the file a few milliseconds. An
 element, the fallback, is put back by the loop's length past its end. It
 starts from the top each time the recap opens (`music` on `openRecap`) and the
-screen's own music comes back when it closes; `?recap=1` plays it too. Cut
+screen's own music comes back when it closes, crossed over in 0.7 s each way
+(`music(track, fadeMs)`, `letGo`: a cut was a jolt, the owner found);
+`?recap=1` plays it too. Cut
 again from the original with a crossfade the same shape if the song changes.
 
 The recap's two ways in are the pink sunset (Figma Year Recap page, "Getting
-in": S1 and T1; `src/ui/RecapStory.ts`, `src/recap-door.css`): the game's
+in": S1 and its card; `src/ui/RecapStory.ts`, `src/recap-door.css`): the game's
 batter at the top of a lofted six in silhouette (`assets/recap/batter-six.png`,
 a mask, so one picture is the ink and the cream edge) against a marigold sun
 setting into an ink crease, on a pink sky. The What's new card
 (`RECAP_STORIES`, update key `recap`, `Story.sunset`) has देखो वो आ गया! over
 him and YOUR HITMAN RECAP IS HERE. printed on two plates, and holds with OPEN
-MY RECAP over LATER; the tile takes My Profile's place beside Leaderboards on
-Choose a mode (`#modes-recap`; the avatar still opens My Profile). Nothing of
+MY RECAP over LATER; the card stands under the rail on Choose a mode, above
+Super Knockout's (`#modes-recap`), where the first screen shows it: in My
+Profile's square beside Leaderboards it was under the fold on a phone. The
+story's sky is the design's, sun, batter and Hindi as one scene scaled as one
+to the room a screen leaves between the chrome and the crease
+(`fitRecapStory`, `--s`), so on a short screen they shrink together rather
+than the Hindi landing on his helmet. A door on screen fetches the recap's
+code, faces, renderer and song (`warmRecap`), so the tap opens it at once:
+cold, it took seconds on a phone. Nothing of
 the player's recap is on either: it is a surprise. The story slams in (the sun
 rising, the batter coming up, the Hindi a line at a time, the headline plate
-by plate, the key glinting every four seconds); the tile's sun rises and a
+by plate, the key glinting every four seconds); the card's sun rises and a
 band of light crosses it every six; still under reduced motion. When is
 `src/game/recap-door.ts`: December in India, and only once the recap reads the
 player's own year (`RECAP_LIVE`, false: today both doors would open the

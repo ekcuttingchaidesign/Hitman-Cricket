@@ -391,6 +391,24 @@ describe('the music through the context', () => {
     expect(music().at(-1)!.source.started).toEqual([0, 0]);
     audio.dispose();
   });
+  it('crosses from the cover to the recap and back, fading each over the time asked', async () => {
+    decodedLength = 68.74;
+    const audio = new GameAudio();
+    clock = null; audio.music('cover'); clock!.allow = true; clock!.state = 'running';
+    await land();
+    const cover = music()[0];
+    audio.music('recap', 700); await land();
+    // The cover is ramped down to nothing over 0.7 s and stopped after it, not cut.
+    expect(cover.ramps).toContainEqual(['ramp', 0, .7]);
+    const recap = music().at(-1)!;
+    expect(recap.source.started).toEqual([0, 0]);
+    expect(recap.ramps[0]).toEqual(['set', 0, 0]);
+    expect(recap.ramps[1][0]).toBe('ramp');
+    expect(recap.ramps[1][2]).toBeCloseTo(.7, 5);
+    audio.music('cover', 700); await land();
+    expect(recap.ramps.at(-1)).toEqual(['ramp', 0, .7]);
+    audio.dispose();
+  });
   it('plays the cover looped through the context, and builds no element', async () => {
     const audio = new GameAudio();
     clock = null; audio.music('cover'); clock!.allow = true; clock!.state = 'running';

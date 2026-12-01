@@ -7,8 +7,8 @@
  *   देखो वो आ गया! over him, and YOUR HITMAN RECAP IS HERE. printed on two
  *   plates under it, as the posters' figures are. It holds, OPEN MY RECAP over
  *   LATER.
- * - The tile on Choose a mode, in My Profile's place beside Leaderboards
- *   (`#modes-recap`), the same sky, sun and batsman shrunk to a square.
+ * - The card on Choose a mode, under the rail above Super Knockout's
+ *   (`#modes-recap`), the same sky, sun and batsman, wide.
  *
  * Nothing of the player's recap is on either: the batter is the game's own
  * lofted six (`LOFTED` at 560 ms from 40 degrees round and 12 below, rendered
@@ -24,10 +24,9 @@ import type { Story } from '../game/whats-new';
 export const BATTER_SIX = new URL('../assets/recap/batter-six.png', import.meta.url).href;
 const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
-const sky = (cls: string) => `
+const sky = (cls: string, hindi = '') => `
       <div class="${cls}" style="--batter:url('${BATTER_SIX}')" aria-hidden="true">
-        <i class="rd-sun"></i>
-        <i class="rd-batter is-edge"></i><i class="rd-batter"></i>
+        <div class="rd-scene"><i class="rd-sun"></i><i class="rd-batter is-edge"></i><i class="rd-batter"></i>${hindi}</div>
         <i class="rd-ground"></i>
         <i class="rd-grain"></i>
       </div>`;
@@ -46,8 +45,7 @@ export function recapStoryMarkup({ story, bars, where, opens }: RecapStoryView):
   const [first, second] = splitTitle(story.title);
   return `
     <div class="whatsnew-sheet is-recap" role="document" aria-roledescription="story">
-      <div class="rds-stage" role="img" aria-label="${escape(story.alt)}">${sky('rd-sky')}
-        <p class="rds-hindi" lang="hi" aria-hidden="true"><span>देखो वो</span><span>आ गया!</span></p>
+      <div class="rds-stage" role="img" aria-label="${escape(story.alt)}">${sky('rd-sky', '<p class="rds-hindi" lang="hi"><span>देखो वो</span><span>आ गया!</span></p>')}
       </div>
       ${bars}
       <p class="rds-eyebrow">${escape(story.eyebrow)}</p>
@@ -72,14 +70,33 @@ export function splitTitle(title: string): [string, string] {
   return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
 }
 
-/** The tile, in My Profile's place in the pair beside Leaderboards. */
-export function recapTileMarkup(): string {
+/**
+ * The story's sky as the design draws it, scaled as one piece to the room
+ * between the chrome and the crease (`--s`): on a short screen the sun, the
+ * batter and the Hindi shrink together, never into each other. It hands back
+ * what lets go of the resize.
+ */
+export function fitRecapStory(sheet: HTMLElement): () => void {
+  const fit = () => {
+    const scene = sheet.querySelector<HTMLElement>('.rd-scene'), ground = sheet.querySelector<HTMLElement>('.rd-ground');
+    if (!scene || !ground) return;
+    const top = sheet.querySelector<HTMLElement>('.rds-eyebrow')?.getBoundingClientRect().bottom ?? 0;
+    const room = ground.getBoundingClientRect().top - top - 8, tall = scene.offsetHeight;
+    sheet.style.setProperty('--s', tall > 0 ? String(Math.min(1, room / tall)) : '1');
+  };
+  fit();
+  addEventListener('resize', fit);
+  return () => removeEventListener('resize', fit);
+}
+
+/** The card under the rail on Choose a mode, above Super Knockout's: the pink sunset, wide (Figma "Getting in", S1's card). */
+export function recapCardMarkup(): string {
   return `
-              <button id="modes-recap" class="ms-card ms-recap hidden" type="button" aria-label="Your Hitman recap is here. Open it.">${sky('rd-sky is-tile')}
-                <span class="ms-recap-words">
-                  <span class="ms-recap-eyebrow">SEASON ’26</span>
-                  <b class="ms-recap-title">YOUR HITMAN<br>RECAP IS HERE</b>
-                </span>
-                <span class="ms-recap-open" aria-hidden="true">OPEN</span>
-              </button>`;
+            <button id="modes-recap" class="ms-recap hidden" type="button" aria-label="Your Hitman recap is here. Open it.">${sky('rd-sky is-wide')}
+              <span class="ms-recap-words">
+                <span class="ms-recap-eyebrow">SEASON ’26</span>
+                <b class="ms-recap-title">YOUR HITMAN<br>RECAP IS HERE</b>
+              </span>
+              <span class="ms-recap-open" aria-hidden="true">OPEN</span>
+            </button>`;
 }
