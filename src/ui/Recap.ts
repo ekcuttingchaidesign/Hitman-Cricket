@@ -4,7 +4,7 @@ import {
   type RunsPoster, type SeasonPoster, type StreakPoster, type TypeId, type TypePoster, type WhenPoster,
 } from '../game/recap-view';
 import type { StillRenderer } from '../game/recap-render';
-import { posterFileName, posterPicture, sendPicture } from './RecapShare';
+import { posterFileName, posterPicture, sendPictures } from './RecapShare';
 
 /** What goes with a shared poster. */
 const SHARE_WORDS = "My Season '26 on Hitman Cricket. Play at https://hitmancricket.in";
@@ -395,7 +395,7 @@ function season(p: SeasonPoster): string {
     + t(24, 560, 'rc-s', 'THE SET · ' + `${p.of} POSTERS`, { 'font-size': 10, 'letter-spacing': '.12em', color: INK.ink })
     + set
     + `<button class="rc-t rc-share-all" data-share style="${css({ left: 24, top: 712, width: 354, height: 64, background: INK.ink, 'border-radius': 18, border: 0, padding: 0, cursor: 'pointer' })}">`
-    + `<span class="rc-j" style="position:absolute;left:22px;top:10px;font-size:30px;color:${INK.cream}">SHARE MY SEASON</span>`
+    + `<span class="rc-j" data-season-label style="position:absolute;left:22px;top:10px;font-size:30px;color:${INK.cream}">SHARE MY SEASON</span>`
     + `<span style="position:absolute;left:300px;top:12px;width:40px;height:40px;border-radius:50%;background:${INK.marigold};display:flex;align-items:center;justify-content:center">${SHARE_ICON(INK.ink).replace('<svg ', '<svg style="width:19px;height:19px" ')}</span></button>`
     + footer(p, INK.ink, INK.cream);
 }
@@ -602,7 +602,11 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
     // Once it has printed, its picture is made ahead, so SHARE opens the sheet
     // on the tap: Safari will not open one a second or more after it.
     clearTimeout(ahead);
-    ahead = window.setTimeout(() => { if (at === i && !closed) void pictureOf(i).catch(() => undefined); }, PRINTED);
+    ahead = window.setTimeout(() => {
+      if (at !== i || closed) return;
+      if (i === season) void wholeSeason().catch(() => undefined);
+      else void pictureOf(i).catch(() => undefined);
+    }, PRINTED);
   };
   root.addEventListener('animationend', e => {
     if ((e.target as HTMLElement).parentElement?.classList.contains('is-now') && e.animationName === 'rc-fill') show(at + 1);
@@ -637,18 +641,51 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
     }
     return found;
   };
-  root.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-share]')) void pictureOf(at).catch(() => undefined); });
+  /**
+   * SHARE MY SEASON sends all eleven, in the set's order. They are made one at
+   * a time once the season card has printed in (most are made already, as each
+   * poster was passed), its key counting them, so the tap opens the sheet at
+   * once with every picture in it.
+   */
+  const season = posters.findIndex(p => p.id === 'season');
+  let whole: Promise<Blob[]> | null = null;
+  const wholeSeason = () => {
+    whole ??= (async () => {
+      const label = sections[season]?.querySelector<HTMLElement>('[data-season-label]');
+      const out: Blob[] = [];
+      for (const i of posters.keys()) {
+        if (label) label.textContent = `GETTING READY · ${i + 1}/${posters.length}`;
+        out.push(await pictureOf(i));
+      }
+      if (label) label.textContent = 'SHARE MY SEASON';
+      return out;
+    })();
+    whole.catch(() => {
+      whole = null;
+      const label = sections[season]?.querySelector<HTMLElement>('[data-season-label]');
+      if (label) label.textContent = 'SHARE MY SEASON';
+    });
+    return whole;
+  };
+  root.addEventListener('pointerdown', e => {
+    if (!(e.target as HTMLElement).closest('[data-share]')) return;
+    if (at === season) void wholeSeason().catch(() => undefined);
+    else void pictureOf(at).catch(() => undefined);
+  });
   let sending = false;
   root.addEventListener('click', e => {
     const key = (e.target as HTMLElement).closest<HTMLElement>('[data-share]');
     if (!key || sending) return;
     sending = true;
-    const i = at, poster = posters[i];
+    const i = at, poster = posters[i], all = i === season;
     key.classList.add('is-busy');
     root.classList.add('is-held');
-    void sendPicture(pictureOf(i), posterFileName(opts.name ?? '', poster.id), SHARE_WORDS)
+    const name = opts.name ?? '';
+    void (all
+      ? sendPictures(posters.map((_, k) => wholeSeason().then(b => b[k])), posters.map((p, k) => posterFileName(name, p.id, k + 1)), SHARE_WORDS)
+      : sendPictures([pictureOf(i)], [posterFileName(name, poster.id)], SHARE_WORDS))
       .then(how => {
-        if (how === 'saved') note('Saved to your downloads');
+        if (how === 'saved') note(all ? 'Your season is saved to your downloads' : 'Saved to your downloads');
         opts.onShare?.(poster, how);
       })
       .catch(error => { console.error('A recap poster could not be painted.', error); note('Could not make the picture on this browser'); })

@@ -894,8 +894,8 @@ beside the season. Every poster can be shared by itself: a SHARE key in its
 footer, the word with its icon (an icon alone was easy to miss, the owner
 said), sends that poster as one 1080 by 1920 picture, the poster as a print
 on a dark wall with the player's name over it and the address under it, the
-story bars and the key left off; the last poster's SHARE MY SEASON sends the
-season card or all eleven. A poster is never unkind to a player with little
+story bars and the key left off; the last poster's SHARE MY SEASON sends all
+eleven. A poster is never unkind to a player with little
 to show: you against everyone leads with the share only in the top half
 (TOP 38%), and below it with a count, the batters their best beat (2,966
 BEHIND YOU), the base of the pyramid lit, the steps above drawn as outlines
@@ -1169,7 +1169,13 @@ and enlarged. It goes through the share sheet as a file where one can go
 and is saved where not (`sendPicture`, with a note saying so). Each poster's
 picture is made ahead once it has printed in (`PRINTED`, 2.6 s) and as the
 finger lands on the key, since Safari will not open a sheet a second after
-the tap. SHARE MY SEASON sends the season card. The key stands from the
+the tap. SHARE MY SEASON sends all eleven in one sheet, in the set's
+order and numbered (`kabir-season-26-01-cover.png`): once the season card has
+printed in they are made one at a time (`wholeSeason`; most are made already,
+each poster having been passed), its key counting GETTING READY · 3/11 until
+they are, so the tap opens the sheet with every picture in it. Where no file
+can be shared they are saved, a quarter second apart, since a browser drops
+downloads started too close together. The key stands from the
 poster's first frame, never printed in last (the owner's word, 1 December
 2026), and the poster's zones take no touch (`.rc-zone`): the foot's, moved
 up on a short screen, sat over SHARE MY SEASON and ate its tap. Still to

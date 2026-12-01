@@ -215,31 +215,38 @@ export async function posterPicture(section: HTMLElement, ground: string, name: 
   return new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error('No picture.')), 'image/png'));
 }
 
-/** A file name for the picture: the player's and the poster's. */
-export function posterFileName(name: string, poster: string): string {
+/** A file name for the picture: the player's and the poster's, with its number in the set where it goes in one. */
+export function posterFileName(name: string, poster: string, n?: number): string {
   const who = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my';
-  return `${who}-season-26-${poster}.png`;
+  return `${who}-season-26-${n === undefined ? '' : `${String(n).padStart(2, '0')}-`}${poster}.png`;
 }
 
 /**
- * Sends the picture through the phone's share sheet where a file can go, and
- * saves it where it cannot. A sheet put away is the player changing their mind.
+ * Sends the pictures through the phone's share sheet where files can go, and
+ * saves them where they cannot. A sheet put away is the player changing their
+ * mind. Several go in the one sheet: SHARE MY SEASON sends all eleven.
  */
-export async function sendPicture(picture: Promise<Blob>, fileName: string, text: string): Promise<'shared' | 'saved' | 'cancelled'> {
-  const blob = await picture;
-  const file = new File([blob], fileName, { type: 'image/png' });
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+export async function sendPictures(pictures: Promise<Blob>[], fileNames: string[], text: string): Promise<'shared' | 'saved' | 'cancelled'> {
+  const blobs = await Promise.all(pictures);
+  const files = blobs.map((blob, i) => new File([blob], fileNames[i], { type: 'image/png' }));
+  if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
     try {
-      await navigator.share({ files: [file], text });
+      await navigator.share({ files, text });
       return 'shared';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
     }
   }
-  const href = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = href; link.download = fileName;
-  document.body.append(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+  for (const [i, blob] of blobs.entries()) {
+    // A browser drops downloads started too close together: a quarter second apart.
+    if (i) await new Promise(r => setTimeout(r, 250));
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href; link.download = fileNames[i];
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 10_000);
+  }
   return 'saved';
 }
+
+export const sendPicture = (picture: Promise<Blob>, fileName: string, text: string) => sendPictures([picture], [fileName], text);
