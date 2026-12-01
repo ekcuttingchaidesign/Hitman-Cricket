@@ -10,11 +10,10 @@
  * - The card on Choose a mode, under the rail above Super Knockout's
  *   (`#modes-recap`), the same sky, sun and batsman, wide.
  * - For a player under the line (`RECAP_LINE` in `recap-door.ts`), a new one
- *   included, the card's other state, YOUR FIRST RECAP COMES IN ’27 with a
- *   PLAY key (`#modes-recap-play`), and a screen of its own behind it
- *   (`recapEarlyMarkup`, Figma "Not enough season yet", L2 and L3): the sun
- *   lower, one line saying their recap is next year's, and a key to play. No
- *   target: nothing on either says how far they are from one.
+ *   included, the same story and card as everybody, and behind either a
+ *   screen of its own (`recapEarlyMarkup`, Figma "Not enough season yet", L2
+ *   and L3): the sun lower, one line saying there is not much to show yet, and
+ *   a key to play. No target, and nothing saying it comes later.
  *
  * Nothing of the player's recap is on either: the batter is the game's own
  * lofted six (`LOFTED` at 560 ms from 40 degrees round and 12 below, rendered
@@ -25,7 +24,6 @@
 import '../recap-door.css';
 import { escape } from './Leaderboard';
 import type { Story } from '../game/whats-new';
-import { NEXT_SEASON } from '../game/recap-door';
 
 /** The batsman's shape: a mask, so one picture is both the ink and the cream edge. */
 export const BATTER_SIX = new URL('../assets/recap/batter-six.png', import.meta.url).href;
@@ -105,10 +103,8 @@ export function fitRecapStory(sheet: HTMLElement): () => void {
 
 /**
  * The card under the rail on Choose a mode, above Super Knockout's: the pink
- * sunset, wide (Figma "Getting in", S1's card). Its slot carries the state
- * (`is-early`, set by `HUD.showRecapCard`): here, OPEN; not this year, its own
- * title and a PLAY key of its own beside the card, a button not being allowed
- * inside another.
+ * sunset, wide (Figma "Getting in", S1's card). The same for every player: one
+ * under the line finds out what is behind it by opening it.
  */
 export function recapCardMarkup(): string {
   return `
@@ -116,12 +112,10 @@ export function recapCardMarkup(): string {
               <button id="modes-recap" class="ms-recap" type="button" aria-label="Your Hitman recap is here. Open it.">${sky('rd-sky is-wide')}
                 <span class="ms-recap-words">
                   <span class="ms-recap-eyebrow">SEASON ’26</span>
-                  <b class="ms-recap-title is-here">YOUR HITMAN<br>RECAP IS HERE</b>
-                  <b class="ms-recap-title is-early">YOUR FIRST RECAP<br>COMES IN ${NEXT_SEASON}</b>
+                  <b class="ms-recap-title">YOUR HITMAN<br>RECAP IS HERE</b>
                 </span>
                 <span class="ms-recap-open" aria-hidden="true">OPEN</span>
               </button>
-              <button id="modes-recap-play" class="ms-recap-play" type="button" aria-label="Play a Blast">PLAY</button>
             </div>`;
 }
 
@@ -130,21 +124,22 @@ export type EarlyKind = 'few' | 'new';
 
 const EARLY: Record<EarlyKind, { hindi: [string, string]; title: [string, string]; say: string; key: string; alt: string }> = {
   few: {
-    hindi: ['पिक्चर अभी', 'बाकी है!'], title: ['YOUR SEASON’S', 'JUST STARTING.'],
-    say: 'Not enough season for a recap this time. Keep batting: next December’s is all yours.', key: 'PLAY NOW',
+    hindi: ['अभी तो पार्टी', 'शुरू हुई है!'], title: ['YOUR SEASON’S', 'JUST STARTING.'],
+    say: 'Not much to look back on yet: a few innings don’t make a season. Get some more in.', key: 'PLAY NOW',
     alt: 'A batsman in silhouette at the top of a six, the sun half set behind him into the crease.',
   },
   new: {
     hindi: ['खाता तो', 'खोलो!'], title: ['YOUR SEASON', 'STARTS HERE.'],
-    say: 'Your first recap comes next December, and every innings you bat from today is in it.', key: 'PLAY YOUR FIRST INNINGS',
+    say: 'Nothing to look back on yet. Your season starts with your first ball.', key: 'PLAY YOUR FIRST INNINGS',
     alt: 'Three stumps waiting on an empty crease, a sliver of sun rising behind them.',
   },
 };
 
 /**
- * The screen behind the card for a player under the line (Figma "Not enough
- * season yet", L2 and L3): the story's sunset with the sun lower, one line
- * saying the recap is next year's, a key to play and LATER. No target.
+ * The screen behind the story and the card for a player under the line (Figma
+ * "Not enough season yet", L2 and L3): the story's sunset with the sun lower,
+ * one line saying there is not much to show yet, a key to play and LATER. No
+ * target, and nothing saying the recap comes later.
  */
 export function recapEarlyMarkup(kind: EarlyKind): string {
   const say = EARLY[kind];

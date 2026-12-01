@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NEXT_SEASON, RECAP_FROM, RECAP_LINE, RECAP_LIVE, RECAP_UNTIL, recapDoorOpen, recapEarned } from '../src/game/recap-door';
-import { hasYear, yearState, type OwnYear } from '../src/game/recap-api';
+import { RECAP_FROM, RECAP_LINE, RECAP_LIVE, RECAP_UNTIL, recapDoorOpen, recapEarned } from '../src/game/recap-door';
+import { hasYear, type OwnYear } from '../src/game/recap-api';
 import { RECAP_STORIES, storiesAt, updateAt } from '../src/game/whats-new';
 import { storyHolds } from '../src/ui/WhatsNew';
 import { recapCardMarkup, recapEarlyMarkup, recapStoryMarkup, splitTitle } from '../src/ui/RecapStory';
@@ -74,26 +74,23 @@ describe('the line a year crosses to be a recap', () => {
     expect(recapEarned(year(40, 49).record)).toBe(false);
     expect(recapEarned(null)).toBe(false);
   });
-  it('makes a year under it the card\'s not-this-year state, a new player\'s too, and no answer no card', () => {
+  it('opens a recap only for a year past it, and none for a new player', () => {
     expect(hasYear(year(5, 50))).toBe(true);
-    expect(yearState(year(5, 50))).toBe('here');
-    expect(yearState(year(2, 18))).toBe('early');
-    expect(yearState(year(0, 0))).toBe('early');
-    expect(yearState(null)).toBeNull();
+    expect(hasYear(year(2, 18))).toBe(false);
+    expect(hasYear(year(0, 0))).toBe(false);
+    expect(hasYear(null)).toBe(false);
   });
 });
 
-describe('not this year', () => {
-  it('puts the first recap next year on the card, with a key to play and no target', () => {
-    expect(NEXT_SEASON).toBe('’27');
+describe('not much yet', () => {
+  it('draws one card for every player: no other state, no PLAY of its own, nothing about later', () => {
     const html = recapCardMarkup();
-    expect(html).toContain('YOUR FIRST RECAP<br>COMES IN ’27');
-    expect(html).toMatch(/id="modes-recap-play"[^>]*>PLAY</);
-    expect(html).not.toMatch(/\d+ ?\/ ?\d+|INNINGS TO GO|RUNS TO GO/);
+    expect(html).toContain('YOUR HITMAN<br>RECAP IS HERE');
+    expect(html).not.toMatch(/modes-recap-play|is-early|COMES IN|NEXT YEAR/);
   });
-  it('says the film is not over a few innings in, with the batter and PLAY NOW', () => {
+  it('says the party has only started a few innings in, with the batter and PLAY NOW', () => {
     const html = recapEarlyMarkup('few');
-    expect(html).toContain('पिक्चर अभी');
+    expect(html).toContain('अभी तो पार्टी');
     expect(html).toContain('rd-batter');
     expect(html).toMatch(/id="recap-early-play"[^>]*>PLAY NOW</);
     expect(html).toContain('id="recap-early-later"');
@@ -105,7 +102,10 @@ describe('not this year', () => {
     expect(html).not.toContain('rd-batter');
     expect(html).toContain('PLAY YOUR FIRST INNINGS');
   });
-  it('never names a target on either screen', () => {
-    for (const kind of ['few', 'new'] as const) expect(recapEarlyMarkup(kind)).not.toMatch(/\b5 innings|\b50 runs|\d+ more/i);
+  it('never names a target, nor says the recap comes later', () => {
+    for (const kind of ['few', 'new'] as const) {
+      const words = recapEarlyMarkup(kind).replace(/<[^>]+>/g, ' ');
+      expect(words).not.toMatch(/\b5 innings|\b50 runs|\d+ more|next (year|december)|’27|later on|comes in|will come/i);
+    }
   });
 });

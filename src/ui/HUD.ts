@@ -2474,20 +2474,16 @@ ${knockoutRulesMarkup()}
    * player has a year to look back on. It takes Super Knockout's card's slot:
    * Knockout is still on the rail as its poster, and two cards under the rail
    * pushed the recap's below the fold (the owner's word, 1 December 2026).
-   * `'here'` is the recap; `'early'` is a player under the line, a new one
-   * included: their first recap comes next year, and a PLAY key.
+   * The same card for every player; one under the line finds out by opening
+   * it (`openRecapEarly`).
    */
-  showRecapCard(state: 'here' | 'early' | false) {
-    this.recapCard = !!state;
-    const slot = this.$('modes-recap-slot');
-    slot.classList.toggle('hidden', !state);
-    slot.classList.toggle('is-early', state === 'early');
-    this.$('modes-recap').setAttribute('aria-label', state === 'early'
-      ? 'Your first Hitman recap comes next December. Find out more.' : 'Your Hitman recap is here. Open it.');
-    this.$('mode-knockout-card').classList.toggle('hidden', !!state || !this.knockoutOpen);
+  showRecapCard(on: boolean) {
+    this.recapCard = on;
+    this.$('modes-recap-slot').classList.toggle('hidden', !on);
+    this.$('mode-knockout-card').classList.toggle('hidden', on || !this.knockoutOpen);
   }
   /**
-   * The screen behind the card for a player under the line (`recapEarlyMarkup`):
+   * The screen behind the story and the card for a player under the line (`recapEarlyMarkup`):
    * over the page, with one key to play and LATER. Hands back what puts it away.
    */
   openRecapEarly(kind: EarlyKind, on: { play: () => void; close: () => void }): () => void {

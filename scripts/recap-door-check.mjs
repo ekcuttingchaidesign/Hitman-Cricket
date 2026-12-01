@@ -6,13 +6,13 @@
  *
  * Its rule is about whose year: in December the doors open only for a player
  * whose year the store holds past the line, five innings and fifty runs
- * (`RECAP_LINE` in `recap-door.ts`, `askYear` in `Game.ts`). A new player sees
- * the not-this-year card in Super Knockout's card's slot, no recap story at
- * PLAY and is not counted as told; the card opens a screen with the stumps
- * waiting and a key to play, and nothing anywhere names a target. A few
- * innings in, the screen has the batter and PLAY NOW walks out. Past the line
- * the real card replaces it, the story is told at PLAY, and the recap opens on
- * their own season: their name on the season card, their runs. It must run in
+ * (`RECAP_LINE` in `recap-door.ts`, `askYear` in `Game.ts`). Everybody is told
+ * the same: a new player gets the story at PLAY and the card in Super
+ * Knockout's card's slot, and both open a screen with the stumps waiting and
+ * a key to play, never a recap, and nothing names a target or says later. A
+ * few innings in, the screen has the batter and PLAY NOW walks out. Past the
+ * line the same doors open the recap on their own season: their name on the
+ * season card, their runs. It must run in
  * December (the doors are shut outside it), and takes a minute or so: the
  * store counts innings no closer than ten seconds apart.
  * It passes `?private=0`, because headless Chromium looks like a private
@@ -97,31 +97,35 @@ const early = async () => page.evaluate(() => {
 const noTarget = text => !/\d+\s*\/\s*\d+|\b5 innings|\b50 runs|\d+ more/i.test(text);
 
 // ── A new player: no innings this year ───────────────────────────────────────
+const sameCard = () => page.evaluate(() => ({ text: document.getElementById('modes-recap-slot')?.innerText ?? '', play: !!document.getElementById('modes-recap-play') }));
 await open();
 const first = await toModes();
-check(first === 'modes', 'a new player goes straight to Choose a mode: no recap story', first);
-check(!(await told())?.includes('recap'), 'and is not counted as told it', await told());
-for (let i = 0; i < 20 && !(await shown('#modes-recap')); i++) await page.waitForTimeout(250);
-check(await shown('#modes-recap'), 'the not-this-year card is up under the rail');
-const slot = await page.evaluate(() => ({ early: document.getElementById('modes-recap-slot')?.classList.contains('is-early'), text: document.getElementById('modes-recap-slot')?.innerText ?? '' }));
-check(slot.early && /FIRST RECAP/.test(slot.text) && /COMES IN ’27/.test(slot.text), 'saying their first recap comes in ’27', JSON.stringify(slot));
-check(noTarget(slot.text), 'with no target on it', slot.text);
-check(await shown('#modes-recap-play'), 'and a PLAY key');
+check(first === 'story', 'a new player is told the recap\'s story at PLAY, as everybody is', first);
+check((await told())?.includes('recap'), 'and counted as told it', await told());
+if (shots) await page.screenshot({ path: `${shots}/early-story.png` });
+if (first === 'story') await page.locator('#whatsnew-open').click();
+await page.waitForSelector('.recap-early', { timeout: 8000 }).catch(() => undefined);
+const fresh = await early();
+check(fresh?.kind === 'new' && fresh.stumps && !fresh.batter, 'OPEN MY RECAP opens the new player\'s screen: the stumps waiting, no batter', JSON.stringify(fresh));
+check(fresh && /खाता तो/.test(fresh.text) && /PLAY YOUR FIRST INNINGS/.test(fresh.text), 'खाता तो खोलो! and PLAY YOUR FIRST INNINGS', fresh?.text.slice(0, 120));
+check(fresh && noTarget(fresh.text) && !/next (year|december)|’27|comes in/i.test(fresh.text), 'naming no target and nothing about later', fresh?.text);
+check(!(await page.locator('.rc').count()), 'and never a recap');
+if (shots) await page.screenshot({ path: `${shots}/early-new.png` });
+await page.locator('#recap-early-later').click();
+for (let i = 0; i < 20 && !(await shown('#modes')); i++) await page.waitForTimeout(250);
+check(!(await early()), 'LATER puts it away');
+check(await shown('#modes'), 'onto Choose a mode');
+check(await shown('#modes-recap'), 'where the recap card is up under the rail');
+const card = await sameCard();
+check(/RECAP IS HERE/.test(card.text) && !card.play && !/COMES IN|NEXT/.test(card.text), 'the same card everybody has, OPEN and all', JSON.stringify(card));
 check(!(await shown('#mode-knockout-card')), 'in Super Knockout\'s card\'s slot');
 if (shots) await page.screenshot({ path: `${shots}/early-modes.png` });
 await page.locator('#modes-recap').click();
 await page.waitForSelector('.recap-early', { timeout: 5000 }).catch(() => undefined);
-const fresh = await early();
-check(fresh?.kind === 'new' && fresh.stumps && !fresh.batter, 'the card opens the new player\'s screen: the stumps waiting, no batter', JSON.stringify(fresh));
-check(fresh && /खाता तो/.test(fresh.text) && /PLAY YOUR FIRST INNINGS/.test(fresh.text), 'खाता तो खोलो! and PLAY YOUR FIRST INNINGS', fresh?.text.slice(0, 120));
-check(fresh && noTarget(fresh.text), 'naming no target', fresh?.text);
-if (shots) await page.screenshot({ path: `${shots}/early-new.png` });
-await page.locator('#recap-early-later').click();
-check(!(await early()), 'LATER puts it away');
-check(await shown('#modes'), 'onto Choose a mode');
-await page.locator('#modes-recap-play').click();
+check((await early())?.kind === 'new', 'the card opens the same screen');
+await page.locator('#recap-early-play').click();
 await page.waitForTimeout(800);
-check(!(await shown('#modes')) && (await snap()).mode === 'CLASSIC', 'the card\'s PLAY walks out to a Blast', JSON.stringify({ mode: (await snap()).mode }));
+check(!(await early()) && !(await shown('#modes')) && (await snap()).mode === 'CLASSIC', 'PLAY YOUR FIRST INNINGS walks out to a Blast', JSON.stringify({ mode: (await snap()).mode }));
 
 // ── A few innings in ─────────────────────────────────────────────────────────
 const one = await innings(1);
@@ -130,13 +134,16 @@ check(one?.standings?.marathon?.place >= 1 && one.standings.marathon.best === 23
 const stranger = await page.evaluate(async base => (await fetch(`${base}/api/profile?recap=2026&player=nope`)).status, base);
 check(stranger === 400, 'and refuses an id that is not one', String(stranger));
 await open();
-check(await toModes() === 'modes', 'under the line, still no story at PLAY');
+if (await toModes() === 'story') {
+  await page.locator('#whatsnew-later').click();
+  for (let i = 0; i < 20 && !(await shown('#modes')); i++) await page.waitForTimeout(250);
+}
 for (let i = 0; i < 20 && !(await shown('#modes-recap')); i++) await page.waitForTimeout(250);
 await page.locator('#modes-recap').click();
 await page.waitForSelector('.recap-early', { timeout: 5000 }).catch(() => undefined);
 const few = await early();
-check(few?.kind === 'few' && few.batter && /पिक्चर अभी/.test(few.text) && /PLAY NOW/.test(few.text), 'a few innings in, the screen has the batter, पिक्चर अभी बाकी है! and PLAY NOW', JSON.stringify(few)?.slice(0, 200));
-check(few && noTarget(few.text), 'and still names no target', few?.text);
+check(few?.kind === 'few' && few.batter && /अभी तो पार्टी/.test(few.text) && /PLAY NOW/.test(few.text), 'a few innings in, the card opens the screen with the batter, अभी तो पार्टी शुरू हुई है! and PLAY NOW', JSON.stringify(few)?.slice(0, 200));
+check(few && noTarget(few.text) && !/next (year|december)|’27|comes in/i.test(few.text), 'and still names no target, nor later', few?.text);
 if (shots) await page.screenshot({ path: `${shots}/early-few.png` });
 check(!(await page.locator('.rc').count()), 'and never opens a recap');
 await page.locator('#recap-early-play').click();
@@ -147,6 +154,8 @@ check(!(await early()) && !(await shown('#modes')) && (await snap()).mode === 'C
 let past = null;
 for (let n = 2; n <= 5; n++) past = await innings(n);
 check(past?.record?.innings === 5 && past.record.modes?.marathon?.runs === 115, 'five innings and 115 runs in the store', JSON.stringify(past?.record?.modes));
+// The story was told twice already; asked again for the check, as a later update's would be.
+await page.evaluate(() => localStorage.removeItem('hitman-whatsnew'));
 await open();
 const second = await toModes();
 check(second === 'story', 'past the line, PLAY tells the recap\'s story', second);
@@ -155,15 +164,14 @@ if (second === 'story') {
   await page.locator('#whatsnew-later').click();
   for (let i = 0; i < 20 && !(await shown('#modes')); i++) await page.waitForTimeout(250);
 }
-check(await shown('#modes-recap') && !(await page.evaluate(() => document.getElementById('modes-recap-slot')?.classList.contains('is-early'))), 'the real recap card is up under the rail');
-check(!(await shown('#modes-recap-play')), 'with no PLAY key');
+check(await shown('#modes-recap'), 'the recap card is up under the rail');
 check(!(await shown('#mode-knockout-card')), 'in Super Knockout\'s card\'s slot');
 check(await shown('#mode-knockout-poster'), 'Super Knockout is still on the rail');
 if (shots) await page.screenshot({ path: `${shots}/modes.png` });
 
 await page.locator('#modes-recap').click();
 await page.waitForSelector('.rc', { timeout: 15_000 });
-const posters = await page.evaluate(() => [...document.querySelectorAll('.rc-poster')].map(p => p.dataset.poster));
+const posters = await page.evaluate(() => [...document.querySelectorAll('.rc:not(.rc-still) .rc-poster')].map(p => p.dataset.poster));
 check(posters[0] === 'cover' && posters.at(-1) === 'season', 'the recap opens on the player\'s own season', posters.join(' '));
 const words = await page.evaluate(() => document.querySelector('.rc-poster[data-poster="season"]')?.textContent ?? '');
 check(words.toUpperCase().includes(name.toUpperCase()), 'their name on the season card', words.slice(0, 120));

@@ -29,11 +29,12 @@ export const RECAP_LIVE = true;
  * The line a year has to cross to be made into a recap: five innings and fifty
  * runs, every mode added up. Under it the posters run on nothing (a runs poster
  * of 0 RUNS, a busiest day of one innings), so a player under it, a new one
- * included, is never shown posters: the card says their first recap comes next
- * year, with a key to play (Figma Year Recap page, "Not enough season yet").
- * The line is never shown to them: no target, no meter. One who crosses it in
- * December finds the real card the next time the page loads, and nothing is
- * said about it.
+ * included, is never shown posters. They are told nothing different: the same
+ * story and the same card as everybody, and opening either finds there is not
+ * much to show yet, with a key to play (Figma Year Recap page, "Not enough
+ * season yet"). The line is never shown to them: no target, no meter, no
+ * "later". One who crosses it in December gets the real recap the next time
+ * the page loads, and nothing is said about it.
  */
 export const RECAP_LINE = { innings: 5, runs: 50 } as const;
 
@@ -44,16 +45,13 @@ export function recapEarned(record: { innings: number; modes: Partial<Record<str
   return record.innings >= RECAP_LINE.innings && runs >= RECAP_LINE.runs;
 }
 
-/** The year after the one recapped, as the card writes it: ’27. */
-export const NEXT_SEASON = `’${String(RECAP_YEAR + 1).slice(2)}`;
-
 const door = (() => { try { return new URLSearchParams(location.search).get('recapdoor'); } catch { return null; } })();
 /** `?recapdoor=1`: both doors on any day, opening the preview's big season where the player has no year of their own. */
 export const RECAP_ASKED = door === '1';
 /**
  * `?recapdoor=early` (a few innings in) or `?recapdoor=new` (none yet): the
- * not-this-year card on any day, whatever the player's year, and its screen
- * behind it, for looking at them on a phone.
+ * doors on any day, whatever the player's year, opening on the not-much-yet
+ * screen, for looking at it on a phone.
  */
 export const RECAP_EARLY_ASKED: 'few' | 'new' | null = door === 'early' ? 'few' : door === 'new' ? 'new' : null;
 const asked = RECAP_ASKED || !!RECAP_EARLY_ASKED;

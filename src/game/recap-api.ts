@@ -31,10 +31,8 @@ export async function fetchOwnYear(playerId: string, year: number): Promise<OwnY
 /**
  * Whether a year has enough to look back on: past the line (`RECAP_LINE` in
  * `recap-door.ts`), five innings and fifty runs. A year the store answered
- * under it is the card's not-this-year state, never a recap.
+ * under it opens the not-much-yet screen, never a recap.
  */
 export const hasYear = (year: OwnYear | null): year is OwnYear & { record: NonNullable<OwnYear['record']> } =>
   !!year?.record && recapEarned(year.record);
 
-/** Which of the card's two states a year the store answered with is: a recap, or not this year (a new player's too). */
-export const yearState = (year: OwnYear | null): 'here' | 'early' | null => (year ? (hasYear(year) ? 'here' : 'early') : null);
