@@ -2067,6 +2067,8 @@ ${knockoutRulesMarkup()}
     this.storyLocked = locked;
     this.storyRun = run.length ? run : STORIES;
     this.storyAt = 0;
+    // The recap's story told: against `recap-story-open` and `recap-story-later`.
+    if (this.storyRun.some(one => one.sunset)) track('recap-story-shown', 'Told the year recap\u2019s story');
     this.drawStory();
   }
 
@@ -2340,6 +2342,8 @@ ${knockoutRulesMarkup()}
     // GOT IT at the end (`cams-got-it`), or the close key on the beat they were on (`cams-left-speed`).
     const cams = this.$('whatsnew-overlay').querySelector<HTMLElement>('.is-cams');
     if (cams) track(how === 'got' ? 'cams-got-it' : `cams-left-${cams.dataset.beat}`, 'How far the batting cams story was watched');
+    // The recap's story put away without opening it: LATER or the close key (`recap-story-open` is the other way off).
+    if (how !== 'open' && this.storyRun[this.storyAt]?.sunset) track('recap-story-later', 'Put the year recap\u2019s story away');
     if (how === 'open') track(`whatsnew-open-${this.storyAt + 1}`, 'Took the way in from a What\u2019s new story');
     else track(this.storyAt >= this.storyRun.length - 1 ? 'whatsnew-read-all' : `whatsnew-left-${this.storyAt + 1}`,
       'How far the What\u2019s new stories were read');
@@ -2502,6 +2506,15 @@ ${knockoutRulesMarkup()}
     this.recapCard = on;
     this.$('modes-recap-slot').classList.toggle('hidden', !on);
     this.$('mode-knockout-card').classList.toggle('hidden', on || !this.knockoutOpen);
+    this.recapCardSeen();
+  }
+  /**
+   * The recap's card on screen, once a visit: against `recap-card-open`, how
+   * many who see it tap it. It can go up after Choose a mode has (the store
+   * answering late), so both ask.
+   */
+  private recapCardSeen() {
+    if (this.recapCard && !this.$('modes').classList.contains('hidden')) trackOnce('recap-card-seen', 'Saw the year recap\u2019s card');
   }
   /**
    * The screen behind the story and the card for a player under the line (`recapEarlyMarkup`):
@@ -5129,6 +5142,7 @@ ${knockoutRulesMarkup()}
     this.viewport.classList.remove('result-open');
     this.$('modes').classList.remove('hidden');
     this.viewport.classList.add('modal-open');
+    this.recapCardSeen();
     // This screen is not a card over the ground, it replaces it — so the row of
     // hud keys goes with it. They sit above the overlay and were being drawn
     // straight across the title.

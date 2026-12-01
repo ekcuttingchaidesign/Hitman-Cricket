@@ -4662,6 +4662,7 @@ export class Game {
         if (year) this.openRecapEarly((year.record?.innings ?? 0) > 0 ? 'few' : 'new');
         return;
       }
+      const real = hasYear(year);
       track(`recap-${from}-open`, 'Opened the year recap');
       const [{ openRecap }, season] = await Promise.all([
         import('./ui/Recap'),
@@ -4670,7 +4671,12 @@ export class Game {
       const { posters, avatar, name } = season;
       await openRecap(this.appRoot, posters, {
         // Crossed over, the cover's music fading out under the recap's and back.
-        avatar, name, music: on => this.audio.music(on ? 'recap' : 'cover', 700), onClose: () => { this.recapOpen = false; },
+        avatar, name, music: on => this.audio.music(on ? 'recap' : 'cover', 700),
+        // Where the set loses people: the furthest poster reached, `recap-furthest-season` for all eleven.
+        // Kabir's sample season behind `?recapdoor=1` is somebody looking, not a player's year, and counts none of it.
+        onClose: furthest => { this.recapOpen = false; if (real) track(`recap-furthest-${furthest}`, 'How far into the year recap'); },
+        // SHARE on a poster, or SHARE MY SEASON (`season`), and what came of it.
+        onShare: (poster, how) => { if (real) track(`recap-share-${poster.id}-${how}`, 'Shared from the year recap'); },
       });
     } catch (error) {
       this.recapOpen = false;

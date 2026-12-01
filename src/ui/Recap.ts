@@ -609,11 +609,12 @@ function arrivalOf(kind: Poster['id'], ground: string, tall: number, at: (sel: s
 export interface RecapOptions {
   /** The player's face for You vs everyone. */
   avatar: string;
-  onClose?: () => void;
+  /** Told it was closed, and the furthest poster reached before it was (its id): where the set loses people. */
+  onClose?: (furthest: string) => void;
   /** Whose season it is, over the shared picture. */
   name?: string;
   /** Told a poster was sent, and how (`sendPicture`); the sending itself is the recap's. */
-  onShare?: (poster: Poster, how: 'shared' | 'saved' | 'cancelled') => void;
+  onShare?: (poster: Poster, how: 'shared' | 'saved' | 'cancelled' | 'failed') => void;
   /** Renders the batters; a test can hand in its own. */
   renderer?: () => Promise<StillRenderer>;
   /** Where to start: the poster's place in the set. */
@@ -668,7 +669,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
   const sections = [...root.querySelectorAll<HTMLElement>('.rc-poster')];
   const bars = [...root.querySelectorAll<HTMLElement>('.rc-bar')];
   const chrome = [root.querySelector<HTMLElement>('.rc-bars')!, root.querySelector<HTMLElement>('.rc-close')!];
-  let at = -1, ahead = 0, landing = 0, arriving: HTMLElement | null = null;
+  let at = -1, furthest = 0, ahead = 0, landing = 0, arriving: HTMLElement | null = null;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** The arrival over the screen as poster `i` comes on from `prev`: the ms until it covers, or 0 for a plain cut. */
   const arrive = (i: number): number => {
@@ -695,6 +696,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
   const show = (i: number) => {
     i = Math.max(0, Math.min(posters.length - 1, i));
     const prev = at;
+    furthest = Math.max(furthest, i);
     clearTimeout(landing);
     arriving?.remove(); arriving = null;
     sections.forEach(sec => sec.classList.remove('is-on', 'is-arriving', 'is-leaving'));
@@ -819,7 +821,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
         if (how === 'saved') note(all ? 'Your season is saved to your downloads' : 'Saved to your downloads');
         opts.onShare?.(poster, how);
       })
-      .catch(error => { console.error('A recap poster could not be painted.', error); note('Could not make the picture on this browser'); })
+      .catch(error => { console.error('A recap poster could not be painted.', error); note('Could not make the picture on this browser'); opts.onShare?.(poster, 'failed'); })
       .finally(() => { sending = false; key.classList.remove('is-busy'); root.classList.remove('is-held'); });
   });
   const note = (words: string) => {
@@ -833,7 +835,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
     removeEventListener('resize', fit); removeEventListener('keydown', key); clearTimeout(ahead);
     stills?.dispose(); stills = null; closed = true;
     opts.music?.(false);
-    root.remove(); opts.onClose?.();
+    root.remove(); opts.onClose?.(posters[furthest]?.id ?? 'cover');
   };
   root.querySelector('.rc-close')!.addEventListener('click', close);
   const key = (e: KeyboardEvent) => {

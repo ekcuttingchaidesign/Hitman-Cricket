@@ -1308,9 +1308,15 @@ and 115 runs, the store taking them ten seconds apart, so it takes a minute or
 two; then the story at PLAY, the real card, and the recap on the player's own
 name and runs. The update is judged at the date asked (`updateAt`'s
 `recapDoorOpen(now)`), so tests that pass a date before December still get
-the update of their day. GoatCounter counts `recap-story-open` and
-`recap-card-open` for a recap opened, and under the line
-`recap-early-open-few` or `-new`, `recap-early-later` and `recap-early-play`.
+the update of their day. GoatCounter counts the story told
+(`recap-story-shown`) and put away (`recap-story-later`), the card seen once
+a visit (`recap-card-seen`), `recap-story-open` and `recap-card-open` for a
+recap opened, and under the line `recap-early-open-few` or `-new`,
+`recap-early-later` and `recap-early-play`. Inside it, the furthest poster
+reached when it is closed (`recap-furthest-<id>`, `onClose`'s argument) and
+every SHARE by poster and what came of it (`recap-share-<id>-shared`,
+`-saved`, `-cancelled` or `-failed`; `season` for SHARE MY SEASON); not for
+`?recapdoor=1`'s sample. The README's table has them all.
 
 GoatCounter counts the same things across everybody, by name (it keeps the
 path, not the title, so the item is in the name): `dressing-open-modes` and
