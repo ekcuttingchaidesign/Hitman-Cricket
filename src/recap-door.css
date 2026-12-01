@@ -95,6 +95,8 @@
 .is-recap .rd-sky.is-few .rd-sun{top:calc(var(--u) * 382)}
 .is-recap .rd-sky.is-new .rd-sun{top:calc(var(--u) * 272)}
 .is-recap .rd-sky.is-few .rd-batter{left:calc(var(--u) * 66);top:calc(var(--u) * 147);width:calc(var(--u) * 270);height:calc(var(--u) * 335)}
+/* A new player's sky has only the stumps under it, so its Hindi can stand bigger. */
+.is-new .rds-hindi{font-size:calc(var(--u) * 50)}
 .rd-stumps{left:calc(var(--u) * 130);top:calc(var(--u) * 154);width:calc(var(--u) * 230);height:calc(var(--u) * 300)}
 /* No story bar over these screens, so the close key and the eyebrow go up to the top, level with each other. */
 .recap-early .rds-x{top:calc(var(--u) * 14 + env(safe-area-inset-top,0px))}

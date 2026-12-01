@@ -1267,7 +1267,8 @@ the HUD and in `Game.ts`, `.recap-early`): a few innings in, अभी तो �
 शुरू हुई है! over the batter smaller and the sun half set, YOUR SEASON’S JUST
 STARTING. and PLAY NOW; none yet, खाता तो खोलो! over the stumps waiting on an
 empty crease with a bat leant on them and the sun half up (small, with a
-sliver of sun, they left the sky empty, the owner saw), YOUR SEASON STARTS HERE. and PLAY YOUR FIRST
+sliver of sun, they left the sky empty, the owner saw), its Hindi a size up
+(`.is-new .rds-hindi`, 50 where the story's is 38), YOUR SEASON STARTS HERE. and PLAY YOUR FIRST
 INNINGS; LATER and the close key put it away, the key at the top level with
 the eyebrow, there being no story bar over these screens (at the story's
 height it sat low, the owner saw). Either PLAY walks out to a Blast
