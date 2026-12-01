@@ -1,8 +1,7 @@
-import { ALL_BATS, ALL_OUTFITS } from '../game/dressing';
-import { SUPER10_KITS } from '../game/super10-kits';
 import { avatarSrc } from '../config/board';
 import { emptyRecap, type YearRecap } from '../game/recap';
-import { recapPosters, type RecapInput } from '../game/recap-view';
+import type { RecapInput } from '../game/recap-view';
+import { seasonPosters } from './RecapSeason';
 import { openRecap } from './Recap';
 import { GameAudio } from '../game/Audio';
 
@@ -21,7 +20,7 @@ const days = (from: [number, number], n: number, each: number) => Object.fromEnt
   return [`${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`, each + (i % 3)];
 }));
 
-interface Sample { key: string; name: string; avatar: number; kit: string; bat: string; record: YearRecap; standings: RecapInput['standings']; nextKit?: string; nextBat?: string }
+interface Sample { key: string; name: string; avatar: number; kit: string; bat: string; record: YearRecap; standings: RecapInput['standings']; nextKit?: string; nextBat?: string; knockout?: RecapInput['knockout'] }
 
 const SAMPLES: Sample[] = [
   {
@@ -38,6 +37,7 @@ const SAMPLES: Sample[] = [
       days: { ...days([9, 8], 6, 1), ...days([10, 2], 4, 2), ...days([11, 11], 11, 3) }, hours: { 1: 50, 0: 21, 14: 30, 19: 40, 22: 20, 9: 25 },
     },
     standings: { classic: { place: 1204, of: 13480 }, super10: { place: 900, of: 6400 }, marathon: { place: 1400, of: 6300 } },
+    knockout: { played: 14, wins: 3, points: 22 },
   },
   {
     key: 'RIYA', name: 'Riya Sen', avatar: 0, kit: 'violet', bat: 'icecold',
@@ -73,21 +73,17 @@ const SAMPLES: Sample[] = [
   },
 ];
 
-const kitNames = Object.fromEntries([...ALL_OUTFITS.map(o => [o.id, o.name]), ...SUPER10_KITS.map(k => [k.id, k.name])]);
-const batNames = Object.fromEntries(ALL_BATS.map(b => [b.id, b.name]));
-const kitColours = Object.fromEntries([...ALL_OUTFITS.map(o => [o.id, { shirt: o.shirt, trim: o.trim, pads: o.pads }]), ...SUPER10_KITS.map(k => [k.id, { shirt: k.shirt, trim: k.trim, pads: k.trousers }])]);
-
 /**
- * A made-up season's posters and face, by its key: what the doors open until
- * the recap reads the player's own year (`RECAP_LIVE` in `recap-door.ts`).
+ * A made-up season's posters and face, by its key: what the doors open under
+ * `?recapdoor=1` for a player with no year of their own to look back on.
  */
 export function sampleSeason(key = 'KABIR') {
   const sample = SAMPLES.find(s => s.key === key) ?? SAMPLES[0];
   return { posters: postersOf(sample), avatar: avatarSrc(sample.avatar), name: sample.name };
 }
-const postersOf = (sample: Sample) => recapPosters({
+const postersOf = (sample: Sample) => seasonPosters({
   year: 2026, name: sample.name, record: sample.record, kitNow: sample.kit, batNow: sample.bat, guardNow: 'sterling',
-  standings: sample.standings, nextKit: sample.nextKit, nextBat: sample.nextBat, kitNames, batNames, kitColours,
+  standings: sample.standings, nextKit: sample.nextKit, nextBat: sample.nextBat, knockout: sample.knockout,
   seed: sample.avatar * 31 + sample.name.length, now: Date.UTC(2026, 11, 10),
 });
 

@@ -2470,17 +2470,30 @@ ${knockoutRulesMarkup()}
     this.viewport.querySelector('.ms-pager .is-super10')?.classList.toggle('hidden', !on);
   }
   /**
+   * The year recap's card under the rail (`#modes-recap`), in December once the
+   * player has a year to look back on. It takes Super Knockout's card's slot:
+   * Knockout is still on the rail as its poster, and two cards under the rail
+   * pushed the recap's below the fold (the owner's word, 1 December 2026).
+   */
+  showRecapCard(on: boolean) {
+    this.recapCard = on;
+    this.$('modes-recap').classList.toggle('hidden', !on);
+    this.$('mode-knockout-card').classList.toggle('hidden', on || !this.knockoutOpen);
+  }
+  /**
    * Super Knockout on Choose a mode (Figma "Super Knockout · Final", K1): its
    * poster on the rail between the Marathon and Survival, Super10's poster
    * moved to the front of the rail, and its card under the rail in Super10's
    * card's place. Where it is not open the screen is as it was.
    */
   private knockoutOpen = false;
+  /** The year recap's card is up under the rail, in the Knockout card's slot. */
+  private recapCard = false;
   showKnockout(on: boolean) {
     this.knockoutOpen = on;
     this.$('mode-knockout-poster').classList.toggle('hidden', !on);
     this.viewport.querySelector('.ms-pager .is-knockout')?.classList.toggle('hidden', !on);
-    this.$('mode-knockout-card').classList.toggle('hidden', !on);
+    this.$('mode-knockout-card').classList.toggle('hidden', !on || this.recapCard);
     if (!on) return;
     this.$('mode-super10').classList.add('hidden');
     const rail = this.$('modes-rail'), pager = this.viewport.querySelector('.ms-pager');

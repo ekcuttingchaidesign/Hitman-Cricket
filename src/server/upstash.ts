@@ -617,6 +617,10 @@ export function upstashRecap(redis: Redis): RecapStore {
   return {
     async read(year, playerId) { return (await redis.hget<YearRecap>(key(year), playerId)) ?? null; },
     async write(year, playerId, recap) { await redis.hset(key(year), { [playerId]: recap }); },
+    async readTotals(year) {
+      const all = (await redis.hgetall<Record<string, number | string>>(`${key(year)}:all`)) ?? {};
+      return Object.fromEntries(Object.entries(all).map(([field, count]) => [field, Number(count) || 0]));
+    },
     async add(year, counts) {
       const raised = Object.entries(counts).filter(([, by]) => by);
       if (!raised.length) return;
@@ -809,6 +813,7 @@ export function upstashProfiles(redis: Redis): ProfileStores {
       marathon: upstashCareer(redis, MARATHON_CAREER.scope),
       super10: upstashCareer(redis, SUPER10_CAREER.scope),
     },
+    recap: upstashRecap(redis),
   };
 }
 

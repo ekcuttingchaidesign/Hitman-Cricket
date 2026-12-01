@@ -1,6 +1,6 @@
 import type { Film } from '../ui/Lottie';
 import { diwaliOn } from './diwali';
-import { RECAP_DOOR } from './recap-door';
+import { recapDoorOpen } from './recap-door';
 import type { ReelShot } from './ShotReel';
 import type { CamShow } from './CameraShow';
 
@@ -286,9 +286,9 @@ const BY_NAME: Record<string, readonly Story[]> = { knockout: KNOCKOUT_STORIES, 
 const asked = (name: string) => { try { return new URLSearchParams(location.search).get(name); } catch { return null; } };
 const ASKED = asked('whatsnew');
 /** In December, once the recap reads the player's own year, the update is the recap (`recap-door.ts`). */
-export const updateAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = RECAP_DOOR) =>
+export const updateAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)) =>
   (named && BY_NAME[named] ? named : diwaliOn(now) ? 'diwali' : recap ? 'recap' : knockout ? 'knockout' : 'cams');
-export const storiesAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = RECAP_DOOR): readonly Story[] => {
+export const storiesAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)): readonly Story[] => {
   const update = updateAt(now, knockout, named, recap);
   return update === 'diwali' ? DIWALI_RUN : BY_NAME[update];
 };

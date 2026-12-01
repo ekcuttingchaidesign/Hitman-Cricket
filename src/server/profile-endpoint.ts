@@ -3,6 +3,8 @@ import {
   type PostStanding, type SubmitAccepted,
 } from './board-store.js';
 import type { CareerStore } from './career-store.js';
+import type { RecapStore } from './recap-store.js';
+import { readOwnYear } from './recap-year.js';
 import {
   BLAST_CAREER, MARATHON_CAREER, SUPER10_CAREER, SURVIVE_CAREER, type BlastCareer, type CareerLadder, type MarathonCareer,
   type Super10Career, type SurviveCareer,
@@ -53,6 +55,8 @@ export interface ProfileStores {
     marathon: CareerStore<MarathonCareer>;
     super10: CareerStore<Super10Career>;
   };
+  /** The year recaps, for a player's own year (`?recap=<year>&player=`). */
+  recap?: RecapStore;
 }
 
 /** One mode of somebody's profile: the career card's figures, and where they stand. */
@@ -124,7 +128,14 @@ export async function profileRequest(stores: ProfileStores, request: ProfileRequ
   if (await stores.players.hits(`read:${request.address}`, WINDOW_SECONDS) > READ_LIMIT) {
     return { ok: false, status: 429, reason: 'Too many profiles from here. Try again in a while.' };
   }
-  const { handle, viewer, player } = request.query;
+  const { handle, viewer, player, recap } = request.query;
+  if (recap !== undefined) {
+    // A player's own year for the recap: their record, the year's totals and
+    // where their best stands on each board (`recap-year.ts`).
+    const year = stores.recap ? await readOwnYear({ recap: stores.recap, boards: stores.boards }, player, recap) : null;
+    if (!year) return { ok: false, status: 400, reason: 'That is not a player or a year.' };
+    return { ok: true, body: year, cache: PRIVATE };
+  }
   if (player !== undefined) {
     const activity = await readOwnActivity(stores, player, now);
     if (!activity) return { ok: false, status: 400, reason: 'That is not a player.' };

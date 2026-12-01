@@ -53,7 +53,7 @@ export function recapStoryMarkup({ story, bars, where, opens }: RecapStoryView):
       <button id="whatsnew-next" class="whatsnew-half is-next" type="button" aria-label="Next"></button>
       <button id="whatsnew-done" class="rds-x" type="button" aria-label="${leave}">${X_ICON}</button>
       <div class="rds-words">
-        <h2 class="rds-title"><span>${escape(first)}</span><span>${escape(second)}</span></h2>
+        <h2 class="rds-title" aria-label="${escape(story.title)}"><span aria-hidden="true">${escape(first)}</span><span aria-hidden="true">${escape(second)}</span></h2>
         <p class="rds-say">${escape(story.body ?? '')}</p>
         <div class="rds-keys">
           <button id="whatsnew-open" class="rds-open" type="button">${escape(opens)}</button>

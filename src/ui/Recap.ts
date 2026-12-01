@@ -241,7 +241,7 @@ function bat(p: BatPoster): string {
     rays += `<line x1="${201 + Math.sin(a) * r0}" y1="${606 - Math.cos(a) * r0}" x2="${201 + Math.sin(a) * r1}" y2="${606 - Math.cos(a) * r1}" stroke="${INK.ink}" stroke-width="5"/>`;
   }
   return `<svg data-zone="mid" class="rc-spark rc-pop" style="left:0;top:0;width:402px;height:874px;--d:${AT.shape}ms" viewBox="0 0 402 874">${rays}</svg>`
-    + disc(36, 441, 330, INK.marigold) + hero(52, 414, 295.1, 380, 'bat') + rect(-600, 790, 1602, 900, INK.tomato)
+    + disc(36, 441, 330, INK.marigold, {}, 'rc-pop rc-sun') + hero(52, 414, 295.1, 380, 'bat') + rect(-600, 790, 1602, 900, INK.tomato)
     + plate(16, 4, 8, 236, INK.ink, INK.cream, p.innings.toLocaleString('en-IN'), AT.figure, 'fig')
     + hindi(257, 78, 50, INK.ink, 'बीस्ट', {}, 'data-after="fig" data-gap="14"')
     + t(257, 144, 'rc-j rc-in', 'INNINGS\nWITH', { 'font-size': 44, 'line-height': .88, color: INK.ink, '--d': `${AT.label}ms` }, 'data-after="fig" data-gap="14"')
@@ -276,7 +276,7 @@ function rank(p: RankPoster, avatar: string): string {
   });
   const face = p.slice === 'world' ? { x: 142, y: 385, d: 118 } : { state: { x: 86, y: 550, d: 78 }, club: { x: 51.2, y: 607.2, d: 78 }, gully: { x: 19, y: 681.7, d: 78 } }[p.slice as 'state' | 'club' | 'gully'];
   const inner = face.d === 118 ? 96 : 60;
-  const avatarHtml = disc(face.x, face.y, face.d, 'none', { border: `3px solid ${INK.pink}`, '--d': `${AT.hero}ms` })
+  const avatarHtml = disc(face.x, face.y, face.d, 'none', { border: `3px solid ${INK.pink}`, '--d': `${AT.hero}ms` }, 'rc-pop rc-ring')
     + disc(face.x + (face.d - inner - 10) / 2, face.y + (face.d - inner - 10) / 2, inner + 10, INK.lime, { '--d': `${AT.hero}ms` })
     + `<img class="rc-t rc-pop" alt="" src="${esc(avatar)}" style="${css({ left: face.x + (face.d - inner) / 2, top: face.y + (face.d - inner) / 2, width: inner, height: inner, 'border-radius': '50%', 'object-fit': 'cover', '--d': `${AT.hero}ms` })}">`
     + `<div class="rc-t rc-pop" style="${css({ left: face.x + face.d * .75, top: face.y - 9, height: 22, padding: '4px 10px', background: INK.pink, 'border-radius': 9, '--d': `${AT.hero + 120}ms` })}"><p class="rc-s" style="font-size:11px;letter-spacing:.1em;color:${INK.ink};margin:0">YOU</p></div>`;
@@ -381,7 +381,7 @@ function season(p: SeasonPoster): string {
   }).join('');
   const set = p.set.map((s, i) => {
     const x = 24 + (i % 5) * 44, y = 580 + Math.floor(i / 5) * 54, ink = inkOf(s.ground);
-    return rect(x, y, 38, 48, s.ground, { 'border-radius': 6, border: s.outlined ? `2px solid ${INK.ink}` : 'none', '--d': `${AT.line + i * 40}ms` }, 'rc-pop')
+    return rect(x, y, 38, 48, s.ground, { 'border-radius': 6, border: s.outlined ? `2px solid ${INK.ink}` : 'none', '--d': `${AT.line + i * 40}ms` }, 'rc-pop rc-settile')
       + t(x, y + 17, 'rc-s', String(s.n).padStart(2, '0'), { width: 38, 'text-align': 'center', 'font-size': 11, color: ink });
   }).join('');
   return (two ? '' : t(26, 70, 'rc-s rc-in', 'MY SEASON, ALL OF IT', { 'font-size': 12, 'letter-spacing': '.16em', color: INK.ink, '--d': `${AT.figure}ms` }))
@@ -520,6 +520,92 @@ function fitZones(sec: HTMLElement, tall: number) {
   mid.style.transform = `translateY(${-(split - HEAD) * (1 - s)}px) scale(${s})`;
 }
 
+// --- How a poster arrives (the Figma "Season '26 · Motion and transitions"). ---
+
+/**
+ * Each poster arrives on its own shape, laid over the screen in the new
+ * poster's ground until it covers the one before (`cover`, ms), when the old
+ * poster goes, the screen takes the new ground, and the shape lets go to the
+ * poster printing in under it. Only going on: back is a plain cut, and under
+ * reduced motion nothing plays. Transforms and opacity only. Each piece goes
+ * at its own `--out`, so a shape the poster keeps (the bat's sun, the set's
+ * tiles) can stay put until the poster's own has printed in under it.
+ */
+interface Arrival { html: string; cover: number; ms: number }
+type Box = { x: number; y: number; w: number; h: number };
+const piece = (cls: string, style: Style, out: number, extra = '') =>
+  `<i class="${cls}" style="${css(style)};--out:${out}ms" ${extra}></i>`;
+
+function arrivalOf(kind: Poster['id'], ground: string, tall: number, at: (sel: string) => Box[], grounds: string[]): Arrival | null {
+  switch (kind) {
+    case 'runs': {
+      // Stumps up: four columns of the new ground shooting up from the foot.
+      const cover = 500;
+      return { cover, ms: cover + 160, html: [0, 1, 2, 3].map(i => piece('ra-up', { left: i * 100.5, top: 0, width: 101, height: '100%', background: ground, '--w': `${i * 40}ms` }, cover)).join('') };
+    }
+    case 'sixes': {
+      // The seam sweeping: a ball's worth of the new ground swept round from the bottom corner, its seam on the edge.
+      const cover = 520;
+      return { cover, ms: cover + 160, html: piece('ra-seam', { left: -700, top: tall - 700, width: 1400, height: 1400, background: ground, border: `22px solid ${INK.tomato}` }, cover)
+        + piece('ra-seam ra-stitch', { left: -660, top: tall - 660, width: 1320, height: 1320, border: `5px dashed ${INK.cream}` }, cover) };
+    }
+    case 'fours': {
+      // The green rolled in behind a ball.
+      const cover = 480;
+      return { cover, ms: cover + 160, html: piece('ra-roll', { left: 0, top: 0, width: 402, height: '100%', background: ground }, cover)
+        + piece('ra-ball', { left: -64, top: tall * .58, width: 56, height: 56, background: INK.tomato }, cover) };
+    }
+    case 'when': {
+      // The sun setting: the night drawn down over the screen, a marigold sun sinking ahead of it.
+      const cover = 500;
+      return { cover, ms: cover + 160, html: piece('ra-dusk', { left: 0, top: 0, width: 402, height: '100%', background: ground }, cover)
+        + piece('ra-sun', { left: 126, top: tall * .3, width: 150, height: 150, background: INK.marigold }, cover) };
+    }
+    case 'streak': {
+      // The clock's days flying: the ground opened from the middle, the days flying across it.
+      const cover = 500;
+      return { cover, ms: cover + 160, html: piece('ra-open', { left: 0, top: 0, width: 402, height: '100%', background: ground }, cover)
+        + Array.from({ length: 7 }, (_, i) => piece('ra-day', { left: 402, top: tall * (.2 + i * .09), width: 30, height: 64, background: INK.cream, 'border-radius': 4, '--w': `${i * 30}ms` }, cover)).join('') };
+    }
+    case 'kit': {
+      // The stumps toppling, the new ground rising behind them.
+      const cover = 520;
+      return { cover, ms: cover + 160, html: piece('ra-rise', { left: 0, top: 0, width: 402, height: '100%', background: ground }, cover)
+        + [160, 192, 224].map((x, i) => piece('ra-topple', { left: x, top: tall - 420, width: 18, height: 300, background: INK.ink, 'border-radius': 3, '--w': `${i * 50}ms` }, cover)).join('') };
+    }
+    case 'bat': {
+      // The same sun kept while the ground changes: the sun stands where the poster's will, the ground wiped up round it.
+      const cover = 480, [sun] = at('.rc-sun');
+      return { cover, ms: cover + AT.shape + 700, html: piece('ra-wipe', { left: 0, top: 0, width: 402, height: '100%', background: ground }, cover)
+        + (sun ? piece('ra-keep', { left: sun.x, top: sun.y, width: sun.w, height: sun.h, background: INK.marigold }, cover + AT.shape + 480) : '') };
+    }
+    case 'rank': {
+      // The lights going out to the avatar's ring: the dark closing in on it.
+      const cover = 560, [ring] = at('.rc-ring');
+      const r = ring ?? { x: 142, y: 385, w: 118, h: 118 };
+      return { cover, ms: cover + 400, html: piece('ra-iris', { left: r.x, top: r.y, width: r.w, height: r.h, 'box-shadow': `0 0 0 1000px ${ground}`, '--s': String(Math.ceil(2 * 980 / Math.max(40, r.w))) }, cover + 200) };
+    }
+    case 'type': {
+      // The pink slice taking over.
+      const cover = 460;
+      return { cover, ms: cover + 160, html: piece('ra-slice', { left: -250, top: -300, width: 900, height: tall + 600, background: ground }, cover) };
+    }
+    case 'season': {
+      // The ten posters flying back into the set: each poster's ground a tenth of the screen, landing on its tile.
+      const tiles = at('.rc-settile');
+      if (!tiles.length) return null;
+      const rows = Math.ceil(tiles.length / 2), cellH = tall / rows;
+      const html = tiles.map((tile, i) => {
+        const cx = (i % 2) * 201, cy = Math.floor(i / 2) * cellH;
+        const from = `translate(${cx - tile.x}px,${cy - tile.y}px) scale(${201 / tile.w},${cellH / tile.h})`;
+        return piece('ra-fly', { left: tile.x, top: tile.y, width: tile.w, height: tile.h, background: grounds[i] ?? INK.cream, 'border-radius': 6, '--from': from, '--w': `${i * 30}ms` }, AT.line + i * 40 + 260);
+      }).join('');
+      return { cover: 0, ms: AT.line + tiles.length * 40 + 460, html };
+    }
+    default: return null;
+  }
+}
+
 export interface RecapOptions {
   /** The player's face for You vs everyone. */
   avatar: string;
@@ -582,14 +668,59 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
   const sections = [...root.querySelectorAll<HTMLElement>('.rc-poster')];
   const bars = [...root.querySelectorAll<HTMLElement>('.rc-bar')];
   const chrome = [root.querySelector<HTMLElement>('.rc-bars')!, root.querySelector<HTMLElement>('.rc-close')!];
-  let at = -1, ahead = 0;
+  let at = -1, ahead = 0, landing = 0, arriving: HTMLElement | null = null;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** The arrival over the screen as poster `i` comes on from `prev`: the ms until it covers, or 0 for a plain cut. */
+  const arrive = (i: number): number => {
+    const k = Number(frame.style.getPropertyValue('--k')) || 1, box = frame.getBoundingClientRect();
+    // Measured now, before the poster is on and its pieces start from their printing-in.
+    const at_ = (sel: string): Box[] => [...sections[i].querySelectorAll<HTMLElement>(sel)].map(el => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left - box.left) / k, y: (r.top - box.top) / k, w: r.width / k, h: r.height / k };
+    });
+    const tall = parseFloat(frame.style.height) || 874;
+    const set = (posters[i] as SeasonPoster).set?.map(one => one.ground) ?? [];
+    const spec = arrivalOf(posters[i].id, sections[i].dataset.ground!, tall, at_, set);
+    if (!spec) return 0;
+    const el = document.createElement('div');
+    el.className = 'rc-arrive';
+    el.dataset.kind = posters[i].id;
+    el.style.setProperty('--cover', `${spec.cover}ms`);
+    el.innerHTML = spec.html;
+    frame.insertBefore(el, frame.querySelector('.rc-bars'));
+    arriving = el;
+    window.setTimeout(() => { el.remove(); if (arriving === el) arriving = null; }, spec.ms + 200);
+    return spec.cover;
+  };
   const show = (i: number) => {
     i = Math.max(0, Math.min(posters.length - 1, i));
-    sections.forEach(sec => sec.classList.remove('is-on'));
+    const prev = at;
+    clearTimeout(landing);
+    arriving?.remove(); arriving = null;
+    sections.forEach(sec => sec.classList.remove('is-on', 'is-arriving', 'is-leaving'));
     at = i;
     const s = sections[i];
-    root.style.setProperty('--rc-ground', s.dataset.ground!);
-    chrome.forEach(c => { c.style.color = s.dataset.ink!; });
+    // Going on, the poster arrives on its shape; back, or under reduced motion, it is a plain cut.
+    const cover = prev >= 0 && i > prev && !still() ? arrive(i) : 0;
+    s.style.setProperty('--rc-in', `${cover}ms`);
+    const ground = () => {
+      root.style.setProperty('--rc-ground', s.dataset.ground!);
+      chrome.forEach(c => { c.style.color = s.dataset.ink!; });
+    };
+    if (cover) {
+      // The poster before stays under the shape until it is covered, then goes, and the screen takes the new ground.
+      sections[prev].classList.add('is-leaving');
+      s.classList.add('is-arriving');
+      s.style.setProperty('--rc-cover', `${cover}ms`);
+      // The ground changes in one cut under the shape, not on the screen's own ease.
+      root.classList.add('is-cut');
+      landing = window.setTimeout(() => {
+        sections[prev].classList.remove('is-leaving'); ground();
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-cut')));
+        // A tenth of a second ahead of the cover, hidden under the shape: a busy frame
+        // (a batter being rendered) can hold this back, and the shape lets go after it.
+      }, Math.max(0, cover - 100));
+    } else ground();
     bars.forEach((b, k) => {
       b.classList.toggle('is-done', k < i || (k === i && i === posters.length - 1));
       b.classList.toggle('is-now', k === i && i < posters.length - 1);

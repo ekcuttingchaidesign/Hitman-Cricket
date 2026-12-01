@@ -102,6 +102,7 @@ function boardEndpoints(): Plugin {
     players: memoryPlayers(),
     boards: { classic: boards[''], survive: boards['survive:'], team: marathon.team, solo: marathon.solo, super10: super10.team, super10solo: super10.solo },
     careers,
+    recap,
   };
   return {
     name: 'hitman-board-dev',

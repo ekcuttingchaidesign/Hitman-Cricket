@@ -16,8 +16,8 @@ describe('the year recap\'s doors', () => {
     expect(recapDoorOpen(india(2026, 12, 31, 23), true, false)).toBe(true);
     expect(recapDoorOpen(india(2027, 1, 1), true, false)).toBe(false);
   });
-  it('stay shut until the recap reads the player\'s own year, but for the switch', () => {
-    expect(RECAP_LIVE).toBe(false);
+  it('are live in December, and shut outside it but for the switch', () => {
+    expect(RECAP_LIVE).toBe(true);
     expect(recapDoorOpen(india(2026, 12, 10), false, false)).toBe(false);
     expect(recapDoorOpen(india(2026, 6, 10), false, true)).toBe(true);
   });

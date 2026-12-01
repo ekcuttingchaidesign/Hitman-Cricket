@@ -1,5 +1,6 @@
 import { handleOf, ownsHandle } from './game/handle';
-import { RECAP_DOOR } from './game/recap-door';
+import { RECAP_ASKED, RECAP_DOOR, RECAP_YEAR } from './game/recap-door';
+import { fetchOwnYear, hasYear, type OwnYear } from './game/recap-api';
 import { Presence, liveNow, livePlayers, onLive, refreshLive, type Doing } from './game/live-api';
 import { watchLive } from './ui/LiveMarks';
 import { marathonDay } from './scene/night';
@@ -119,7 +120,7 @@ import { diwaliBadgeDue } from './game/diwali';
 import type { StoriesWhere } from './ui/WhatsNew';
 import { climbedTo, standingOf, tierMeasure, TIERS, type Granted } from './game/tier';
 import { LevelUp } from './ui/LevelUp';
-import { BATS, FREE_BAT, FREE_BATS, FREE_OUTFIT, FREE_OUTFITS, FREE_SUPER10, OUTFITS, WELCOME_BAT, batOf, batOwned, earned, isSuper10Kit, outfitOf, outfitOwned, super10KitFor, super10KitOf, super10Owned, type BatId, type BatSkin, type DressingRecord, type Outfit, type OutfitId } from './game/dressing';
+import { BATS, FREE_BAT, FREE_BATS, batSteps, nextUp, outfitSteps, FREE_OUTFIT, FREE_OUTFITS, FREE_SUPER10, OUTFITS, WELCOME_BAT, batOf, batOwned, earned, isSuper10Kit, outfitOf, outfitOwned, super10KitFor, super10KitOf, super10Owned, type BatId, type BatSkin, type DressingRecord, type Outfit, type OutfitId } from './game/dressing';
 import type { DressingRoom } from './ui/DressingRoom';
 import type { UnlockItem, UnlockMoment } from './ui/Unlock';
 import { onDressingWrite, readDressing, seenKey, writeDressing } from './game/dressing-store';
@@ -168,7 +169,7 @@ import type { GhostBall, ListRowView, ListSections, RoomAct } from './ui/HUD';
 import { NAME_BLOCKED_REASON, nameBlocked } from './server/name-filter';
 import { nameProblem, renameReason, siblingReason } from './server/name-rules';
 import { cleanName, foldName } from './server/board-store';
-import { kitDeal } from './config/board';
+import { avatarSrc, kitDeal } from './config/board';
 import { encodeInnings, limitsOf } from './game/ball-string';
 import { HOLD_MS, READY_MS, heldOf } from './ui/KnockoutHeld';
 import { swingFourthOf } from './game/free-hit';
@@ -912,6 +913,7 @@ export class Game {
     // failure for an afternoon.
     void playerId().then(id => {
       this.player = id;
+      this.yearAsk = this.askYear();
       this.startPresence();
       // The return ticket follows the id and whatever name is written under
       // it. Not from a private window, whose id is gone with the tab anyway.
@@ -1043,7 +1045,8 @@ export class Game {
     this.hud.on('modes-stats', this.showStats);
     // In December the year recap's card stands under the rail, above Super
     // Knockout's, where the first screen of Choose a mode shows it (`recap-door.ts`).
-    if (RECAP_DOOR && !NO_BOARD) document.getElementById('modes-recap')?.classList.remove('hidden');
+    // The card goes up once the player's year has come back with an innings in it (`askYear`), or at once for `?recapdoor=1`.
+    if (RECAP_ASKED && !NO_BOARD) this.hud.showRecapCard(true);
     this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
@@ -4513,6 +4516,9 @@ export class Game {
     const go = () => (this.locked ? this.walkOut() : this.modes());
     // A build with nothing but one mode in it has no update to tell.
     if (NO_BOARD || !whatsNewDue()) return go();
+    // The recap's story waits for the player's year: one with nothing to look
+    // back on is not told their recap is here, and is not counted as told.
+    if (STORIES.some(one => one.sunset) && !this.recapReady()) return go();
     if (STORIES.some(one => one.sunset)) this.warmRecap();
     markWhatsNewShown();
     // Put away, or moved on from by themselves, the Super10 film's stories land on its poster.
@@ -4558,24 +4564,75 @@ export class Game {
    * owner found on a phone (1 December 2026).
    */
   private warmRecap() {
-    if (!RECAP_DOOR || NO_BOARD || this.recapWarm) return;
+    if (!RECAP_DOOR || NO_BOARD || this.recapWarm || !this.recapReady()) return;
     this.recapWarm = true;
     this.audio.warm('recap');
     void import('./ui/Recap').then(m => m.warmRecap()).catch(() => undefined);
-    void import('./ui/RecapPreview').catch(() => undefined);
+    if (hasYear(this.ownYear)) void import('./ui/RecapSeason').catch(() => undefined);
+    else void import('./ui/RecapPreview').catch(() => undefined);
+  }
+  /** The player's own year, once the store has answered with one (`askYear`). */
+  private ownYear: OwnYear | null = null;
+  private yearAsk: Promise<OwnYear | null> | null = null;
+  /**
+   * Asks the store for the player's own year as the page loads, in December
+   * (`RECAP_DOOR`). One with an innings in it puts the recap's card up on
+   * Choose a mode and lets its story be told at PLAY; one with none leaves
+   * both shut, so nobody is told their recap is here and opens it on nothing.
+   * Never from a private window, whose id is gone with the tab, or a build
+   * with no board.
+   */
+  private async askYear(): Promise<OwnYear | null> {
+    if (!RECAP_DOOR || NO_BOARD || !this.canRegister || !this.player) return null;
+    const year = await fetchOwnYear(this.player, RECAP_YEAR);
+    if (this.disposed || !hasYear(year)) return null;
+    this.ownYear = year;
+    this.hud.showRecapCard(true);
+    if (this.phase === 'START' && document.getElementById('modes')?.classList.contains('hidden') === false) this.warmRecap();
+    return year;
+  }
+  /** Whether a door may open: the player has a year, or `?recapdoor=1` asked for the preview's. */
+  private recapReady(): boolean {
+    return hasYear(this.ownYear) || RECAP_ASKED;
+  }
+  /**
+   * The player's own season, as posters: their year, where their best stands,
+   * the year's totals, their name and face, what they have on in the Dressing
+   * Room and the next kit and bat they can earn there.
+   */
+  private async ownSeason(year: OwnYear & { record: NonNullable<OwnYear['record']> }) {
+    const { seasonPosters, seedOf } = await import('./ui/RecapSeason');
+    const me = readPlayer(), look = this.myLook(), record = this.dressingRecord();
+    // Super Knockout keeps its own record, all of it this year's: the one the Knockout home reads, or asked for once.
+    const ko = (this.knockoutStanding ?? (this.player ? await readKnockoutStanding(this.player).catch(() => null) : null))?.career ?? null;
+    const posters = seasonPosters({
+      knockout: ko ? { played: ko.played, wins: ko.wins, points: ko.points } : null,
+      year: year.year, name: me?.name ?? null, record: year.record,
+      kitNow: look.outfit.id, batNow: look.bat.id, guardNow: look.guard.id,
+      standings: year.standings, totals: year.totals,
+      nextKit: nextUp(OUTFITS.map(one => one.id), id => outfitSteps(id, record)),
+      nextBat: nextUp(BATS.map(one => one.id), id => batSteps(id, record)),
+      seed: seedOf(this.player ?? ''), now: Date.now(),
+    });
+    return { posters, avatar: avatarSrc(me?.avatar ?? 0), name: me?.name ?? '' };
   }
   /**
    * The year recap, opened from one of its doors with its song under it, and
-   * the screen's own music back when it is closed. Until it reads the player's
-   * year (`RECAP_LIVE`) it is the preview's big season, behind `?recapdoor=1`.
+   * the screen's own music back when it is closed: the player's own year, or,
+   * behind `?recapdoor=1` for a player with none, the preview's big season.
    */
   private async openRecapDoor(from: 'story' | 'card') {
     if (this.recapOpen) return;
     this.recapOpen = true;
     track(`recap-${from}-open`, 'Opened the year recap');
     try {
-      const [{ openRecap }, { sampleSeason }] = await Promise.all([import('./ui/Recap'), import('./ui/RecapPreview')]);
-      const { posters, avatar, name } = sampleSeason();
+      const year = this.ownYear ?? await this.yearAsk;
+      if (!hasYear(year) && !RECAP_ASKED) { this.recapOpen = false; return; }
+      const [{ openRecap }, season] = await Promise.all([
+        import('./ui/Recap'),
+        hasYear(year) ? this.ownSeason(year) : import('./ui/RecapPreview').then(m => m.sampleSeason()),
+      ]);
+      const { posters, avatar, name } = season;
       await openRecap(this.appRoot, posters, {
         // Crossed over, the cover's music fading out under the recap's and back.
         avatar, name, music: on => this.audio.music(on ? 'recap' : 'cover', 700), onClose: () => { this.recapOpen = false; },
@@ -4585,6 +4642,7 @@ export class Game {
       console.error('The year recap could not be opened.', error);
     }
   }
+
 
   /**
    * PLAY SUPER10 under the Super10 film: the stories put away and straight out

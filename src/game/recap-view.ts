@@ -135,6 +135,13 @@ export interface RecapInput {
   standings?: Partial<Record<CareerMode, Standing>>;
   /** The year's totals for everybody (`recap:<year>:all`), for the average batter the type is judged against. */
   totals?: Record<string, number> | null;
+  /**
+   * Their Super Knockout record (`KnockoutCareer` in the store's ledger), or
+   * none. It is kept apart from the year's record, and all of it is this year's:
+   * the mode shipped in November 2026. On the season card in the streak's tile,
+   * which has a poster of its own.
+   */
+  knockout?: { played: number; wins: number; points: number } | null;
   /** The next kit and bat they can put on, where they have worn only one. */
   nextKit?: string | null; nextBat?: string | null;
   /** The names of kits and bats, by id: the catalogue, handed in so this file reads no shelf. */
@@ -326,6 +333,14 @@ function foursLine(m: number): string {
 }
 
 /** The recap's posters for one player's year, in order and numbered. */
+/** Super Knockout's tile on the season card: the wins, or the points, or the matches, whichever is the most they have to show. */
+export function knockoutTile(k: RecapInput['knockout']): SeasonPoster['tiles'][number] | null {
+  if (!k || k.played < 1) return null;
+  const [value, label] = k.wins > 0 ? [k.wins, k.wins === 1 ? 'KNOCKOUT WIN' : 'KNOCKOUT WINS']
+    : k.points > 0 ? [k.points, 'KNOCKOUT POINTS'] : [k.played, k.played === 1 ? 'KNOCKOUT PLAYED' : 'KNOCKOUTS PLAYED'];
+  return { value: fmt(value), label, ground: INK.ink, ink: INK.cream };
+}
+
 export function recapPosters(input: RecapInput): Poster[] {
   const { record: r, year, seed } = input;
   const name = (input.name ?? 'YOU').toUpperCase();
@@ -531,8 +546,8 @@ export function recapPosters(input: RecapInput): Poster[] {
     sixes > 0 ? { value: fmt(sixes), label: 'SIXES', ground: INK.marigold, ink: INK.ink } : { value: fmt(r.innings), label: 'INNINGS', ground: INK.marigold, ink: INK.ink },
     fours > 0 ? { value: fmt(fours), label: 'FOURS', ground: INK.field, ink: INK.cream } : { value: fmt(daysPlayed), label: 'DAYS PLAYED', ground: INK.field, ink: INK.cream },
     { value: fmt(best), label: 'BEST', ground: INK.cobalt, ink: INK.cream },
-    streakPoster?.kind === 'streak' ? { value: fmt(streakPoster.figure), label: 'DAYS IN A ROW', ground: INK.ink, ink: INK.cream }
-      : { value: fmt(streakPoster?.figure ?? 0), label: 'IN ONE DAY', ground: INK.ink, ink: INK.cream },
+    knockoutTile(input.knockout) ?? (streakPoster?.kind === 'streak' ? { value: fmt(streakPoster.figure), label: 'DAYS IN A ROW', ground: INK.ink, ink: INK.cream }
+      : { value: fmt(streakPoster?.figure ?? 0), label: 'IN ONE DAY', ground: INK.ink, ink: INK.cream }),
     rank ? (rank.kind === 'share' ? { value: `${topShare(rank.share)}%`, label: 'TOP OF ALL', ground: INK.cream, ink: INK.ink, outlined: true }
       : { value: fmt(rank.behind), label: 'BEHIND YOU', ground: INK.cream, ink: INK.ink, outlined: true })
       : { value: fmt(daysPlayed), label: 'DAYS PLAYED', ground: INK.cream, ink: INK.ink, outlined: true },

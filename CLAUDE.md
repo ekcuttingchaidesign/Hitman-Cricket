@@ -868,7 +868,14 @@ year are India's time, and the server's clock, never a browser's. One field a
 player in `${SCOPE}recap:<year>`, the year's counters in
 `${SCOPE}recap:<year>:all`, raised in place. Neither ever fails the innings or
 the save it rides on. The dev server answers `GET /api/recap?player=` from
-memory for the checks; nothing deployed reads it yet — the recap itself will.
+memory for the checks. The recap reads a player's own year through
+`GET /api/profile?recap=<year>&player=<id>` (`readOwnYear` in
+`src/server/recap-year.ts`, inside the profile function: the Hobby plan stops a
+deployment at twelve functions): the record, the year's totals
+(`readTotals` on the store) and where their best stands on each board, the
+place, the field, their best runs and the runs at the foot of the next slice
+up (`yearStanding`; none for Survival, which ranks surviving before runs), in
+`tests/recap-year.test.ts`.
 `scripts/recap-check.mjs` finishes an innings and unlocks Boom and reads both
 back.
 
@@ -960,7 +967,7 @@ set out as PNGs off a dev server. A dev page: nothing on it is counted or
 sent.
 
 How the posters move is the section beside it, "Season '26 · Motion and
-transitions": a specification to build from, nothing coded yet. A poster is
+transitions", built (below, the arrivals). A poster is
 printed in front of the player, not faded in: the ground, the figure slammed
 down with its back plate 60 ms behind and counted up, the label and the
 Hindi, the poster's shape drawing on, the batter popping, the sentence, the
@@ -1178,13 +1185,33 @@ can be shared they are saved, a quarter second apart, since a browser drops
 downloads started too close together. The key stands from the
 poster's first frame, never printed in last (the owner's word, 1 December
 2026), and the poster's zones take no touch (`.rc-zone`): the foot's, moved
-up on a short screen, sat over SHARE MY SEASON and ate its tap. Still to
-come: the motion's own
-transitions, reading the player's year from the store through a function
-that already exists (Vercel takes twelve), the places and slice bars from the
-boards, the next kit and bat from the Dressing Room, and Super Knockout,
-whose ledger keeps its own career (it shipped in November, so its all-time
-figures are 2026's) and is not in the year's record.
+up on a short screen, sat over SHARE MY SEASON and ate its tap.
+
+Each poster arrives on its own shape (`arrivalOf` in `Recap.ts`, `.rc-arrive`
+and the `ra-` rules in `recap.css`), the motion section's transitions: the
+runs' stumps up, the seam sweeping in for the sixes, the green rolled in
+behind a ball for the fours, the night drawn down over a sinking sun for
+when-you-bat, the days flying across the streak's cobalt, the stumps
+toppling for the kit, the bat's sun kept while the ground is wiped up round
+it, the lights going out to the avatar's ring for you-against-everyone, the
+pink slice taking over for the type, and the ten posters' grounds flying back
+into the season card's set. The shape is laid over the screen in the new
+ground until it covers the poster before (`cover`), which then goes, the
+screen's ground changing in one cut under it (`is-cut`, a tenth of a second
+early so a busy frame cannot show it) and the shape letting go a beat after
+to the poster printing in under it (`--rc-in`, every print's delay pushed on
+by the cover); a piece the poster keeps (the bat's sun, the set's tiles)
+stays put until the poster's own has printed in under it. Only going on: back
+is a plain cut, and under reduced motion nothing plays. Transforms and
+opacity only. Still to come: the one small idle move a poster has once it has
+printed.
+
+The season card's streak tile is Super Knockout's where the player has played
+a match (`knockoutTile` in `recap-view.ts`: the wins, or the points, or the
+matches, whichever is the most they have to show), the streak having a
+poster of its own: the mode's ledger keeps its own career, all of it 2026's
+(it shipped in November), outside the year's record, and the game hands in
+the one the Knockout home reads (`knockout` on the input).
 
 The recap has a song, Come Alive (FMLYBND), the owner's pick of 1 December
 2026: `public/recap_theme.mp3`, the `recap` track in `src/game/Audio.ts`, let
@@ -1224,12 +1251,29 @@ the player's recap is on either: it is a surprise. The story slams in (the sun
 rising, the batter coming up, the Hindi a line at a time, the headline plate
 by plate, the key glinting every four seconds); the card's sun rises and a
 band of light crosses it every six; still under reduced motion. When is
-`src/game/recap-door.ts`: December in India, and only once the recap reads the
-player's own year (`RECAP_LIVE`, false: today both doors would open the
-preview's made-up season). `?recapdoor=1` opens both on any day, opening Kabir's
-season (`sampleSeason`), and is not practice; with `?stories=1` the card comes
-up before every PLAY. GoatCounter counts `recap-story-open` and
-`recap-card-open`.
+`src/game/recap-door.ts`: December in India (`RECAP_LIVE`, on), and only for a
+player whose own year the store holds with an innings in it: the game asks
+for it as the page loads (`askYear` in `Game.ts`, `fetchOwnYear` and
+`hasYear` in `src/game/recap-api.ts`), the card goes up when it arrives, and
+the story waits for it at PLAY, a player with none going straight to Choose a
+mode uncounted, so nobody is told their recap is here and opens it on
+nothing. The card takes Super Knockout's card's slot under the rail
+(`showRecapCard` in the HUD; the owner's word, 1 December 2026: two cards
+there pushed the recap's below the fold), Knockout staying on the rail as
+its poster. It opens the player's own season (`ownSeason`): their year, name
+and face, the boards' places, the year's totals, what they have on in the
+Dressing Room, the next kit and bat there (`nextUp`), and their Knockout
+record; the game and the preview both make posters through
+`seasonPosters` (`src/ui/RecapSeason.ts`). `?recapdoor=1` opens both on any
+day, opening the player's own year where there is one and Kabir's season
+(`sampleSeason`) where there is not, and is not practice; with `?stories=1`
+the card comes up before every PLAY. `scripts/recap-door-check.mjs` walks it
+in December: a new player with no recap card or story and Knockout's card in
+its slot, an innings counted and the store answering it, the story at PLAY,
+the card in Knockout's slot, and the recap on the player's own name and runs.
+The update is judged at the date asked (`updateAt`'s `recapDoorOpen(now)`),
+so tests that pass a date before December still get the update of their
+day. GoatCounter counts `recap-story-open` and `recap-card-open`.
 
 GoatCounter counts the same things across everybody, by name (it keeps the
 path, not the title, so the item is in the name): `dressing-open-modes` and

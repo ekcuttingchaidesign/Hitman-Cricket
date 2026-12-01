@@ -4,11 +4,10 @@
  * Profile's place in the pair beside Leaderboards on Choose a mode.
  *
  * December, in India's time, the year's own recap: from the first of the month
- * to the last, then gone. Neither opens for a player until the recap reads the
- * player's own year from the store (`RECAP_LIVE`): today it is the preview's
- * made-up seasons, and a door that opened Kabir's year for everybody would be
- * worse than no door. `?recapdoor=1` opens both on any build, any day, for
- * looking at them on a phone; they open the preview's big season.
+ * to the last, then gone, and only for a player with a year to look back on
+ * (`RECAP_LIVE`, below). `?recapdoor=1` opens both on any build, any day, for
+ * looking at them on a phone: they open the player's own year where there is
+ * one, and the preview's big season where there is not.
  */
 
 /** The year being recapped. */
@@ -17,10 +16,17 @@ const INDIA = 5.5 * 3600_000;
 /** Midnight on 1 December and on 1 January, in India. */
 export const RECAP_FROM = Date.UTC(RECAP_YEAR, 11, 1) - INDIA;
 export const RECAP_UNTIL = Date.UTC(RECAP_YEAR + 1, 0, 1) - INDIA;
-/** Whether the recap reads the player's own year. Until then the doors stay shut but for the switch. */
-export const RECAP_LIVE = false;
+/**
+ * Whether the doors open for players at all in December. They open only for a
+ * player whose own year the store holds with an innings in it (`hasYear` in
+ * `recap-api.ts`): the story waits for it at PLAY and the card goes up when it
+ * arrives, so nobody is told their recap is here and opens it on nothing.
+ */
+export const RECAP_LIVE = true;
 
-const asked = (() => { try { return new URLSearchParams(location.search).get('recapdoor') === '1'; } catch { return false; } })();
+/** `?recapdoor=1`: both doors on any day, opening the preview's big season where the player has no year of their own. */
+export const RECAP_ASKED = (() => { try { return new URLSearchParams(location.search).get('recapdoor') === '1'; } catch { return false; } })();
+const asked = RECAP_ASKED;
 
 /** Whether the doors are open at `now`. */
 export function recapDoorOpen(now: number, live = RECAP_LIVE, ask = asked): boolean {

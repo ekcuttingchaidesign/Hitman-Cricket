@@ -180,6 +180,17 @@ describe('the year recap', () => {
     expect(big.tag).toBe('SIX MACHINE');
   });
 
+  it('puts Super Knockout on the season card, in the streak\'s tile, by the most the player has to show', () => {
+    const tile = (knockout: RecapInput['knockout']) => (recapPosters(input(kabir(), { knockout })).at(-1) as SeasonPoster).tiles[4];
+    expect(tile({ played: 9, wins: 2, points: 14 })).toMatchObject({ value: '2', label: 'KNOCKOUT WINS' });
+    expect(tile({ played: 9, wins: 1, points: 14 })).toMatchObject({ value: '1', label: 'KNOCKOUT WIN' });
+    expect(tile({ played: 9, wins: 0, points: 14 })).toMatchObject({ value: '14', label: 'KNOCKOUT POINTS' });
+    expect(tile({ played: 1, wins: 0, points: 0 })).toMatchObject({ value: '1', label: 'KNOCKOUT PLAYED' });
+    // None played, or no record: the streak keeps its tile.
+    expect(tile({ played: 0, wins: 0, points: 0 })).toMatchObject({ label: 'DAYS IN A ROW' });
+    expect(tile(null)).toMatchObject({ label: 'DAYS IN A ROW' });
+  });
+
   it('calls a player with no name YOU', () => {
     expect(recapPosters(input(arjun(), { name: null }))[0]).toMatchObject({ name: 'YOU', roast: 'YOU' });
   });
