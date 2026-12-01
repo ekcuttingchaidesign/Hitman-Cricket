@@ -964,7 +964,7 @@ transitions": a specification to build from, nothing coded yet. A poster is
 printed in front of the player, not faded in: the ground, the figure slammed
 down with its back plate 60 ms behind and counted up, the label and the
 Hindi, the poster's shape drawing on, the batter popping, the sentence, the
-footer, the roast last, the SHARE key at 2.2 s; finished by 2.5 s and then
+footer, the roast last, the SHARE key there from the first frame; finished by 2.5 s and then
 still but for one small idle move, on a story bar of 6.5 s (the cover 4, the
 last poster waits). Five durations (tick 80, quick 160, base 280, slow 480, a
 wipe 520 to 900) and four curves (slam, land, carry, steady). Each transition
@@ -1150,8 +1150,24 @@ through `src/game/recap-render.ts` (the stills page's renderer, moved out of
 `src/recap-stills.ts` so both use it; a WebGL context of its own, let go on
 close), and cut out with the cream edge in a canvas (`dieCut`). Space
 Grotesk (500, 700) and Poppins Black's Devanagari are in `src/assets`, OFL,
-declared in `src/recap.css`. Still to come: SHARE painting a poster at 1080
-by 1920 (the key is drawn and does nothing yet), the motion's own
+declared in `src/recap.css`. SHARE sends the poster in front as a picture
+(`src/ui/RecapShare.ts`, `posterPicture`): 1080 by 1920, the poster as a
+print with a cream margin on the dark wall and its grain, NAME'S SEASON '26
+over it and HITMANCRICKET.IN under it, the bars and the key left off. It is
+painted the browser's own way, no library (adding one was refused here): a
+copy laid out off screen at 402 by 874 with every move finished
+(`.rc-still`), each element's computed style written onto it, the faces and
+pictures inlined as data (an SVG image fetches nothing), the batter's canvas
+copied across as a picture, and the lot drawn into a canvas through an SVG
+`foreignObject`. It goes through the share sheet as a file where one can go
+and is saved where not (`sendPicture`, with a note saying so). Each poster's
+picture is made ahead once it has printed in (`PRINTED`, 2.6 s) and as the
+finger lands on the key, since Safari will not open a sheet a second after
+the tap. SHARE MY SEASON sends the season card. The key stands from the
+poster's first frame, never printed in last (the owner's word, 1 December
+2026), and the poster's zones take no touch (`.rc-zone`): the foot's, moved
+up on a short screen, sat over SHARE MY SEASON and ate its tap. Still to
+come: the motion's own
 transitions, reading the player's year from the store through a function
 that already exists (Vercel takes twelve), the places and slice bars from the
 boards, the next kit and bat from the Dressing Room, and Super Knockout,
