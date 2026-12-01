@@ -1,4 +1,5 @@
 import { handleOf, ownsHandle } from './game/handle';
+import { RECAP_DOOR } from './game/recap-door';
 import { Presence, liveNow, livePlayers, onLive, refreshLive, type Doing } from './game/live-api';
 import { watchLive } from './ui/LiveMarks';
 import { marathonDay } from './scene/night';
@@ -883,8 +884,11 @@ export class Game {
    * from one is a row nobody can ever come back to and improve.
    */
   private canRegister: boolean;
+  /** The page's own root, which the year recap opens over. */
+  private appRoot: HTMLElement;
   constructor(root: HTMLElement, options: { canRegister?: boolean } = {}) {
     this.canRegister = options.canRegister !== false;
+    this.appRoot = root;
     // Said out loud on the screen. A made-up board that looks exactly like a
     // real one is a good way to look at a screen and a very bad way to read a
     // number, so while it is on, the board says so above the tabs.
@@ -1037,6 +1041,13 @@ export class Game {
     this.hud.onNoticeRow = notice => this.noticeRow(notice);
     this.hud.onNoticesBoard = () => { track('notices-board', 'The boards opened from an empty Notifications'); this.showBoard(); };
     this.hud.on('modes-stats', this.showStats);
+    // In December the year recap's tile takes My Profile's place beside the
+    // boards (`recap-door.ts`); the avatar at the top still opens My Profile.
+    if (RECAP_DOOR && !NO_BOARD) {
+      document.getElementById('modes-stats')?.classList.add('hidden');
+      document.getElementById('modes-recap')?.classList.remove('hidden');
+    }
+    this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
     if (NO_BOARD) document.getElementById('modes-board')?.remove();
@@ -1130,7 +1141,7 @@ export class Game {
     this.hud.onBoardStories = () => this.showStories('board');
     // OPEN THE DRESSING ROOM, on the last story: after the stories, the room,
     // over Choose a mode where the stories were on the way to it.
-    this.hud.onStoriesOpen = (what, shown) => (what === 'super10' ? this.playFromStory(shown) : what === 'rivals' ? this.rivalsFromStory(shown)
+    this.hud.onStoriesOpen = (what, shown) => (what === 'recap' ? this.recapFromStory(shown) : what === 'super10' ? this.playFromStory(shown) : what === 'rivals' ? this.rivalsFromStory(shown)
       : what === 'knockout' ? this.knockoutFromStory(shown) : this.openDressing('story', shown));
     this.hud.onStoryReel = (shot, beat) => this.playReel(shot, beat);
     this.hud.onStoryShow = (kind, beat) => this.playShow(kind, beat);
@@ -4526,6 +4537,40 @@ export class Game {
     if (!between) return;
     this.modes('KNOCKOUT');
     this.openKnockout();
+  }
+
+  /**
+   * OPEN MY RECAP under the year recap's story: the stories put away, and the
+   * recap opened over whatever they were going on to (Choose a mode, from the
+   * cover's PLAY), which is where closing it lands. From the board in the
+   * middle of an innings it only puts them away.
+   */
+  private recapFromStory(shown: () => void) {
+    const between = this.phase === 'START' || this.phase === 'INNINGS_END';
+    shown();
+    if (between) void this.openRecapDoor('story');
+  }
+
+  private recapOpen = false;
+  /**
+   * The year recap, opened from one of its doors with its song under it, and
+   * the screen's own music back when it is closed. Until it reads the player's
+   * year (`RECAP_LIVE`) it is the preview's big season, behind `?recapdoor=1`.
+   */
+  private async openRecapDoor(from: 'story' | 'card') {
+    if (this.recapOpen) return;
+    this.recapOpen = true;
+    track(`recap-${from}-open`, 'Opened the year recap');
+    try {
+      const [{ openRecap }, { sampleSeason }] = await Promise.all([import('./ui/Recap'), import('./ui/RecapPreview')]);
+      const { posters, avatar } = sampleSeason();
+      await openRecap(this.appRoot, posters, {
+        avatar, music: on => this.audio.music(on ? 'recap' : 'cover'), onClose: () => { this.recapOpen = false; },
+      });
+    } catch (error) {
+      this.recapOpen = false;
+      console.error('The year recap could not be opened.', error);
+    }
   }
 
   /**

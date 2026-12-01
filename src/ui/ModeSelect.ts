@@ -20,6 +20,7 @@
  * by `modeSelectParts`, so a key bound at start-up never goes stale.
  */
 
+import { recapTileMarkup } from './RecapStory';
 import { avatarSrc } from '../config/board';
 import type { RivalsRecord } from '../game/challenge-api';
 import type { Player } from '../game/player';
@@ -208,7 +209,7 @@ export function modeSelectMarkup(): string {
                 <span class="ms-card-head"><span>MY PROFILE</span>${icon('chevron-right')}</span>
                 <span class="ms-stats-body"><b id="modes-stats-runs">0</b><span>career runs</span></span>
                 <span id="modes-stats-tier" class="ms-stats-tier">DEBUTANT</span>
-              </button>
+              </button>${recapTileMarkup()}
             </div>
             <div id="mode-key" class="key-slot hidden"></div>
           </div>

@@ -4,6 +4,7 @@ import { avatarSrc } from '../config/board';
 import { emptyRecap, type YearRecap } from '../game/recap';
 import { recapPosters, type RecapInput } from '../game/recap-view';
 import { openRecap } from './Recap';
+import { GameAudio } from '../game/Audio';
 
 /**
  * `?recap=1`: the year recap over made-up seasons, for looking at it on a
@@ -76,21 +77,34 @@ const kitNames = Object.fromEntries([...ALL_OUTFITS.map(o => [o.id, o.name]), ..
 const batNames = Object.fromEntries(ALL_BATS.map(b => [b.id, b.name]));
 const kitColours = Object.fromEntries([...ALL_OUTFITS.map(o => [o.id, { shirt: o.shirt, trim: o.trim, pads: o.pads }]), ...SUPER10_KITS.map(k => [k.id, { shirt: k.shirt, trim: k.trim, pads: k.trousers }])]);
 
+/**
+ * A made-up season's posters and face, by its key: what the doors open until
+ * the recap reads the player's own year (`RECAP_LIVE` in `recap-door.ts`).
+ */
+export function sampleSeason(key = 'KABIR') {
+  const sample = SAMPLES.find(s => s.key === key) ?? SAMPLES[0];
+  return { posters: postersOf(sample), avatar: avatarSrc(sample.avatar) };
+}
+const postersOf = (sample: Sample) => recapPosters({
+  year: 2026, name: sample.name, record: sample.record, kitNow: sample.kit, batNow: sample.bat, guardNow: 'sterling',
+  standings: sample.standings, nextKit: sample.nextKit, nextBat: sample.nextBat, kitNames, batNames, kitColours,
+  seed: sample.avatar * 31 + sample.name.length, now: Date.UTC(2026, 11, 10),
+});
+
 export function recapPreview(root: HTMLElement) {
   document.body.style.background = '#0B0B0F';
   const keys = document.createElement('div');
   keys.className = 'rc-keys';
   let open: { close(): void } | null = null;
+  // The game's own audio, so the sound setting a player left is the one it obeys.
+  const audio = new GameAudio();
+  const music = (on: boolean) => audio.music(on ? 'recap' : null);
   const play = async (sample: Sample) => {
     keys.querySelectorAll('button').forEach(b => b.classList.toggle('is-on', b.textContent === sample.key));
-    const posters = recapPosters({
-      year: 2026, name: sample.name, record: sample.record, kitNow: sample.kit, batNow: sample.bat, guardNow: 'sterling',
-      standings: sample.standings, nextKit: sample.nextKit, nextBat: sample.nextBat, kitNames, batNames, kitColours,
-      seed: sample.avatar * 31 + sample.name.length, now: Date.UTC(2026, 11, 10),
-    });
+    const posters = postersOf(sample);
     open?.close();
     const start = Number(new URLSearchParams(location.search).get('poster') ?? 1) - 1;
-    open = await openRecap(root, posters, { avatar: avatarSrc(sample.avatar), start, foot: 44, onClose: () => { open = null; } });
+    open = await openRecap(root, posters, { avatar: avatarSrc(sample.avatar), start, foot: 44, music, onClose: () => { open = null; } });
   };
   for (const sample of SAMPLES) {
     const b = document.createElement('button');

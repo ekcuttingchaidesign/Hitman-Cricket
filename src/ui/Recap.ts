@@ -528,6 +528,8 @@ export interface RecapOptions {
   start?: number;
   /** Room kept free under the poster, in screen pixels: the preview's keys. */
   foot?: number;
+  /** The recap's song (`recap` in `Audio.ts`): asked for as it opens, let go as it closes. */
+  music?: (on: boolean) => void;
 }
 
 const DWELL = 6500, COVER_DWELL = 4000;
@@ -608,6 +610,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
   const close = () => {
     removeEventListener('resize', fit); removeEventListener('keydown', key);
     stills?.dispose(); stills = null; closed = true;
+    opts.music?.(false);
     root.remove(); opts.onClose?.();
   };
   root.querySelector('.rc-close')!.addEventListener('click', close);
@@ -636,6 +639,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
     }).catch(error => console.error('A recap batter could not be rendered.', error));
   };
   show(opts.start ?? 0);
+  opts.music?.(true);
   return { close, show, ready: busy.then(() => busy) };
 }
 

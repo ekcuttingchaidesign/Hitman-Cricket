@@ -1,5 +1,6 @@
 import type { Film } from '../ui/Lottie';
 import { diwaliOn } from './diwali';
+import { RECAP_DOOR } from './recap-door';
 import type { ReelShot } from './ShotReel';
 import type { CamShow } from './CameraShow';
 
@@ -83,7 +84,7 @@ export interface Story {
    * words. The last card holds still with it (`storyHolds`), so a player
    * tapping through lands on it.
    */
-  opens?: 'dressing' | 'super10' | 'rivals' | 'knockout';
+  opens?: 'dressing' | 'super10' | 'rivals' | 'knockout' | 'recap';
   /**
    * The Dressing Room's own stage, the whole of the screen behind the words,
    * playing the real models: every kit on the batter in turn, or every bat on
@@ -113,6 +114,12 @@ export interface Story {
   scene?: KnockoutScene;
   /** The card holds still, however it ends, rather than moving on by itself. */
   holds?: boolean;
+  /**
+   * The year recap's card (`RecapStory.ts`): a batsman in silhouette hitting
+   * a six against a setting sun on a pink sky, nothing of the player's own
+   * recap on it. The whole of the card.
+   */
+  sunset?: boolean;
 }
 
 /** Super Knockout's four cards: the mode, the cut, watching a friend, and a match with friends. */
@@ -214,6 +221,24 @@ export const KNOCKOUT_STORIES: readonly Story[] = [
 ];
 
 /**
+ * The year recap, in December (`recap-door.ts`): one card, and it holds, with
+ * OPEN MY RECAP over LATER. Nothing of the player's recap is shown before it
+ * opens: the batter is the game's, in silhouette (Figma Year Recap page,
+ * "Getting in", S1).
+ */
+export const RECAP_STORIES: readonly Story[] = [
+  {
+    key: 'recap',
+    eyebrow: 'WHAT’S NEW · SEASON ’26',
+    title: 'YOUR HITMAN RECAP IS HERE.',
+    body: 'Your year in eleven posters. Every run, every six, every late night. Nobody else’s.',
+    alt: 'A batsman in silhouette hits a six against a setting sun on a pink sky, over the words देखो वो आ गया: look, it’s here.',
+    sunset: true,
+    opens: 'recap',
+  },
+];
+
+/**
  * Diwali week: the five kits on the batter in turn, each with one of the
  * firecracker bats, then the five bats on the stand, both on the room's own
  * stage, so there is nothing to download and nothing to go stale, and both
@@ -257,13 +282,14 @@ const DIWALI_RUN: readonly Story[] = [...DIWALI_STORIES, ...RIVALS_STORIES];
  */
 export const KNOCKOUT_TOLD = !import.meta.env.VITE_SURVIVE_ONLY && !import.meta.env.VITE_SUPER10_ONLY;
 /** The updates a link can ask for by name (`?whatsnew=cams`), for looking at one the build no longer tells. */
-const BY_NAME: Record<string, readonly Story[]> = { knockout: KNOCKOUT_STORIES, cams: CAMERA_STORIES, rivals: RIVALS_STORIES };
+const BY_NAME: Record<string, readonly Story[]> = { knockout: KNOCKOUT_STORIES, cams: CAMERA_STORIES, rivals: RIVALS_STORIES, recap: RECAP_STORIES };
 const asked = (name: string) => { try { return new URLSearchParams(location.search).get(name); } catch { return null; } };
 const ASKED = asked('whatsnew');
-export const updateAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED) =>
-  (named && BY_NAME[named] ? named : diwaliOn(now) ? 'diwali' : knockout ? 'knockout' : 'cams');
-export const storiesAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED): readonly Story[] => {
-  const update = updateAt(now, knockout, named);
+/** In December, once the recap reads the player's own year, the update is the recap (`recap-door.ts`). */
+export const updateAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = RECAP_DOOR) =>
+  (named && BY_NAME[named] ? named : diwaliOn(now) ? 'diwali' : recap ? 'recap' : knockout ? 'knockout' : 'cams');
+export const storiesAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = RECAP_DOOR): readonly Story[] => {
+  const update = updateAt(now, knockout, named, recap);
   return update === 'diwali' ? DIWALI_RUN : BY_NAME[update];
 };
 /** The update's stories, as the page loaded. */
@@ -295,7 +321,7 @@ const KEY = 'hitman-whatsnew';
  * Diwali's two showings do not use up Rivals' for a player who has seen it
  * once, and Rivals comes back to them after Diwali week.
  */
-const KEPT_UPDATES = ['rivals', 'diwali', 'cams', 'knockout'];
+const KEPT_UPDATES = ['rivals', 'diwali', 'cams', 'knockout', 'recap'];
 /**
  * What the browser checks seed (`rivals:9`) to keep the stories out of their
  * way. No player is ever shown an update more than `TIMES`, so a count this

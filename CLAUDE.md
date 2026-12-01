@@ -1158,6 +1158,42 @@ boards, the next kit and bat from the Dressing Room, and Super Knockout,
 whose ledger keeps its own career (it shipped in November, so its all-time
 figures are 2026's) and is not in the year's record.
 
+The recap has a song, Come Alive (FMLYBND), the owner's pick of 1 December
+2026: `public/recap_theme.mp3`, the `recap` track in `src/game/Audio.ts`, let
+through at .45 of the music's gain (the cut measures −8.6 LUFS). It plays its
+intro once, under the cover poster, and then goes round bars 8 to 33 of the
+song (`LOOPS`: from 16.788 s to 67.738 s, 25 bars at 117.76 to the minute,
+2.03801 s a bar), the jump back landing where the song itself goes into its
+second chorus. The context loops it sample for sample (`loopStart`,
+`loopEnd`); the file is cut a second past the loop's end, the quarter second
+before the end crossfaded into the quarter second before the start and the
+tenth before the end and the second after it copied from round the start, so
+the seam holds even where a decoder shifts the file a few milliseconds. An
+element, the fallback, is put back by the loop's length past its end. It
+starts from the top each time the recap opens (`music` on `openRecap`) and the
+screen's own music comes back when it closes; `?recap=1` plays it too. Cut
+again from the original with a crossfade the same shape if the song changes.
+
+The recap's two ways in are the pink sunset (Figma Year Recap page, "Getting
+in": S1 and T1; `src/ui/RecapStory.ts`, `src/recap-door.css`): the game's
+batter at the top of a lofted six in silhouette (`assets/recap/batter-six.png`,
+a mask, so one picture is the ink and the cream edge) against a marigold sun
+setting into an ink crease, on a pink sky. The What's new card
+(`RECAP_STORIES`, update key `recap`, `Story.sunset`) has देखो वो आ गया! over
+him and YOUR HITMAN RECAP IS HERE. printed on two plates, and holds with OPEN
+MY RECAP over LATER; the tile takes My Profile's place beside Leaderboards on
+Choose a mode (`#modes-recap`; the avatar still opens My Profile). Nothing of
+the player's recap is on either: it is a surprise. The story slams in (the sun
+rising, the batter coming up, the Hindi a line at a time, the headline plate
+by plate, the key glinting every four seconds); the tile's sun rises and a
+band of light crosses it every six; still under reduced motion. When is
+`src/game/recap-door.ts`: December in India, and only once the recap reads the
+player's own year (`RECAP_LIVE`, false: today both doors would open the
+preview's made-up season). `?recapdoor=1` opens both on any day, opening Kabir's
+season (`sampleSeason`), and is not practice; with `?stories=1` the card comes
+up before every PLAY. GoatCounter counts `recap-story-open` and
+`recap-card-open`.
+
 GoatCounter counts the same things across everybody, by name (it keeps the
 path, not the title, so the item is in the name): `dressing-open-modes` and
 `-story`, `dressing-wear-<kit|bat>-<id>`, `dressing-unlock-…` and

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GameAudio } from '../src/game/Audio';
+import { GameAudio, LOOPS, loopedAt } from '../src/game/Audio';
 
 /**
  * The music, without a browser.
@@ -336,9 +336,10 @@ describe('the music through the context', () => {
   const made: { source: { loop: boolean; started: [number, number] | null; stopped: boolean; buffer: { duration: number } | null }; ramps: Ramp[]; gain: { value: number } }[] = [];
   let fetched: string[] = [];
   let decodable = true;
+  let decodedLength = 30;
   let clock: { state: string; currentTime: number; allow: boolean } | null = null;
   beforeEach(() => {
-    made.length = 0; fetched = []; decodable = true; clock = null;
+    made.length = 0; fetched = []; decodable = true; decodedLength = 30; clock = null;
     class Context {
       state = 'suspended'; currentTime = 0; sampleRate = 48000; destination = {};
       /** Whether a resume is honoured: false until the page has been touched. */
@@ -348,7 +349,7 @@ describe('the music through the context', () => {
       suspend() { this.state = 'suspended'; return Promise.resolve(); }
       close() { return Promise.resolve(); }
       createBuffer() { return {}; }
-      decodeAudioData() { return decodable ? Promise.resolve({ duration: 30 }) : Promise.reject(new Error('no')); }
+      decodeAudioData() { return decodable ? Promise.resolve({ duration: decodedLength }) : Promise.reject(new Error('no')); }
       createBufferSource() {
         const source = { loop: false, buffer: null, started: null as [number, number] | null, stopped: false, onended: null,
           connect() {}, disconnect() {}, start(when = 0, offset = 0) { source.started = [when, offset]; }, stop() { source.stopped = true; } };
@@ -375,6 +376,21 @@ describe('the music through the context', () => {
   /** The sources that are music: looped, which an impact never is. */
   const music = () => made.filter(entry => entry.source.loop);
 
+  it('plays the recap from its intro, then round bars 8 to 33 of the song for good', async () => {
+    decodedLength = 68.74;
+    const audio = new GameAudio();
+    clock = null; audio.music('recap'); clock!.allow = true; clock!.state = 'running';
+    await land();
+    expect(fetched.filter(url => url.includes('recap_theme'))).toHaveLength(1);
+    const [entry] = music();
+    expect(entry.source.started).toEqual([0, 0]);
+    expect((entry.source as unknown as { loopStart: number; loopEnd: number }).loopStart).toBe(LOOPS.recap![0]);
+    expect((entry.source as unknown as { loopStart: number; loopEnd: number }).loopEnd).toBe(LOOPS.recap![1]);
+    // Put away and opened again: from the intro, not where it was.
+    audio.music('cover'); await land(); audio.music('recap'); await land();
+    expect(music().at(-1)!.source.started).toEqual([0, 0]);
+    audio.dispose();
+  });
   it('plays the cover looped through the context, and builds no element', async () => {
     const audio = new GameAudio();
     clock = null; audio.music('cover'); clock!.allow = true; clock!.state = 'running';
@@ -478,3 +494,20 @@ describe('the music through the context', () => {
   });
 });
 
+
+describe('a track that goes round inside its file', () => {
+  const [start, end] = LOOPS.recap!;
+  it('is 25 bars of the song at 117.76 to the minute, from bar 8 to bar 33', () => {
+    expect(end - start).toBeCloseTo(25 * 2.03801, 3);
+    expect(start).toBeCloseTo(.492 + 8 * 2.038, 1);
+  });
+  it('plays its intro once and then goes round the loop, never back to the top', () => {
+    expect(loopedAt('recap', 0, 10, 68.74)).toBeCloseTo(10, 6);
+    expect(loopedAt('recap', 0, end, 68.74)).toBeCloseTo(start, 6);
+    expect(loopedAt('recap', 0, end + 5, 68.74)).toBeCloseTo(start + 5, 6);
+    expect(loopedAt('recap', 0, end + 3 * (end - start) + 1, 68.74)).toBeCloseTo(start + 1, 6);
+  });
+  it('leaves a track with no loop going round the whole file', () => {
+    expect(loopedAt('cover', 20, 15, 30)).toBeCloseTo(5, 6);
+  });
+});
