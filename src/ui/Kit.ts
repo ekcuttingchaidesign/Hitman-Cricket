@@ -21,6 +21,7 @@ import close from '../assets/kit/icon-close.svg?raw';
 import chevronDown from '../assets/kit/chevron-down.svg?raw';
 import chevronRight from '../assets/kit/icon-chevron-right.svg?raw';
 import grid from '../assets/kit/icon-grid.svg?raw';
+import modes from '../assets/kit/icon-modes.svg?raw';
 import info from '../assets/kit/icon-info.svg?raw';
 import key from '../assets/kit/icon-key.svg?raw';
 import scan from '../assets/kit/icon-scan.svg?raw';
@@ -39,7 +40,7 @@ import users from '../assets/kit/icon-users.svg?raw';
 
 const ICONS = {
   'arrow-left': arrowLeft, chart, check, close, 'chevron-down': chevronDown, 'chevron-right': chevronRight, grid, info, key,
-  scan, share, swords, trophy, user, volume, whatsapp, lock, shield, question, alert, bell, users,
+  scan, share, swords, trophy, user, volume, whatsapp, lock, shield, question, alert, bell, users, modes,
 } as const;
 
 export type IconName = keyof typeof ICONS;

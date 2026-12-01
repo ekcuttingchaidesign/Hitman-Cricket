@@ -1,0 +1,8 @@
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/modes">
+<rect id="Top left" x="3" y="3" width="5.75" height="5.75" rx="1.6" stroke-width="1.5" stroke="#F5EFE6"/>
+<rect id="Top right" x="11.25" y="3" width="5.75" height="5.75" rx="1.6" stroke-width="1.5" stroke="#F5EFE6"/>
+<rect id="Bottom left" x="3" y="11.25" width="5.75" height="5.75" rx="1.6" stroke-width="1.5" stroke="#F5EFE6"/>
+<rect id="Bottom right" x="11.25" y="11.25" width="5.75" height="5.75" rx="1.6" stroke-width="1.5" stroke="#F5EFE6"/>
+</g>
+</svg>

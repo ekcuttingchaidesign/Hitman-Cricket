@@ -470,6 +470,17 @@ check(stood, 'LEADERBOARD opens the match as it stands: who leads, all twelve, a
 await e.screenshot({ path: `${out}/match-standings.png` });
 await e.locator('#ko-res-close').click();
 check(await until('standings closed', () => e.evaluate(() => !document.getElementById('ko-results') && !!document.getElementById('ko-moment')), 5000), 'and back is the end screen');
+// CHANGE MODE under its keys (section 59): with the match still on it asks first, since leaving lets the seat go; STAY keeps it all.
+await e.locator('#ko-modes').click({ force: true });
+const asked = await until('leave sheet', () => e.evaluate(() => document.getElementById('ko-leave-title')?.textContent === 'LEAVE THE ROOM?'
+  && /that stands|comes with the cut/.test(document.querySelector('#ko-leave .cc-line')?.textContent ?? '')
+  // Over the end screen, not under it: a tap at STAY's middle lands on STAY. (Under it, the words were there and nothing showed.)
+  && (() => { const stay = document.getElementById('ko-leave-stay'), box = stay?.getBoundingClientRect(); return !!box && !!stay.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)); })()), 5000);
+check(asked, 'out with the match still on, CHANGE MODE asks first: LEAVE THE ROOM?', await e.evaluate(() => document.getElementById('ko-leave')?.textContent?.replace(/\s+/g, ' ').trim()));
+await e.screenshot({ path: `${out}/match-leave.png` });
+await e.locator('#ko-leave-stay').click();
+check(await until('stayed', async () => await e.evaluate(() => !document.getElementById('ko-leave') && !!document.getElementById('ko-moment')) && !!(await ko(e))?.match, 5000),
+  'STAY puts the question away, the end screen and the match as they were');
 // A ring is the way to watch.
 await e.locator('#ko-rings .ko-ring:not(.is-out)').first().click({ force: true });
 check(await until('story', () => e.evaluate(() => document.body.classList.contains('ko-watch') && window.__cricket.knockout().watching !== null), 10_000), 'a ring opens somebody’s game as a story');

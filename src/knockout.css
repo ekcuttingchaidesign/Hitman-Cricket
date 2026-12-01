@@ -212,7 +212,21 @@ body.ko-glass .stage.result-open .score-stack{display:block;z-index:9}
 .ko-moment-keys .k-cta--primary{flex:179;--c-cta-rim-top:#ff525b;--c-cta-rim-bottom:#c3121b;--c-cta-face-bottom:#ffbdc0;
   --g-cta-rim:linear-gradient(180deg,#ff525b,#c3121b);--g-cta-face:linear-gradient(180deg,#fff,#ffbdc0);--ledge:#c3121b}
 .ko-moment-keys .k-cta--primary .k-cta-face{font-size:calc(var(--u,1px) * 18)}
-@media (prefers-reduced-motion:reduce){.ko-moment-keys,.ko-drain{transition:none}}
+/* CHANGE MODE (section 59): the way home, quiet under the row, which moves up 32 to make room for it. Its icon is the
+   MODE key's grid drawn finer, a 1.5 stroke (`icon-modes.svg`). */
+.ko-moment.has-modes .ko-moment-keys{padding-bottom:calc(var(--u,1px) * 81 + env(safe-area-inset-bottom,0px))}
+.ko-modes-key{position:absolute;left:50%;bottom:calc(var(--u,1px) * 28 + env(safe-area-inset-bottom,0px));translate:-50% 0;height:calc(var(--u,1px) * 44);
+  display:flex;align-items:center;gap:calc(var(--u,1px) * 8);padding:0 calc(var(--u,1px) * 16);border:0;border-radius:999px;background:none;
+  color:#c9ced6;font:700 calc(var(--u,1px) * 14)/1 var(--f-ui);letter-spacing:.1em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  opacity:0;pointer-events:none;transition:opacity .25s .12s,color .15s,background-color .15s}
+.ko-moment.keys-up .ko-modes-key{opacity:1;pointer-events:auto}
+.ko-modes-key .k-icon{width:calc(var(--u,1px) * 18);height:calc(var(--u,1px) * 18)}
+.ko-modes-key:active{color:#fff;background:#ffffff14}
+.ko-modes-key:focus-visible{outline:2px solid #ffffffb3;outline-offset:2px}
+/* Its question in a match (`knockoutLeave`) is the challenges' leave sheet, laid over the end screen: in its own layer's
+   place, under it, nothing showed and the end screen's keys took the taps. */
+#ko-leave.cc-layer{z-index:130}
+@media (prefers-reduced-motion:reduce){.ko-moment-keys,.ko-drain,.ko-modes-key{transition:none}}
 
 /*
   Super Knockout's way in (Figma "Super Knockout · Final", F1; KnockoutHome.ts):
