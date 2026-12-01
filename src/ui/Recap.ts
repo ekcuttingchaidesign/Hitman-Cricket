@@ -4,6 +4,10 @@ import {
   type RunsPoster, type SeasonPoster, type StreakPoster, type TypeId, type TypePoster, type WhenPoster,
 } from '../game/recap-view';
 import type { StillRenderer } from '../game/recap-render';
+import { posterFileName, posterPicture, sendPicture } from './RecapShare';
+
+/** What goes with a shared poster. */
+const SHARE_WORDS = "My Season '26 on Hitman Cricket. Play at https://hitmancricket.in";
 
 /**
  * The year recap on screen: the posters `recapPosters` says, drawn as the
@@ -21,7 +25,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const lines = (s: string) => esc(s).replace(/\n/g, '<br>');
 
 /** The order things are printed in, ms after the poster arrives (the motion section's beats). */
-const AT = { figure: 120, label: 360, shape: 520, hero: 760, line: 1000, foot: 1300, roast: 1900, share: 2200 };
+const AT = { figure: 120, label: 360, shape: 520, hero: 760, line: 1000, foot: 1300, roast: 1900 };
 
 type Style = Record<string, string | number>;
 /** Unitless where CSS wants a plain number, pixels everywhere else. */
@@ -72,7 +76,7 @@ function footer(p: Poster, ink: string, ground: string, keyInk = ink, keyText = 
   const facts = p.facts.map((f: Fact) => `<div class="rc-fact"><b>${esc(f.label)}</b><span>${esc(f.value)}</span></div>`).join('');
   return `<div class="rc-rule rc-in" style="color:${ink};--d:${AT.foot}ms"></div>`
     + `<div class="rc-facts rc-in" style="color:${ink};--d:${AT.foot}ms">${facts}</div>`
-    + (p.id === 'season' ? '' : `<button class="rc-share rc-pop" data-share style="background:${keyInk};color:${keyText};--d:${AT.share}ms">${SHARE_ICON(keyText)}<span>SHARE</span></button>`);
+    + (p.id === 'season' ? '' : `<button class="rc-share" data-share style="background:${keyInk};color:${keyText}">${SHARE_ICON(keyText)}<span>SHARE</span></button>`);
 }
 
 // --- The posters, one by one, from the Figma frames' own numbers. ---
@@ -390,7 +394,7 @@ function season(p: SeasonPoster): string {
     + tiles
     + t(24, 560, 'rc-s', 'THE SET · ' + `${p.of} POSTERS`, { 'font-size': 10, 'letter-spacing': '.12em', color: INK.ink })
     + set
-    + `<button class="rc-t rc-pop" data-share style="${css({ left: 24, top: 712, width: 354, height: 64, background: INK.ink, 'border-radius': 18, border: 0, padding: 0, cursor: 'pointer', '--d': `${AT.share}ms` })}">`
+    + `<button class="rc-t rc-share-all" data-share style="${css({ left: 24, top: 712, width: 354, height: 64, background: INK.ink, 'border-radius': 18, border: 0, padding: 0, cursor: 'pointer' })}">`
     + `<span class="rc-j" style="position:absolute;left:22px;top:10px;font-size:30px;color:${INK.cream}">SHARE MY SEASON</span>`
     + `<span style="position:absolute;left:300px;top:12px;width:40px;height:40px;border-radius:50%;background:${INK.marigold};display:flex;align-items:center;justify-content:center">${SHARE_ICON(INK.ink).replace('<svg ', '<svg style="width:19px;height:19px" ')}</span></button>`
     + footer(p, INK.ink, INK.cream);
@@ -520,8 +524,10 @@ export interface RecapOptions {
   /** The player's face for You vs everyone. */
   avatar: string;
   onClose?: () => void;
-  /** Sends a poster as a picture; without it SHARE does nothing yet. */
-  onShare?: (poster: Poster) => void;
+  /** Whose season it is, over the shared picture. */
+  name?: string;
+  /** Told a poster was sent, and how (`sendPicture`); the sending itself is the recap's. */
+  onShare?: (poster: Poster, how: 'shared' | 'saved' | 'cancelled') => void;
   /** Renders the batters; a test can hand in its own. */
   renderer?: () => Promise<StillRenderer>;
   /** Where to start: the poster's place in the set. */
@@ -533,6 +539,8 @@ export interface RecapOptions {
 }
 
 const DWELL = 6500, COVER_DWELL = 4000;
+/** When a poster has finished printing in (the roast at 1.9 s and its pop). */
+const PRINTED = 2600;
 
 const FACES = ['122px Jaro', '700 12px "Space Grotesk"', '500 13px "Space Grotesk"', '900 40px Poppins'];
 /**
@@ -574,7 +582,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
   const sections = [...root.querySelectorAll<HTMLElement>('.rc-poster')];
   const bars = [...root.querySelectorAll<HTMLElement>('.rc-bar')];
   const chrome = [root.querySelector<HTMLElement>('.rc-bars')!, root.querySelector<HTMLElement>('.rc-close')!];
-  let at = -1;
+  let at = -1, ahead = 0;
   const show = (i: number) => {
     i = Math.max(0, Math.min(posters.length - 1, i));
     sections.forEach(sec => sec.classList.remove('is-on'));
@@ -591,6 +599,10 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
     root.style.setProperty('--rc-ms', `${dwell}ms`);
     requestAnimationFrame(() => sections.forEach((sec, k) => sec.classList.toggle('is-on', k === i)));
     queue(i);
+    // Once it has printed, its picture is made ahead, so SHARE opens the sheet
+    // on the tap: Safari will not open one a second or more after it.
+    clearTimeout(ahead);
+    ahead = window.setTimeout(() => { if (at === i && !closed) void pictureOf(i).catch(() => undefined); }, PRINTED);
   };
   root.addEventListener('animationend', e => {
     if ((e.target as HTMLElement).parentElement?.classList.contains('is-now') && e.animationName === 'rc-fill') show(at + 1);
@@ -614,12 +626,43 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
     show(e.clientX - box.left < box.width / 3 ? at - 1 : at + 1);
   });
   root.addEventListener('pointercancel', () => { clearTimeout(holdTimer); root.classList.remove('is-held'); down = 0; });
+  // SHARE: the poster in front as a picture, started as the finger lands so the sheet opens on the tap.
+  const pictures = new Map<number, Promise<Blob>>();
+  const pictureOf = (i: number) => {
+    let found = pictures.get(i);
+    if (!found) {
+      found = heroIn(i).then(() => posterPicture(sections[i], sections[i].dataset.ground!, opts.name ?? ''));
+      found.catch(() => pictures.delete(i));
+      pictures.set(i, found);
+    }
+    return found;
+  };
+  root.addEventListener('pointerdown', e => { if ((e.target as HTMLElement).closest('[data-share]')) void pictureOf(at).catch(() => undefined); });
+  let sending = false;
   root.addEventListener('click', e => {
-    const share = (e.target as HTMLElement).closest('[data-share]');
-    if (share) opts.onShare?.(posters[at]);
+    const key = (e.target as HTMLElement).closest<HTMLElement>('[data-share]');
+    if (!key || sending) return;
+    sending = true;
+    const i = at, poster = posters[i];
+    key.classList.add('is-busy');
+    root.classList.add('is-held');
+    void sendPicture(pictureOf(i), posterFileName(opts.name ?? '', poster.id), SHARE_WORDS)
+      .then(how => {
+        if (how === 'saved') note('Saved to your downloads');
+        opts.onShare?.(poster, how);
+      })
+      .catch(error => { console.error('A recap poster could not be painted.', error); note('Could not make the picture on this browser'); })
+      .finally(() => { sending = false; key.classList.remove('is-busy'); root.classList.remove('is-held'); });
   });
+  const note = (words: string) => {
+    const el = document.createElement('p');
+    el.className = 'rc-note';
+    el.textContent = words;
+    root.append(el);
+    setTimeout(() => el.remove(), 2600);
+  };
   const close = () => {
-    removeEventListener('resize', fit); removeEventListener('keydown', key);
+    removeEventListener('resize', fit); removeEventListener('keydown', key); clearTimeout(ahead);
     stills?.dispose(); stills = null; closed = true;
     opts.music?.(false);
     root.remove(); opts.onClose?.();
@@ -648,6 +691,11 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
         await new Promise(r => setTimeout(r, 0));
       }
     }).catch(error => console.error('A recap batter could not be rendered.', error));
+  };
+  /** Waits, a few seconds at most, for poster `i`'s batter to be drawn, so a share is never sent without him. */
+  const heroIn = async (i: number) => {
+    const box = sections[i].querySelector<HTMLElement>('[data-hero]');
+    for (let waited = 0; box && !box.classList.contains('is-ready') && !closed && waited < 4000; waited += 100) await new Promise(r => setTimeout(r, 100));
   };
   show(opts.start ?? 0);
   opts.music?.(true);

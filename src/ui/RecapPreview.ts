@@ -83,7 +83,7 @@ const kitColours = Object.fromEntries([...ALL_OUTFITS.map(o => [o.id, { shirt: o
  */
 export function sampleSeason(key = 'KABIR') {
   const sample = SAMPLES.find(s => s.key === key) ?? SAMPLES[0];
-  return { posters: postersOf(sample), avatar: avatarSrc(sample.avatar) };
+  return { posters: postersOf(sample), avatar: avatarSrc(sample.avatar), name: sample.name };
 }
 const postersOf = (sample: Sample) => recapPosters({
   year: 2026, name: sample.name, record: sample.record, kitNow: sample.kit, batNow: sample.bat, guardNow: 'sterling',
@@ -104,7 +104,7 @@ export function recapPreview(root: HTMLElement) {
     const posters = postersOf(sample);
     open?.close();
     const start = Number(new URLSearchParams(location.search).get('poster') ?? 1) - 1;
-    open = await openRecap(root, posters, { avatar: avatarSrc(sample.avatar), start, foot: 44, music, onClose: () => { open = null; } });
+    open = await openRecap(root, posters, { avatar: avatarSrc(sample.avatar), name: sample.name, start, foot: 44, music, onClose: () => { open = null; } });
   };
   for (const sample of SAMPLES) {
     const b = document.createElement('button');

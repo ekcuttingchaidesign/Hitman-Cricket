@@ -4575,10 +4575,10 @@ export class Game {
     track(`recap-${from}-open`, 'Opened the year recap');
     try {
       const [{ openRecap }, { sampleSeason }] = await Promise.all([import('./ui/Recap'), import('./ui/RecapPreview')]);
-      const { posters, avatar } = sampleSeason();
+      const { posters, avatar, name } = sampleSeason();
       await openRecap(this.appRoot, posters, {
         // Crossed over, the cover's music fading out under the recap's and back.
-        avatar, music: on => this.audio.music(on ? 'recap' : 'cover', 700), onClose: () => { this.recapOpen = false; },
+        avatar, name, music: on => this.audio.music(on ? 'recap' : 'cover', 700), onClose: () => { this.recapOpen = false; },
       });
     } catch (error) {
       this.recapOpen = false;
