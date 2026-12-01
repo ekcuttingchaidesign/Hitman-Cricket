@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyRecap, type YearRecap } from '../src/game/recap';
 import {
-  bandOf, hourLabel, longestStreak, nameLines, recapPosters, sliceOf, typeOf,
+  bandOf, hourLabel, longestStreak, nameLines, recapPosters, roastOf, sliceOf, typeOf,
   type HitsPoster, type KitPoster, type RankPoster, type RecapInput, type SeasonPoster, type StreakPoster, type TypePoster, type WhenPoster,
 } from '../src/game/recap-view';
 
@@ -193,5 +193,36 @@ describe('the year recap', () => {
 
   it('calls a player with no name YOU', () => {
     expect(recapPosters(input(arjun(), { name: null }))[0]).toMatchObject({ name: 'YOU', roast: 'YOU' });
+  });
+});
+
+describe('a season just over the line', () => {
+  /** Five innings on five days apart, at prime time, 52 runs and a four. */
+  function small(): YearRecap {
+    const r = emptyRecap(at(12, 2));
+    return {
+      ...r, innings: 5, first: at(12, 2), last: at(12, 14),
+      modes: { classic: { innings: 5, runs: 52, balls: 60, fours: 1, sixes: 0, best: 20, fifties: 0, hundreds: 0, wins: 0 } },
+      kits: { home: 5 }, bats: { plain: 5 },
+      days: { '12-02': 1, '12-05': 1, '12-08': 1, '12-11': 1, '12-14': 1 }, hours: { 19: 1, 13: 4 },
+    };
+  }
+  it('sets a short distance against the pitch, never a football pitch three times its size', () => {
+    const fours = recapPosters(input(small())).find(p => p.id === 'fours') as HitsPoster;
+    expect(fours).toMatchObject({ distance: '30 M', line: 'along the ground. The pitch, one and a half times end to end.' });
+    const six = recapPosters(input({ ...small(), modes: { classic: { ...small().modes.classic!, sixes: 1 } } })).find(p => p.id === 'sixes') as HitsPoster;
+    expect(six.line).toBe('of cricket ball in the air. The pitch, three and a half times end to end.');
+  });
+  it('leaves the busiest day out when no day held two innings', () => {
+    expect(recapPosters(input(small())).map(p => p.id)).not.toContain('streak');
+    const two = recapPosters(input({ ...small(), days: { ...small().days, '12-14': 2 } })).find(p => p.id === 'streak') as StreakPoster;
+    expect(two).toMatchObject({ kind: 'day', figure: 2 });
+  });
+  it('keeps a number in a roast only for a season that has it', () => {
+    expect(roastOf(bandOf(19), 1)).toBe('Dinner went cold.');
+    expect(roastOf(bandOf(19), 2)).toBe('Dinner went cold.\nTwice.');
+    expect(roastOf(bandOf(7), 4)).toBe('Up before the groundsman.');
+    expect(roastOf(bandOf(7), 5)).toBe('Up before the groundsman.\nEvery single day.');
+    expect(roastOf(bandOf(1), 1)).toBe(bandOf(1).roast);
   });
 });

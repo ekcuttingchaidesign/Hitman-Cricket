@@ -1,6 +1,6 @@
 import { handleOf, ownsHandle } from './game/handle';
-import { RECAP_ASKED, RECAP_DOOR, RECAP_YEAR } from './game/recap-door';
-import { fetchOwnYear, hasYear, type OwnYear } from './game/recap-api';
+import { RECAP_ASKED, RECAP_DOOR, RECAP_EARLY_ASKED, RECAP_YEAR } from './game/recap-door';
+import { fetchOwnYear, hasYear, yearState, type OwnYear } from './game/recap-api';
 import { Presence, liveNow, livePlayers, onLive, refreshLive, type Doing } from './game/live-api';
 import { watchLive } from './ui/LiveMarks';
 import { marathonDay } from './scene/night';
@@ -1045,9 +1045,12 @@ export class Game {
     this.hud.on('modes-stats', this.showStats);
     // In December the year recap's card stands under the rail, above Super
     // Knockout's, where the first screen of Choose a mode shows it (`recap-door.ts`).
-    // The card goes up once the player's year has come back with an innings in it (`askYear`), or at once for `?recapdoor=1`.
-    if (RECAP_ASKED && !NO_BOARD) this.hud.showRecapCard(true);
+    // The card goes up once the store has answered with the player's year (`askYear`), or at once for `?recapdoor=1`:
+    // the recap past the line, or, under it, a new player included, the not-this-year card with a key to play.
+    if (RECAP_ASKED && !NO_BOARD) this.hud.showRecapCard('here');
+    if (RECAP_EARLY_ASKED && !NO_BOARD) this.hud.showRecapCard('early');
     this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
+    this.hud.on('modes-recap-play', () => this.playFromRecap('card'));
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
     if (NO_BOARD) document.getElementById('modes-board')?.remove();
@@ -4516,8 +4519,8 @@ export class Game {
     const go = () => (this.locked ? this.walkOut() : this.modes());
     // A build with nothing but one mode in it has no update to tell.
     if (NO_BOARD || !whatsNewDue()) return go();
-    // The recap's story waits for the player's year: one with nothing to look
-    // back on is not told their recap is here, and is not counted as told.
+    // The recap's story waits for the player's year: one under the line is not
+    // told their recap is here, and is not counted as told.
     if (STORIES.some(one => one.sunset) && !this.recapReady()) return go();
     if (STORIES.some(one => one.sunset)) this.warmRecap();
     markWhatsNewShown();
@@ -4576,20 +4579,44 @@ export class Game {
   private yearAsk: Promise<OwnYear | null> | null = null;
   /**
    * Asks the store for the player's own year as the page loads, in December
-   * (`RECAP_DOOR`). One with an innings in it puts the recap's card up on
-   * Choose a mode and lets its story be told at PLAY; one with none leaves
-   * both shut, so nobody is told their recap is here and opens it on nothing.
+   * (`RECAP_DOOR`). One past the line (`RECAP_LINE`) puts the recap's card up
+   * on Choose a mode and lets its story be told at PLAY; one under it, a new
+   * player's included, puts up the not-this-year card instead and tells no
+   * story, so nobody is told their recap is here and opens it on nothing.
    * Never from a private window, whose id is gone with the tab, or a build
    * with no board.
    */
   private async askYear(): Promise<OwnYear | null> {
     if (!RECAP_DOOR || NO_BOARD || !this.canRegister || !this.player) return null;
     const year = await fetchOwnYear(this.player, RECAP_YEAR);
-    if (this.disposed || !hasYear(year)) return null;
+    // Not answered, the card stays away: an outage never tells anybody they have no recap.
+    if (this.disposed || !year) return null;
     this.ownYear = year;
-    this.hud.showRecapCard(true);
+    if (!RECAP_EARLY_ASKED && (!RECAP_ASKED || hasYear(year))) this.hud.showRecapCard(yearState(year) ?? false);
     if (this.phase === 'START' && document.getElementById('modes')?.classList.contains('hidden') === false) this.warmRecap();
     return year;
+  }
+  private recapEarly: (() => void) | null = null;
+  /**
+   * The not-this-year screen behind the card (`recapEarlyMarkup`): for a
+   * player the store answered with a year under the line, a few innings in or
+   * none at all. One key to play, which walks out to a Blast, and LATER.
+   */
+  private openRecapEarly(kind: 'few' | 'new') {
+    if (this.recapEarly) return;
+    track(`recap-early-open-${kind}`, 'Opened the not-this-year recap screen');
+    this.recapEarly = this.hud.openRecapEarly(kind, {
+      play: () => { this.recapEarly = null; this.playFromRecap('screen'); },
+      close: () => { this.recapEarly = null; track('recap-early-later', 'Put the not-this-year recap screen away'); },
+    });
+  }
+  /** PLAY on the not-this-year card or its screen: Choose a mode put away and out to a Blast. */
+  private playFromRecap(from: 'card' | 'screen') {
+    track(`recap-early-play-${from}`, 'Played from the not-this-year recap');
+    this.recapEarly?.(); this.recapEarly = null;
+    if (this.phase !== 'START' && this.phase !== 'INNINGS_END') return;
+    this.hud.closeModes();
+    this.choose('CLASSIC');
   }
   /** Whether a door may open: the player has a year, or `?recapdoor=1` asked for the preview's. */
   private recapReady(): boolean {
@@ -4624,10 +4651,16 @@ export class Game {
   private async openRecapDoor(from: 'story' | 'card') {
     if (this.recapOpen) return;
     this.recapOpen = true;
-    track(`recap-${from}-open`, 'Opened the year recap');
     try {
+      // Under the line, the card opens the not-this-year screen and never a recap.
+      if (RECAP_EARLY_ASKED) { this.recapOpen = false; if (from === 'card') this.openRecapEarly(RECAP_EARLY_ASKED); return; }
       const year = this.ownYear ?? await this.yearAsk;
-      if (!hasYear(year) && !RECAP_ASKED) { this.recapOpen = false; return; }
+      if (!hasYear(year) && !RECAP_ASKED) {
+        this.recapOpen = false;
+        if (year && from === 'card') this.openRecapEarly((year.record?.innings ?? 0) > 0 ? 'few' : 'new');
+        return;
+      }
+      track(`recap-${from}-open`, 'Opened the year recap');
       const [{ openRecap }, season] = await Promise.all([
         import('./ui/Recap'),
         hasYear(year) ? this.ownSeason(year) : import('./ui/RecapPreview').then(m => m.sampleSeason()),

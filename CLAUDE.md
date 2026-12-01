@@ -1252,28 +1252,60 @@ rising, the batter coming up, the Hindi a line at a time, the headline plate
 by plate, the key glinting every four seconds); the card's sun rises and a
 band of light crosses it every six; still under reduced motion. When is
 `src/game/recap-door.ts`: December in India (`RECAP_LIVE`, on), and only for a
-player whose own year the store holds with an innings in it: the game asks
-for it as the page loads (`askYear` in `Game.ts`, `fetchOwnYear` and
-`hasYear` in `src/game/recap-api.ts`), the card goes up when it arrives, and
-the story waits for it at PLAY, a player with none going straight to Choose a
-mode uncounted, so nobody is told their recap is here and opens it on
-nothing. The card takes Super Knockout's card's slot under the rail
-(`showRecapCard` in the HUD; the owner's word, 1 December 2026: two cards
-there pushed the recap's below the fold), Knockout staying on the rail as
-its poster. It opens the player's own season (`ownSeason`): their year, name
-and face, the boards' places, the year's totals, what they have on in the
-Dressing Room, the next kit and bat there (`nextUp`), and their Knockout
-record; the game and the preview both make posters through
-`seasonPosters` (`src/ui/RecapSeason.ts`). `?recapdoor=1` opens both on any
-day, opening the player's own year where there is one and Kabir's season
-(`sampleSeason`) where there is not, and is not practice; with `?stories=1`
-the card comes up before every PLAY. `scripts/recap-door-check.mjs` walks it
-in December: a new player with no recap card or story and Knockout's card in
-its slot, an innings counted and the store answering it, the story at PLAY,
-the card in Knockout's slot, and the recap on the player's own name and runs.
-The update is judged at the date asked (`updateAt`'s `recapDoorOpen(now)`),
-so tests that pass a date before December still get the update of their
-day. GoatCounter counts `recap-story-open` and `recap-card-open`.
+player whose own year the store holds past the line, five innings and fifty
+runs, every mode added up (`RECAP_LINE`, `recapEarned`): the game asks for it
+as the page loads (`askYear` in `Game.ts`, `fetchOwnYear`, `hasYear` and
+`yearState` in `src/game/recap-api.ts`), the card goes up when it arrives, and
+the story waits for it at PLAY, a player under the line going straight to
+Choose a mode uncounted, so nobody is told their recap is here and opens it on
+nothing. Under the line the posters ran on nothing (0 RUNS, a busiest day of
+one innings). A player under it, a new one included, gets the card's other
+state instead (Figma Year Recap page, "Not enough season yet", node
+`1269:6334`; `showRecapCard('early')`, `is-early` on `#modes-recap-slot`):
+YOUR FIRST RECAP COMES IN ’27 with a PLAY key of its own beside the card
+(`#modes-recap-play`, a button not being allowed inside another), the sun
+lower and nothing moving. The card opens a screen of its own
+(`recapEarlyMarkup` in `RecapStory.ts`, `openRecapEarly` in the HUD and in
+`Game.ts`, `.recap-early`): a few innings in, पिक्चर अभी बाकी है! over the
+batter smaller and the sun half set, YOUR SEASON’S JUST STARTING. and PLAY
+NOW; none yet, खाता तो खोलो! over the stumps waiting on an empty crease and a
+sliver of sun, YOUR SEASON STARTS HERE. and PLAY YOUR FIRST INNINGS; LATER
+and the close key put it away. Either PLAY walks out to a Blast
+(`playFromRecap`). No target anywhere: the owner did not want a player told
+how far they are from one, or a meter to chase (1 December 2026: "if they are
+new they get it next year"), so a meter, an unlock moment and a count of
+innings to go were designed and taken out. A player who crosses the line in
+December finds the real card the next time the page loads, the story at the
+next PLAY, and nothing is said. The store not answering puts up neither card,
+so an outage never tells anybody they have no recap. The card takes Super
+Knockout's card's slot under the rail (`showRecapCard` in the HUD; the owner's
+word, 1 December 2026: two cards there pushed the recap's below the fold),
+Knockout staying on the rail as its poster. It opens the player's own season
+(`ownSeason`): their year, name and face, the boards' places, the year's
+totals, what they have on in the Dressing Room, the next kit and bat there
+(`nextUp`), and their Knockout record; the game and the preview both make
+posters through `seasonPosters` (`src/ui/RecapSeason.ts`). `?recapdoor=1`
+opens both on any day, opening the player's own year where there is one and
+Kabir's season (`sampleSeason`) where there is not, and is not practice;
+`?recapdoor=early` and `?recapdoor=new` put up the not-this-year card and its
+screen on any day, whatever the player's year (`RECAP_EARLY_ASKED`); with
+`?stories=1` the card comes up before every PLAY. A season just over the line
+is short, so its posters say only what is true of it: a distance under a
+football pitch is set against the pitch, 22 yards (`PITCH_M`, "The pitch, one
+and a half times end to end", where a four had been "a football pitch, once"),
+a roast that states a number keeps it only for a season that has it
+(`roastOf`: Twice wants two innings in the band, Every single day five), and
+the big day is left out when no day held two innings. `scripts/recap-door-check.mjs`
+walks it in December: a new player with the not-this-year card in Knockout's
+slot, no story and no target, its screen with the stumps, LATER and PLAY;
+an innings counted and the screen with the batter and PLAY NOW; five innings
+and 115 runs, the store taking them ten seconds apart, so it takes a minute or
+two; then the story at PLAY, the real card, and the recap on the player's own
+name and runs. The update is judged at the date asked (`updateAt`'s
+`recapDoorOpen(now)`), so tests that pass a date before December still get
+the update of their day. GoatCounter counts `recap-story-open` and
+`recap-card-open`, and under the line `recap-early-open-few` or `-new`,
+`recap-early-later` and `recap-early-play-card` or `-screen`.
 
 GoatCounter counts the same things across everybody, by name (it keeps the
 path, not the title, so the item is in the name): `dressing-open-modes` and

@@ -79,7 +79,7 @@ import { Super10Spark } from './Super10Card';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
 import { playKnockoutStory } from './KnockoutStory';
-import { fitRecapStory } from './RecapStory';
+import { fitRecapStory, recapEarlyMarkup, type EarlyKind } from './RecapStory';
 import { applyNearing, endNearing, nearingMarkup } from './Nearing';
 import type { Nearing, NearingEnd } from '../game/milestone';
 import { milestoneDoodle, powerDoodle, pullDoodle, type BatterOnScreen, type PowerStyle, type PullPen } from './Milestone';
@@ -2474,11 +2474,37 @@ ${knockoutRulesMarkup()}
    * player has a year to look back on. It takes Super Knockout's card's slot:
    * Knockout is still on the rail as its poster, and two cards under the rail
    * pushed the recap's below the fold (the owner's word, 1 December 2026).
+   * `'here'` is the recap; `'early'` is a player under the line, a new one
+   * included: their first recap comes next year, and a PLAY key.
    */
-  showRecapCard(on: boolean) {
-    this.recapCard = on;
-    this.$('modes-recap').classList.toggle('hidden', !on);
-    this.$('mode-knockout-card').classList.toggle('hidden', on || !this.knockoutOpen);
+  showRecapCard(state: 'here' | 'early' | false) {
+    this.recapCard = !!state;
+    const slot = this.$('modes-recap-slot');
+    slot.classList.toggle('hidden', !state);
+    slot.classList.toggle('is-early', state === 'early');
+    this.$('modes-recap').setAttribute('aria-label', state === 'early'
+      ? 'Your first Hitman recap comes next December. Find out more.' : 'Your Hitman recap is here. Open it.');
+    this.$('mode-knockout-card').classList.toggle('hidden', !!state || !this.knockoutOpen);
+  }
+  /**
+   * The screen behind the card for a player under the line (`recapEarlyMarkup`):
+   * over the page, with one key to play and LATER. Hands back what puts it away.
+   */
+  openRecapEarly(kind: EarlyKind, on: { play: () => void; close: () => void }): () => void {
+    const layer = document.createElement('div');
+    layer.className = 'recap-early';
+    layer.innerHTML = recapEarlyMarkup(kind);
+    this.viewport.append(layer);
+    const sheet = layer.firstElementChild as HTMLElement;
+    const unfit = fitRecapStory(sheet);
+    let gone = false;
+    const away = () => { if (gone) return; gone = true; unfit(); removeEventListener('keydown', key, true); layer.remove(); };
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); away(); on.close(); } };
+    addEventListener('keydown', key, true);
+    layer.querySelector('#recap-early-play')?.addEventListener('click', () => { away(); on.play(); });
+    for (const id of ['#recap-early-later', '#recap-early-x']) layer.querySelector(id)?.addEventListener('click', () => { away(); on.close(); });
+    (layer.querySelector('#recap-early-play') as HTMLElement | null)?.focus({ preventScroll: true });
+    return away;
   }
   /**
    * Super Knockout on Choose a mode (Figma "Super Knockout · Final", K1): its

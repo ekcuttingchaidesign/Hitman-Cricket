@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { RECAP_FROM, RECAP_LIVE, RECAP_UNTIL, recapDoorOpen } from '../src/game/recap-door';
+import { NEXT_SEASON, RECAP_FROM, RECAP_LINE, RECAP_LIVE, RECAP_UNTIL, recapDoorOpen, recapEarned } from '../src/game/recap-door';
+import { hasYear, yearState, type OwnYear } from '../src/game/recap-api';
 import { RECAP_STORIES, storiesAt, updateAt } from '../src/game/whats-new';
 import { storyHolds } from '../src/ui/WhatsNew';
-import { recapCardMarkup, recapStoryMarkup, splitTitle } from '../src/ui/RecapStory';
+import { recapCardMarkup, recapEarlyMarkup, recapStoryMarkup, splitTitle } from '../src/ui/RecapStory';
 
 const INDIA = 5.5 * 3600_000;
 const india = (y: number, m: number, d: number, h = 0) => Date.UTC(y, m - 1, d, h) - INDIA;
@@ -51,11 +52,60 @@ describe('the recap\'s story card', () => {
     expect(splitTitle('YOUR HITMAN RECAP IS HERE.')).toEqual(['YOUR HITMAN', 'RECAP IS HERE.']);
   });
   it('draws the card hidden, for the game to show in December', () => {
-    expect(recapCardMarkup()).toMatch(/id="modes-recap" class="ms-recap hidden"/);
+    expect(recapCardMarkup()).toMatch(/id="modes-recap-slot" class="ms-recap-slot hidden"/);
+    expect(recapCardMarkup()).toContain('id="modes-recap"');
   });
   it('draws the Hindi inside the story\'s one scaled scene, with the sun and the batter', () => {
     const html = recapStoryMarkup({ story, bars: '', where: 'intro', opens: 'OPEN MY RECAP' });
     const scene = html.slice(html.indexOf('rd-scene'), html.indexOf('rd-ground'));
     for (const part of ['rd-sun', 'rd-batter', 'rds-hindi']) expect(scene).toContain(part);
+  });
+});
+
+describe('the line a year crosses to be a recap', () => {
+  const year = (innings: number, runs: number): OwnYear => ({
+    year: 2026, totals: {}, standings: {},
+    record: innings || runs ? { innings, modes: { classic: { runs: Math.ceil(runs / 2) }, super10: { runs: Math.floor(runs / 2) } } } as unknown as OwnYear['record'] : null,
+  });
+  it('is five innings and fifty runs, every mode added up', () => {
+    expect(RECAP_LINE).toEqual({ innings: 5, runs: 50 });
+    expect(recapEarned(year(5, 50).record)).toBe(true);
+    expect(recapEarned(year(4, 400).record)).toBe(false);
+    expect(recapEarned(year(40, 49).record)).toBe(false);
+    expect(recapEarned(null)).toBe(false);
+  });
+  it('makes a year under it the card\'s not-this-year state, a new player\'s too, and no answer no card', () => {
+    expect(hasYear(year(5, 50))).toBe(true);
+    expect(yearState(year(5, 50))).toBe('here');
+    expect(yearState(year(2, 18))).toBe('early');
+    expect(yearState(year(0, 0))).toBe('early');
+    expect(yearState(null)).toBeNull();
+  });
+});
+
+describe('not this year', () => {
+  it('puts the first recap next year on the card, with a key to play and no target', () => {
+    expect(NEXT_SEASON).toBe('’27');
+    const html = recapCardMarkup();
+    expect(html).toContain('YOUR FIRST RECAP<br>COMES IN ’27');
+    expect(html).toMatch(/id="modes-recap-play"[^>]*>PLAY</);
+    expect(html).not.toMatch(/\d+ ?\/ ?\d+|INNINGS TO GO|RUNS TO GO/);
+  });
+  it('says the film is not over a few innings in, with the batter and PLAY NOW', () => {
+    const html = recapEarlyMarkup('few');
+    expect(html).toContain('पिक्चर अभी');
+    expect(html).toContain('rd-batter');
+    expect(html).toMatch(/id="recap-early-play"[^>]*>PLAY NOW</);
+    expect(html).toContain('id="recap-early-later"');
+  });
+  it('says get off the mark to a new player, the stumps waiting and no batter', () => {
+    const html = recapEarlyMarkup('new');
+    expect(html).toContain('खाता तो');
+    expect(html).toContain('rd-stumps');
+    expect(html).not.toContain('rd-batter');
+    expect(html).toContain('PLAY YOUR FIRST INNINGS');
+  });
+  it('never names a target on either screen', () => {
+    for (const kind of ['few', 'new'] as const) expect(recapEarlyMarkup(kind)).not.toMatch(/\b5 innings|\b50 runs|\d+ more/i);
   });
 });

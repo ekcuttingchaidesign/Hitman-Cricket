@@ -212,18 +212,28 @@ const sumModes = (r: YearRecap, f: (m: RecapMode) => number) => MODES.reduce((s,
 export const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 /** The four names by the hour most innings began in, India's time. */
-export function bandOf(hour: number): { name: string; word: string; look: Look; hours: number[]; span: string; roast: string } {
-  if (hour >= 5 && hour <= 10) return { name: 'EARLY BIRD', word: 'अर्ली बर्ड', look: 'day', hours: [5, 6, 7, 8, 9, 10], span: '5 AM and 11 AM', roast: 'Up before the groundsman.\nEvery single day.' };
+export function bandOf(hour: number): { name: string; word: string; look: Look; hours: number[]; span: string; roast: string; counts?: { from: number; else: string } } {
+  if (hour >= 5 && hour <= 10) return { name: 'EARLY BIRD', word: 'अर्ली बर्ड', look: 'day', hours: [5, 6, 7, 8, 9, 10], span: '5 AM and 11 AM', roast: 'Up before the groundsman.\nEvery single day.', counts: { from: 5, else: 'Up before the groundsman.' } };
   if (hour >= 11 && hour <= 16) return { name: 'LUNCH BREAK', word: 'ऑफिस टाइम', look: 'day', hours: [11, 12, 13, 14, 15, 16], span: '11 AM and 5 PM', roast: 'Your boss thinks that\nwas a meeting.' };
-  if (hour >= 17 && hour <= 21) return { name: 'PRIME TIME', word: 'प्राइम टाइम', look: 'night', hours: [17, 18, 19, 20, 21], span: '5 PM and 10 PM', roast: 'Dinner went cold.\nTwice.' };
+  if (hour >= 17 && hour <= 21) return { name: 'PRIME TIME', word: 'प्राइम टाइम', look: 'night', hours: [17, 18, 19, 20, 21], span: '5 PM and 10 PM', roast: 'Dinner went cold.\nTwice.', counts: { from: 2, else: 'Dinner went cold.' } };
   return { name: 'NIGHT OWL', word: 'रात का उल्लू', look: 'night', hours: [22, 23, 0, 1, 2, 3, 4], span: '10 PM and 5 AM', roast: 'The night watchman guards a\nwicket. You just don’t sleep.' };
 }
+/**
+ * A band's roast for how many innings were in it. One that states a number
+ * (Twice, Every single day) keeps it only for a season that has it, and says
+ * the rest without it under that.
+ */
+export const roastOf = (band: ReturnType<typeof bandOf>, inBand: number) => (band.counts && inBand < band.counts.from ? band.counts.else : band.roast);
 
 /** A day key (`MM-DD`) as a date in the year, at noon UTC, so a day is never off by a zone. */
 const dayAt = (year: number, key: string) => Date.UTC(year, Number(key.slice(0, 2)) - 1, Number(key.slice(3)), 12);
 const keyOf = (at: number) => { const d = new Date(at); return `${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`; };
 const DAY = 86_400_000;
 const dateLabel = (year: number, key: string) => { const d = new Date(dayAt(year, key)); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+
+/** The day with the most innings in it, and how many: the earliest of a tie. */
+const biggestDay = (days: Record<string, number>): [string, number] =>
+  Object.entries(days).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? ['', 0];
 
 /** The longest run of days batted in a row: its first and last day and how many innings were in it. */
 export function longestStreak(days: Record<string, number>, year: number): { from: string; to: string; length: number; innings: number } | null {
@@ -311,6 +321,7 @@ const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight
 /** How many times over, in words under ten as the design writes it: twice, three times, six and a half times. */
 const times = (n: number) => {
   if (n <= 1.15) return 'once';
+  if (n >= 1.35 && n < 1.75) return 'one and a half times';
   if (n < 1.9) return 'nearly twice';
   if (n < 2.15) return 'twice';
   if (n >= 10) return `${fmt(n)} times`;
@@ -321,15 +332,20 @@ const times = (n: number) => {
 /** Laps of the rope: the boundary's 410 metres round, in words. */
 const laps = (m: number) => { const n = m / 410; return n < 1.5 ? 'a lap of the rope' : `${times(n).replace(/ times$/, '').replace(/^twice$/, 'two')} laps of the rope`; };
 
+/** A cricket pitch, 22 yards: the yardstick under a football pitch, so a four is never set against something three times its size. */
+export const PITCH_M = 20.12;
+/** The pitch or the football pitch, whichever the distance is the size of. */
+const pitches = (m: number) => (m >= 105 ? `A football pitch, ${times(m / 105)} end to end.` : `The pitch, ${times(m / PITCH_M)} end to end.`);
+
 function sixesLine(m: number): string {
   if (m >= 3600) return `of cricket ball in the air. Marine Drive, ${times(m / 3600)} over.`;
   if (m >= 410) return `of cricket ball in the air. That’s ${laps(m)}.`;
-  return `of cricket ball in the air. A football pitch, ${times(m / 105)} end to end.`;
+  return `of cricket ball in the air. ${pitches(m)}`;
 }
 function foursLine(m: number): string {
   if (m >= 5600) return `along the ground. The Sea Link, ${times(m / 5600)} across.`;
   if (m >= 410) return `along the ground. That’s ${laps(m)}.`;
-  return `along the ground. A football pitch, ${times(m / 105)} end to end.`;
+  return `along the ground. ${pitches(m)}`;
 }
 
 /** The recap's posters for one player's year, in order and numbered. */
@@ -403,7 +419,7 @@ export function recapPosters(input: RecapInput): Poster[] {
     const inBand = band.hours.reduce((s, h) => s + (r.hours[String(h)] ?? 0), 0);
     out.push({
       id: 'when', look: band.look, hour, clock: hourLabel(hour), name: band.name, word: band.word, share: inBand / r.innings,
-      line: `of your innings began between ${band.span}.`, roast: band.roast,
+      line: `of your innings began between ${band.span}.`, roast: roastOf(band, inBand),
       facts: [{ label: band.span.replace(' and ', ' TO ').toUpperCase(), value: `${fmt(inBand)} INNINGS` }, { label: 'DAYS PLAYED', value: fmt(daysPlayed) }],
       hero: hero(POSES.when, pick(SCREEN_KITS.when, seed, 5)),
     } as Omit<WhenPoster, 'n' | 'of'>);
@@ -435,8 +451,9 @@ export function recapPosters(input: RecapInput): Poster[] {
         facts: [{ label: 'INNINGS IN IT', value: fmt(streak.innings) }, { label: 'DAYS PLAYED', value: fmt(daysPlayed) }],
         hero: null,
       } as Omit<StreakPoster, 'n' | 'of'>);
-    } else {
-      const [bigDay, n] = Object.entries(r.days).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    } else if (biggestDay(r.days)[1] >= 2) {
+      // The big day stands only when it held two innings: a busiest day of one says nothing.
+      const [bigDay, n] = biggestDay(r.days);
       const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(dayAt(year, bigDay)).getUTCDay()];
       out.push({
         id: 'streak', kind: 'day', figure: n, word: 'बिंज', label: n === 1 ? 'INNINGS\nIN A DAY' : 'INNINGS\nIN A DAY', dates: dateLabel(year, bigDay),
