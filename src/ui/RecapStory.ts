@@ -29,11 +29,18 @@ import type { Story } from '../game/whats-new';
 export const BATTER_SIX = new URL('../assets/recap/batter-six.png', import.meta.url).href;
 const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
-/** The stumps on an empty crease, waiting for a new player: ink with the batter's cream edge. */
+/**
+ * The stumps on an empty crease, waiting for a new player, and a bat leant on
+ * them: ink with the batter's cream edge. Big enough to hold the sky the
+ * batter fills on the other screens (the first, small, left most of it empty).
+ */
 const STUMPS = (() => {
-  const set = (fill: string, dx: number, dy: number) => [0, 23, 46].map(x => `<rect x="${7 + x + dx}" y="${22 + dy}" width="10" height="118" rx="2" fill="${fill}"/>`).join('')
-    + `<rect x="${7 + dx}" y="${14 + dy}" width="32" height="6" rx="3" fill="${fill}"/><rect x="${31 + dx}" y="${14 + dy}" width="32" height="6" rx="3" fill="${fill}"/>`;
-  return `<svg class="rd-stumps" viewBox="0 0 70 140" aria-hidden="true">${set('#f2e8d5', 4, -3)}${set('#0b0b0f', 0, 0)}</svg>`;
+  const set = (fill: string, dx: number, dy: number) => `<g transform="translate(${dx} ${dy})" fill="${fill}">`
+    + [20, 62, 104].map(x => `<rect x="${x}" y="50" width="18" height="250" rx="3"/>`).join('')
+    + '<rect x="19" y="40" width="52" height="9" rx="4.5"/><rect x="71" y="40" width="52" height="9" rx="4.5"/>'
+    + '<g transform="translate(196 300) rotate(-16)"><rect x="-16" y="-172" width="32" height="172" rx="7"/><rect x="-5.5" y="-244" width="11" height="80" rx="4"/></g>'
+    + '</g>';
+  return `<svg class="rd-stumps" viewBox="0 0 230 300" aria-hidden="true">${set('#f2e8d5', 4, -3)}${set('#0b0b0f', 0, 0)}</svg>`;
 })();
 
 const sky = (cls: string, hindi = '', stumps = false) => `
