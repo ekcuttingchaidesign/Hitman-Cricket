@@ -26,24 +26,17 @@ export const RECAP_UNTIL = Date.UTC(RECAP_YEAR + 1, 0, 1) - INDIA;
 export const RECAP_LIVE = true;
 
 /**
- * The line a year has to cross to be made into a recap: five innings and fifty
- * runs, every mode added up. Under it the posters run on nothing (a runs poster
- * of 0 RUNS, a busiest day of one innings), so a player under it, a new one
- * included, is never shown posters. They are told nothing different: the same
- * story and the same card as everybody, and opening either finds there is not
- * much to show yet, with a key to play (Figma Year Recap page, "Not enough
- * season yet"). The line is never shown to them: no target, no meter, no
- * "later". One who crosses it in December gets the real recap the next time
- * the page loads, and nothing is said about it.
+ * The line a year has to cross, and when it is judged (`RECAP_LINE`,
+ * `RECAP_CUTOFFS` and `recapEarned` in `recap.ts`, which the store shares):
+ * five innings and fifty runs, every mode added up, counted to the end of 2
+ * December 2026 in India and never again. Under it a player is told nothing
+ * different: the same story and the same card as everybody, and opening
+ * either finds there is not much to show yet, with a key to play (Figma Year
+ * Recap page, "Not enough season yet"), all December however much they play.
+ * Their recap is next year's. The line is never shown to them: no target, no
+ * meter, no "later".
  */
-export const RECAP_LINE = { innings: 5, runs: 50 } as const;
-
-/** Whether a year's record has crossed the line (`RECAP_LINE`). */
-export function recapEarned(record: { innings: number; modes: Partial<Record<string, { runs: number }>> } | null | undefined): boolean {
-  if (!record) return false;
-  const runs = Object.values(record.modes).reduce((sum, mode) => sum + (mode?.runs ?? 0), 0);
-  return record.innings >= RECAP_LINE.innings && runs >= RECAP_LINE.runs;
-}
+export { RECAP_CUTOFFS, RECAP_LINE, recapEarned } from './recap';
 
 const door = (() => { try { return new URLSearchParams(location.search).get('recapdoor'); } catch { return null; } })();
 /** `?recapdoor=1`: both doors on any day, opening the preview's big season where the player has no year of their own. */

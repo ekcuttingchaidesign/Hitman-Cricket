@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RECAP_FROM, RECAP_LINE, RECAP_LIVE, RECAP_UNTIL, recapDoorOpen, recapEarned } from '../src/game/recap-door';
 import { hasYear, type OwnYear } from '../src/game/recap-api';
+import { RECAP_CUTOFFS, cleanRecap, foldInnings, type InningsFacts, type YearRecap } from '../src/game/recap';
 import { RECAP_STORIES, storiesAt, updateAt } from '../src/game/whats-new';
 import { storyHolds } from '../src/ui/WhatsNew';
 import { recapCardMarkup, recapEarlyMarkup, recapStoryMarkup, splitTitle } from '../src/ui/RecapStory';
@@ -79,6 +80,64 @@ describe('the line a year crosses to be a recap', () => {
     expect(hasYear(year(2, 18))).toBe(false);
     expect(hasYear(year(0, 0))).toBe(false);
     expect(hasYear(null)).toBe(false);
+  });
+});
+
+describe('the line, judged at the end of 2 December and never again', () => {
+  const facts = (runs: number): InningsFacts => ({ runs, balls: 20, fours: 0, sixes: 0, fifties: 0, hundreds: 0, won: false });
+  const play = (held: YearRecap | null, runs: number, at: number) => foldInnings(held, 'classic', facts(runs), null, at);
+  const many = (n: number, runs: number, at: number, held: YearRecap | null = null) => {
+    let r = held;
+    for (let i = 0; i < n; i++) r = play(r, runs, at + i * 60_000);
+    return r!;
+  };
+  const cut = india(2026, 12, 3);
+
+  it('is midnight at the end of 2 December 2026 in India', () => {
+    expect(RECAP_CUTOFFS[2026]).toBe(cut);
+  });
+  it('counts everything played up to then: crossing it on the second still earns the recap', () => {
+    const early = many(4, 15, india(2026, 11, 20));
+    expect(recapEarned(early)).toBe(false);
+    const crossed = play(early, 10, india(2026, 12, 2, 23));
+    expect(crossed.earned).toBeUndefined();
+    expect(recapEarned(crossed)).toBe(true);
+  });
+  it('keeps a player under it out for good, however much they play in December', () => {
+    const under = many(3, 10, india(2026, 11, 25));
+    const after = many(30, 60, india(2026, 12, 5), under);
+    expect(after.earned).toBe(false);
+    expect(after.innings).toBe(33);
+    expect(recapEarned(after)).toBe(false);
+  });
+  it('keeps a player past it in, their December still counted on the posters', () => {
+    const past = many(6, 20, india(2026, 10, 1));
+    const after = many(2, 40, india(2026, 12, 10), past);
+    expect(after.earned).toBe(true);
+    expect(after.modes.classic?.runs).toBe(200);
+    expect(recapEarned(after)).toBe(true);
+  });
+  it('gives a player whose first innings comes after it no recap this year', () => {
+    const fresh = many(20, 50, india(2026, 12, 4));
+    expect(fresh.earned).toBe(false);
+    expect(recapEarned(fresh)).toBe(false);
+  });
+  it('is kept through the store\'s read', () => {
+    expect(cleanRecap(JSON.parse(JSON.stringify(many(1, 5, india(2026, 12, 6)))))?.earned).toBe(false);
+    expect(cleanRecap(JSON.parse(JSON.stringify(many(1, 5, india(2026, 11, 6)))))?.earned).toBeUndefined();
+  });
+  it('reads a record that took innings after it before the verdict was kept by the innings played up to then', () => {
+    const late = (n: number) => {
+      const r = { ...many(n, 20, india(2026, 11, 10)), last: india(2026, 12, 4) };
+      return { ...r, innings: r.innings + 10, days: { ...r.days, '12-04': 10 } };
+    };
+    expect(recapEarned(late(5))).toBe(true);
+    expect(recapEarned(late(3))).toBe(false);
+  });
+  it('leaves a year with no cutoff of its own to the line as it stands', () => {
+    const next = many(5, 10, Date.UTC(2027, 11, 20));
+    expect(next.earned).toBeUndefined();
+    expect(recapEarned(next)).toBe(true);
   });
 });
 

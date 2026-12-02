@@ -12,7 +12,9 @@
  * a key to play, never a recap, and nothing names a target or says later. A
  * few innings in, the screen has the batter and PLAY NOW walks out. Past the
  * line the same doors open the recap on their own season: their name on the
- * season card, their runs. It must run in
+ * season card, their runs; after the line's cutoff (the end of 2 December
+ * 2026 in India) the same five innings leave them on the not-much-yet screen
+ * instead, the store having kept its verdict. It must run in
  * December (the doors are shut outside it), and takes a minute or so: the
  * store counts innings no closer than ten seconds apart.
  * It passes `?private=0`, because headless Chromium looks like a private
@@ -154,6 +156,22 @@ check(!(await early()) && !(await shown('#modes')) && (await snap()).mode === 'C
 let past = null;
 for (let n = 2; n <= 5; n++) past = await innings(n);
 check(past?.record?.innings === 5 && past.record.modes?.marathon?.runs === 115, 'five innings and 115 runs in the store', JSON.stringify(past?.record?.modes));
+// The line is judged at the end of 2 December 2026 in India and never again
+// (`RECAP_CUTOFFS` in recap.ts): after it, a player who crosses it in December
+// is still kept out, and stays on the not-much-yet screen.
+if (Date.now() >= Date.UTC(2026, 11, 3) - 5.5 * 3600_000) {
+  check(past?.record?.earned === false, 'past the cutoff, the store keeps the verdict it had: no recap this year', JSON.stringify({ earned: past?.record?.earned }));
+  await page.evaluate(() => localStorage.removeItem('hitman-whatsnew'));
+  await open();
+  if (await toModes() === 'story') await page.locator('#whatsnew-open').click();
+  else await page.locator('#modes-recap').click();
+  await page.waitForSelector('.recap-early', { timeout: 8000 }).catch(() => undefined);
+  check((await early())?.kind === 'few' && !(await page.locator('.rc').count()), 'and five innings in December still open the not-much-yet screen, never a recap', JSON.stringify(await early())?.slice(0, 120));
+  check(errors.length === 0, 'no errors on the page', errors.join(' | '));
+  await browser.close();
+  console.log(failures ? `\n${failures} failed` : '\nall passed');
+  process.exit(failures ? 1 : 0);
+}
 // The story was told twice already; asked again for the check, as a later update's would be.
 await page.evaluate(() => localStorage.removeItem('hitman-whatsnew'));
 await open();

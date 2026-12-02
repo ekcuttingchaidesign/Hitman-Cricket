@@ -1279,8 +1279,19 @@ target, "if they are new they get it next year", and then not to say it comes
 later either, the new player being told what everybody is). A card of its own
 (YOUR FIRST RECAP COMES IN ’27 with a PLAY key), a meter, an unlock moment and
 a count of innings to go were designed and taken out, not to be built again.
-A player who crosses the line in December finds their recap behind the same
-doors the next time the page loads, and nothing is said. The store not answering puts up no card and tells no story,
+The line is judged once, on everything played to the end of 2 December
+2026 in India, the day the recap went live (`RECAP_CUTOFFS` in
+`src/game/recap.ts`, the owner's word: "count stats till today"), and never
+again: a player under it then sees the not-much-yet screens all December
+however much they play, and their recap is next year's; a player past it
+keeps it, and their posters read the whole year, December included. Runs are
+kept as the year's sum, not by the day, so the store keeps the verdict
+itself: the first innings it counts after the cutoff writes `earned` on the
+record from the record as it stood (`foldInnings`), and `recapEarned` reads
+that before anything else. A record that took innings after the cutoff with
+no verdict (a deployment landing after midnight) is judged by its innings
+counted by the day up to the cutoff and the year's runs. A year with no
+cutoff of its own is judged by the line as it stands. The store not answering puts up no card and tells no story,
 so an outage never opens a door on nothing. The card takes Super
 Knockout's card's slot under the rail (`showRecapCard` in the HUD; the owner's
 word, 1 December 2026: two cards there pushed the recap's below the fold),
@@ -1306,7 +1317,8 @@ the same card as everybody's in Knockout's slot opening it too, and PLAY;
 an innings counted and the screen with the batter and PLAY NOW; five innings
 and 115 runs, the store taking them ten seconds apart, so it takes a minute or
 two; then the story at PLAY, the real card, and the recap on the player's own
-name and runs. The update is judged at the date asked (`updateAt`'s
+name and runs; run after the cutoff, the same five innings leave the player
+under it, the store's `earned` false and the not-much-yet screen opening. The update is judged at the date asked (`updateAt`'s
 `recapDoorOpen(now)`), so tests that pass a date before December still get
 the update of their day. GoatCounter counts the story told
 (`recap-story-shown`) and put away (`recap-story-later`), the card seen once

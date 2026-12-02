@@ -100,6 +100,53 @@ export interface YearRecap {
    */
   kitRuns: Record<string, number>;
   batRuns: Record<string, number>;
+  /**
+   * Whether the year earned a recap, judged once and kept: written as the
+   * first innings after the year's cutoff is counted (`RECAP_CUTOFFS`), from
+   * the record as it stood before it, so nothing played after the cutoff ever
+   * moves it. None until then, and none for a year with no cutoff.
+   */
+  earned?: boolean;
+}
+
+/**
+ * The line a year has to cross to be made into a recap: five innings and fifty
+ * runs, every mode added up. Under it the posters run on nothing (a runs poster
+ * of 0 RUNS, a busiest day of one innings), so a player under it, a new one
+ * included, is never shown posters.
+ */
+export const RECAP_LINE = { innings: 5, runs: 50 } as const;
+
+/**
+ * When each year's line is judged, and then never again: 2026's at midnight
+ * at the end of 2 December in India, the day the recap went live (the owner's
+ * word: "count stats till today"). A player under the line then sees the
+ * not-much-yet screens all December however much they play, and their recap
+ * is next year's. A player past it keeps their recap, which reads the whole
+ * year, December included.
+ */
+export const RECAP_CUTOFFS: Partial<Record<number, number>> = { 2026: Date.UTC(2026, 11, 3) - 330 * 60_000 };
+
+type Judged = Pick<YearRecap, 'innings' | 'modes'> & Partial<Pick<YearRecap, 'first' | 'last' | 'days' | 'earned'>>;
+
+const runsOf = (record: Pick<YearRecap, 'modes'>) => Object.values(record.modes).reduce((sum, mode) => sum + (mode?.runs ?? 0), 0);
+
+/**
+ * Whether a year's record earned a recap: the verdict kept at the cutoff where
+ * there is one, the line on the record itself while nothing after the cutoff
+ * is in it, and for a record that took innings after the cutoff before the
+ * verdict was kept (a deployment landing late), the innings by the day before
+ * it and the year's runs, which are not kept by the day.
+ */
+export function recapEarned(record: Judged | null | undefined, year = record?.first ? whenOf(record.first).year : undefined): boolean {
+  if (!record) return false;
+  if (typeof record.earned === 'boolean') return record.earned;
+  const cut = year === undefined ? undefined : RECAP_CUTOFFS[year];
+  const runs = runsOf(record);
+  if (cut === undefined || (record.last ?? 0) < cut) return record.innings >= RECAP_LINE.innings && runs >= RECAP_LINE.runs;
+  const lastDay = whenOf(cut - 1).day;
+  const before = Object.entries(record.days ?? {}).reduce((sum, [day, n]) => (day <= lastDay ? sum + n : sum), 0);
+  return before >= RECAP_LINE.innings && runs >= RECAP_LINE.runs;
 }
 
 /** The year, the day and the hour a moment falls in, in India's time. */
@@ -156,7 +203,10 @@ const bump = (counts: Record<string, number>, key: string, by = 1) => ({ ...coun
 /** A counted innings, added to the player's year. */
 export function foldInnings(held: YearRecap | null, mode: CareerMode, facts: InningsFacts, look: InningsLook | null, at: number, camera: RecapCamera | null = null): YearRecap {
   const was = held ?? emptyRecap(at);
-  const { day, hour } = whenOf(at);
+  const { day, hour, year } = whenOf(at);
+  // The first innings past the cutoff keeps the verdict the record had before it.
+  const cut = RECAP_CUTOFFS[year];
+  const earned = was.earned ?? (cut !== undefined && at >= cut ? recapEarned(was, year) : undefined);
   const m = was.modes[mode] ?? { innings: 0, runs: 0, balls: 0, fours: 0, sixes: 0, best: 0, fifties: 0, hundreds: 0, wins: 0 };
   return {
     ...was,
@@ -180,6 +230,7 @@ export function foldInnings(held: YearRecap | null, mode: CareerMode, facts: Inn
     hours: bump(was.hours, String(hour)),
     cams: camera ? bump(was.cams, camera) : was.cams,
     camRuns: camera ? bump(was.camRuns, camera, facts.runs) : was.camRuns,
+    ...(earned === undefined ? {} : { earned }),
   };
 }
 
@@ -235,5 +286,6 @@ export function cleanRecap(raw: unknown): YearRecap | null {
     modes: counts(r.modes) as YearRecap['modes'],
     kits: counts(r.kits), bats: counts(r.bats), guard: counts(r.guard), days: counts(r.days), hours: counts(r.hours), unlocked: counts(r.unlocked),
     cams: counts(r.cams), camRuns: counts(r.camRuns), kitRuns: counts(r.kitRuns), batRuns: counts(r.batRuns),
+    ...(typeof r.earned === 'boolean' ? { earned: r.earned } : {}),
   };
 }
