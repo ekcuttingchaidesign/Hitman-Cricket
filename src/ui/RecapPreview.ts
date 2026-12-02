@@ -110,6 +110,9 @@ export function recapPreview(root: HTMLElement) {
   }
   root.append(keys);
   const asked = new URLSearchParams(location.search).get('player')?.toUpperCase();
-  void play(SAMPLES.find(s => s.key === asked) ?? SAMPLES[0]);
+  // `&name=` puts any name on the chosen season, for seeing how the season card fits it.
+  const named = new URLSearchParams(location.search).get('name')?.slice(0, 14);
+  const first = SAMPLES.find(s => s.key === asked) ?? SAMPLES[0];
+  void play(named ? { ...first, name: named } : first);
   (window as unknown as { __recap: object }).__recap = { samples: SAMPLES.map(s => s.key) };
 }

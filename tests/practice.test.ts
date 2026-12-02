@@ -97,6 +97,7 @@ describe('every switch the game reads', () => {
     labels: 'leaves the names off the bowler sheet\'s frames, a dev page that bats nothing',
     s10kit: 'which Super10 kit he bats in, a look that bats nothing differently',
     recap: 'the year recap over made-up seasons, a page instead of the game, reading and sending nothing',
+    name: 'puts a name on the ?recap=1 preview\'s sample season, to see the season card fit it: a dev page, no innings',
     recapdoor: 'opens the year recap\'s two ways in, the What\'s new card and the tile, on any day: cards before the innings, nothing about it',
     poster: 'which of the year recap preview\'s posters it opens on',
     player: 'which made-up season the year recap preview opens on',

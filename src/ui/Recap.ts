@@ -68,7 +68,7 @@ function inkOf(ground: string): string {
 }
 
 function masthead(p: Poster, ink: string): string {
-  return `<div class="rc-mast" data-zone="head" style="color:${ink}"><p class="rc-t rc-j">HITMAN CRICKET</p><p class="rc-t rc-s rc-season">SEASON '26</p>`
+  return `<div class="rc-mast" data-zone="head" style="color:${ink}"><p class="rc-t rc-j">HITMANCRICKET.IN</p><p class="rc-t rc-s rc-season">SEASON '26</p>`
     + `<p class="rc-t rc-j">${String(p.n).padStart(2, '0')}</p><p class="rc-t rc-j rc-of">/${p.of}</p></div>`;
 }
 
@@ -436,11 +436,18 @@ function settle(root: HTMLElement) {
         const lineTop = two ? i * s * .95 : 0;
         j.style.top = `${lineTop + (k === 0 ? off : 0)}px`; j.style.left = `${k === 0 ? off : 0}px`;
       }));
+      // The letters stand between the label over them (or the masthead, for two lines) and the tag
+      // under them, by where Jaro's ink falls in its line (`NAME_INK`), the back plate's offset with it.
+      // Placed by its line box, a name shrunk to fit sank its letters onto the tag (SHASHANK, the owner
+      // saw, 2 December 2026).
+      const text = name.textContent ?? '';
+      const foot = /[JQ,]/.test(text) ? NAME_INK.footJ : NAME_INK.foot;
+      const offOf = (s: number) => (s >= 110 ? 6 : s >= 70 ? 5 : 4);
+      const room = NAME_INK.under - (two ? NAME_INK.overTwo : NAME_INK.over);
+      const inkHigh = (s: number) => (two ? s * .95 : 0) + (foot - NAME_INK.top) * s + offOf(s);
       setSize(size);
-      while (widest() > 348 && size > 50) { size -= 2; setSize(size); }
-      // The name sits on the line above the tag: its foot at the tag's top.
-      const height = (two ? size * .95 : 0) + size * 1.25;
-      name.style.top = `${242 - height}px`;
+      while ((widest() > 348 || inkHigh(size) > room) && size > 50) { size -= 2; setSize(size); }
+      name.style.top = `${NAME_INK.under - offOf(size) - (two ? size * .95 : 0) - foot * size}px`;
     }
     // Words that stand beside a figure follow its width.
     for (const el of poster.querySelectorAll<HTMLElement>('[data-after]')) {
@@ -475,6 +482,13 @@ export function dieCut(src: HTMLCanvasElement, edge: number, colour: string = IN
  */
 const MIDDLE: Partial<Record<string, number>> = { cover: 320, season: 246 };
 const FOOT = 790;
+/**
+ * Where Jaro's ink falls in a line the season card's name is set in, in ems from the line's top
+ * (measured off the pixels at 88, 90 and 150): the capitals' tops at .31, their feet at .93, and a
+ * J's tail at 1.01. The name's ink stands between `over` (under MY SEASON, ALL OF IT; `overTwo`
+ * under the masthead, where two lines leave the label off) and `under`, above the tag at 197.
+ */
+const NAME_INK = { top: .31, foot: .94, footJ: 1.02, over: 92, overTwo: 58, under: 190 };
 
 /** Each piece of each poster into its zone: top, middle or foot, by where it stands (or its own `data-zone`). */
 function zone(root: HTMLElement) {
