@@ -896,8 +896,9 @@ written in Hindi script (बूम बूम, क्लासी, ऑन फा�
 मेन कैरेक्टर), or a Hindi phrase with some attitude (रात का उल्लू, which the
 owner kept), used sparingly and never a flat translation of the headline: the
 owner found literal Hindi (तुम्हारी वर्दी, लगातार) cringe. None on
-the cover, and the masthead reads HITMAN CRICKET with the poster's number
-beside the season. Every poster can be shared by itself: a SHARE key in its
+the cover, and the masthead reads HITMANCRICKET.IN (the address, the owner's
+word on 2 December 2026, where it read HITMAN CRICKET) with the poster's
+number beside the season. Every poster can be shared by itself: a SHARE key in its
 footer, the word with its icon (an icon alone was easy to miss, the owner
 said), sends that poster as one 1080 by 1920 picture, the poster as a print
 on a dark wall with the player's name over it and the address under it, the
@@ -917,7 +918,13 @@ footer; under twenty innings the personality is the New Ball; and the season
 card's tiles take whatever there is. The player's name on the
 season card is fitted to the width, never cut: one line from Jaro 150 down to
 50 at fourteen letters, or two lines (88 at most) split at the space nearest
-the middle for a name over eight characters with a space in it. The batter is the one
+the middle for a name over eight characters with a space in it. It is placed
+by where Jaro's ink falls in its line (`NAME_INK` in `Recap.ts`, measured off
+the pixels), its letters' foot clear of the tag under it and their top clear
+of the label over it, and shrunk further where it cannot stand between the
+two: placed by its line box, a name shrunk to fit sank onto the tag
+(SHASHANK, 2 December 2026). `?recap=1&name=` puts any name on a sample
+season, for looking at it. The batter is the one
 dimensional thing on a poster, cut out with a
 cream edge and never on a plate of his own kit's hue. Every batter is the
 game's own render from `recap-stills` (ChatGPT was tried for the big ones
