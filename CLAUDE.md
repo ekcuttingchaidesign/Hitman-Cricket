@@ -900,9 +900,10 @@ the cover, and the masthead reads HITMANCRICKET.IN (the address, the owner's
 word on 2 December 2026, where it read HITMAN CRICKET) with the poster's
 number beside the season. Every poster can be shared by itself: a SHARE key in its
 footer, the word with its icon (an icon alone was easy to miss, the owner
-said), sends that poster as one 1080 by 1920 picture, the poster as a print
-on a dark wall with the player's name over it and the address under it, the
-story bars and the key left off; the last poster's SHARE MY SEASON sends all
+said), sends that poster as one picture, the poster itself edge to edge, 1080 by
+2348 (its own shape) with the screen's grain, the story bars and the key left
+off: a print on a dark wall with the name over it, scaled down in a black
+frame, was tried and the owner wanted the full frame (2 December 2026); the last poster's SHARE MY SEASON sends all
 eleven. A poster is never unkind to a player with little
 to show: you against everyone leads with the share only in the top half
 (TOP 38%), and below it with a count, the batters their best beat (2,966
@@ -1165,9 +1166,12 @@ through `src/game/recap-render.ts` (the stills page's renderer, moved out of
 close), and cut out with the cream edge in a canvas (`dieCut`). Space
 Grotesk (500, 700) and Poppins Black's Devanagari are in `src/assets`, OFL,
 declared in `src/recap.css`. SHARE sends the poster in front as a picture
-(`src/ui/RecapShare.ts`, `posterPicture`): 1080 by 1920, the poster as a
-print with a cream margin on the dark wall and its grain, NAME'S SEASON '26
-over it and HITMANCRICKET.IN under it, the bars and the key left off. It is
+(`src/ui/RecapShare.ts`, `posterPicture`): the poster edge to edge, 1080 by
+2348, with the screen's grain over it, the bars and the key left off; the
+masthead carries the address. A poster's big figure is brought down until
+its back plate clears the right edge as far in as it starts on the left
+(`data-plate` and `settle`): 2,059 FOURS at Jaro 236 ran off the poster and
+was cut in the shared picture. It is
 painted the browser's own way, no library (adding one was refused here): a
 copy laid out off screen at 402 by 874 with every move finished
 (`.rc-still`), each element's computed style written onto it, the faces and
