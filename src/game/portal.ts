@@ -21,3 +21,5 @@ export const PORTAL = (env?.VITE_PORTAL ?? '').toLowerCase();
 export const ON_PORTAL = PORTAL !== '';
 /** The game's name on the portals. */
 export const PORTAL_TITLE = 'Super Slogger Cricket';
+/** What a player with no name is called on their own stats: a portal's player never gives one. */
+export const NO_NAME = ON_PORTAL ? 'Your Stats' : 'Guest';

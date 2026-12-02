@@ -1,3 +1,4 @@
+import { NO_NAME } from '../game/portal';
 import { TITLE as BRAND_TITLE } from '../game/brand';
 import { keyCardMarkup, type KeyView } from './CareerKey';
 import { passwordCardMarkup } from './Password';
@@ -146,7 +147,7 @@ function heroMarkup(card: StatsSlide, who: { name: string; avatar: number } | nu
   const glance = (value: string, label: string, tone = '') => `<div class="ps-glance-one${tone}"><b>${escape(value)}</b><span>${escape(label)}</span></div>`;
   return `<header class="ps-hero mp-hero tier-${escape(facts.tier.key)} is-${escape(facts.mode)}${on ? ' is-on' : ''}" data-slide="${i}"${on ? '' : ' aria-hidden="true"'}>
         <span class="ps-face">${face}<span class="ps-badge">${tierBadge(facts.tier.key, true, facts.tier.name)}</span></span>
-        <h3 class="ps-name">${escape(who?.name ?? 'Guest')}</h3>
+        <h3 class="ps-name">${escape(who?.name ?? NO_NAME)}</h3>
         <p class="ps-rung"><span class="ps-pill">${escape(rungName(facts.mode, facts))}</span><span>${escape(rungLine(facts.mode, facts))}</span></p>
         ${line}
         <div class="ps-glance">
@@ -206,10 +207,10 @@ export function cardMarkup(facts: StatsFacts, who: { name: string; avatar: numbe
   const art = s10 ? `${super10ArtSvg(tier)}${rim}`
     : tier === 'star' ? `<img class="st-card-star" src="${STAR}" alt="" aria-hidden="true">`
       : tier === 'hitman' ? `<img class="st-card-batsman" src="${BATSMAN}" alt="" aria-hidden="true">${rim}` : '';
-  return `<article class="st-card tier-${escape(tier)} is-${escape(facts.mode)}" aria-label="${escape(`${who?.name ?? 'Guest'}, ${facts.tier.name}, ${facts.modeName}: ${measure} ${unit}`)}">
+  return `<article class="st-card tier-${escape(tier)} is-${escape(facts.mode)}" aria-label="${escape(`${who?.name ?? NO_NAME}, ${facts.tier.name}, ${facts.modeName}: ${measure} ${unit}`)}">
           <i class="st-card-grain" aria-hidden="true"></i>${art}<i class="st-card-sheen" aria-hidden="true"></i>
           <div class="st-card-top"><img class="st-card-logo" src="${s10 ? SUPER10_MARK : TITLE}" alt="" decoding="async"><span class="st-card-tier">${escape(facts.tier.name)}</span></div>
-          <div class="st-card-who">${face}<span class="st-card-name"><b>${escape(who?.name ?? 'Guest')}</b><small>${escape(facts.modeName.toUpperCase())} &middot; CAREER</small></span>${edit}</div>
+          <div class="st-card-who">${face}<span class="st-card-name"><b>${escape(who?.name ?? NO_NAME)}</b><small>${escape(facts.modeName.toUpperCase())} &middot; CAREER</small></span>${edit}</div>
           <div class="st-card-foot"><div class="st-card-figure"><b>${measure}</b><span>${unit}</span></div>${tier === 'star' || tier === 'hitman' ? progressMarkup(facts) : ''}</div>
         </article>`;
 }
