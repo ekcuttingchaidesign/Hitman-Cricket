@@ -23,7 +23,7 @@
 import { avatarSrc } from '../config/board';
 import type { RivalsRecord } from '../game/challenge-api';
 import type { Player } from '../game/player';
-import { NO_NAME_AVATAR } from '../game/portal';
+import { NO_NAME_AVATAR, ON_PORTAL } from '../game/portal';
 import { escape } from './Leaderboard';
 import { cta, icon } from './Kit';
 import { super10CardMarkup, super10CardWords } from './Super10Card';
@@ -32,7 +32,10 @@ import { knockoutCardMarkup, knockoutCardWords, knockoutPosterMarkup, type Knock
 const POSTER_MARATHON = new URL('../assets/entry/poster-marathon.webp', import.meta.url).href;
 const POSTER_BLAST = new URL('../assets/cover-drive.webp', import.meta.url).href;
 const BANNER_SURVIVAL = new URL('../assets/survive-cover.webp', import.meta.url).href;
-const DRESSING_CARD = new URL('../assets/entry/dressing-card.webp', import.meta.url).href;
+// The portal build's has the bat's sticker plain: the original's says HITMAN down the blade.
+const DRESSING_CARD = ON_PORTAL
+  ? new URL('../assets/portal/dressing-card.webp', import.meta.url).href
+  : new URL('../assets/entry/dressing-card.webp', import.meta.url).href;
 export const SUPER10_PICTURE = new URL('../assets/super10/picture.webp', import.meta.url).href;
 export const SUPER10_LOGO = new URL('../assets/super10/logo.svg', import.meta.url).href;
 const art = (file: string) => new URL(`../assets/entry/${file}`, import.meta.url).href;
