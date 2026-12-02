@@ -373,16 +373,14 @@ function type(p: TypePoster): string {
 
 function season(p: SeasonPoster): string {
   const two = p.lines.length > 1;
+  // Six tiles the height of the batter's panel beside them (276 to 680), the figure big at the top, the label at the foot.
+  // The set of posters as numbered thumbnails stood under them once and said nothing (the owner, 2 December 2026).
   const tiles = p.tiles.map((tile, i) => {
-    const x = 24 + (i % 2) * 114, y = 262 + Math.floor(i / 2) * 96, d = `${AT.shape + i * 70}ms`;
-    return rect(x, y, 106, 88, tile.ground, { 'border-radius': 14, border: tile.outlined ? `2px solid ${INK.ink}` : 'none', '--d': d }, 'rc-pop')
-      + t(x + 11, y + 2, 'rc-j rc-in', tile.value, { 'font-size': 38, color: tile.ink, '--d': d }, 'data-fit-w="88"')
-      + t(x + 12, y + 64, 'rc-s rc-in', tile.label, { 'font-size': 10, 'letter-spacing': '.08em', color: tile.ink, '--d': d });
-  }).join('');
-  const set = p.set.map((s, i) => {
-    const x = 24 + (i % 5) * 44, y = 580 + Math.floor(i / 5) * 54, ink = inkOf(s.ground);
-    return rect(x, y, 38, 48, s.ground, { 'border-radius': 6, border: s.outlined ? `2px solid ${INK.ink}` : 'none', '--d': `${AT.line + i * 40}ms` }, 'rc-pop rc-settile')
-      + t(x, y + 17, 'rc-s', String(s.n).padStart(2, '0'), { width: 38, 'text-align': 'center', 'font-size': 11, color: ink });
+    const x = 24 + (i % 2) * 115, y = 276 + Math.floor(i / 2) * 138, d = `${AT.shape + i * 70}ms`;
+    return rect(x, y, 105, 128, tile.ground, { 'border-radius': 16, border: tile.outlined ? `2px solid ${INK.ink}` : 'none', '--d': d }, 'rc-pop rc-stattile')
+      + t(x + 12, y + 6, 'rc-j rc-in', tile.value, { 'font-size': 52, color: tile.ink, '--d': d }, 'data-fit-w="84"')
+      // A label too long for one line (KNOCKOUT WINS, DAYS IN A ROW) wraps onto two, standing on the same foot.
+      + t(x + 12, y + (tile.label.length > 11 ? 86 : 100), 'rc-s rc-in', tile.label, { 'font-size': 11, 'letter-spacing': '.08em', color: tile.ink, width: 84, 'line-height': 1.2, 'white-space': 'normal', '--d': d });
   }).join('');
   return (two ? '' : t(26, 70, 'rc-s rc-in', 'MY SEASON, ALL OF IT', { 'font-size': 12, 'letter-spacing': '.16em', color: INK.ink, '--d': `${AT.figure}ms` }))
     + `<div class="rc-t" data-name="${two ? 2 : 1}" style="left:18px;top:${two ? 60 : 48}px;width:360px;height:${two ? 182 : 194}px">${p.lines.map((line, i) =>
@@ -392,8 +390,6 @@ function season(p: SeasonPoster): string {
     + rect(258, 276, 120, 404, INK.marigold, { '--d': `${AT.shape}ms` }, 'rc-rise') + rect(258, 664, 120, 16, INK.tomato)
     + hero(250, 246, 136, 440, 'season')
     + tiles
-    + t(24, 560, 'rc-s', 'THE SET · ' + `${p.of} POSTERS`, { 'font-size': 10, 'letter-spacing': '.12em', color: INK.ink })
-    + set
     + `<button class="rc-t rc-share-all" data-share style="${css({ left: 24, top: 712, width: 354, height: 64, background: INK.ink, 'border-radius': 18, border: 0, padding: 0, cursor: 'pointer' })}">`
     + `<span class="rc-j" data-season-label style="position:absolute;left:22px;top:10px;font-size:30px;color:${INK.cream}">SHARE MY SEASON</span>`
     + `<span style="position:absolute;left:300px;top:12px;width:40px;height:40px;border-radius:50%;background:${INK.marigold};display:flex;align-items:center;justify-content:center">${SHARE_ICON(INK.ink).replace('<svg ', '<svg style="width:19px;height:19px" ')}</span></button>`
@@ -591,8 +587,8 @@ function arrivalOf(kind: Poster['id'], ground: string, tall: number, at: (sel: s
       return { cover, ms: cover + 160, html: piece('ra-slice', { left: -250, top: -300, width: 900, height: tall + 600, background: ground }, cover) };
     }
     case 'season': {
-      // The ten posters flying back into the set: each poster's ground a tenth of the screen, landing on its tile.
-      const tiles = at('.rc-settile');
+      // The season gathered into its six tiles: the screen in six blocks of the tiles' own colours, each landing on its tile.
+      const tiles = at('.rc-stattile');
       if (!tiles.length) return null;
       const rows = Math.ceil(tiles.length / 2), cellH = tall / rows;
       const html = tiles.map((tile, i) => {
@@ -680,7 +676,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
       return { x: (r.left - box.left) / k, y: (r.top - box.top) / k, w: r.width / k, h: r.height / k };
     });
     const tall = parseFloat(frame.style.height) || 874;
-    const set = (posters[i] as SeasonPoster).set?.map(one => one.ground) ?? [];
+    const set = (posters[i] as SeasonPoster).tiles?.map(one => one.ground) ?? [];
     const spec = arrivalOf(posters[i].id, sections[i].dataset.ground!, tall, at_, set);
     if (!spec) return 0;
     const el = document.createElement('div');

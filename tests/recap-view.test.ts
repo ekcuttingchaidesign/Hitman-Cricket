@@ -174,7 +174,7 @@ describe('the year recap', () => {
   it('fills the season card’s tiles with what the player has', () => {
     const season = recapPosters(input(arjun())).at(-1) as SeasonPoster;
     expect(season.tiles.map(t => t.label)).toEqual(['RUNS', 'INNINGS', 'FOURS', 'BEST', 'IN ONE DAY', 'DAYS PLAYED']);
-    expect(season.set).toHaveLength(season.of - 1);
+    expect(season).not.toHaveProperty('set');
     const big = recapPosters(input(kabir(), { standings: { classic: { place: 1204, of: 13480 } } })).at(-1) as SeasonPoster;
     expect(big.tiles.map(t => `${t.value} ${t.label}`)).toEqual(['4,820 RUNS', '312 SIXES', '540 FOURS', '148 BEST', '11 DAYS IN A ROW', '9% TOP OF ALL']);
     expect(big.tag).toBe('SIX MACHINE');

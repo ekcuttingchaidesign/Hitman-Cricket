@@ -979,7 +979,7 @@ belongs to the poster arriving and is made of its shape (stumps up, the seam
 sweeping, the green rolled in behind a ball, the sun setting into the moon,
 the clock's days flying, the stumps toppling, the same sun kept while the
 ground changes, the lights going out to the avatar's ring, the pink slice
-taking over, the ten posters flying back into the set), so an arrival still
+taking over, the season gathered into its six tiles), so an arrival still
 plays after a skipped poster. A tap on the right two thirds goes on at once,
 the left third goes back on a plain cut, a hold pauses, and SHARE always
 sends the finished frame. One clock a poster, as Level Up and New #1 are, and
@@ -1194,13 +1194,18 @@ behind a ball for the fours, the night drawn down over a sinking sun for
 when-you-bat, the days flying across the streak's cobalt, the stumps
 toppling for the kit, the bat's sun kept while the ground is wiped up round
 it, the lights going out to the avatar's ring for you-against-everyone, the
-pink slice taking over for the type, and the ten posters' grounds flying back
-into the season card's set. The shape is laid over the screen in the new
+pink slice taking over for the type, and the screen in six blocks of the
+season card's tile colours flying down into its six tiles. The season card
+had the set under its tiles, the eleven posters as numbered thumbnails, which
+the owner found said nothing (2 December 2026): it is gone, and the six tiles
+are the height of the batter's panel beside them, 105 by 128, the figure in
+Jaro 52 at the top and the label at the foot, two lines where it is long
+(KNOCKOUT WINS). Not to be put back. The shape is laid over the screen in the new
 ground until it covers the poster before (`cover`), which then goes, the
 screen's ground changing in one cut under it (`is-cut`, a tenth of a second
 early so a busy frame cannot show it) and the shape letting go a beat after
 to the poster printing in under it (`--rc-in`, every print's delay pushed on
-by the cover); a piece the poster keeps (the bat's sun, the set's tiles)
+by the cover); a piece the poster keeps (the bat's sun, the season's tiles)
 stays put until the poster's own has printed in under it. Only going on: back
 is a plain cut, and under reduced motion nothing plays. Transforms and
 opacity only. Still to come: the one small idle move a poster has once it has

@@ -108,8 +108,6 @@ export interface TypePoster extends PosterBase {
 export interface SeasonPoster extends PosterBase {
   id: 'season'; name: string; lines: string[]; tag: string;
   tiles: { value: string; label: string; ground: string; ink: string; outlined?: boolean }[];
-  /** The grounds of the posters before it, for the set's thumbnails. */
-  set: { n: number; ground: string; outlined?: boolean }[];
 }
 
 export type Poster = CoverPoster | RunsPoster | HitsPoster | WhenPoster | StreakPoster | KitPoster | BatPoster | RankPoster | TypePoster | SeasonPoster;
@@ -556,7 +554,7 @@ export function recapPosters(input: RecapInput): Poster[] {
   const typePoster = { id: 'type', type: t.type, ...typed[t.type](), hero: hero(POSES[t.type], typeKit) } as Omit<TypePoster, 'n' | 'of'>;
   out.push(typePoster);
 
-  // 11 · Season card: six tiles of what the posters before it told, and the set.
+  // 11 · Season card: six tiles of what the posters before it told.
   const streakPoster = out.find(p => p.id === 'streak') as StreakPoster | undefined;
   const tiles: SeasonPoster['tiles'] = [
     { value: fmt(runs), label: 'RUNS', ground: INK.tomato, ink: INK.ink },
@@ -570,15 +568,13 @@ export function recapPosters(input: RecapInput): Poster[] {
       : { value: fmt(daysPlayed), label: 'DAYS PLAYED', ground: INK.cream, ink: INK.ink, outlined: true },
   ];
   out.push({
-    id: 'season', name, lines: nameLines(name), tag: TYPE_NAMES[t.type], tiles, set: [],
+    id: 'season', name, lines: nameLines(name), tag: TYPE_NAMES[t.type], tiles,
     roast: TYPE_NAMES[t.type], facts: [{ label: 'PLAY IT', value: 'HITMANCRICKET.IN' }],
     hero: hero(POSES.season, pick(SCREEN_KITS.season, seed, 11)),
   } as Omit<SeasonPoster, 'n' | 'of'>);
 
   const of = out.length;
   const posters = out.map((p, i) => ({ ...p, n: i + 1, of }) as Poster);
-  const season = posters[posters.length - 1] as SeasonPoster;
-  season.set = posters.slice(0, -1).map(p => ({ n: p.n, ground: groundOf(p), outlined: groundOf(p) === INK.cream }));
   return posters;
 }
 
