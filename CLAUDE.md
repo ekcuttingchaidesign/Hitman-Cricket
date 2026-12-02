@@ -875,7 +875,15 @@ deployment at twelve functions): the record, the year's totals
 (`readTotals` on the store) and where their best stands on each board, the
 place, the field, their best runs and the runs at the foot of the next slice
 up (`yearStanding`; none for Survival, which ranks surviving before runs), in
-`tests/recap-year.test.ts`.
+`tests/recap-year.test.ts`. The record began only when it went live on 13
+October 2026, and the careers on 20 September, so in 2026 (`CAREERS_YEAR`)
+each mode's career is laid over the record wherever it has more
+(`withCareers` in `src/game/recap.ts`, read in `readOwnYear`): innings, runs,
+balls, fours, sixes, the best total, fifties, hundreds and Survival's wins.
+Before it a player's season card read 29,505 runs, their Marathon's since
+October, and not their year (2 December 2026). The days, hours, kits and bats
+stay the record's, and who has a recap at all is judged on the record as it
+was (`earned` set from it), so the line moves for nobody.
 `scripts/recap-check.mjs` finishes an innings and unlocks Boom and reads both
 back.
 
