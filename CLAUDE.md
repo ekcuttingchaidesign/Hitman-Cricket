@@ -992,7 +992,15 @@ plays after a skipped poster. A tap on the right two thirds goes on at once,
 the left third goes back on a plain cut, a hold pauses, and SHARE always
 sends the finished frame. One clock a poster, as Level Up and New #1 are, and
 transforms and opacity only; reduced motion is the finished frames on a
-160 ms fade. The section under it, "ChatGPT hero pictures · how to prompt",
+160 ms fade. The story bar is the posters' clock (`rc-fill`, its
+`animationend` moving the story on), and it keeps its length under reduced
+motion: the game's own reduced-motion rule in `styles.css` cuts every
+animation to .01ms, which ran a friend's recap through to the end in half a
+second on an iPhone with Reduce Motion on, and Safari reloaded the page and
+then gave up on it (2 December 2026). `recap.css` exempts the bar, and
+`show` keeps `shownAt` so the story never moves on sooner than nine tenths
+of a poster's dwell, whatever a stylesheet does. Anything else that times
+itself on an animation's end has to do the same. The section under it, "ChatGPT hero pictures · how to prompt",
 opens on the list (the owner asked for it first): each screen with the
 batter on it, its pose, what to attach and the kits it is wanted in — seven
 rows, thirteen pictures: the lofted drive from below (cover), the lofted six

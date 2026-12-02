@@ -694,7 +694,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
   const sections = [...root.querySelectorAll<HTMLElement>('.rc-poster')];
   const bars = [...root.querySelectorAll<HTMLElement>('.rc-bar')];
   const chrome = [root.querySelector<HTMLElement>('.rc-bars')!, root.querySelector<HTMLElement>('.rc-close')!];
-  let at = -1, furthest = 0, ahead = 0, landing = 0, arriving: HTMLElement | null = null;
+  let at = -1, shownAt = 0, furthest = 0, ahead = 0, landing = 0, arriving: HTMLElement | null = null;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** The arrival over the screen as poster `i` comes on from `prev`: the ms until it covers, or 0 for a plain cut. */
   const arrive = (i: number): number => {
@@ -753,6 +753,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
       b.classList.toggle('is-now', k === i && i < posters.length - 1);
       b.innerHTML = '<i></i>';
     });
+    shownAt = performance.now();
     const dwell = i === 0 ? COVER_DWELL : DWELL;
     root.style.setProperty('--rc-ms', `${dwell}ms`);
     requestAnimationFrame(() => sections.forEach((sec, k) => sec.classList.toggle('is-on', k === i)));
@@ -767,7 +768,11 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
     }, PRINTED);
   };
   root.addEventListener('animationend', e => {
-    if ((e.target as HTMLElement).parentElement?.classList.contains('is-now') && e.animationName === 'rc-fill') show(at + 1);
+    if (!(e.target as HTMLElement).parentElement?.classList.contains('is-now') || e.animationName !== 'rc-fill') return;
+    // Never sooner than the poster's own dwell, whatever a stylesheet does to the bar's length.
+    const left = shownAt + (at === 0 ? COVER_DWELL : DWELL) * .9 - performance.now();
+    if (left <= 0) show(at + 1);
+    else { const was = at; setTimeout(() => { if (at === was && !closed) show(at + 1); }, left); }
   });
 
   // A tap on the right two thirds goes on, the left third goes back; a hold pauses.
