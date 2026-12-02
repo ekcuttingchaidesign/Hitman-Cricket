@@ -246,7 +246,8 @@ export const TIERS: readonly Tier[] = [
     key: 'hitman',
     // SUPER SLOGGER in the portal build, the game's name there (`src/game/portal.ts`); the key stays, so a saved career reads the same.
     name: ON_PORTAL ? 'SUPER SLOGGER' : 'HITMAN',
-    short: ON_PORTAL ? 'Super Slogger' : 'Hitman',
+    // Slogger under its medallion, where SUPER SLOGGER would run into the next one; TEST SLOGGER in the Marathon.
+    short: ON_PORTAL ? 'Slogger' : 'Hitman',
     at: { classic: 15000, survive: 4250, marathon: 30000, super10: 25000 },
     blurb: 'The one the game is named for.',
     // Black and gold, and the only card in the game that gets to be either.

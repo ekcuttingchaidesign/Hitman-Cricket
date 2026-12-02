@@ -4,7 +4,7 @@ import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, PACE_ACTION, PACE_ACTI
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
 import { KEEPER_CHEER, KEEPER_SCALE, KEEPER_UP, STUMPING, stumpingAt } from '../game/stumping';
 import { FIGURE_ASSETS } from '../entities/Cricketer';
-import { BLAST_FIELD, Field, REPLAY_DEEP, TEST_FIELD, mark, type Mark } from './field';
+import { BLAST_FIELD, BLAST_FIELD_WIDE, Field, REPLAY_DEEP, TEST_FIELD, TEST_FIELD_WIDE, mark, type Mark } from './field';
 import { nameOf, type Man } from '../game/super10-field';
 import type { Signal } from '../entities/Fielder';
 import { GAME } from '../config/gameplay';
@@ -41,6 +41,8 @@ import type { WalkStyle } from '../entities/Batter';
 import { diwaliOn } from '../game/diwali';
 import { BROADCAST, CLOSE_CAM, PRO_CAM, broadcastViewFor, closeViewFor, homeViewFor, proViewFor } from './homeView';
 import { BALL_LOOK, CLASSIC_FOLLOW, CLOSE_FOLLOW, easeBy, followed, lookPhase, lookToward, partialLook, readBallLook, type LookPhase } from './ballLook';
+/** How much wider than tall a picture is before its field spreads out for it (`GameScene.landscape`). */
+const LANDSCAPE = 1.2;
 /** How much further off the broadcast camera stands from the batter than the classic one: the haze moves back by it. */
 const BROADCAST_HAZE = Math.hypot(BROADCAST.eye[1] - 1, BROADCAST.eye[2] - 1) - Math.hypot(2.9 - 1, 5.15 + 1);
 import { facesBatter, type CameraId } from '../game/camera';
@@ -924,10 +926,28 @@ export class GameScene {
   }
   /** The screen and the boards the moments go to: the stands' own, in a Super10 innings or on the arena. */
   private get cued() { return this.branded || this.current === 'arena' ? this.show : null; }
+  /**
+   * Whether the picture is wider than it is tall by `LANDSCAPE` or more: a
+   * desktop or a tablet on a portal. The Blast's and the Test's men then
+   * spread across it (`BLAST_FIELD_WIDE`, `TEST_FIELD_WIDE`).
+   */
+  private landscape = false;
+  /** The Blast's field or the Test's, for this picture's shape. */
+  private fieldFor(test: boolean) {
+    return test ? (this.landscape ? TEST_FIELD_WIDE : TEST_FIELD) : (this.landscape ? BLAST_FIELD_WIDE : BLAST_FIELD);
+  }
   private resize = () => {
     const { width, height } = this.container.getBoundingClientRect();
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
+    // Turned between portrait and landscape: the same field, set for the new shape. Super10's is its own and is left alone.
+    const landscape = width / Math.max(1, height) >= LANDSCAPE;
+    if (landscape !== this.landscape) {
+      this.landscape = landscape;
+      const marks = this.field.marksInUse;
+      if (marks === BLAST_FIELD || marks === BLAST_FIELD_WIDE) this.field.setField(this.fieldFor(false));
+      else if (marks === TEST_FIELD || marks === TEST_FIELD_WIDE) this.field.setField(this.fieldFor(true));
+    }
     const { eye, at, fov } = this.playView;
     this.camera.fov = this.homeFov = fov;
     if (!this.cinema) this.camera.position.set(...eye);
@@ -1456,7 +1476,7 @@ export class GameScene {
     this.field.dress(kit); this.keeper.figure.dress(kit);
     // And set the field for the game: the Test match's attacking ring, or
     // the Blast's men back on the rope.
-    this.field.setField(on ? TEST_FIELD : BLAST_FIELD);
+    this.field.setField(this.fieldFor(on));
     this.kitsUnderLights();
   }
 

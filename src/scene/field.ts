@@ -82,6 +82,33 @@ export const TEST_FIELD: readonly Mark[] = [
   { name: 'Long-off', spot: mark(14, 33), style: 'hips', deep: true },
 ];
 
+/**
+ * The same two fields for a landscape picture (a desktop or a tablet on a
+ * web portal, `GameScene.landscape`): the phone's are drawn in to where a
+ * phone's narrow picture sees them, which across a wide one bunched them
+ * round straight, and the men square of the wicket out of it altogether.
+ * Here mid-on and mid-off stand back out at the angles a side sets them, and
+ * the men out wide come in to where the picture's edges are, so all six are
+ * spread across it. Only the
+ * picture: nothing in the Blast or a Test is scored off where they stand.
+ */
+export const BLAST_FIELD_WIDE: readonly Mark[] = [
+  { name: 'Mid-on', spot: mark(-27, 22), style: 'loose', deep: false },
+  { name: 'Mid-off', spot: mark(27, 22), style: 'hips', deep: false },
+  { name: 'Long-on', spot: mark(-17, 35), style: 'hips', deep: true },
+  { name: 'Long-off', spot: mark(18, 35), style: 'loose', deep: true },
+  { name: 'Deep midwicket', spot: mark(-40, 33), style: 'loose', deep: true },
+  { name: 'Deep cover', spot: mark(40, 33), style: 'hips', deep: true },
+];
+export const TEST_FIELD_WIDE: readonly Mark[] = [
+  { name: 'Midwicket', spot: mark(-44, 18.5), style: 'hips', deep: false },
+  { name: 'Mid-on', spot: mark(-26, 19), style: 'loose', deep: false },
+  { name: 'Mid-off', spot: mark(25, 19), style: 'loose', deep: false },
+  { name: 'Cover', spot: mark(44, 19.5), style: 'hips', deep: false },
+  { name: 'Long-on', spot: mark(-17, 33), style: 'loose', deep: true },
+  { name: 'Long-off', spot: mark(19, 33), style: 'hips', deep: true },
+];
+
 const SEEDS = [.4, 1.9, 3.1, 4.4, 5.2, 6.6, 2.5, 3.7, 5.8, .9];
 /**
  * The most men the field can hold: six in play, and a replay's men behind
@@ -183,6 +210,8 @@ export class Field {
    * walked there: this happens on the way out of the mode screen, before
    * anybody is watching.
    */
+  /** The field in use. */
+  get marksInUse(): readonly Mark[] { return this.marks; }
   setField(marks: readonly Mark[]) {
     if (marks === this.marks) return;
     this.marks = marks; this.joined = 0;

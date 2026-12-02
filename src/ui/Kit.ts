@@ -12,7 +12,7 @@
  */
 
 import type { CareerMode } from '../game/career';
-import { type Standing, roadOf } from '../game/tier';
+import { TIERS, type Standing, roadOf } from '../game/tier';
 import { escape } from './Leaderboard';
 import arrowLeft from '../assets/kit/icon-arrow-left.svg?raw';
 import chart from '../assets/kit/icon-chart.svg?raw';
@@ -253,8 +253,10 @@ export function roadToHitman(mode: CareerMode, standing: Standing): string {
   const pin = road.position > 0 && road.position < 1
     ? `<div class="k-road-you"><span class="k-t-tag">${standing.measure.toLocaleString('en-US')}</span></div>` : '';
   const goal = escape(road.goal).replace(/^([\d,]+ \w+)/, '<span>$1</span>');
-  // Named for the top rung, whatever this build calls it (SUPER SLOGGER on the portals).
-  const top = road.rungs[last]?.short ?? 'Hitman';
+  // Named for the top rung in full, whatever this build calls it (SUPER SLOGGER on the portals, whose
+  // medallion says Slogger): its badge name, in words.
+  const topName = TIERS.find(tier => tier.key === road.rungs[last]?.key)?.name ?? 'HITMAN';
+  const top = topName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   return `<section class="k-road" aria-label="Road to ${escape(top)}: ${escape(road.goal)}">
     <div class="k-road-head"><span class="k-road-title">ROAD TO ${escape(top.toUpperCase())}</span><p class="k-road-goal">${goal}</p></div>
     <div class="k-road-track" style="--at:${road.position.toFixed(4)}">
