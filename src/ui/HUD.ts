@@ -79,6 +79,7 @@ import { Super10Spark } from './Super10Card';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
 import { playKnockoutStory } from './KnockoutStory';
+import { fitRecapStory, recapEarlyMarkup, type EarlyKind } from './RecapStory';
 import { applyNearing, endNearing, nearingMarkup } from './Nearing';
 import type { Nearing, NearingEnd } from '../game/milestone';
 import { milestoneDoodle, powerDoodle, pullDoodle, type BatterOnScreen, type PowerStyle, type PullPen } from './Milestone';
@@ -2066,6 +2067,8 @@ ${knockoutRulesMarkup()}
     this.storyLocked = locked;
     this.storyRun = run.length ? run : STORIES;
     this.storyAt = 0;
+    // The recap's story told: against `recap-story-open` and `recap-story-later`.
+    if (this.storyRun.some(one => one.sunset)) track('recap-story-shown', 'Told the year recap\u2019s story');
     this.drawStory();
   }
 
@@ -2145,6 +2148,8 @@ ${knockoutRulesMarkup()}
     // A card of Super Knockout's story: its piece fitted to the room it has and set going, stopped when it is left.
     this.storyScene?.(); this.storyScene = null;
     if (story?.scene && sheet instanceof HTMLElement) this.storyScene = playKnockoutStory(sheet, story.scene);
+    // The year recap's card: its sky scaled as one to the room the screen leaves.
+    else if (story?.sunset && sheet instanceof HTMLElement) this.storyScene = fitRecapStory(sheet);
     const later = document.getElementById('whatsnew-later');
     if (later) later.onclick = () => this.closeStories();
     const open = document.getElementById('whatsnew-open');
@@ -2337,6 +2342,8 @@ ${knockoutRulesMarkup()}
     // GOT IT at the end (`cams-got-it`), or the close key on the beat they were on (`cams-left-speed`).
     const cams = this.$('whatsnew-overlay').querySelector<HTMLElement>('.is-cams');
     if (cams) track(how === 'got' ? 'cams-got-it' : `cams-left-${cams.dataset.beat}`, 'How far the batting cams story was watched');
+    // The recap's story put away without opening it: LATER or the close key (`recap-story-open` is the other way off).
+    if (how !== 'open' && this.storyRun[this.storyAt]?.sunset) track('recap-story-later', 'Put the year recap\u2019s story away');
     if (how === 'open') track(`whatsnew-open-${this.storyAt + 1}`, 'Took the way in from a What\u2019s new story');
     else track(this.storyAt >= this.storyRun.length - 1 ? 'whatsnew-read-all' : `whatsnew-left-${this.storyAt + 1}`,
       'How far the What\u2019s new stories were read');
@@ -2488,17 +2495,61 @@ ${knockoutRulesMarkup()}
     this.viewport.querySelector('.ms-pager .is-super10')?.classList.toggle('hidden', !on);
   }
   /**
+   * The year recap's card under the rail (`#modes-recap`), in December once the
+   * player has a year to look back on. It takes Super Knockout's card's slot:
+   * Knockout is still on the rail as its poster, and two cards under the rail
+   * pushed the recap's below the fold (the owner's word, 1 December 2026).
+   * The same card for every player; one under the line finds out by opening
+   * it (`openRecapEarly`).
+   */
+  showRecapCard(on: boolean) {
+    this.recapCard = on;
+    this.$('modes-recap-slot').classList.toggle('hidden', !on);
+    this.$('mode-knockout-card').classList.toggle('hidden', on || !this.knockoutOpen);
+    this.recapCardSeen();
+  }
+  /**
+   * The recap's card on screen, once a visit: against `recap-card-open`, how
+   * many who see it tap it. It can go up after Choose a mode has (the store
+   * answering late), so both ask.
+   */
+  private recapCardSeen() {
+    if (this.recapCard && !this.$('modes').classList.contains('hidden')) trackOnce('recap-card-seen', 'Saw the year recap\u2019s card');
+  }
+  /**
+   * The screen behind the story and the card for a player under the line (`recapEarlyMarkup`):
+   * over the page, with one key to play and LATER. Hands back what puts it away.
+   */
+  openRecapEarly(kind: EarlyKind, on: { play: () => void; close: () => void }): () => void {
+    const layer = document.createElement('div');
+    layer.className = 'recap-early';
+    layer.innerHTML = recapEarlyMarkup(kind);
+    this.viewport.append(layer);
+    const sheet = layer.firstElementChild as HTMLElement;
+    const unfit = fitRecapStory(sheet);
+    let gone = false;
+    const away = () => { if (gone) return; gone = true; unfit(); removeEventListener('keydown', key, true); layer.remove(); };
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); away(); on.close(); } };
+    addEventListener('keydown', key, true);
+    layer.querySelector('#recap-early-play')?.addEventListener('click', () => { away(); on.play(); });
+    for (const id of ['#recap-early-later', '#recap-early-x']) layer.querySelector(id)?.addEventListener('click', () => { away(); on.close(); });
+    (layer.querySelector('#recap-early-play') as HTMLElement | null)?.focus({ preventScroll: true });
+    return away;
+  }
+  /**
    * Super Knockout on Choose a mode (Figma "Super Knockout · Final", K1): its
    * poster on the rail between the Marathon and Survival, Super10's poster
    * moved to the front of the rail, and its card under the rail in Super10's
    * card's place. Where it is not open the screen is as it was.
    */
   private knockoutOpen = false;
+  /** The year recap's card is up under the rail, in the Knockout card's slot. */
+  private recapCard = false;
   showKnockout(on: boolean) {
     this.knockoutOpen = on;
     this.$('mode-knockout-poster').classList.toggle('hidden', !on);
     this.viewport.querySelector('.ms-pager .is-knockout')?.classList.toggle('hidden', !on);
-    this.$('mode-knockout-card').classList.toggle('hidden', !on);
+    this.$('mode-knockout-card').classList.toggle('hidden', !on || this.recapCard);
     if (!on) return;
     this.$('mode-super10').classList.add('hidden');
     const rail = this.$('modes-rail'), pager = this.viewport.querySelector('.ms-pager');
@@ -5091,6 +5142,7 @@ ${knockoutRulesMarkup()}
     this.viewport.classList.remove('result-open');
     this.$('modes').classList.remove('hidden');
     this.viewport.classList.add('modal-open');
+    this.recapCardSeen();
     // This screen is not a card over the ground, it replaces it — so the row of
     // hud keys goes with it. They sit above the overlay and were being drawn
     // straight across the title.

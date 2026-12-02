@@ -6,6 +6,7 @@ import { cta } from './Kit';
 import type { CameraId } from '../game/camera';
 import { showPlan } from '../game/CameraShow';
 import { knockoutStoryMarkup } from './KnockoutStory';
+import { recapStoryMarkup } from './RecapStory';
 import cameraClassic from '../assets/cameras/classic.webp';
 import cameraClose from '../assets/cameras/close.webp';
 import cameraPro from '../assets/cameras/pro.webp';
@@ -55,7 +56,7 @@ export interface StoriesView {
 
 /** What the way in under a story says, by where it goes. */
 const OPENS: Record<NonNullable<Story['opens']>, string> = {
-  dressing: 'GO TO DRESSING ROOM', super10: 'PLAY SUPER10', rivals: 'SEE WHO’S ONLINE', knockout: 'PLAY SUPER KNOCKOUT',
+  dressing: 'GO TO DRESSING ROOM', super10: 'PLAY SUPER10', rivals: 'SEE WHO’S ONLINE', knockout: 'PLAY SUPER KNOCKOUT', recap: 'OPEN MY RECAP',
 };
 
 export function storiesMarkup(view: StoriesView): string {
@@ -70,6 +71,8 @@ export function storiesMarkup(view: StoriesView): string {
       </div>`;
   // A card of Super Knockout's story is drawn by its own file, under the same bars.
   if (story.scene) return knockoutStoryMarkup({ story, bars, where, opens: story.opens ? OPENS[story.opens] : '' });
+  // The year recap's card, the pink sunset, by its own file under the same bars.
+  if (story.sunset) return recapStoryMarkup({ story, bars, where, opens: OPENS.recap });
   const art = story.art ? `<img${story.cut ? ' class="is-cut"' : ''} src="${story.art}" alt="${escape(story.alt)}" width="${story.width}" height="${
     story.height ?? story.width}" draggable="false">` : '';
   // A film is the whole story: played down the sheet from the top, under the

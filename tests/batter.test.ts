@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { Batter, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, helicopterTurn, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, FIFTY_MS, CHARGE_CLOCK, REVERSE_CONTACT_MS, SCOOP_CONTACT_MS, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_CUT_CONTACT_MS, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_HOLD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, pullVersionOf, SCOOP_CLOCK, REVERSE_CLOCK, type AfterBall } from '../src/entities/Batter';
+import { Batter, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, helicopterTurn, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, HUNDRED_JUMP, HUNDRED_STYLES, hundredPose, FIFTY_MS, CHARGE_CLOCK, REVERSE_CONTACT_MS, SCOOP_CONTACT_MS, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_CUT_CONTACT_MS, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_HOLD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, pullVersionOf, SCOOP_CLOCK, REVERSE_CLOCK, type AfterBall } from '../src/entities/Batter';
 import { ADVANCE, GAME, LINE_X, SHOTS, SQUARE_DRIVE } from '../src/config/gameplay';
 import type { ShotType } from '../src/game/types';
 import { MathUtils, Object3D, Quaternion, Vector3 } from 'three';
@@ -3024,9 +3024,10 @@ describe('the reverse scoop', () => {
 });
 
 /**
- * The hundred: turned to the camera, the bat up beside his head in his right
- * hand and his left fist punching the sky, two pumps, and both hands back on
- * the bat into his guard. It is not a stroke, so none of the stroke tables
+ * The hundred: turned to the camera, a crouch and a jump off both feet, the
+ * bat going up in his right hand and his left fist punching the sky, landing
+ * with both arms straight up, two pumps, and both hands back on the bat into
+ * his guard. It is not a stroke, so none of the stroke tables
  * above reach it, and every rule they hold a stroke to is held here instead —
  * bar the one it exists to break, that both hands stay on the handle.
  */
@@ -3053,7 +3054,7 @@ describe('the hundred', () => {
 
   it('lets go with his left and punches the sky, the bat up beside his head', () => {
     const batter = celebrating();
-    for (const time of [390, 690, 990]) {
+    for (const time of [HUNDRED_JUMP.up, HUNDRED_JUMP.again, HUNDRED_JUMP.look]) {
       batter.update(time);
       const pose = batter.inspect();
       expect(apart(pose), `hands apart at ${time}ms`).toBeGreaterThan(.40);
@@ -3076,7 +3077,7 @@ describe('the hundred', () => {
 
   it('takes the bat in both hands again before he settles', () => {
     const batter = celebrating();
-    for (let time = 1130; time <= CELEBRATION_MS; time += 16) {
+    for (let time = HUNDRED_JUMP.back; time <= CELEBRATION_MS; time += 16) {
       batter.update(time);
       expect(apart(batter.inspect()), `${time}ms`).toBeCloseTo(.110, 6);
     }
@@ -3105,8 +3106,27 @@ describe('the hundred', () => {
     expect(elbow.clearance, JSON.stringify(elbow)).toBeGreaterThan(.15);
   });
 
-  it('is over in a second and a half, and ends in his guard', () => {
-    expect(CELEBRATION_MS).toBeLessThanOrEqual(1600);
+  it('jumps clear of the turf off both feet, and never puts a boot through it', () => {
+    const batter = celebrating(), ground = new Batter(); ground.update(0);
+    const floor = Math.min(ground.inspect().frontFoot[1], ground.inspect().backFoot[1]);
+    batter.update(HUNDRED_JUMP.top);
+    const top = batter.inspect();
+    expect(top.frontFoot[1] - floor, 'front foot off the turf at the top').toBeGreaterThan(.2);
+    expect(top.backFoot[1] - floor, 'back foot off the turf at the top').toBeGreaterThan(.2);
+    for (let time = 0; time <= CELEBRATION_MS; time += 4) {
+      batter.update(time);
+      const pose = batter.inspect();
+      expect(pose.frontFoot[1], `front foot at ${time}ms`).toBeGreaterThan(floor - .005);
+      expect(pose.backFoot[1], `back foot at ${time}ms`).toBeGreaterThan(floor - .005);
+    }
+    for (const time of [HUNDRED_JUMP.crouch, HUNDRED_JUMP.land]) {
+      batter.update(time);
+      expect(batter.inspect().hip[1], `knees bent at ${time}ms`).toBeLessThan(ground.inspect().hip[1] - .05);
+    }
+  });
+
+  it('is over in under two seconds, and ends in his guard', () => {
+    expect(CELEBRATION_MS).toBeLessThanOrEqual(1850);
     const batter = celebrating(), fresh = new Batter(); fresh.update(0);
     batter.update(CELEBRATION_MS);
     const done = batter.inspect(), guard = fresh.inspect();
@@ -3114,6 +3134,186 @@ describe('the hundred', () => {
       done[key].forEach((v, i) => expect(v, key).toBeCloseTo(guard[key][i], 6));
     }
     expect(done.hands).toEqual(guard.hands);
+  });
+});
+
+/**
+ * The hundred's other three ways (`HundredStyle`): the gun, the sword and to
+ * the sky. Each is held to what holds the jump, and to what makes it itself.
+ */
+describe("the hundred's other ways", () => {
+  const others = HUNDRED_STYLES.filter(style => style !== 'jump');
+  const playing = (style: (typeof HUNDRED_STYLES)[number]) => {
+    const batter = new Batter(); batter.update(0); batter.celebrate(0, hundredPose(style)); return batter;
+  };
+  const lengthOf = (style: (typeof HUNDRED_STYLES)[number]) => CELEBRATION_LENGTHS[hundredPose(style)];
+  const apart = (pose: ReturnType<Batter['inspect']>) => new Vector3(...pose.hands[0]).distanceTo(new Vector3(...pose.hands[1]));
+  const helmet = (pose: ReturnType<Batter['inspect']>) => {
+    const chest = new Vector3(...pose.chest), spine = chest.clone().sub(new Vector3(...pose.hip)).normalize();
+    return chest.addScaledVector(spine, .31).add(new Vector3(.01, .01, .025));
+  };
+
+  it('draws one of four for every hundred, the jump among them', () => {
+    expect(HUNDRED_STYLES).toEqual(['jump', 'gun', 'sword', 'sky']);
+    expect(new Set(HUNDRED_STYLES.map(hundredPose)).size).toBe(4);
+    expect(hundredPose('jump')).toBe('hundred');
+  });
+
+  for (const style of others) describe(style, () => {
+    it('keeps the bat in his right hand, and both arms whole', () => {
+      const batter = playing(style);
+      for (let time = 0; time <= lengthOf(style); time += 8) {
+        batter.update(time);
+        const pose = batter.inspect();
+        expect(pose.handGrip[1], `bat hand on the handle at ${time}ms`).toBeCloseTo(-.035, 9);
+        for (const [upper, lower] of pose.armLengths) {
+          expect(upper, `${time}ms`).toBeCloseTo(.32, 3);
+          expect(lower, `${time}ms`).toBeLessThan(.345);
+        }
+      }
+    });
+
+    it('does not flip an elbow or wrist between frames', () => {
+      const batter = playing(style);
+      let previous = batter.inspect();
+      for (let time = 0; time <= lengthOf(style) + 32; time += 2) {
+        batter.update(time); const pose = batter.inspect();
+        for (let i = 0; i < 2; i++) {
+          const where = `arm=${i} @${time}`;
+          expect(new Vector3(...pose.elbows[i]).distanceTo(new Vector3(...previous.elbows[i])), where).toBeLessThan(.032);
+          expect(new Quaternion(...pose.gripRotation[i]).angleTo(new Quaternion(...previous.gripRotation[i])), where).toBeLessThan(.30);
+          expect(pose.cuffAim[i].socketError, where).toBeLessThan(1e-9);
+          expect(pose.cuffAim[i].flex, where).toBeLessThan(Math.PI / 2);
+          expect(pose.elbowCoverage[i], where).toBeGreaterThan(0);
+        }
+        previous = pose;
+      }
+    });
+
+    it('never puts the bat through him, or an elbow into him', () => {
+      const { worst, elbow } = throughHim(playing(style), lengthOf(style));
+      expect(worst.value, `reaches ${worst.value.toFixed(2)} into the ${worst.part} at ${worst.at}ms`).toBeGreaterThan(1);
+      expect(elbow.clearance, JSON.stringify(elbow)).toBeGreaterThan(.15);
+    });
+
+    it('keeps the free hand out of his helmet', () => {
+      const batter = playing(style);
+      for (let time = 0; time <= lengthOf(style); time += 4) {
+        batter.update(time);
+        const pose = batter.inspect();
+        if (apart(pose) < .2) continue;
+        expect(new Vector3(...pose.hands[0]).distanceTo(helmet(pose)), `at ${time}ms`).toBeGreaterThan(.2);
+      }
+    });
+
+    it('keeps both boots on the turf, and ends in his guard with both hands on the bat', () => {
+      const batter = playing(style), fresh = new Batter(); fresh.update(0);
+      const guard = fresh.inspect(), floor = Math.min(guard.frontFoot[1], guard.backFoot[1]);
+      for (let time = 0; time <= lengthOf(style); time += 4) {
+        batter.update(time);
+        const pose = batter.inspect();
+        expect(Math.min(pose.frontFoot[1], pose.backFoot[1]), `boots at ${time}ms`).toBeGreaterThan(floor - .005);
+      }
+      expect(lengthOf(style), 'a moment inside an innings').toBeLessThanOrEqual(2750);
+      batter.update(lengthOf(style));
+      const done = batter.inspect();
+      for (const key of ['grip', 'frontFoot', 'backFoot', 'hip', 'chest'] as const)
+        done[key].forEach((v, i) => expect(v, key).toBeCloseTo(guard[key][i], 6));
+      expect(done.hands).toEqual(guard.hands);
+    });
+  });
+
+  it('gun: the bat out level like a rifle, the left hand under it, each shot kicking it back and up', () => {
+    const batter = playing('gun');
+    const aimAt = (time: number) => {
+      batter.update(time);
+      const pose = batter.inspect();
+      // Both in the world's frame: the bat hand's glove and the blade's toe.
+      const grip = new Vector3(...pose.hands[1]), tip = new Vector3(...pose.bladeTip);
+      return { pose, along: tip.clone().sub(grip), grip };
+    };
+    for (const time of [520, 1160]) {
+      const { pose, along } = aimAt(time);
+      // Out in front of him, close to level: a barrel, not a bat held up or down.
+      expect(Math.abs(along.clone().normalize().y), `level at ${time}ms`).toBeLessThan(.3);
+      const ahead = new Vector3(Math.sin(pose.yaw), 0, Math.cos(pose.yaw));
+      expect(along.clone().normalize().dot(ahead), `pointed the way he faces at ${time}ms`).toBeGreaterThan(.85);
+      // The left hand on the blade, out along it, not by the handle.
+      expect(new Vector3(...pose.wrists[0]).distanceTo(new Vector3(...pose.wrists[1])), `hands apart at ${time}ms`).toBeGreaterThan(.2);
+      expect(pose.wrists[1][1], `bat hand at his shoulder at ${time}ms`).toBeGreaterThan(pose.chest[1]);
+    }
+    // A shot kicks the end up and the bat back.
+    const aimed = aimAt(520), fired = aimAt(570);
+    expect(fired.along.clone().normalize().y).toBeGreaterThan(aimed.along.clone().normalize().y + .1);
+    // Swung round onto another stand.
+    expect(aimAt(1160).pose.yaw - aimAt(520).pose.yaw).toBeGreaterThan(.5);
+    // The smoke: the bat stood up in front of his face.
+    const smoke = aimAt(1800);
+    expect(smoke.along.clone().normalize().y, 'bat upright').toBeGreaterThan(.9);
+  });
+
+  it('sword: the tip draws a smooth figure of eight, ∞, in front of him, then the salute', () => {
+    const batter = playing('sword');
+    const tipAt = (time: number) => {
+      batter.update(time);
+      const pose = batter.inspect();
+      return { pose, tip: new Vector3(...pose.bladeTip), blade: new Vector3(...pose.bladeTip).sub(new Vector3(...pose.hands[1])).normalize() };
+    };
+    // Across to both sides of him, and up and down twice a loop.
+    let right = 0, left = 0, crossings = 0, before = 0;
+    for (let time = 480; time <= 1180; time += 4) {
+      const { pose, blade } = tipAt(time);
+      const outR = new Vector3(Math.cos(pose.yaw), 0, -Math.sin(pose.yaw));
+      const side = blade.dot(outR);
+      right = Math.max(right, side); left = Math.min(left, side);
+      if (before && Math.sign(side) !== Math.sign(before)) crossings++;
+      before = side;
+    }
+    expect(right, 'out to his right').toBeGreaterThan(.6);
+    expect(left, 'out to his left').toBeLessThan(-.6);
+    expect(crossings, 'one loop: through the middle once between its ends, never round again').toBeGreaterThanOrEqual(1);
+    expect(crossings, 'one loop only').toBeLessThanOrEqual(2);
+    // No corners: the tip's way never turns sharply between one frame and the next.
+    // From the bat leaving his shoulder to the salute, the swirl's own ends included.
+    let previous = tipAt(240).tip, heading: Vector3 | null = null, worst = 0;
+    for (let time = 244; time <= 1600; time += 4) {
+      const { tip } = tipAt(time);
+      const step = tip.clone().sub(previous);
+      if (step.length() > .004) {
+        if (heading) worst = Math.max(worst, heading.angleTo(step));
+        heading = step;
+      }
+      previous = tip;
+    }
+    expect(worst, 'the sharpest turn in the tip\'s path between frames').toBeLessThan(.45);
+    // The left hand off the bat, and the salute after.
+    const swirl = tipAt(800);
+    expect(new Vector3(...swirl.pose.wrists[0]).distanceTo(new Vector3(...swirl.pose.wrists[1])), 'the left hand off the bat').toBeGreaterThan(.4);
+    // The other arm straight up at the sky through the swirl, as the other hundreds hold it.
+    for (const time of [600, 900, 1150]) {
+      const { pose } = tipAt(time);
+      expect(pose.hands[0][1], `left hand high over his helmet at ${time}ms`).toBeGreaterThan(helmet(pose).y + .35);
+    }
+    // The bat arm out from him, not tucked in at his chest, all through the swirl.
+    for (let time = 480; time <= 1180; time += 40) {
+      const { pose } = tipAt(time);
+      expect(new Vector3(...pose.wrists[1]).distanceTo(new Vector3(...pose.chest)), `the bat hand out from his chest at ${time}ms`).toBeGreaterThan(.45);
+    }
+    expect(tipAt(1680).blade.y, 'salute: the blade stood up').toBeGreaterThan(.9);
+  });
+
+  it('sky: both arms straight up and close together, the bat pointing at the sky, then a hand to his heart', () => {
+    const batter = playing('sky');
+    for (const time of [460, 1000]) {
+      batter.update(time);
+      const pose = batter.inspect(), head = helmet(pose);
+      expect(pose.hands[0][1], `left hand high at ${time}ms`).toBeGreaterThan(head.y + .35);
+      expect(pose.grip[1], `bat hand high at ${time}ms`).toBeGreaterThan(head.y + .2);
+      expect(pose.bladeTip[1] - pose.grip[1], `bat to the sky at ${time}ms`).toBeGreaterThan(.7);
+      expect(new Vector3(...pose.wrists[0]).distanceTo(new Vector3(...pose.wrists[1])), `hands close together at ${time}ms`).toBeLessThan(.65);
+    }
+    batter.update(1220);
+    expect(new Vector3(...batter.inspect().wrists[0]).distanceTo(new Vector3(...batter.inspect().chest)), 'hand on his heart').toBeLessThan(.25);
   });
 });
 

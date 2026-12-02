@@ -868,9 +868,472 @@ year are India's time, and the server's clock, never a browser's. One field a
 player in `${SCOPE}recap:<year>`, the year's counters in
 `${SCOPE}recap:<year>:all`, raised in place. Neither ever fails the innings or
 the save it rides on. The dev server answers `GET /api/recap?player=` from
-memory for the checks; nothing deployed reads it yet — the recap itself will.
+memory for the checks. The recap reads a player's own year through
+`GET /api/profile?recap=<year>&player=<id>` (`readOwnYear` in
+`src/server/recap-year.ts`, inside the profile function: the Hobby plan stops a
+deployment at twelve functions): the record, the year's totals
+(`readTotals` on the store) and where their best stands on each board, the
+place, the field, their best runs and the runs at the foot of the next slice
+up (`yearStanding`; none for Survival, which ranks surviving before runs), in
+`tests/recap-year.test.ts`.
 `scripts/recap-check.mjs` finishes an innings and unlocks Boom and reads both
 back.
+
+The recap's art direction is "Season '26: The Drop" (the Figma file's Year
+Recap page, section "Season '26 · The Drop · v2 (polished)", which carries
+its style guide): a numbered poster series, 01/11 to 11/11, each poster one
+stat on one flat ground, graphics built from cricket (seam arcs, crease
+stripes and a sun disc, stumps as bars under one long bail, a clock for a
+moon; for you against everyone, a pyramid of every batter in four named
+slices (World Class, State Level, Club Level, Gully Cricket), each as big as
+its share, with one face on it, the player's own avatar, on the slice they
+reached), Jaro for the figure printed twice on two plates, one
+word or phrase in Devanagari (Poppins Black) beside the headline, one roast
+in a pill, a
+scorecard footer of two or three real figures, and the last poster as the
+share. The Devanagari is slang, an English word or a commentator's shout
+written in Hindi script (बूम बूम, क्लासी, ऑन फायर, ड्रिप, बीस्ट, बिल्ट डिफरेंट,
+मेन कैरेक्टर), or a Hindi phrase with some attitude (रात का उल्लू, which the
+owner kept), used sparingly and never a flat translation of the headline: the
+owner found literal Hindi (तुम्हारी वर्दी, लगातार) cringe. None on
+the cover, and the masthead reads HITMAN CRICKET with the poster's number
+beside the season. Every poster can be shared by itself: a SHARE key in its
+footer, the word with its icon (an icon alone was easy to miss, the owner
+said), sends that poster as one 1080 by 1920 picture, the poster as a print
+on a dark wall with the player's name over it and the address under it, the
+story bars and the key left off; the last poster's SHARE MY SEASON sends all
+eleven. A poster is never unkind to a player with little
+to show: you against everyone leads with the share only in the top half
+(TOP 38%), and below it with a count, the batters their best beat (2,966
+BEHIND YOU), the base of the pyramid lit, the steps above drawn as outlines
+and the next step given as runs to go; with fewer than a hundred behind the
+poster is skipped. The other posters for such a player are drawn on the same
+page ("A player with little to show"): runs as stumps by mode, since the
+recap keeps runs by mode and innings by day and never runs by month; sixes
+and fours in metres against something their own size, and skipped with none;
+a streak under three days becomes the big day, the most innings in one day;
+one kit or one bat is shown as theirs, with the next one to put on in the
+footer; under twenty innings the personality is the New Ball; and the season
+card's tiles take whatever there is. The player's name on the
+season card is fitted to the width, never cut: one line from Jaro 150 down to
+50 at fourteen letters, or two lines (88 at most) split at the space nearest
+the middle for a name over eight characters with a space in it. The batter is the one
+dimensional thing on a poster, cut out with a
+cream edge and never on a plate of his own kit's hue. Every batter is the
+game's own render from `recap-stills` (ChatGPT was tried for the big ones
+and dropped, below), holding the bat the player has picked in the game. The
+cover and the kit screen wear the player's own kit; the others wear a kit
+the owner picked for the screen on 23 November 2026 (the Diwali kits left
+out), any of which can appear where there are two or three: sixes Thanos
+Eclipse, fours Crimson or British Racing Green, when-you-bat Bumblebee or
+Lagoon, the personality Lagoon or British Racing Green, the season card OG
+Navy, British Racing Green or Thanos Eclipse. On the cover the disc behind
+him is pink and the arch lime unless the kit fights them, by its hue: red
+and orange (Crimson, Papaya) take a cobalt disc, purple (Thanos Eclipse) a
+marigold one, and yellow (Bumblebee) a cream arch. The runs poster is a
+stump a mode, the bail on the one with the most, since runs are never kept
+by month. The personality is one of six, each with its own ground, word,
+shape and pose: Six Machine (share of runs in sixes; the cog, the square
+cut), the Artist (share in fours; a gallery frame, the straight drive held),
+the Wall (balls faced an innings in the Tests; a brick wall, the back-foot
+defence), the Finisher (share of innings in Super10; the bolt, the
+helicopter), the Grinder (days played; a scorer's tally, marking his guard)
+and, under twenty innings, the New Ball: the type a player stands furthest
+above the average batter on. When-you-bat is named by the peak hour (5 to
+10 AM Early Bird, 11 AM to 4 PM Lunch Break, 5 to 9 PM Prime Time, 10 PM to
+4 AM Night Owl) and wears the day look for the first two, cream with a
+marigold sun for the clock, and the night look for the others. All three
+are in the section "Season '26 · Cover kits, six personalities, day and
+night", to the right of the main set. Each pose's settings are in the
+note under its poster. Small type is ink on a light ground or
+cream on a dark one; tomato, marigold, lime and pink are for figures and
+shapes only. What the owner turned down, not to be built again: a comic
+("Hitman Comics": generic), the batter in chrome (a party balloon), barcodes,
+coordinates and label strips lifted off the references, a pixel city and
+ball mascots drawn in code, an AI-painted neon city (AI slop), a spotlight
+still life in vector, and for you against everyone a wagon wheel (decoration,
+not how much better the player did), a hundred dots in rank order (clear,
+but a chart), the batter on a block reading 91% (the headline said twice) and
+a pyramid labelled top quarter and top half (unfriendly) or stood with rows
+of many avatars (repetitive). `recap-stills.html` (`src/recap-stills.ts`)
+renders the stills on a transparent ground — any kit, bat and guard, any
+stroke at a moment of its clock, an after-ball action or a milestone's
+celebration (`celebrate:double`), from any angle, the bat alone (`only:
+'bat'`), or the bowler folded over in his follow-through. `finish: 'studio'`
+is the posters': matte, a warm key that throws his own shadows across him, a
+cool rim down either edge and a neutral tone curve (`finish: 'chrome'`, the
+metal figurine, is kept and not used). `scripts/recap-stills.mjs` writes a
+set out as PNGs off a dev server. A dev page: nothing on it is counted or
+sent.
+
+How the posters move is the section beside it, "Season '26 · Motion and
+transitions", built (below, the arrivals). A poster is
+printed in front of the player, not faded in: the ground, the figure slammed
+down with its back plate 60 ms behind and counted up, the label and the
+Hindi, the poster's shape drawing on, the batter popping, the sentence, the
+footer, the roast last, the SHARE key there from the first frame; finished by 2.5 s and then
+still but for one small idle move, on a story bar of 6.5 s (the cover 4, the
+last poster waits). Five durations (tick 80, quick 160, base 280, slow 480, a
+wipe 520 to 900) and four curves (slam, land, carry, steady). Each transition
+belongs to the poster arriving and is made of its shape (stumps up, the seam
+sweeping, the green rolled in behind a ball, the sun setting into the moon,
+the clock's days flying, the stumps toppling, the same sun kept while the
+ground changes, the lights going out to the avatar's ring, the pink slice
+taking over, the season gathered into its six tiles), so an arrival still
+plays after a skipped poster. A tap on the right two thirds goes on at once,
+the left third goes back on a plain cut, a hold pauses, and SHARE always
+sends the finished frame. One clock a poster, as Level Up and New #1 are, and
+transforms and opacity only; reduced motion is the finished frames on a
+160 ms fade. The section under it, "ChatGPT hero pictures · how to prompt",
+opens on the list (the owner asked for it first): each screen with the
+batter on it, its pose, what to attach and the kits it is wanted in — seven
+rows, thirteen pictures: the lofted drive from below (cover), the lofted six
+at full stretch (sixes: `LOFTED` at 560ms, az 40, el -12 on `recap-stills`),
+the cover drive held high (fours: `COVER` 620, az 70, el -8), looking up
+with the bat grounded (night owl: `after:sky` 900, az 40, el -10), the
+square cut at pace in its follow-through, from the bowler's end a little to
+the off side, the gloves at his chest and the bat angled up past his helmet
+(personality: `CUT` 660, az 75, el 3; the owner picked it from a screenshot
+of the game, over the slog sweep and then the cut off the spinner), the bat
+raised (season card: `celebrate:double` 1800, az 20, el -12), and the bat in
+gloves as Plain and Boom. Under the list every kit is shown on its poster,
+the game's renders standing in. One prompt a pose, pasted once: the prompt
+names every colourway itself and asks for them as separate pictures of the
+same picture, so nothing is pasted again for a second kit (a step of
+recolouring in the same chat came first and the owner did not want it; so
+did OG Navy and Papaya on every screen, with the player's own kit from the
+game). Another plain kit is one more numbered line in a prompt; the printed
+Diwali and Super10 kits cannot be asked for by a colour line. The batter
+always holds the plain bat there, or every picture would be multiplied by
+the bats. None had been run when it was written.
+
+The owner then tried ChatGPT and found it a pain to get right (24 November
+2026: "Lets render our own character"), so the posters are going back to
+the game's own renders from `recap-stills`, a screen at a time, the kits
+picked for each screen kept, and the ChatGPT section is parked. The sixes
+pose is the pull from midwicket as the bat comes round (`PULL` at 320ms,
+az 135, el -8), which the owner picked off a sheet of moments over a later
+moment of it and over the charge with the bat on his shoulder from the
+front, where the bat is hidden behind his back. The new types' poses:
+`STRAIGHT` 500 az 60 (the Artist), `DEFEND_BACK` 380 az -15 el -4 (the
+Wall: the back-foot defence, the owner's pick over the forward one, and
+side on from a shade behind square on the off side, the owner's pick over
+it from in front at az 70 and square side on at az 0 and 15),
+`HELICOPTER` 320 az 90 (the Finisher), `after:scrub` 1100 az 60 (the
+Grinder), the others el -6. The season card's is `celebrate:aloft`
+1800 az 20 el -12, a still-only routine in `Batter.ts` (`ALOFT`, `Posed`),
+never played in the game: from a photograph the owner sent of a batter
+raising his bat (25 November 2026), both arms up in a wide V, a touch forward
+and dead straight at full stretch (`stretch` on the pose; the owner wanted
+no bend in either), the bat stood upright out of the right fist, a
+little out and back, its face to the front, held near the end of the handle
+(`slide` on the pose moves the bottom hand up the handle), the palm to
+the front with the fingers round the handle (`ownFace`: without it the
+back of the glove faced the front and the wrist looked broken, the owner
+said) and the blade turned in the fist to face the camera (`spin`); the double
+hundred's flex before it had the bat arm bent with the bat by his helmet. The
+owner liked it (25 November 2026) and may want it for the game's hundred:
+it is kept for that as it stands (`ALOFT`, the `aloft` routine
+`STILL_ROUTINE`, both in `Batter.ts`). Moving it into the game means
+putting `ALOFT` in the hundred's keys (`ROUTINES.hundred`, its pumps redone
+about it) and checking the way down, which no still has needed: from
+`ALOFT` to `RETURNING` its `spin` (π + .7) unwinds to nought and the
+handle slides back, so the blade turns in his fist as he lowers it. It is the game's hundred since 26 November 2026, the owner's word
+(`ROUTINES.hundred` is `HUNDRED`, its clock `HUNDRED_JUMP`, 1.84 seconds
+against the old 1.55, `CELEBRATION_MS`): the century reached, he crouches
+(`CROUCHED`), springs off both feet with the bat and the free fist going up
+(`SPRINGING`), is thirty centimetres in the air at the top with his toes
+pointed (`AIRBORNE`, `JUMP`, `shifted`), lands on bent knees over 60ms
+(`LANDED`) with both arms straight up, pumps twice as the knees give
+(`ALOFT_PUMPED`, kept: the owner found the pump fine), looks round and goes
+back to his stance by the old hundred's way down, the straight arm given
+220ms to come down from the look (faster, the elbow jumped between frames).
+`flowing` now holds a boot to the lower of the two keys either side of it,
+so the curve through a foot landing and staying down never carries it below
+the grass; nothing else moved for it, every test passing as it was. It
+holds the bat with nothing turned in the fist (`CHEERED`: `aloftOf`'s spin
+and slide at nought), the back of the blade and its art to the front: the
+still's half turn, there to show the face to the season card's camera,
+twirled the blade in his fingers going up and coming down. The hundred
+before the jump is kept as `hundredBefore` (`BEFORE_JUMP`, a `Posed` kind
+the game never plays), which `celebration.html` (`src/celebration-preview.ts`,
+bundled by `scripts/celebration-artifact.mjs`) stood beside the jump; it now
+stands the hundred's four ways together (below), with any bat in their
+hands. `?moments=1` puts the hundred up in a game.
+
+The hundred is one of four since 26 November 2026, the owner's picks
+(`HundredStyle`, `HUNDRED_STYLES`, `hundredPose` in `Batter.ts`), drawn
+afresh each hundred, a quarter each, off the page's dice and never the seed
+(`celebrate` in `src/Game.ts`, `snapshot().hundred`); six sixes keeps the
+jump. The jump (`hundred`). The gun (`hundredGun`): the bat brought up like
+a rifle at his shoulder, the handle's end in his right hand and the blade out
+level, the left hand under it and his head down along it (`aiming`, `GUN`),
+fired three times at the crowd, each shot kicking the end up and the bat back
+a little (the kick back is kept small, or the handle went into his chest),
+swung round onto another stand for two more, and the bat stood up in front
+of his face to blow the smoke off its end, the other hand on his hip
+(`SMOKE`). The sword (`hundredSword`), after Jadeja's: the bat held by the
+handle in the right hand, the arm out long in front of him, the left arm
+straight up at the sky as the other hundreds hold it (`SKYWARD`, `stretch`),
+swirled so its tip draws one figure of eight on its side, ∞, in front of
+him, over three quarters of a second, gathering speed and easing off
+(`swirling`, `SWIRL`, `SWIRL_KEYS`), then stood up before his face in a
+salute, the left hand brought down out round his side to his hip (straight
+down, it passed the shoulder and the elbow flipped). The blade's angle is a
+function of the clock, across by one sine and up and down by its double, its flat kept level and square to it so
+nothing twists in his hand, and keyed every 20ms; it is picked up already
+moving down his right side as the bat comes off his shoulder (`LIFTING`
+first, since straight up from his guard it passed his helmet) and let go
+still moving, the swirl carried on and slowing while the blade is eased over
+into the salute. Built first as slashes from key to key (raised, across,
+low, back up, over his head and struck down), every key was a corner in the
+path, which the owner saw as jerky: not to be built again. Then three loops
+in as long, with the hand tucked in at his chest, which the owner found too
+fast and cramped, then one loop over a second and a quarter, too slow, with
+the left arm down: one loop, the hand out (`SWIRL.hand`), the left arm up. The batter tests
+hold the tip's path to no sharp turn between frames, from his shoulder to
+the salute, to one loop, and the bat hand out from his chest. To the sky (`hundredSky`):
+both arms straight up close together, the bat at the sky and his head right
+back (`skyward`), held, then the hand to his heart, tapped (`onHeart`,
+`HEART_AT`), and the bat raised. All four go home by the hundred's way down;
+the gun runs 2.5 seconds, the sword 2.4 and the sky 2.35 against the
+jump's 1.84 (`CELEBRATION_LENGTHS`). Two more were built and the owner found
+both bad, not to be built again: pointing at his back (turned up the pitch,
+the left fist jabbing back over its shoulder at the name on his shirt) and a
+bow (square on, hand on heart, the bat held up before his right shoulder).
+The gloves are fists, so a hand points, never a thumb or a finger.
+`?hundred=jump`, `gun`, `sword` or `sky` plays that one every hundred and is
+not practice; `?moments=1` has JUMP, GUN, SWORD and SKY after 100, which
+draws as a real one does. `celebration.html`, the claude.ai artifact
+"Hundred, Four Ways", has all four on one clock (it was "Hundred, Arms
+Aloft", the jump beside the hundred before it, which `hundredBefore` still
+keeps). `describe("the hundred's other ways")` in the batter tests holds them. The section
+"Season '26 · Every kit, every colour" lists all nineteen kits with the hex
+of every part.
+
+The recap is being built a stage at a time, and the first is on screen
+behind `?recap=1` (decided in `main.ts` before the game is imported, as
+`?ui=1` is): four made-up seasons on keys along the foot, KABIR the big one
+the posters were drawn for, RIYA in the middle of the pack, DEV near the foot
+of it and ARJUN's first fortnight, reading nothing from the store and sending
+nothing (`src/ui/RecapPreview.ts`; `&player=` and `&poster=` open one).
+What each poster says is `recapPosters` (`src/game/recap-view.ts`, every case
+in `tests/recap-view.test.ts`), a pure function of the year's record, where
+the player's best stands on each board, the year's totals and what they have
+on in the Dressing Room: which posters there are and their numbering, the
+figures, the words and roasts, the footer, the kit each batter is drawn in
+and his pose (`POSES`, the notes under the Figma posters), the cover's disc
+and arch by the kit, the type and the hour's name. Nothing on a poster is
+made up: what the store never kept (the longest six, the best over, a
+favourite stroke, the latest minute) is left off the footers, which carry
+real figures in their place. Sixes and fours are counted as 75 and 30 metres
+(`SIX_CARRY_M`, `FOUR_RUN_M`) and set against Marine Drive (3.6 km), the Sea
+Link (5.6 km), laps of the rope (410 m) or a football pitch (105 m), the one
+their own size. The type is judged against the year's totals where the store
+has them, and a fixed guess for balls a Test innings (30) and days played
+(20), which it does not keep by player. Early Bird is अर्ली बर्ड and Prime
+Time प्राइम टाइम, the two hours the design did not draw. `src/ui/Recap.ts`
+draws them from the Figma frames' own numbers, every poster at 402 by 874 and
+the frame scaled to the screen, as a story: a tap on the right two thirds on,
+the left third back, a hold to pause, 6.5 seconds a poster (the cover 4), the
+last one waiting, Escape and the close key out. It is full bleed: the screen
+is the poster's ground and grain (`--rc-ground` on `.rc`), and what runs off
+a poster's sides (the sixes' rings, the fours' stripes, the clock's rule,
+the bat's rays, the footer's ground) runs on to the screen's edges, so a
+phone shaped other than the design's has its ground round the poster and
+not a framed card in the middle, which is what the owner first saw. Ground
+alone round a poster scaled to fit still read as bands (the owner, on a
+phone browser with its bars showing), so the poster takes the screen's full
+width and whatever height that leaves (`fitZones`): the masthead stays at the
+top, the footer (from 790) stands on the screen's foot, and on a shorter
+screen the headline and the middle between them come down together by one
+scale about the centre line (`zone` sorts a poster's pieces by where they
+stand, `data-zone` where that misleads; the middle starts at 376, the cover's
+at 320 and the season card's at 246); on a taller one the middle stands
+centred. Each poster is printed in as
+the motion section times it (`AT`), in CSS for now. The batters are the
+game's own renders, made as the recap opens, the poster in front first,
+through `src/game/recap-render.ts` (the stills page's renderer, moved out of
+`src/recap-stills.ts` so both use it; a WebGL context of its own, let go on
+close), and cut out with the cream edge in a canvas (`dieCut`). Space
+Grotesk (500, 700) and Poppins Black's Devanagari are in `src/assets`, OFL,
+declared in `src/recap.css`. SHARE sends the poster in front as a picture
+(`src/ui/RecapShare.ts`, `posterPicture`): 1080 by 1920, the poster as a
+print with a cream margin on the dark wall and its grain, NAME'S SEASON '26
+over it and HITMANCRICKET.IN under it, the bars and the key left off. It is
+painted the browser's own way, no library (adding one was refused here): a
+copy laid out off screen at 402 by 874 with every move finished
+(`.rc-still`), each element's computed style written onto it, the faces and
+pictures inlined as data (an SVG image fetches nothing), the batter's canvas
+copied across as a picture, and the lot drawn into a canvas through an SVG
+`foreignObject`. The SVG is drawn at the picture's own size with the poster
+scaled up by a transform inside it, never by the SVG's viewBox: Safari does
+not scale a `foreignObject`'s HTML by a viewBox, and the first pictures the
+owner sent on WhatsApp had the poster at 60% in the print's top-left corner.
+A ten-pixel test picture asks the browser once whether the transform holds
+(`scalesInside`); where it does not, the poster is painted at its own size
+and enlarged. It goes through the share sheet as a file where one can go
+and is saved where not (`sendPicture`, with a note saying so). Each poster's
+picture is made ahead once it has printed in (`PRINTED`, 2.6 s) and as the
+finger lands on the key, since Safari will not open a sheet a second after
+the tap. SHARE MY SEASON sends all eleven in one sheet, in the set's
+order and numbered (`kabir-season-26-01-cover.png`): once the season card has
+printed in they are made one at a time (`wholeSeason`; most are made already,
+each poster having been passed), its key counting GETTING READY · 3/11 until
+they are, so the tap opens the sheet with every picture in it. Where no file
+can be shared they are saved, a quarter second apart, since a browser drops
+downloads started too close together. The key stands from the
+poster's first frame, never printed in last (the owner's word, 1 December
+2026), and the poster's zones take no touch (`.rc-zone`): the foot's, moved
+up on a short screen, sat over SHARE MY SEASON and ate its tap.
+
+Each poster arrives on its own shape (`arrivalOf` in `Recap.ts`, `.rc-arrive`
+and the `ra-` rules in `recap.css`), the motion section's transitions: the
+runs' stumps up, the seam sweeping in for the sixes, the green rolled in
+behind a ball for the fours, the night drawn down over a sinking sun for
+when-you-bat, the days flying across the streak's cobalt, the stumps
+toppling for the kit, the bat's sun kept while the ground is wiped up round
+it, the lights going out to the avatar's ring for you-against-everyone, the
+pink slice taking over for the type, and the screen in six blocks of the
+season card's tile colours flying down into its six tiles. The season card
+had the set under its tiles, the eleven posters as numbered thumbnails, which
+the owner found said nothing (2 December 2026): it is gone, and the six tiles
+are the height of the batter's panel beside them, 105 by 128, the figure in
+Jaro 52 at the top and the label at the foot, two lines where it is long
+(KNOCKOUT WINS). Not to be put back. The shape is laid over the screen in the new
+ground until it covers the poster before (`cover`), which then goes, the
+screen's ground changing in one cut under it (`is-cut`, a tenth of a second
+early so a busy frame cannot show it) and the shape letting go a beat after
+to the poster printing in under it (`--rc-in`, every print's delay pushed on
+by the cover); a piece the poster keeps (the bat's sun, the season's tiles)
+stays put until the poster's own has printed in under it. Only going on: back
+is a plain cut, and under reduced motion nothing plays. Transforms and
+opacity only. Still to come: the one small idle move a poster has once it has
+printed.
+
+The season card's streak tile is Super Knockout's where the player has played
+a match (`knockoutTile` in `recap-view.ts`: the wins, or the points, or the
+matches, whichever is the most they have to show), the streak having a
+poster of its own: the mode's ledger keeps its own career, all of it 2026's
+(it shipped in November), outside the year's record, and the game hands in
+the one the Knockout home reads (`knockout` on the input).
+
+The recap has a song, Come Alive (FMLYBND), the owner's pick of 1 December
+2026: `public/recap_theme.mp3`, the `recap` track in `src/game/Audio.ts`, let
+through at .45 of the music's gain (the cut measures −8.6 LUFS). It plays its
+intro once, under the cover poster, and then goes round bars 8 to 33 of the
+song (`LOOPS`: from 16.788 s to 67.738 s, 25 bars at 117.76 to the minute,
+2.03801 s a bar), the jump back landing where the song itself goes into its
+second chorus. The context loops it sample for sample (`loopStart`,
+`loopEnd`); the file is cut a second past the loop's end, the quarter second
+before the end crossfaded into the quarter second before the start and the
+tenth before the end and the second after it copied from round the start, so
+the seam holds even where a decoder shifts the file a few milliseconds. An
+element, the fallback, is put back by the loop's length past its end. It
+starts from the top each time the recap opens (`music` on `openRecap`) and the
+screen's own music comes back when it closes, crossed over in 0.7 s each way
+(`music(track, fadeMs)`, `letGo`: a cut was a jolt, the owner found);
+`?recap=1` plays it too. Cut
+again from the original with a crossfade the same shape if the song changes.
+
+The recap's two ways in are the pink sunset (Figma Year Recap page, "Getting
+in": S1 and its card; `src/ui/RecapStory.ts`, `src/recap-door.css`): the game's
+batter at the top of a lofted six in silhouette (`assets/recap/batter-six.png`,
+a mask, so one picture is the ink and the cream edge) against a marigold sun
+setting into an ink crease, on a pink sky. The What's new card
+(`RECAP_STORIES`, update key `recap`, `Story.sunset`) has देखो वो आ गया! over
+him and YOUR HITMAN RECAP IS HERE. printed on two plates, and holds with OPEN
+MY RECAP over LATER; the card stands under the rail on Choose a mode, above
+Super Knockout's (`#modes-recap`), where the first screen shows it: in My
+Profile's square beside Leaderboards it was under the fold on a phone. The
+story's sky is the design's, sun, batter and Hindi as one scene scaled as one
+to the room a screen leaves between the chrome and the crease
+(`fitRecapStory`, `--s`), so on a short screen they shrink together rather
+than the Hindi landing on his helmet. A door on screen fetches the recap's
+code, faces, renderer and song (`warmRecap`), so the tap opens it at once:
+cold, it took seconds on a phone. Nothing of
+the player's recap is on either: it is a surprise. The story slams in (the sun
+rising, the batter coming up, the Hindi a line at a time, the headline plate
+by plate, the key glinting every four seconds); the card's sun rises and a
+band of light crosses it every six; still under reduced motion. When is
+`src/game/recap-door.ts`: December in India (`RECAP_LIVE`, on), and a recap
+only for a player whose own year the store holds past the line, five innings
+and fifty runs, every mode added up (`RECAP_LINE`, `recapEarned`): the game
+asks for the year as the page loads (`askYear` in `Game.ts`, `fetchOwnYear` and
+`hasYear` in `src/game/recap-api.ts`), and the doors open the same for every player once
+it has answered: the card goes up, and the story is told at PLAY (a player
+whose year has not come back yet goes straight to Choose a mode uncounted).
+Past the line they open the player's recap. Under it the posters ran on
+nothing (0 RUNS, a busiest day of one innings), so a player under it, a new
+one included, is never shown posters: the same story and the same card open a
+screen of its own instead (Figma Year Recap page, "Not enough season yet",
+node `1269:6334`; `recapEarlyMarkup` in `RecapStory.ts`, `openRecapEarly` in
+the HUD and in `Game.ts`, `.recap-early`): a few innings in, अभी तो पार्टी
+शुरू हुई है! over the batter smaller and the sun half set, YOUR SEASON’S JUST
+STARTING. and PLAY NOW; none yet, खाता तो खोलो! over the stumps waiting on an
+empty crease with a bat leant on them and the sun half up (small, with a
+sliver of sun, they left the sky empty, the owner saw), its Hindi a size up
+(`.is-new .rds-hindi`, 50 where the story's is 38), YOUR SEASON STARTS HERE. and PLAY YOUR FIRST
+INNINGS; LATER and the close key put it away, the key at the top level with
+the eyebrow, there being no story bar over these screens (at the story's
+height it sat low, the owner saw). Either PLAY walks out to a Blast
+(`playFromRecap`). Nothing tells them anything different beforehand, and
+nothing on the screen names a target or says the recap comes later: they find
+there is not much for them yet by opening it (the owner, 1 December 2026: no
+target, "if they are new they get it next year", and then not to say it comes
+later either, the new player being told what everybody is). A card of its own
+(YOUR FIRST RECAP COMES IN ’27 with a PLAY key), a meter, an unlock moment and
+a count of innings to go were designed and taken out, not to be built again.
+The line is judged once, on everything played to the end of 2 December
+2026 in India, the day the recap went live (`RECAP_CUTOFFS` in
+`src/game/recap.ts`, the owner's word: "count stats till today"), and never
+again: a player under it then sees the not-much-yet screens all December
+however much they play, and their recap is next year's; a player past it
+keeps it, and their posters read the whole year, December included. Runs are
+kept as the year's sum, not by the day, so the store keeps the verdict
+itself: the first innings it counts after the cutoff writes `earned` on the
+record from the record as it stood (`foldInnings`), and `recapEarned` reads
+that before anything else. A record that took innings after the cutoff with
+no verdict (a deployment landing after midnight) is judged by its innings
+counted by the day up to the cutoff and the year's runs. A year with no
+cutoff of its own is judged by the line as it stands. The store not answering puts up no card and tells no story,
+so an outage never opens a door on nothing. The card takes Super
+Knockout's card's slot under the rail (`showRecapCard` in the HUD; the owner's
+word, 1 December 2026: two cards there pushed the recap's below the fold),
+Knockout staying on the rail as its poster. It opens the player's own season
+(`ownSeason`): their year, name and face, the boards' places, the year's
+totals, what they have on in the Dressing Room, the next kit and bat there
+(`nextUp`), and their Knockout record; the game and the preview both make
+posters through `seasonPosters` (`src/ui/RecapSeason.ts`). `?recapdoor=1`
+opens both on any day, opening the player's own year where there is one and
+Kabir's season (`sampleSeason`) where there is not, and is not practice;
+`?recapdoor=early` and `?recapdoor=new` open the doors on any day onto the
+not-much-yet screen, whatever the player's year (`RECAP_EARLY_ASKED`); with
+`?stories=1` the card comes up before every PLAY. A season just over the line
+is short, so its posters say only what is true of it: a distance under a
+football pitch is set against the pitch, 22 yards (`PITCH_M`, "The pitch, one
+and a half times end to end", where a four had been "a football pitch, once"),
+a roast that states a number keeps it only for a season that has it
+(`roastOf`: Twice wants two innings in the band, Every single day five), and
+the big day is left out when no day held two innings. `scripts/recap-door-check.mjs`
+walks it in December: a new player told the story at PLAY, OPEN MY RECAP
+opening the screen with the stumps, no target and nothing about later, LATER,
+the same card as everybody's in Knockout's slot opening it too, and PLAY;
+an innings counted and the screen with the batter and PLAY NOW; five innings
+and 115 runs, the store taking them ten seconds apart, so it takes a minute or
+two; then the story at PLAY, the real card, and the recap on the player's own
+name and runs; run after the cutoff, the same five innings leave the player
+under it, the store's `earned` false and the not-much-yet screen opening. The update is judged at the date asked (`updateAt`'s
+`recapDoorOpen(now)`), so tests that pass a date before December still get
+the update of their day. GoatCounter counts the story told
+(`recap-story-shown`) and put away (`recap-story-later`), the card seen once
+a visit (`recap-card-seen`), `recap-story-open` and `recap-card-open` for a
+recap opened, and under the line `recap-early-open-few` or `-new`,
+`recap-early-later` and `recap-early-play`. Inside it, the furthest poster
+reached when it is closed (`recap-furthest-<id>`, `onClose`'s argument) and
+every SHARE by poster and what came of it (`recap-share-<id>-shared`,
+`-saved`, `-cancelled` or `-failed`; `season` for SHARE MY SEASON); not for
+`?recapdoor=1`'s sample. The README's table has them all.
 
 GoatCounter counts the same things across everybody, by name (it keeps the
 path, not the title, so the item is in the name): `dressing-open-modes` and

@@ -24,7 +24,7 @@ export type KnockoutSound = 'crack1' | 'crack2' | 'crack3' | 'shatter';
  * when the player takes the room, and from MATCH OVER to the room's Results
  * when somebody else does.
  */
-export type Track = 'cover' | 'result' | 'knockout' | 'winner';
+export type Track = 'cover' | 'result' | 'knockout' | 'winner' | 'recap';
 /**
  * Bare relative paths, the same reasoning as the kit pictures in
  * `config/board.ts`: the browser resolves them against the page's own URL,
@@ -39,7 +39,30 @@ const TRACKS: Record<Track, string> = {
   result: 'test_survival_glory.aac',
   knockout: 'moye_moye.mp3',
   winner: 'winner.mp3',
+  // The year recap's: Come Alive (FMLYBND), the owner's pick (1 December 2026),
+  // its intro and then bars 8 to 33 round and round (`LOOPS`).
+  recap: 'recap_theme.mp3',
 };
+/**
+ * Where a track goes round, in seconds into its file: played from the top, and
+ * from `end` back to `start` for as long as it plays, sample for sample in the
+ * context. The recap's is the song's first chorus, verse and build, 25 bars at
+ * 117.76 to the minute (2.03801 s a bar), from the downbeat of bar 8 to the
+ * downbeat of bar 33, where the song itself goes into its second chorus, so the
+ * jump back lands where the music was going anyway. The file was cut with the
+ * quarter second before `end` crossfaded into the quarter second before
+ * `start`, and the tenth before `end` and the second after it copied from
+ * around `start`, so the jump is seamless even where a decoder shifts the
+ * file a few milliseconds; the intro plays once, under the cover poster.
+ */
+export const LOOPS: Partial<Record<Track, readonly [number, number]>> = { recap: [16.788, 67.73825] };
+/** Where a track has got to `elapsed` seconds after starting at `from`, going round its loop. */
+export function loopedAt(track: Track, from: number, elapsed: number, duration: number): number {
+  const loop = LOOPS[track], at = from + elapsed;
+  if (!loop) return at % duration;
+  const [start, end] = loop;
+  return at < end ? at : start + (at - start) % (end - start);
+}
 /**
  * Under the calls rather than over them. A gain in the context, so iOS obeys it
  * too; only the fallback element is left at the device's own volume there.
@@ -57,7 +80,8 @@ const MUSIC_GAIN = .5;
 // Moye moye measures −8.9 LUFS, 7.3 dB hotter than the card's track (−16.2): let through at a little over its
 // share of that, the sting being the point.
 // The winner's clip measures −11.0 LUFS, 5.2 dB over the card's: let through a touch over its share, as a celebration.
-const LEVEL: Record<Track, number> = { cover: .16, result: 1, knockout: .5, winner: .62 };
+// The recap's cut measures −8.6 LUFS, 7.6 dB over the card's: let through at a touch over its share, under the posters' sounds.
+const LEVEL: Record<Track, number> = { cover: .16, result: 1, knockout: .5, winner: .62, recap: .45 };
 const gainOf = (track: Track) => MUSIC_GAIN * LEVEL[track];
 /** How long a track started off a tap stays silent before it is let through. */
 const FADE_IN_MS = 220;
@@ -286,15 +310,36 @@ export class GameAudio {
    * it: the sheet is a screen on top of the innings-end card, not a screen
    * instead of it, so nothing tells the music to stop and it does not.
    */
-  music(track: Track | null) {
+  /**
+   * `fadeMs` crosses over rather than cutting: what is playing fades out over
+   * it and the track asked for fades in over it, as the year recap opens over
+   * the cover's music and hands it back (a cut there was a jolt, the owner
+   * found, 1 December 2026). Without it, the cut every other screen has.
+   */
+  music(track: Track | null, fadeMs = 0) {
     // Music means a screen that is not the innings, so the crowd goes.
     if (track) this.crowd(null);
     if (this.disposed || track === this.wanted) return;
     // KNOCKED OUT's music is a sting, and the winner's a fanfare: each from its top every time.
-    if (track === 'knockout' || track === 'winner') this.positions.delete(track);
-    this.hush(true);
+    // The recap opens on its intro every time.
+    if (track === 'knockout' || track === 'winner' || track === 'recap') this.positions.delete(track);
+    if (fadeMs > 0) this.letGo(fadeMs); else this.hush(true);
     this.wanted = track;
-    this.resume();
+    this.resume(false, fadeMs);
+  }
+  /** What is playing faded out over `ms` and rewound, rather than stopped dead. */
+  private letGo(ms: number) {
+    const playing = this.playing, context = this.context;
+    if (!playing || !context) { this.hush(true); return; }
+    this.disarm();
+    this.playing = null;
+    this.positions.set(playing.track, 0);
+    const now = context.currentTime, gain = playing.gain.gain, end = now + ms / 1000;
+    gain.cancelScheduledValues?.(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(0, end);
+    playing.source.onended = () => { playing.source.disconnect(); playing.gain.disconnect(); };
+    try { playing.source.stop(end + .05); } catch { playing.source.disconnect(); playing.gain.disconnect(); }
   }
   /**
    * Fetches a track without playing it. The card's music is a megabyte, and a
@@ -338,7 +383,7 @@ export class GameAudio {
    * the card — and by the time the fade is over, whatever that tap started has
    * already taken the music away if it was going to.
    */
-  private resume(afterGesture = false) {
+  private resume(afterGesture = false, fadeMs = 0) {
     const track = this.wanted;
     if (!track || this.musicOff || this.backgrounded || this.disposed || this.broken.has(track)) return;
     if (this.playing?.track === track) return;
@@ -346,7 +391,7 @@ export class GameAudio {
     if (!context) { this.plain.add(track); this.resumeElement(track, afterGesture); return; }
     const buffer = this.decoded.get(track);
     // Still arriving: it starts itself when it lands, if it is still wanted.
-    if (!buffer) { void this.track(track).then(() => { if (this.wanted === track) this.resume(afterGesture); }); return; }
+    if (!buffer) { void this.track(track).then(() => { if (this.wanted === track) this.resume(afterGesture, fadeMs); }); return; }
     // A context that is not running yet is asked to, and armed for the next
     // touch in case asking is not enough — nobody has touched the page yet.
     // Whichever lets it through first starts the track, faded in, since either
@@ -362,13 +407,18 @@ export class GameAudio {
     }
     const source = context.createBufferSource(), gain = context.createGain(), now = context.currentTime;
     source.buffer = buffer; source.loop = true;
+    const loop = LOOPS[track];
+    if (loop && loop[1] < buffer.duration) { source.loopStart = loop[0]; source.loopEnd = loop[1]; }
     if (afterGesture) {
       gain.gain.setValueAtTime(0, now);
       gain.gain.setValueAtTime(0, now + FADE_IN_MS / 1000);
       gain.gain.linearRampToValueAtTime(gainOf(track), now + FADE_IN_MS / 1000 + .25);
+    } else if (fadeMs > 0) {
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(gainOf(track), now + fadeMs / 1000);
     } else gain.gain.value = gainOf(track);
     source.connect(gain); gain.connect(context.destination);
-    const from = (this.positions.get(track) ?? 0) % buffer.duration;
+    const from = loopedAt(track, this.positions.get(track) ?? 0, 0, buffer.duration);
     source.start(0, from);
     this.playing = { track, source, gain, from, at: now };
   }
@@ -403,7 +453,7 @@ export class GameAudio {
     if (playing) {
       this.playing = null;
       const elapsed = (this.context?.currentTime ?? playing.at) - playing.at;
-      this.positions.set(playing.track, rewind ? 0 : (playing.from + elapsed) % playing.source.buffer!.duration);
+      this.positions.set(playing.track, rewind ? 0 : loopedAt(playing.track, playing.from, elapsed, playing.source.buffer!.duration));
       try { playing.source.stop(); } catch { /* Already stopped. */ }
       playing.source.disconnect(); playing.gain.disconnect();
     } else if (rewind && this.wanted) this.positions.delete(this.wanted);
@@ -417,6 +467,11 @@ export class GameAudio {
     if (!element) {
       element = new Audio(TRACKS[track]);
       element.loop = true; element.preload = 'auto'; element.volume = gainOf(track);
+      // An element cannot loop inside its file: past the loop's end it is put
+      // back by the loop's length, onto the same music (the file carries on as
+      // the loop's start does), as near seamless as an element's seek gets.
+      const loop = LOOPS[track];
+      if (loop) element.addEventListener?.('timeupdate', () => { if (element!.currentTime >= loop[1]) element!.currentTime -= loop[1] - loop[0]; });
       this.elements.set(track, element);
     }
     return element;

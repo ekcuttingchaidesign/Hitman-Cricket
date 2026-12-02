@@ -1,0 +1,132 @@
+/*
+  The year recap's two ways in, the pink sunset (`RecapStory.ts`; Figma Year Recap page, "Getting in", S1 and its card).
+
+  One sky drawn twice: a pink ground, a marigold sun setting into an ink crease with two marigold lines across it,
+  and the game's batter at the top of a lofted six in silhouette, ink with a cream edge where the light catches him.
+  The batter is a mask (--batter), so one small picture is both the ink and the edge. Measures are design pixels of
+  the 402-wide phone (--u). Every move is CSS and nothing moves under reduced motion.
+*/
+/* The recap's own faces, declared here too: the doors go up before the recap has ever been opened. */
+@font-face{font-family:'Space Grotesk';src:url('./assets/space-grotesk-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('./assets/space-grotesk-latin-700-normal.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Poppins';src:url('./assets/poppins-devanagari-900-normal.woff2') format('woff2');font-weight:900;font-display:block;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF,U+11B00-11B09}
+
+.rd-sky{position:absolute;inset:0;overflow:hidden;background:#ff3da8;pointer-events:none}
+.rd-sky>i{position:absolute;display:block}
+.rd-scene{position:absolute}
+.rd-scene>*{position:absolute;display:block;margin:0}
+.rd-sun{border-radius:50%;background:radial-gradient(circle,#ffc634 0 66%,#ffb000 66.5%)}
+.rd-batter{background:#0b0b0f;-webkit-mask:var(--batter) center/contain no-repeat;mask:var(--batter) center/contain no-repeat}
+.rd-batter.is-edge{background:#f2e8d5}
+.rd-grain{inset:0;opacity:.6;background:url('./assets/entry/grain.webp') 0 0/50px 50px}
+
+/*
+  The story. The ink ground holds the words, 334 up from the foot. The sky over it is the design's own, from 88 down
+  to the crease at 540 on its 874-high phone, drawn as one scene and scaled as one (--s, `fitRecapStory`) to the
+  room a shorter screen leaves between the chrome and the crease: the sun, the batter and the Hindi shrink together
+  and never into each other.
+*/
+.is-recap{
+  --ground:calc(var(--u) * 334 + env(safe-area-inset-bottom,0px));
+  width:100%;max-width:none;display:block;padding:0;background:#ff3da8;color:#f2e8d5;font-family:var(--f-ui)
+}
+.is-recap>*{position:absolute;margin:0}
+.is-recap .rds-stage{inset:0;pointer-events:none}
+.is-recap .rd-scene{left:50%;bottom:var(--ground);width:calc(var(--u) * 402);height:calc(var(--u) * 452);margin-left:calc(var(--u) * -201);
+  transform:scale(var(--s,1));transform-origin:50% 100%}
+.is-recap .rd-sun{left:calc(var(--u) * 21);top:calc(var(--u) * 202);width:calc(var(--u) * 360);height:calc(var(--u) * 360)}
+.is-recap .rd-batter{left:calc(var(--u) * 30);top:calc(var(--u) * 52);width:calc(var(--u) * 346);height:calc(var(--u) * 430)}
+.is-recap .rd-batter.is-edge{transform:translate(calc(var(--u) * 4),calc(var(--u) * -3))}
+.is-recap .rd-ground{left:0;right:0;bottom:0;height:var(--ground);
+  background:linear-gradient(#ffb000 0 calc(var(--u) * 6),#0b0b0f calc(var(--u) * 6) calc(var(--u) * 16),#ffb000 calc(var(--u) * 16) calc(var(--u) * 19),#0b0b0f calc(var(--u) * 19))}
+.rds-hindi{left:calc(var(--u) * 24);top:calc(var(--u) * 4);display:flex;flex-direction:column;
+  font:900 calc(var(--u) * 38)/1.3 Poppins,'Noto Sans Devanagari',sans-serif;color:#0b0b0f;transform:rotate(-4deg);transform-origin:0 0}
+.rds-hindi span{display:block}
+
+/* The chrome, in ink on the pink. */
+.is-recap .whatsnew-bars{left:calc(var(--u) * 20);right:calc(var(--u) * 20);top:calc(var(--u) * 52 + env(safe-area-inset-top,0px))}
+.is-recap .whatsnew-bar{height:calc(var(--u) * 3);background:#0b0b0f38}
+.is-recap .whatsnew-bar>i{background:#0b0b0f}
+.rds-eyebrow{left:calc(var(--u) * 20);top:calc(var(--u) * 70 + env(safe-area-inset-top,0px));font:700 calc(var(--u) * 11)/1 'Space Grotesk',var(--f-ui);letter-spacing:.08em;color:#0b0b0f}
+.rds-x{right:calc(var(--u) * 20);top:calc(var(--u) * 60 + env(safe-area-inset-top,0px));width:44px;height:44px;padding:0;border:0;border-radius:50%;
+  display:grid;place-items:center;background:#0b0b0f;color:#f2e8d5;cursor:pointer;z-index:3}
+.rds-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.is-recap .whatsnew-half{bottom:var(--ground)}
+
+/* The words on the ink, and the way in over the way on. */
+.rds-words{left:calc(var(--u) * 20);right:calc(var(--u) * 20);bottom:calc(var(--u) * 18 + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:calc(var(--u) * 10);z-index:2}
+.rds-title{display:flex;flex-direction:column;margin:0;font:400 calc(var(--u) * 50)/calc(var(--u) * 48) var(--f-display);letter-spacing:.01em;color:#f2e8d5;
+  text-shadow:calc(var(--u) * 4) calc(var(--u) * 4) 0 #f2441d}
+.rds-say{margin:0;font:500 calc(var(--u) * 15)/1.4 'Space Grotesk',var(--f-ui);color:#f2e8d5}
+.rds-keys{display:flex;flex-direction:column;gap:calc(var(--u) * 4);margin-top:calc(var(--u) * 12)}
+.rds-open{position:relative;overflow:hidden;height:calc(var(--u) * 56);border:0;border-radius:999px;background:#ffb000;color:#0b0b0f;cursor:pointer;
+  font:400 calc(var(--u) * 22)/1 var(--f-display);letter-spacing:.02em;box-shadow:0 calc(var(--u) * 4) 0 #00000059}
+.rds-open:active{transform:translateY(calc(var(--u) * 3));box-shadow:0 calc(var(--u) * 1) 0 #00000059}
+.rds-open:disabled{opacity:.7}
+.rds-later{min-height:44px;padding:0;border:0;background:none;color:#f2e8d5;cursor:pointer;font:400 calc(var(--u) * 16)/1 var(--f-display);letter-spacing:.12em}
+.rds-open:focus-visible,.rds-later:focus-visible,.rds-x:focus-visible{outline:2px solid #f2e8d5;outline-offset:3px}
+
+/* The card under the rail on Choose a mode, above Super Knockout's: the same sky, wide, the batter at the right. */
+.ms-recap{position:relative;flex-shrink:0;display:block;width:100%;height:calc(var(--u) * 110);margin:0;padding:0;overflow:hidden;isolation:isolate;
+  border:1.5px solid #ffffff2e;border-radius:24px;background:#ff3da8;color:#0b0b0f;cursor:pointer;font-family:var(--f-ui);text-align:left;
+  box-shadow:0 14px 30px #00000080,0 0 24px #ff3da826;-webkit-tap-highlight-color:transparent}
+.ms-recap:active{transform:scale(.985)}
+.rd-sky.is-wide .rd-scene{inset:0}
+.rd-sky.is-wide .rd-sun{left:calc(var(--u) * 222);top:calc(var(--u) * 34);width:calc(var(--u) * 156);height:calc(var(--u) * 156)}
+.rd-sky.is-wide .rd-batter{left:calc(var(--u) * 222);top:calc(var(--u) * -12);width:calc(var(--u) * 105);height:calc(var(--u) * 130)}
+.rd-sky.is-wide .rd-batter.is-edge{transform:translate(calc(var(--u) * 2),calc(var(--u) * -2))}
+.rd-sky.is-wide .rd-ground{display:none}
+.ms-recap-words{position:absolute;left:calc(var(--u) * 16);top:calc(var(--u) * 14);display:flex;flex-direction:column;gap:calc(var(--u) * 5)}
+.ms-recap-eyebrow{font:700 calc(var(--u) * 10)/1 'Space Grotesk',var(--f-ui);letter-spacing:.08em}
+.ms-recap-title{font:400 calc(var(--u) * 20)/calc(var(--u) * 21) var(--f-display);letter-spacing:.01em}
+.ms-recap-open{position:absolute;left:calc(var(--u) * 16);top:calc(var(--u) * 74);width:calc(var(--u) * 66);height:calc(var(--u) * 24);border-radius:999px;
+  display:grid;place-items:center;background:#0b0b0f;color:#f2e8d5;font:400 calc(var(--u) * 13)/1 var(--f-display);letter-spacing:.04em;box-shadow:0 calc(var(--u) * 3) 0 #0000004d}
+.ms-recap::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:40%;pointer-events:none;transform:skewX(-12deg);
+  background:linear-gradient(90deg,#fff0,#ffffff3d,#fff0);opacity:0}
+
+/*
+  Not much yet (Figma "Not enough season yet"): the story's sky with the sun half set into the crease and the batter
+  smaller (a few innings in), or a sliver of sun and the stumps waiting on an empty crease (none yet), over the
+  overlay's own layer. The card is everybody's.
+*/
+.ms-recap-slot{position:relative;flex-shrink:0;width:100%}
+.recap-early{position:absolute;inset:0;z-index:70;display:flex;justify-content:center;background:#ff3da8}
+.recap-early>.whatsnew-sheet{position:relative;width:100%;height:100%;max-width:none;border-radius:0}
+.is-recap .rd-sky.is-few .rd-sun{top:calc(var(--u) * 382)}
+.is-recap .rd-sky.is-new .rd-sun{top:calc(var(--u) * 272)}
+.is-recap .rd-sky.is-few .rd-batter{left:calc(var(--u) * 66);top:calc(var(--u) * 147);width:calc(var(--u) * 270);height:calc(var(--u) * 335)}
+/* A new player's sky has only the stumps under it, so its Hindi can stand bigger. */
+.is-new .rds-hindi{font-size:calc(var(--u) * 50)}
+.rd-stumps{left:calc(var(--u) * 130);top:calc(var(--u) * 154);width:calc(var(--u) * 230);height:calc(var(--u) * 300)}
+/* No story bar over these screens, so the close key and the eyebrow go up to the top, level with each other. */
+.recap-early .rds-x{top:calc(var(--u) * 14 + env(safe-area-inset-top,0px))}
+.recap-early .rds-eyebrow{top:calc(var(--u) * 14 + 22px - var(--u) * 5.5 + env(safe-area-inset-top,0px))}
+
+@media (prefers-reduced-motion:no-preference){
+  /* The story: the sun sets up into place, the batter comes up into his six, the Hindi slammed on a line at a
+     time, the headline printed plate by plate, then the line and the keys; the key glints every four seconds. */
+  .is-recap .rd-sun{animation:rd-rise 1.1s cubic-bezier(.2,.9,.25,1) .1s both}
+  .is-recap .rd-batter{animation:rd-up .9s cubic-bezier(.2,.9,.25,1) .45s both}
+  .rds-hindi span{animation:rd-slam .42s cubic-bezier(.3,1.5,.5,1) both}
+  .rds-hindi span:nth-child(1){animation-delay:1s}
+  .rds-hindi span:nth-child(2){animation-delay:1.14s}
+  .rds-title span{animation:rd-slam .4s cubic-bezier(.3,1.4,.5,1) both,rd-plate .2s ease-out both}
+  .rds-title span:nth-child(1){animation-delay:1.35s,1.41s}
+  .rds-title span:nth-child(2){animation-delay:1.45s,1.51s}
+  .rds-say{animation:rd-fade .4s ease-out 1.7s both}
+  .rds-keys{animation:rd-fade .4s ease-out 1.85s both}
+  .rds-open::after{content:"";position:absolute;inset:0 auto 0 -40%;width:30%;transform:skewX(-12deg);
+    background:linear-gradient(90deg,#fff0,#ffffffa6,#fff0);animation:rd-glint 4s ease-in-out 2.6s infinite}
+  /* The card: the sun rises into its corner on sight, and every six seconds a soft band of light crosses it. */
+  .ms-recap .rd-sun{animation:rd-rise .9s cubic-bezier(.2,.9,.25,1) .2s both}
+  .ms-recap::after{animation:rd-band 6s ease-in-out 1.5s infinite}
+  /* Not much yet: the sun rises a little and stops short; the bails wobble once. */
+  .rd-stumps{animation:rd-up .6s cubic-bezier(.2,.9,.25,1) .3s both}
+}
+@keyframes rd-rise{from{transform:translateY(55%)}to{transform:none}}
+@keyframes rd-up{from{opacity:0;translate:0 8%}to{opacity:1;translate:0 0}}
+@keyframes rd-slam{0%{opacity:0;transform:scale(1.8)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes rd-plate{from{text-shadow:0 0 0 #f2441d}to{text-shadow:calc(var(--u) * 4) calc(var(--u) * 4) 0 #f2441d}}
+@keyframes rd-fade{from{opacity:0;transform:translateY(calc(var(--u) * 10))}to{opacity:1;transform:none}}
+@keyframes rd-glint{0%,70%{left:-40%}100%{left:130%}}
+@keyframes rd-band{0%,72%{left:-60%;opacity:0}74%{opacity:1}100%{left:130%;opacity:1}}

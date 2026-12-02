@@ -1,4 +1,6 @@
 import { handleOf, ownsHandle } from './game/handle';
+import { RECAP_ASKED, RECAP_DOOR, RECAP_EARLY_ASKED, RECAP_YEAR } from './game/recap-door';
+import { fetchOwnYear, hasYear, type OwnYear } from './game/recap-api';
 import { Presence, liveNow, livePlayers, onLive, refreshLive, type Doing } from './game/live-api';
 import { watchLive } from './ui/LiveMarks';
 import { marathonDay } from './scene/night';
@@ -53,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type PullVersion, type Celebration, celebrationLength, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
 import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
@@ -118,7 +120,7 @@ import { diwaliBadgeDue } from './game/diwali';
 import type { StoriesWhere } from './ui/WhatsNew';
 import { climbedTo, standingOf, tierMeasure, TIERS, type Granted } from './game/tier';
 import { LevelUp } from './ui/LevelUp';
-import { BATS, FREE_BAT, FREE_BATS, FREE_OUTFIT, FREE_OUTFITS, FREE_SUPER10, OUTFITS, WELCOME_BAT, batOf, batOwned, earned, isSuper10Kit, outfitOf, outfitOwned, super10KitFor, super10KitOf, super10Owned, type BatId, type BatSkin, type DressingRecord, type Outfit, type OutfitId } from './game/dressing';
+import { BATS, FREE_BAT, FREE_BATS, batSteps, nextUp, outfitSteps, FREE_OUTFIT, FREE_OUTFITS, FREE_SUPER10, OUTFITS, WELCOME_BAT, batOf, batOwned, earned, isSuper10Kit, outfitOf, outfitOwned, super10KitFor, super10KitOf, super10Owned, type BatId, type BatSkin, type DressingRecord, type Outfit, type OutfitId } from './game/dressing';
 import type { DressingRoom } from './ui/DressingRoom';
 import type { UnlockItem, UnlockMoment } from './ui/Unlock';
 import { onDressingWrite, readDressing, seenKey, writeDressing } from './game/dressing-store';
@@ -167,7 +169,7 @@ import type { GhostBall, ListRowView, ListSections, RoomAct } from './ui/HUD';
 import { NAME_BLOCKED_REASON, nameBlocked } from './server/name-filter';
 import { nameProblem, renameReason, siblingReason } from './server/name-rules';
 import { cleanName, foldName } from './server/board-store';
-import { kitDeal } from './config/board';
+import { avatarSrc, kitDeal } from './config/board';
 import { encodeInnings, limitsOf } from './game/ball-string';
 import { HOLD_MS, READY_MS, heldOf } from './ui/KnockoutHeld';
 import { swingFourthOf } from './game/free-hit';
@@ -883,8 +885,11 @@ export class Game {
    * from one is a row nobody can ever come back to and improve.
    */
   private canRegister: boolean;
+  /** The page's own root, which the year recap opens over. */
+  private appRoot: HTMLElement;
   constructor(root: HTMLElement, options: { canRegister?: boolean } = {}) {
     this.canRegister = options.canRegister !== false;
+    this.appRoot = root;
     // Said out loud on the screen. A made-up board that looks exactly like a
     // real one is a good way to look at a screen and a very bad way to read a
     // number, so while it is on, the board says so above the tabs.
@@ -908,6 +913,7 @@ export class Game {
     // failure for an afternoon.
     void playerId().then(id => {
       this.player = id;
+      this.yearAsk = this.askYear();
       this.startPresence();
       // The return ticket follows the id and whatever name is written under
       // it. Not from a private window, whose id is gone with the tab anyway.
@@ -1037,6 +1043,12 @@ export class Game {
     this.hud.onNoticeRow = notice => this.noticeRow(notice);
     this.hud.onNoticesBoard = () => { track('notices-board', 'The boards opened from an empty Notifications'); this.showBoard(); };
     this.hud.on('modes-stats', this.showStats);
+    // In December the year recap's card stands under the rail, above Super
+    // Knockout's, where the first screen of Choose a mode shows it (`recap-door.ts`).
+    // The card goes up once the store has answered with the player's year (`askYear`), or at once for `?recapdoor=`:
+    // the same card for everybody, a player under the line finding out by opening it.
+    if ((RECAP_ASKED || RECAP_EARLY_ASKED) && !NO_BOARD) this.hud.showRecapCard(true);
+    this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
     if (NO_BOARD) document.getElementById('modes-board')?.remove();
@@ -1130,7 +1142,7 @@ export class Game {
     this.hud.onBoardStories = () => this.showStories('board');
     // OPEN THE DRESSING ROOM, on the last story: after the stories, the room,
     // over Choose a mode where the stories were on the way to it.
-    this.hud.onStoriesOpen = (what, shown) => (what === 'super10' ? this.playFromStory(shown) : what === 'rivals' ? this.rivalsFromStory(shown)
+    this.hud.onStoriesOpen = (what, shown) => (what === 'recap' ? this.recapFromStory(shown) : what === 'super10' ? this.playFromStory(shown) : what === 'rivals' ? this.rivalsFromStory(shown)
       : what === 'knockout' ? this.knockoutFromStory(shown) : this.openDressing('story', shown));
     this.hud.onStoryReel = (shot, beat) => this.playReel(shot, beat);
     this.hud.onStoryShow = (kind, beat) => this.playShow(kind, beat);
@@ -1446,6 +1458,7 @@ export class Game {
     // The picker replaces the card, and the stars were asked of the card.
     this.putRatingAway();
     this.hud.modes(at);
+    this.warmRecap();
     // What this browser already knows goes up with the screen, and the places
     // the store keeps are asked for behind it.
     const view = this.modeSelectView();
@@ -4504,6 +4517,10 @@ export class Game {
     const go = () => (this.locked ? this.walkOut() : this.modes());
     // A build with nothing but one mode in it has no update to tell.
     if (NO_BOARD || !whatsNewDue()) return go();
+    // The recap's story waits for the player's year: one under the line is not
+    // told their recap is here, and is not counted as told.
+    if (STORIES.some(one => one.sunset) && !this.recapReady()) return go();
+    if (STORIES.some(one => one.sunset)) this.warmRecap();
     markWhatsNewShown();
     // Put away, or moved on from by themselves, the Super10 film's stories land on its poster.
     const told = STORIES.some(one => one.opens === 'super10') && SUPER10_OPEN && !SUPER10_ONLY;
@@ -4527,6 +4544,146 @@ export class Game {
     this.modes('KNOCKOUT');
     this.openKnockout();
   }
+
+  /**
+   * OPEN MY RECAP under the year recap's story: the stories put away, and the
+   * recap opened over whatever they were going on to (Choose a mode, from the
+   * cover's PLAY), which is where closing it lands. From the board in the
+   * middle of an innings it only puts them away.
+   */
+  private recapFromStory(shown: () => void) {
+    const between = this.phase === 'START' || this.phase === 'INNINGS_END';
+    shown();
+    if (between) void this.openRecapDoor('story');
+  }
+
+  private recapOpen = false;
+  private recapWarm = false;
+  /**
+   * The recap's code, faces, renderer and song fetched while a door to it is
+   * on screen, not on the tap: opened cold it took seconds to come up, the
+   * owner found on a phone (1 December 2026).
+   */
+  private warmRecap() {
+    if (!RECAP_DOOR || NO_BOARD || this.recapWarm || !this.recapHere()) return;
+    this.recapWarm = true;
+    this.audio.warm('recap');
+    void import('./ui/Recap').then(m => m.warmRecap()).catch(() => undefined);
+    if (hasYear(this.ownYear)) void import('./ui/RecapSeason').catch(() => undefined);
+    else void import('./ui/RecapPreview').catch(() => undefined);
+  }
+  /** The player's own year, once the store has answered with one (`askYear`). */
+  private ownYear: OwnYear | null = null;
+  private yearAsk: Promise<OwnYear | null> | null = null;
+  /**
+   * Asks the store for the player's own year as the page loads, in December
+   * (`RECAP_DOOR`). Once it has answered, the recap's card goes up on Choose
+   * a mode and its story is told at PLAY, the same for every player: one past
+   * the line (`RECAP_LINE`) opens their recap, and one under it, a new player
+   * included, finds there is not much to show yet (`openRecapEarly`), never a
+   * recap of zeros.
+   * Never from a private window, whose id is gone with the tab, or a build
+   * with no board.
+   */
+  private async askYear(): Promise<OwnYear | null> {
+    if (!RECAP_DOOR || NO_BOARD || !this.canRegister || !this.player) return null;
+    const year = await fetchOwnYear(this.player, RECAP_YEAR);
+    // Not answered, the card stays away: an outage never tells anybody they have no recap.
+    if (this.disposed || !year) return null;
+    this.ownYear = year;
+    this.hud.showRecapCard(true);
+    if (this.phase === 'START' && document.getElementById('modes')?.classList.contains('hidden') === false) this.warmRecap();
+    return year;
+  }
+  private recapEarly: (() => void) | null = null;
+  /**
+   * The not-much-yet screen behind the story and the card (`recapEarlyMarkup`):
+   * for a player the store answered with a year under the line, a few innings
+   * in or none at all. One key to play, which walks out to a Blast, and LATER.
+   */
+  private openRecapEarly(kind: 'few' | 'new') {
+    if (this.recapEarly) return;
+    track(`recap-early-open-${kind}`, 'Opened the not-this-year recap screen');
+    this.recapEarly = this.hud.openRecapEarly(kind, {
+      play: () => { this.recapEarly = null; this.playFromRecap(); },
+      close: () => { this.recapEarly = null; track('recap-early-later', 'Put the not-this-year recap screen away'); },
+    });
+  }
+  /** PLAY on the not-much-yet screen: Choose a mode put away and out to a Blast. */
+  private playFromRecap() {
+    track('recap-early-play', 'Played from the not-much-yet recap screen');
+    this.recapEarly?.(); this.recapEarly = null;
+    if (this.phase !== 'START' && this.phase !== 'INNINGS_END') return;
+    this.hud.closeModes();
+    this.choose('CLASSIC');
+  }
+  /** Whether the recap itself is to be had: the player's year past the line, or `?recapdoor=1`'s sample. */
+  private recapHere(): boolean {
+    return !RECAP_EARLY_ASKED && (hasYear(this.ownYear) || RECAP_ASKED);
+  }
+  private recapReady(): boolean {
+    return !!this.ownYear || RECAP_ASKED || !!RECAP_EARLY_ASKED;
+  }
+  /**
+   * The player's own season, as posters: their year, where their best stands,
+   * the year's totals, their name and face, what they have on in the Dressing
+   * Room and the next kit and bat they can earn there.
+   */
+  private async ownSeason(year: OwnYear & { record: NonNullable<OwnYear['record']> }) {
+    const { seasonPosters, seedOf } = await import('./ui/RecapSeason');
+    const me = readPlayer(), look = this.myLook(), record = this.dressingRecord();
+    // Super Knockout keeps its own record, all of it this year's: the one the Knockout home reads, or asked for once.
+    const ko = (this.knockoutStanding ?? (this.player ? await readKnockoutStanding(this.player).catch(() => null) : null))?.career ?? null;
+    const posters = seasonPosters({
+      knockout: ko ? { played: ko.played, wins: ko.wins, points: ko.points } : null,
+      year: year.year, name: me?.name ?? null, record: year.record,
+      kitNow: look.outfit.id, batNow: look.bat.id, guardNow: look.guard.id,
+      standings: year.standings, totals: year.totals,
+      nextKit: nextUp(OUTFITS.map(one => one.id), id => outfitSteps(id, record)),
+      nextBat: nextUp(BATS.map(one => one.id), id => batSteps(id, record)),
+      seed: seedOf(this.player ?? ''), now: Date.now(),
+    });
+    return { posters, avatar: avatarSrc(me?.avatar ?? 0), name: me?.name ?? '' };
+  }
+  /**
+   * The year recap, opened from one of its doors with its song under it, and
+   * the screen's own music back when it is closed: the player's own year, or,
+   * behind `?recapdoor=1` for a player with none, the preview's big season.
+   */
+  private async openRecapDoor(from: 'story' | 'card') {
+    if (this.recapOpen) return;
+    this.recapOpen = true;
+    try {
+      // Under the line, either door opens the not-much-yet screen and never a recap.
+      if (RECAP_EARLY_ASKED) { this.recapOpen = false; this.openRecapEarly(RECAP_EARLY_ASKED); return; }
+      const year = this.ownYear ?? await this.yearAsk;
+      if (!hasYear(year) && !RECAP_ASKED) {
+        this.recapOpen = false;
+        if (year) this.openRecapEarly((year.record?.innings ?? 0) > 0 ? 'few' : 'new');
+        return;
+      }
+      const real = hasYear(year);
+      track(`recap-${from}-open`, 'Opened the year recap');
+      const [{ openRecap }, season] = await Promise.all([
+        import('./ui/Recap'),
+        hasYear(year) ? this.ownSeason(year) : import('./ui/RecapPreview').then(m => m.sampleSeason()),
+      ]);
+      const { posters, avatar, name } = season;
+      await openRecap(this.appRoot, posters, {
+        // Crossed over, the cover's music fading out under the recap's and back.
+        avatar, name, music: on => this.audio.music(on ? 'recap' : 'cover', 700),
+        // Where the set loses people: the furthest poster reached, `recap-furthest-season` for all eleven.
+        // Kabir's sample season behind `?recapdoor=1` is somebody looking, not a player's year, and counts none of it.
+        onClose: furthest => { this.recapOpen = false; if (real) track(`recap-furthest-${furthest}`, 'How far into the year recap'); },
+        // SHARE on a poster, or SHARE MY SEASON (`season`), and what came of it.
+        onShare: (poster, how) => { if (real) track(`recap-share-${poster.id}-${how}`, 'Shared from the year recap'); },
+      });
+    } catch (error) {
+      this.recapOpen = false;
+      console.error('The year recap could not be opened.', error);
+    }
+  }
+
 
   /**
    * PLAY SUPER10 under the Super10 film: the stories put away and straight out
@@ -6608,12 +6765,27 @@ export class Game {
   private readonly powerStyles = new ShuffleBag(POWER_STYLES);
   /** The burst the last special stroke was drawn with, for the debug snapshot. */
   private powerStyle: PowerStyle | null = null;
+  /**
+   * Which of the hundred's four ways he plays it (`HundredStyle`): drawn
+   * afresh each hundred, a quarter each, off the page's dice and never the
+   * seed, so no ball moves. `?hundred=jump`, `gun`, `sword` or `sky` asks for
+   * one every time, and is not practice.
+   */
+  private readonly hundredAsked = ((): HundredStyle | null => {
+    const asked = new URLSearchParams(location.search).get('hundred') as HundredStyle;
+    return HUNDRED_STYLES.includes(asked) ? asked : null;
+  })();
+  /** The way the last hundred was played, for the checks. */
+  private hundredPlayed: HundredStyle | null = null;
   /** A moment: see `milestoneDue`. */
   private celebrate(moment: Moment, asked = false) {
     const { kind } = moment;
     // Which celebration the batter plays: the raised bat for every other
-    // fifty, the hundred's for six sixes, and the three big ones their own.
-    const pose: Celebration = kind === 'fifty' || kind === 'raise' ? 'fifty' : kind === 'century' || kind === 'six-sixes' ? 'hundred' : kind;
+    // fifty, one of the hundred's four ways for a hundred, the jump for six
+    // sixes, and the three big ones their own.
+    if (kind === 'century') this.hundredPlayed = moment.style ?? this.hundredAsked ?? HUNDRED_STYLES[Math.floor(Math.random() * HUNDRED_STYLES.length)];
+    const pose: Celebration = kind === 'fifty' || kind === 'raise' ? 'fifty' : kind === 'century' ? hundredPose(this.hundredPlayed!)
+      : kind === 'six-sixes' ? 'hundred' : kind;
     this.celebrating = celebrationLength(pose);
     this.scene.celebrate(this.elapsed, pose);
     // And for a milestone, as long as he celebrates it.
@@ -9225,6 +9397,8 @@ export class Game {
       contact: this.contact ? { kind: this.contact.kind, ...this.scene.contactShown } : null,
       catchCam: this.catchCam ? { shot: this.catchCam.shot, on: this.catchCam.on, sinceTake: Math.round(this.elapsed - this.catchCam.take) } : null,
       kept: this.kept ? { stroke: this.kept.swing.stroke, runs: this.kept.outcome.runs, dropped: !!this.kept.outcome.dropped } : null, replayLog: { ...this.replayLog }, changed: this.changed, milestone: !!this.milestoneDue,
+      // Which of the hundred's four ways the last hundred was played.
+      hundred: this.hundredPlayed,
       replay: this.replay ? { stroke: this.replay.kept.swing.stroke, angle: this.replay.angle.id, at: this.replay.start === null ? null : Math.round(this.elapsed - this.replay.start), struck: this.replay.struck, ending: this.replay.ending !== null } : null,
       replays: this.replayLog.shown, balls: this.score.balls, runs: this.score.runs, wickets: this.score.wickets,
       line: this.delivery?.line ?? '—', dragged: !!this.delivery?.dragged, flighted: !!this.delivery?.flighted, full: !!this.delivery?.full, heli: this.outcome?.helicopter ? { runs: this.outcome.runs, out: this.outcome.isWicket } : null, spinPulled: !!this.outcome?.spinPulled, spinPulls: this.spinPulls, hooks: this.hooks, effectiveLine: this.delivery ? effectiveLine(this.delivery) : '—', style: this.delivery?.style ?? '—', speed: this.delivery?.speedKph ?? '—',
@@ -9359,9 +9533,11 @@ const ACTION_KEYS: readonly { label: string; kind: ActionKey }[] = [
   { label: 'DOWN', kind: 'down' }, { label: 'RIBS', kind: 'ribs' }, { label: 'HAND', kind: 'sting' }, { label: 'HELMET', kind: 'dazed' },
   { label: 'FALL', kind: 'fall' },
 ];
-/** `?moments=1`'s keys, in the order an innings reaches them. */
+/** `?moments=1`'s keys, in the order an innings reaches them, with the hundred's four ways after it. */
 const MOMENT_KEYS: readonly { label: string; moment: Moment }[] = [
   { label: '50', moment: { kind: 'fifty', mark: 50 } }, { label: '100', moment: { kind: 'century', mark: 100 } },
+  // The hundred's four ways by name; 100 draws one as a real hundred does.
+  ...HUNDRED_STYLES.map(style => ({ label: style.toUpperCase(), moment: { kind: 'century', mark: 100, style } as Moment })),
   { label: '6\u00d76', moment: { kind: 'six-sixes', mark: 0 } }, { label: '150', moment: { kind: 'raise', mark: 150 } },
   { label: '200', moment: { kind: 'double', mark: 200 } }, { label: '250', moment: { kind: 'raise', mark: 250 } },
   { label: '300', moment: { kind: 'triple', mark: 300 } }, { label: '350', moment: { kind: 'raise', mark: 350 } },

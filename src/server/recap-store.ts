@@ -18,6 +18,8 @@ export interface RecapStore {
   write(year: number, playerId: string, recap: YearRecap): Promise<void>;
   /** Raises each of the year's totals by its amount. */
   add(year: number, counts: Record<string, number>): Promise<void>;
+  /** The year's totals for everybody, as they stand. */
+  readTotals(year: number): Promise<Record<string, number>>;
 }
 
 /** A counted innings, into the player's year and the year's totals. */
@@ -58,6 +60,7 @@ export function memoryRecap(): RecapStore & { totals(year: number): Record<strin
         .map(key => [key, (was[key] ?? 0) + (counts[key] ?? 0)])));
     },
     totals(year) { return totals.get(year) ?? {}; },
+    async readTotals(year) { return totals.get(year) ?? {}; },
     clear() { held.clear(); totals.clear(); },
   };
 }

@@ -44,6 +44,7 @@ describe('every switch the game reads', () => {
     seed: 'the innings seed; the browser checks claim places with it',
     lefty: 'where the left-hander bats; the browser checks claim places with it',
     moments: 'celebrations on demand, adding no runs and counting nothing',
+    hundred: 'which of the hundred\'s four celebrations he plays, the picture alone',
     rate: 'the star rating on demand, sending and remembering nothing',
     whatsnew: 'which update\'s What\'s new stories are told, by name: cards before the innings, nothing about it',
     stories: 'the What\'s new stories before every PLAY, counted as none of the two a player is shown: cards before the innings, nothing about it',
@@ -95,6 +96,13 @@ describe('every switch the game reads', () => {
     tile: 'the size of the bowler sheet\'s frames, a dev page that bats nothing',
     labels: 'leaves the names off the bowler sheet\'s frames, a dev page that bats nothing',
     s10kit: 'which Super10 kit he bats in, a look that bats nothing differently',
+    recap: 'the year recap over made-up seasons, a page instead of the game, reading and sending nothing',
+    recapdoor: 'opens the year recap\'s two ways in, the What\'s new card and the tile, on any day: cards before the innings, nothing about it',
+    poster: 'which of the year recap preview\'s posters it opens on',
+    player: 'which made-up season the year recap preview opens on',
+    kit: 'the kit on the year recap\'s stills page, a dev page that bats nothing',
+    bat: 'the bat on the year recap\'s stills page, a dev page that bats nothing',
+    guard: 'the gloves and pads on the year recap\'s stills page, a dev page that bats nothing',
   };
 
   it('is either practice or named as not practice', () => {

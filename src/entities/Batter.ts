@@ -64,6 +64,18 @@ interface Pose {
   letGo?: number;
   otherFist?: Point;
   /**
+   * The bottom hand moved up the handle by this much, towards its end: the
+   * year recap's bat held aloft by the end of the handle (`ALOFT`). Nought,
+   * where every stroke and celebration keeps it.
+   */
+  slide?: number;
+  /**
+   * The free hand let reach the arm's full length, so a fist put further off
+   * than that is held at the end of a straight arm. Every other fist stops
+   * just short of it, its elbow soft: only `ALOFT` straightens it.
+   */
+  stretch?: boolean;
+  /**
    * The bat turned about its own handle, in the bottom hand: the twirl. The
    * gloves are turned back the other way, so the hand holds still and the
    * blade turns in it.
@@ -2506,18 +2518,22 @@ const COVER_CHARGE_CONTACT = COVER_CHARGE_KEYS.find(k => k.time === CHARGE_CLOCK
 /**
  * A hundred.
  *
- * He turns towards the camera, puts the bat up beside his head in his right
- * hand, and punches the sky with his left; pumps it twice; looks round the
- * ground at it; then takes the bat in both hands again in front of him and is
- * back in his guard — a second and a half, because it is a moment inside an
- * innings and the next ball is coming.
+ * He turns towards the camera, sinks into a crouch and jumps, the bat going
+ * up in his right hand and his left fist punching the sky; lands with both
+ * arms straight up; pumps twice; looks round the ground at it; then takes the
+ * bat in both hands again in front of him and is back in his guard — under
+ * two seconds, because it is a moment inside an innings and the next ball is
+ * coming (`HUNDRED_JUMP`). Before 26 November 2026 there was no jump and the
+ * bat arm was bent, the bat beside his head (`BEFORE_JUMP`).
  *
  * It is the only thing in the game played one-handed: the top hand lets go
  * of the handle by `release` and goes to `fist`, and the bat is held up by
  * the bottom hand alone. Turned three-quarters to the camera, so the player
  * sees his front, which from behind the stumps is otherwise only ever his back.
  */
-export const CELEBRATION_MS = 1550;
+export const CELEBRATION_MS = 1840;
+/** The hundred before the jump (25 November 2026), kept only for `celebration.html` to stand beside it. */
+const BEFORE_JUMP_MS = 1550;
 /**
  * A shoulder, where `apply` will put it for this body. The celebration's hands
  * are placed off the shoulders rather than written in as numbers: he turns
@@ -2972,6 +2988,55 @@ const RAISED = aloft(FACING, [.33, .10], [.54, .28]);
 const PUMPED = aloft({ ...FACING, hip: [-.03, .93, -.03], chest: [-.01, 1.27, -.01], headDown: -.14 }, [.26, .10], [.38, .26]);
 const LOOKING: Pose = { ...RAISED, face: RAISED.face + .35, headDown: -.28 };
 /**
+ * Both arms straight up, the bat held up at the full stretch of his right as
+ * the left is: the year recap's season card (`celebrate:aloft` on its stills),
+ * never played in the game.
+ */
+/** Further than the arm reaches, so both arms are held straight at full stretch. */
+const ALOFT_REACH = [.56, .44, .07] as const;
+/**
+ * Both arms up straight from `body`'s shoulders, the bat held aloft as `ALOFT`
+ * holds it. `spin` turns the blade in the fist and `slide` moves the fist up
+ * the handle: the still's, to show the face to its camera, which played as a
+ * celebration twirl the blade in his fingers on the way up and down.
+ */
+function aloftOf(body: Pose, held: { spin: number; slide: number } = { spin: Math.PI + .7, slide: .08 }): Pose {
+  const outR = outwards(body, 1), outL = outwards(body, 0);
+  const ahead = new THREE.Vector3(Math.sin(body.yaw), 0, Math.cos(body.yaw));
+  // Arms up in a wide V and a touch forward, both straight; the bat stood
+  // up out of the fist, a little out and back. The fist is turned with the
+  // palm to the front, the fingers round the front of the handle as in the
+  // owner's photograph (`ownFace`, or the still guard's face is put on it and
+  // the back of the glove faced the front, its fingers pointing sideways);
+  // the blade is then turned back in the hand (`spin`, which leaves the
+  // glove where it is) to show its face to the recap's camera.
+  const hand = shoulderOf(body, 1).addScaledVector(UP, ALOFT_REACH[0]).addScaledVector(outR, ALOFT_REACH[1]).addScaledVector(ahead, ALOFT_REACH[2]);
+  const toe = UP.clone().addScaledVector(outR, .12).addScaledVector(ahead, -.06).normalize();
+  const { spin, slide } = held;
+  return { ...body,
+    // The bat's origin, from where the hand is to hold it: its glove sits `HAND.top` down the handle.
+    grip: point(hand.clone().addScaledVector(toe, HAND.top)),
+    batUp: point(toe.clone().negate()), batFace: point(ahead.clone().negate()), ownFace: 1, spin, slide, stretch: true,
+    fist: point(shoulderOf(body, 0).addScaledVector(UP, ALOFT_REACH[0]).addScaledVector(outL, ALOFT_REACH[1]).addScaledVector(ahead, ALOFT_REACH[2])), release: 1 };
+}
+const ALOFT: Pose = aloftOf(FACING);
+/** The hundred's pump: the knees giving under straight arms; and its look round. */
+/** Held as he would hold it to celebrate: nothing turned in the fist, so its back, a skin's big art, is to the front. */
+const CHEERED = { spin: 0, slide: 0 };
+const ALOFT_UP: Pose = aloftOf(FACING, CHEERED);
+const ALOFT_PUMPED: Pose = aloftOf({ ...FACING, hip: [-.03, .93, -.03], chest: [-.01, 1.27, -.01], headDown: -.14 }, CHEERED);
+const ALOFT_LOOKING: Pose = { ...ALOFT_UP, face: ALOFT_UP.face + .35, headDown: -.28 };
+/** `pose` moved `by` metres up (or down), feet and all when `feet`: the jump's air, or the crouch and the landing without them. */
+function shifted(pose: Pose, by: number, feet: boolean): Pose {
+  const up = (p: Point): Point => [p[0], p[1] + by, p[2]];
+  return { ...pose, hip: up(pose.hip), chest: up(pose.chest), grip: up(pose.grip), ...(pose.fist ? { fist: up(pose.fist) } : {}),
+    ...(feet ? { frontFoot: up(pose.frontFoot), backFoot: up(pose.backFoot) } : {}) };
+}
+/** The jump: down into a crouch, up off both feet to the top with the arms going aloft, toes pointed, and down onto bent knees. */
+const JUMP = { crouch: .13, height: .3, land: .12 } as const;
+const AIRBORNE: Pose = { ...shifted(ALOFT_UP, JUMP.height, true), heel: .5, toe: .5 };
+const LANDED: Pose = shifted(ALOFT_UP, -JUMP.land, false);
+/**
  * On the way up, turning, with both hands still on the bat and the bat coming
  * up his right side. From the guard it sits behind the back shoulder, and the
  * straight line from there to beside his head runs through the helmet.
@@ -3095,22 +3160,229 @@ const CHAMPION_LOOK: Pose = { ...CHAMPION, face: CHAMPION.face + .4, headDown: -
 /** The fist up in front of his chest on the way down, ready to take the handle again. */
 const CHAMPION_DONE: Pose = champion({ ...CHAMPION, headDown: -.20 }, [.08, -.10, .30]);
 
-/** The five celebrations: the fifty's nod, the hundred, and the Marathon's three big ones. */
-export type Celebration = 'fifty' | 'hundred' | 'double' | 'triple' | 'four';
+/**
+ * The hundred's other two, the owner's picks of 26 November 2026: the game
+ * draws one of the three each hundred (`HundredStyle`, `hundredPose`). Each
+ * ends with the bat raised to the crowd beside his head, or upright before
+ * it, so all three go home by the hundred's way down. Pointing at his back
+ * and a bow were built too and the owner found both bad: not to be built
+ * again.
+ *
+ * **The gun** (`gun`): the bat brought up like a rifle, the handle's end in
+ * his right hand against the shoulder and the blade out level in front of
+ * him, the left hand under it, his head down along it; fired three times
+ * at the crowd, each shot kicking the bat back and its end up; swung round
+ * onto another stand and fired twice more; then the bat stood up in front of
+ * his face and the smoke blown off its end (`aiming`, `GUN`).
+ */
+function aiming(yaw: number, kick = 0): Pose {
+  const body = standing({ ...FACING, hip: [-.02, .96, -.02], chest: [.00, 1.30, -.01], yaw, face: yaw - GUN.cheek,
+    headDown: GUN.head, shoulderLift: .08 });
+  const ahead = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), outR = outwards(body, 1), outL = outwards(body, 0);
+  // Along the line he aims, kicked up at the end and back into him by a shot.
+  const toe = ahead.clone().addScaledVector(UP, GUN.rise + GUN.kick[1] * kick).normalize();
+  const [back, down, inward] = GUN.hand;
+  const hand = shoulderOf(body, 1).addScaledVector(ahead, back - GUN.kick[0] * kick).addScaledVector(UP, -down).addScaledVector(outR, -inward);
+  // The left hand out under the blade, holding it up.
+  const under = hand.clone().addScaledVector(toe, GUN.under[0]).addScaledVector(UP, -GUN.under[1]).addScaledVector(outL, GUN.under[2]);
+  return { ...body, grip: point(hand.clone().addScaledVector(toe, HAND.top)), batUp: point(toe.clone().negate()), batFace: point(outR), ownFace: 1,
+    fist: point(under), release: 1 };
+}
+/**
+ * The gun's measures: how far his head is turned in to look along the bat
+ * and dropped onto it; the barrel's rise; the bat hand forward of the right
+ * shoulder, below it and in; the left hand along the blade, under it and
+ * across; and a shot's kick, back and up; the two directions he fires in.
+ */
+const GUN = { cheek: .12, head: .24, rise: .04, hand: [.32, .07, .03], under: [.36, .05, .0], kick: [.03, .22], first: 2.0, second: 2.7 } as const;
+const AIMED = aiming(GUN.first), FIRED = aiming(GUN.first, 1);
+const AIMED_ROUND = aiming(GUN.second), FIRED_ROUND = aiming(GUN.second, 1);
+/** The smoke blown off the end: the bat stood up in front of his face in the right hand, the left hand on his hip, his head bent to it. */
+const SMOKE: Pose = (() => {
+  const body = standing({ ...FACING, hip: [-.02, .97, -.02], chest: [.00, 1.31, -.01], yaw: 2.4, face: 2.4, headDown: .12, shoulderLift: .06 });
+  const ahead = new THREE.Vector3(Math.sin(body.yaw), 0, Math.cos(body.yaw)), outR = outwards(body, 1);
+  const hand = shoulderOf(body, 1).addScaledVector(ahead, .30).addScaledVector(UP, .02).addScaledVector(outR, -.10);
+  const toe = UP.clone().addScaledVector(ahead, .06).normalize();
+  return { ...body, grip: point(hand.clone().addScaledVector(toe, HAND.top)), batUp: point(toe.clone().negate()), batFace: point(ahead.clone().negate()),
+    ownFace: 1, fist: onHip(body), release: 1 };
+})();
+/**
+ * **The sword** (`sword`), after Jadeja's: the bat held by the handle in his
+ * right hand like a sword, out in front of his chest, the left arm down and
+ * out for balance, and the blade swirled so its tip draws a figure of eight
+ * on its side, ∞, in front of him: swept across to his right and up, down
+ * and through the middle, across to his left and up, down and through the
+ * middle again (`swirling`, `SWIRL`). Three loops, gathering speed and
+ * easing off again; then the blade stood up before his face in a salute,
+ * the left hand on his hip (`wielding`). The blade's angle is worked out
+ * from the clock, two sines a loop, so the path has no corners: built first
+ * as slashes from key to key, raised, across, low, back up, over and struck,
+ * every key was a corner in the path, which the owner saw as jerky.
+ */
+function wielding(yaw: number, hand: readonly [up: number, out: number, ahead: number], toe: readonly [up: number, out: number, ahead: number],
+  drop = 0, rest = false): Pose {
+  const body = standing({ ...FACING, hip: [-.02, .97 - drop, -.02], chest: [.00, 1.31 - drop, -.01], yaw, face: yaw, headDown: -.06, shoulderLift: .08 });
+  const ahead = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), outR = outwards(body, 1), outL = outwards(body, 0);
+  const at = shoulderOf(body, 1).addScaledVector(UP, hand[0]).addScaledVector(outR, hand[1]).addScaledVector(ahead, hand[2]);
+  const blade = UP.clone().multiplyScalar(toe[0]).addScaledVector(outR, toe[1]).addScaledVector(ahead, toe[2]).normalize();
+  // The flat of the blade to the front where it can be, else to his right.
+  const ref = Math.abs(blade.dot(ahead)) > .8 ? outR : ahead.clone().negate();
+  const face = ref.clone().addScaledVector(blade, -ref.dot(blade)).normalize();
+  const guard = shoulderOf(body, 0).addScaledVector(outL, SWORD.guard[0]).addScaledVector(UP, SWORD.guard[1]).addScaledVector(ahead, -SWORD.guard[2]);
+  return { ...body, grip: point(at.clone().addScaledVector(blade, HAND.top)), batUp: point(blade.clone().negate()), batFace: point(face), ownFace: 1,
+    fist: rest ? onHip(body) : point(guard), release: 1 };
+}
+/** Up, out and forward of each shoulder: further than the arm reaches, so both arms are straight, and close together. */
+const SKYWARD = [.66, .13, .06] as const;
+/** The left arm's place behind him (out, up, back from its shoulder), and the yaw he squares up at. */
+const SWORD = { guard: [.30, -.30, .08], yaw: 2.5 } as const;
+/**
+ * The swirl: when it runs and when the salute is reached, the loop it ends on and where in the first it is
+ * picked up (in half turns), and its pace leaving and arriving against its
+ * mean (`ends`); how far the blade swings
+ * either side of straight out in front (`across`, about its handle), where it
+ * points up or down on average (`pitch`) and how far it rises and dips, twice
+ * a loop (`dip`), which together draw the ∞; how far his shoulders turn with
+ * it; where the hand is (forward of the right shoulder, below it and in) and
+ * how far it drifts after the blade; and how finely the clock is sampled.
+ */
+const SWIRL = { from: 460, to: 1200, salute: 1540, loops: 1, start: .5, ends: [.6, .3], across: 1.1, pitch: -.12, dip: .6, turn: .12, hand: [.48, .04, -.06], drift: .08, step: 20 } as const;
+/** The sword at `s` round the ∞: a loop is 2π. */
+function swirling(s: number): Pose {
+  const yaw = SWORD.yaw + SWIRL.turn * Math.sin(s);
+  const body = standing({ ...FACING, hip: [-.02, .96, -.02], chest: [.00, 1.30, -.01], yaw, face: yaw, headDown: -.04, shoulderLift: .08 });
+  const ahead = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), outR = outwards(body, 1), outL = outwards(body, 0);
+  // Across about the handle by one sine (a turn about UP takes it towards his right) and up and down by its double: the tip's ∞.
+  const across = SWIRL.across * Math.sin(s), pitch = SWIRL.pitch + SWIRL.dip * Math.sin(2 * s);
+  const blade = ahead.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch)).applyAxisAngle(UP, across);
+  // The flat of the blade kept level and square to it, turned with it: it never twists in his hand.
+  const face = blade.clone().cross(UP).normalize();
+  const [forward, down, inward] = SWIRL.hand;
+  const hand = shoulderOf(body, 1).addScaledVector(ahead, forward).addScaledVector(UP, -down).addScaledVector(outR, -inward + SWIRL.drift * Math.sin(s));
+  // The left arm straight up at the sky, as the other hundreds hold it, at full stretch.
+  const high = shoulderOf(body, 0).addScaledVector(UP, SKYWARD[0]).addScaledVector(outL, SKYWARD[1]).addScaledVector(ahead, SKYWARD[2]);
+  return { ...body, grip: point(hand.clone().addScaledVector(blade, HAND.top)), batUp: point(blade.clone().negate()), batFace: point(face), ownFace: 1,
+    fist: point(high), release: 1, stretch: true };
+}
+const SWORD_SALUTE: Pose = { ...wielding(SWORD.yaw - .1, [-.04, -.10, .30], [1, 0, .05], 0, true), stretch: true };
+/**
+ * The swirl as keys every `step`. It is picked up already moving, out to his
+ * right with the tip coming down (`SWIRL.start`), as the bat comes down there
+ * off his shoulder, and let go still moving, out in front with the tip on its
+ * way up and to his right, into the salute: started and stopped dead, the tip
+ * halted and turned back on itself at both ends. In between it gathers speed
+ * and eases off again (`flow`).
+ */
+const SWIRL_KEYS = (() => {
+  const keys: { time: number; pose: Pose }[] = [];
+  const from = SWIRL.start * Math.PI, to = from + 2 * Math.PI * SWIRL.loops, [a, b] = SWIRL.ends;
+  // Over the clock's share u: from nought to one, leaving at a and arriving at b of the mean pace.
+  const flow = (u: number) => (u ** 3 - 2 * u ** 2 + u) * a + (-2 * u ** 3 + 3 * u ** 2) + (u ** 3 - u ** 2) * b;
+  for (let time = SWIRL.from; time <= SWIRL.to; time += SWIRL.step)
+    keys.push({ time, pose: swirling(from + (to - from) * flow((time - SWIRL.from) / (SWIRL.to - SWIRL.from))) });
+  // Into the salute: the swirl carried on, slowing to a stop, while the
+  // blade is eased over to the salute, so the tip runs on round and up into
+  // it. Keyed straight from the swirl's last key to the salute, the tip
+  // turned a corner there.
+  const pace = (to - from) * b / (SWIRL.to - SWIRL.from), span = SWIRL.salute - SWIRL.to;
+  for (let time = SWIRL.to + SWIRL.step; time <= SWIRL.salute; time += SWIRL.step) {
+    const since = time - SWIRL.to;
+    const swirl = swirling(to + pace * (since - since * since / (2 * span))), u = ease(since / span), pose = mix(swirl, SWORD_SALUTE, u);
+    // The left arm brought down from the sky to his hip out round his side,
+    // as a straight arm swings: straight from one to the other, the fist
+    // passed by the shoulder and the elbow flipped over.
+    const shoulder = shoulderOf(pose, 0), high = new THREE.Vector3(...swirl.fist!).sub(shoulderOf(swirl, 0));
+    const hip = new THREE.Vector3(...SWORD_SALUTE.fist!).sub(shoulderOf(SWORD_SALUTE, 0));
+    const way = high.clone().normalize().lerp(hip.clone().normalize(), u).addScaledVector(outwards(pose, 0), 1.2 * Math.sin(Math.PI * u)).normalize();
+    keys.push({ time, pose: { ...pose, fist: point(shoulder.addScaledVector(way, high.length() + (hip.length() - high.length()) * u)) } });
+  }
+  return keys;
+})();
+/**
+ * **To the sky** (`sky`): turned to the camera, both arms straight up and
+ * close together, the bat pointing at the sky out of the right fist, and his
+ * head right back to it, held; then the left hand to his heart, tapped, and
+ * the bat raised to the crowd. A dedication, quieter than the jump.
+ */
+function skyward(body: Pose): Pose {
+  const outR = outwards(body, 1), outL = outwards(body, 0);
+  const ahead = new THREE.Vector3(Math.sin(body.yaw), 0, Math.cos(body.yaw));
+  const [up, out, forward] = SKYWARD;
+  const hand = shoulderOf(body, 1).addScaledVector(UP, up).addScaledVector(outR, out).addScaledVector(ahead, forward);
+  const toe = UP.clone().addScaledVector(outR, .05).normalize();
+  return { ...body, grip: point(hand.clone().addScaledVector(toe, HAND.top)), batUp: point(toe.clone().negate()), batFace: point(ahead.clone().negate()),
+    ownFace: 1, stretch: true,
+    fist: point(shoulderOf(body, 0).addScaledVector(UP, up).addScaledVector(outL, out).addScaledVector(ahead, forward)), release: 1 };
+}
+const SKY_BODY: Pose = standing({ ...FACING, hip: [-.02, .98, -.02], chest: [.00, 1.33, -.01], yaw: 2.6, face: 2.6, headDown: -.30, look: -.62, shoulderLift: .12 });
+const TO_SKY: Pose = skyward(SKY_BODY);
+/** Stretched a touch further, as a man breathes it in. */
+const TO_SKY_HELD: Pose = skyward({ ...SKY_BODY, hip: [-.02, .99, -.02], chest: [.00, 1.345, -.02], look: -.7 });
+/** Where the hand on his heart is: forward of his chest, to the left, up. */
+const HEART_AT = [.15, .06, .03] as const;
+/** The bat back beside his head and the left hand flat on his heart, the head level again. */
+function onHeart(off: number): Pose {
+  const body: Pose = { ...FACING, yaw: 2.6, face: 2.6, headDown: .04, look: 0 };
+  const ahead = new THREE.Vector3(Math.sin(body.yaw), 0, Math.cos(body.yaw));
+  const raised = aloft(body, [.33, .10], [0, 0]);
+  return { ...raised, fist: point(V(body.chest).addScaledVector(ahead, HEART_AT[0] + off).addScaledVector(outwards(body, 0), HEART_AT[1]).addScaledVector(UP, HEART_AT[2])) };
+}
+const HEART = onHeart(0), HEART_TAP = onHeart(.06);
+
+/**
+ * The celebrations: the fifty's nod, the hundred in any of its three ways
+ * (`hundred` is the jump), and the Marathon's three big ones.
+ */
+export type Celebration = 'fifty' | 'hundred' | 'hundredGun' | 'hundredSword' | 'hundredSky' | 'double' | 'triple' | 'four';
+/** The hundred's four ways: one is drawn each hundred, a quarter each. */
+export type HundredStyle = 'jump' | 'gun' | 'sword' | 'sky';
+export const HUNDRED_STYLES: readonly HundredStyle[] = ['jump', 'gun', 'sword', 'sky'];
+/** The celebration a hundred plays for each way. */
+export const hundredPose = (style: HundredStyle): Celebration =>
+  style === 'gun' ? 'hundredGun' : style === 'sword' ? 'hundredSword' : style === 'sky' ? 'hundredSky' : 'hundred';
 /**
  * How each one goes. The way up and the hold are keyframes of its own; the
  * way down is the hundred's for all of them — out to his right, where the
  * left hand takes the handle again, and only then in front of him.
  */
 interface Routine { keys: readonly { time: number; pose: Pose }[]; back: number; down: number; settle: number; total: number }
+/** Down into the crouch with both hands on the bat, and on his toes as he springs. */
+const CROUCHED: Pose = shifted(RISING, -JUMP.crouch, false);
+const SPRINGING: Pose = { ...LIFTING, heel: .35, toe: .35 };
+/**
+ * The hundred, with a jump, the owner's ask (25 and 26 November 2026): he crouches,
+ * springs off both feet with the bat and the free fist going up, lands on bent
+ * knees with both arms straight up (`ALOFT_UP`), pumps twice, looks round and
+ * goes back to his stance by the hundred's way down. Each foot is keyed on the
+ * turf twice, as it leaves and as it lands (`flowing` holds a boot to the
+ * lower of its two keys, so the curve cannot carry it below the grass); the
+ * landing sinks over 60ms; and the straight arm gets 220ms to come down from
+ * the look into the way down, faster than which the elbow jumped between
+ * frames.
+ */
+export const HUNDRED_JUMP = { crouch: 90, spring: 200, leave: 230, top: 370, touch: 500, land: 560, up: 680, pump: 810, again: 940, pump2: 1070, look: 1200,
+  back: 1420, down: 1550, settle: 1690, total: CELEBRATION_MS } as const;
+const J = HUNDRED_JUMP;
+const HUNDRED: Routine = { keys: [{ time: J.crouch, pose: CROUCHED }, { time: J.spring, pose: SPRINGING }, { time: J.leave, pose: SPRINGING },
+    { time: J.top, pose: AIRBORNE }, { time: J.touch, pose: ALOFT_UP }, { time: J.land, pose: LANDED }, { time: J.up, pose: ALOFT_UP },
+    { time: J.pump, pose: ALOFT_PUMPED }, { time: J.again, pose: ALOFT_UP }, { time: J.pump2, pose: ALOFT_PUMPED }, { time: J.look, pose: ALOFT_LOOKING }],
+  back: J.back, down: J.down, settle: J.settle, total: J.total };
 const FIFTY = { rise: 110, lift: 220, up: 360, hold: 640, back: 770, down: 890, settle: 1010 } as const;
 const CELEBRATION = { rise: 110, lift: 230, up: 390, pump: 540, again: 690, pump2: 840, look: 990, back: 1130, down: 1260, settle: 1400 } as const;
 const ROUTINES: Record<Celebration, Routine> = {
   fifty: { keys: [{ time: FIFTY.rise, pose: RISING }, { time: FIFTY.lift, pose: LIFTING }, { time: FIFTY.up, pose: NODDING }, { time: FIFTY.hold, pose: NODDED }],
     back: FIFTY.back, down: FIFTY.down, settle: FIFTY.settle, total: FIFTY_MS },
-  hundred: { keys: [{ time: CELEBRATION.rise, pose: RISING }, { time: CELEBRATION.lift, pose: LIFTING }, { time: CELEBRATION.up, pose: RAISED },
-      { time: CELEBRATION.pump, pose: PUMPED }, { time: CELEBRATION.again, pose: RAISED }, { time: CELEBRATION.pump2, pose: PUMPED }, { time: CELEBRATION.look, pose: LOOKING }],
-    back: CELEBRATION.back, down: CELEBRATION.down, settle: CELEBRATION.settle, total: CELEBRATION_MS },
+  hundred: HUNDRED,
+  hundredGun: { keys: [{ time: 110, pose: RISING }, { time: 380, pose: AIMED }, { time: 520, pose: AIMED }, { time: 570, pose: FIRED },
+      { time: 660, pose: AIMED }, { time: 710, pose: FIRED }, { time: 800, pose: AIMED }, { time: 850, pose: FIRED }, { time: 960, pose: AIMED },
+      { time: 1160, pose: AIMED_ROUND }, { time: 1210, pose: FIRED_ROUND }, { time: 1300, pose: AIMED_ROUND }, { time: 1350, pose: FIRED_ROUND },
+      { time: 1460, pose: AIMED_ROUND }, { time: 1700, pose: SMOKE }, { time: 1940, pose: SMOKE }],
+    back: 2080, down: 2210, settle: 2350, total: 2510 },
+  hundredSword: { keys: [{ time: 110, pose: RISING }, { time: 230, pose: LIFTING }, ...SWIRL_KEYS, { time: 1840, pose: SWORD_SALUTE }],
+    back: 1980, down: 2110, settle: 2250, total: 2410 },
+  hundredSky: { keys: [{ time: 110, pose: RISING }, { time: 230, pose: LIFTING }, { time: 460, pose: TO_SKY }, { time: 1000, pose: TO_SKY_HELD },
+      { time: 1220, pose: HEART }, { time: 1320, pose: HEART_TAP }, { time: 1420, pose: HEART }, { time: 1620, pose: RAISED }, { time: 1780, pose: LOOKING }],
+    back: 1980, down: 2110, settle: 2250, total: 2410 },
   double: { keys: [{ time: 110, pose: RISING }, { time: 230, pose: LIFTING }, { time: 400, pose: RAISED }, { time: 560, pose: FLEXING },
       { time: 700, pose: FLEX_SQUEEZE }, { time: 840, pose: FLEXING }, { time: 1040, pose: FLEX_LEFT }, { time: 1240, pose: FLEX_RIGHT },
       { time: 1400, pose: FLEXING }, { time: 1520, pose: FLEX_SQUEEZE }, { time: 1640, pose: FLEXING }, { time: 1800, pose: RAISED }],
@@ -3123,9 +3395,27 @@ const ROUTINES: Record<Celebration, Routine> = {
       { time: 1700, pose: CHAMPION_LOOK }, { time: 1960, pose: CHAMPION }, { time: 2140, pose: CHAMPION_DONE }],
     back: 2300, down: 2440, settle: 2580, total: 2760 },
 };
+/** The stills' own and the hundred before the jump, kept out of `Celebration` so the game never plays them. */
+export type Posed = Celebration | 'aloft' | 'hundredBefore';
+/**
+ * The hundred as it was before the jump: the bat up beside his head in his
+ * right hand and the left fist punching the sky, pumped twice. The game never
+ * plays it; `celebration.html` stands it beside the jump.
+ */
+const BEFORE_JUMP: Routine = { keys: [{ time: CELEBRATION.rise, pose: RISING }, { time: CELEBRATION.lift, pose: LIFTING }, { time: CELEBRATION.up, pose: RAISED },
+    { time: CELEBRATION.pump, pose: PUMPED }, { time: CELEBRATION.again, pose: RAISED }, { time: CELEBRATION.pump2, pose: PUMPED }, { time: CELEBRATION.look, pose: LOOKING }],
+  back: CELEBRATION.back, down: CELEBRATION.down, settle: CELEBRATION.settle, total: BEFORE_JUMP_MS };
+const STILL_ROUTINE: Routine = { keys: [{ time: 110, pose: RISING }, { time: 230, pose: LIFTING }, { time: 400, pose: RAISED }, { time: 600, pose: ALOFT },
+    { time: 1900, pose: ALOFT }], back: 2000, down: 2140, settle: 2280, total: 2440 };
+const routineOf = (kind: Posed) => kind === 'aloft' ? STILL_ROUTINE : kind === 'hundredBefore' ? BEFORE_JUMP : ROUTINES[kind];
+/** How long any of them runs, the try-outs too. */
+export const celebrationMs = (kind: Posed) => kind === 'aloft' || kind === 'hundredBefore' ? routineOf(kind).total : CELEBRATION_LENGTHS[kind];
+/** Its beats by name, for a page that draws them on its clock. */
+export const celebrationBeats = (kind: Posed) => { const r = routineOf(kind); return { keys: r.keys.map(k => k.time), back: r.back, down: r.down, settle: r.settle, total: r.total }; };
 /** How long each celebration holds the next ball back. */
 export const CELEBRATION_LENGTHS: Record<Celebration, number> = {
-  fifty: FIFTY_MS, hundred: CELEBRATION_MS, double: ROUTINES.double.total, triple: ROUTINES.triple.total, four: ROUTINES.four.total,
+  fifty: FIFTY_MS, hundred: CELEBRATION_MS, hundredGun: ROUTINES.hundredGun.total, hundredSword: ROUTINES.hundredSword.total,
+  hundredSky: ROUTINES.hundredSky.total, double: ROUTINES.double.total, triple: ROUTINES.triple.total, four: ROUTINES.four.total,
 };
 export const celebrationLength = (kind: Celebration) => CELEBRATION_LENGTHS[kind];
 const COVER_CHARGE_FINISH = COVER_CHARGE_KEYS[COVER_CHARGE_KEYS.length - 1].pose;
@@ -3248,6 +3538,8 @@ function mix(a: Pose, b: Pose, amount: number, curve = ease): Pose {
     // so the hand leaves the handle for where it is going, not for the origin.
     fist: a.fist || b.fist ? point(a.fist ?? b.fist!, b.fist ?? a.fist!) : undefined,
     letGo: THREE.MathUtils.lerp(a.letGo ?? 0, b.letGo ?? 0, t),
+    slide: THREE.MathUtils.lerp(a.slide ?? 0, b.slide ?? 0, t),
+    stretch: (t < .5 ? a.stretch : b.stretch) || undefined,
     otherFist: a.otherFist || b.otherFist ? point(a.otherFist ?? b.otherFist!, b.otherFist ?? a.otherFist!) : undefined,
   };
 }
@@ -3270,6 +3562,11 @@ function flowing(keys: readonly { time: number; pose: Pose }[], age: number, hor
   const pose = mix(a.pose, b.pose, t);
   for (const key of ['hip', 'chest', 'frontFoot', 'backFoot', 'grip'] as const)
     pose[key] = [0, 1, 2].map(axis => sample(keys.map(k => k.pose[key][axis]))) as unknown as Point;
+  // A boot never goes lower than both the keys either side of it: the curve
+  // through a foot coming down onto the turf and staying there swung on
+  // through it (the hundred's jump landing).
+  for (const key of ['frontFoot', 'backFoot'] as const)
+    pose[key] = [pose[key][0], Math.max(pose[key][1], Math.min(a.pose[key][1], b.pose[key][1])), pose[key][2]];
   for (const key of ['yaw', 'face', 'heel', 'leadElbow'] as const) pose[key] = sample(keys.map(k => k.pose[key]));
   pose.backFootYaw = sample(keys.map(k => k.pose.backFootYaw ?? 1.38));
   pose.toe = sample(keys.map(k => k.pose.toe ?? 0));
@@ -3415,7 +3712,7 @@ export class Batter {
   private followed: Pose | null = null;
   private celebratedFrom: Pose = GUARD;
   /** Which celebration is on: see `ROUTINES`. */
-  private celebration: Celebration = 'hundred';
+  private celebration: Posed = 'hundred';
   private anticipation = 0;
   /** Alive in his guard between balls: the game's batter is. See `WAGGLE`. */
   alive = false;
@@ -3851,7 +4148,7 @@ export class Batter {
   /** Whether he is on his way down or already there. */
   get felled() { return Number.isFinite(this.felledAt); }
   /** His hundred, or any of the others: up, held, and back into his guard. See `ROUTINES`. */
-  celebrate(now: number, kind: Celebration = 'hundred') {
+  celebrate(now: number, kind: Posed = 'hundred') {
     // A celebration takes him from wherever he is; what he was doing after the
     // ball is not resumed.
     this.afterward = null; this.idle = null;
@@ -4144,7 +4441,7 @@ export class Batter {
   private waiting(pose: Pose, now: number, age: number): Pose {
     const sinceStroke = Number.isFinite(age) ? age - STROKE_DURATION_MS - (this.charging ? ADVANCE.walkBackMs : 0) : Infinity;
     const sinceSettle = this.afterward ? now - this.afterward.from - lengthOf(this.afterward.kind, this.shot) : Infinity;
-    const sinceCelebration = now - this.celebratedAt - CELEBRATION_LENGTHS[this.celebration];
+    const sinceCelebration = now - this.celebratedAt - celebrationMs(this.celebration);
     // Readied for a ball only while that ball is coming: once he has played
     // at it, what `prepare` left behind is the last ball's, as the guard's own
     // mix in `update` takes it. Read after a stroke, it held him still for the
@@ -4293,7 +4590,7 @@ export class Batter {
     this.poseAge = age;
     this.travel(age);
     const celebrating = now - this.celebratedAt;
-    if (celebrating >= 0 && celebrating < CELEBRATION_LENGTHS[this.celebration]) {
+    if (celebrating >= 0 && celebrating < celebrationMs(this.celebration)) {
       // Nothing about the stroke he hit it with is left to shape the legs:
       // an unfinished stroke's age would have them bent its way.
       this.poseAge = Infinity;
@@ -5051,7 +5348,7 @@ export class Batter {
   }
 
   private applyCelebration(age: number) {
-    const { keys, back, down, settle, total } = ROUTINES[this.celebration];
+    const { keys, back, down, settle, total } = routineOf(this.celebration);
     const last = keys[keys.length - 1];
     if (age < last.time) return this.apply(flowing([{ time: 0, pose: this.celebratedFrom }, ...keys], age));
     // Down the way it came up: out to his right, where the left hand takes the
@@ -5178,7 +5475,7 @@ export class Batter {
       .applyQuaternion(this.torso.quaternion).add(chest));
     // Both gloves back on the handle every frame; only a hand that has let go
     // is moved off it, below, and only for as long as it is let go.
-    this.arms.forEach((arm, i) => arm.glove.position.set(0, i === 0 ? HAND.top : HAND.bottom, 0));
+    this.arms.forEach((arm, i) => arm.glove.position.set(0, i === 0 ? HAND.top : HAND.bottom + (pose.slide ?? 0), 0));
     for (let pass = 0; pass < 5; pass++) for (let i = 0; i < 2; i++) {
       // A hand mostly off the bat has no say in where the bat can go.
       if ((i === FREE_HAND ? pose.release ?? 0 : pose.letGo ?? 0) > .5) continue;
@@ -5525,7 +5822,8 @@ export class Batter {
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.torso.quaternion);
         const fist = V(freed!);
         const reach = fist.clone().sub(arm.shoulder);
-        if (reach.length() > .64) fist.copy(arm.shoulder).addScaledVector(reach.normalize(), .64);
+        const most = pose.stretch ? .66 : .64;
+        if (reach.length() > most) fist.copy(arm.shoulder).addScaledVector(reach.normalize(), most);
         // A fist let go swings its elbow out beside the shoulder; the bottom
         // hand let go is clamping the bat under that arm (`TUCK`), so its
         // elbow goes down and back against his side, the upper arm pressing
