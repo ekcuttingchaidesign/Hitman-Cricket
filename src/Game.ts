@@ -372,8 +372,8 @@ const SUPER10_CHALLENGES = SUPER10_OPEN && !NO_BOARD;
 const SUPER10_SHELF = SUPER10_OPEN && !SUPER10_ONLY;
 /** How long the bowler waits at his mark while the portal build's shot cues are up: long enough to read six chips. */
 const SWIPE_HINT_MS = 4500;
-/** Set once a browser has been shown it. */
-const SWIPE_HINT_KEY = 'hitman-swipe-hint';
+/** How soon the bowler sets off once the player has put the shot cues away. */
+const CUES_GONE_MS = 900;
 /** The mode a browser played last, which Choose a mode's rail opens on; a new player starts on the Blast. */
 const LAST_MODE_KEY = 'hitman-last-mode';
 /** Which walk-on film this browser saw last, so the next visit opens on the other (`nextFilm`). */
@@ -3476,6 +3476,8 @@ export class Game {
     if (asked === 'bat' || asked === 'duel') return asked;
     if (asked === '1') return true;
     if (asked === '0' || this.debug) return null;
+    // On a portal PLAY goes straight to the crease: the shot cues are the first thing he sees, not a film.
+    if (ON_PORTAL) return null;
     return matchMedia('(prefers-reduced-motion: reduce)').matches ? null : true;
   })();
   /** The modes that have had their walk-on this visit. */
@@ -3629,28 +3631,31 @@ export class Game {
       this.keeperHeld = this.elapsed + KEEPER_SETTLE_MS;
     }, [KEEPER_STEP], { game: this.coachGame, place: spot => spot === 'keeper' ? this.scene.keeperOnScreen() : null });
   }
-  /**
-   * The portal build's first-innings tutorial, in place of every coachmark
-   * (`src/ui/SwipeHint.ts`): the strokes fanned out from the bat, each with its
-   * swipe or its keys, while the bowler waits at his mark `SWIPE_HINT_MS`, once
-   * a browser (`SWIPE_HINT_KEY`). It takes no touch, and the first touch or key,
-   * or the bowler setting off, puts it away. Not in a demo, nor under
-   * `?debug=1`, whose checks time the first ball, unless `?cues=1` asks for it,
-   * which shows it every innings.
-   */
   /** HOW TO PLAY asked for the shot cues on the portal: shown at the next first ball, whatever was shown before. */
   private cuesAsked = false;
+  /** The shot cues have been up this visit. */
+  private cuesShown = false;
+  /**
+   * The portal build's tutorial, in place of every coachmark and the walk-on
+   * (`src/ui/SwipeHint.ts`): the strokes fanned out from the bat, each with its
+   * swipe or its keys, before the first ball of a visit's first innings, and
+   * again whenever HOW TO PLAY asks (`cuesAsked`). The bowler waits at his
+   * mark `SWIPE_HINT_MS`, or a beat after the player's first touch or key puts
+   * it away. Not in a demo, nor under `?debug=1`, whose checks time the first
+   * ball, unless `?cues=1` asks for it, which shows it every innings.
+   */
   private showSwipeHint() {
     const asked = this.cuesAsked || new URLSearchParams(location.search).get('cues') === '1';
     this.cuesAsked = false;
-    if (!asked && (this.demoing || this.debug || readStored(SWIPE_HINT_KEY))) return;
-    writeStored(SWIPE_HINT_KEY, '1');
+    if (!asked && (this.demoing || this.debug || this.cuesShown)) return;
+    this.cuesShown = true;
     this.mark('swipe-hint', 'Swipe hint shown');
     this.bannerUntil = this.elapsed + SWIPE_HINT_MS;
     // From the bat, at his hips, with the line about the keys under his boots.
     const at = this.scene.batterOnScreen();
     const bat = at.head.y + (at.feet.y - at.head.y) * .62;
-    const hint = swipeHint(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, readHand() === 'left');
+    const hint = swipeHint(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, readHand() === 'left',
+      () => { this.bannerUntil = Math.min(this.bannerUntil, this.elapsed + CUES_GONE_MS); });
     window.setTimeout(() => hint.close(), SWIPE_HINT_MS + 400);
   }
   /** The keeper's card has been up this visit: `?keeperintro=1` shows it once a visit, not every spinner's ball. */

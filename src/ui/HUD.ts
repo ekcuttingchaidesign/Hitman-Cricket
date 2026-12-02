@@ -58,6 +58,7 @@ import { statsSheetMarkup, type StatsSheetView, type StatsSlide } from './StatsS
 import { rivalsRankingMarkup, type RivalsBoardView } from './RivalsBoard';
 import { INTRO_STEPS, introCardMarkup, introKeysMarkup, introStageMarkup, type IntroGame, type IntroStep } from './MarathonIntro';
 import { LANE_ORDER, captionMarkup, laneFor } from './ShotsIntro';
+import { howToBatMarkup } from './SwipeHint';
 import { fallsOf, marathonShareText, type CardBatter, type CardTotal } from './MarathonCard';
 import { MARATHON_LADDERS, marathonBest, marathonLaddersMarkup, type MarathonBoardView, type MarathonLadder } from './MarathonBoard';
 import type { SoloInnings, SoloRow, TeamRow } from '../game/marathon-board';
@@ -519,6 +520,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
                 <button id="restart" class="k-cta k-cta--secondary pause-key" type="button"><span class="k-cta-face"><span>RESTART</span></span></button>
                 <button id="change-mode" class="k-cta k-cta--secondary pause-key" type="button"><span class="k-cta-face"><span>CHANGE MODE</span></span></button>
               </div>
+              ${import.meta.env.VITE_PORTAL ? '<div id="pause-howto" class="pause-howto"></div>' : ''}
               <button id="declare" class="pause-key pause-declare hidden" type="button" aria-describedby="declare-line"><span class="pause-declare-name">${icon('flag')}<span>Declare the innings</span></span><small id="declare-line" class="pause-declare-line hidden">Ends the innings here and keeps your score</small></button>
             </div>
           </div>
@@ -3523,6 +3525,9 @@ ${knockoutRulesMarkup()}
     sound.setAttribute('aria-label', this.$('sound').getAttribute('aria-label') ?? 'Sound');
     sound.onclick = () => this.$('sound').click();
     this.$('pause-sheet').querySelector('.pause-body')!.scrollTop = 0;
+    // The portal's How to bat, named the way round the batter in now stands (`sides`).
+    const howTo = this.viewport.querySelector('#pause-howto');
+    if (howTo) howTo.innerHTML = howToBatMarkup(this.$('side-left').textContent === 'OFF SIDE');
     if (game) {
       this.$('pause-mode').textContent = game.name;
       this.$('pause-sheet').dataset.tone = game.tone;

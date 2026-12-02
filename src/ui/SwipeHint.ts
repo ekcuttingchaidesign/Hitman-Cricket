@@ -76,7 +76,7 @@ export function swipeHintMarkup(left: boolean, wide: boolean, spread = 1): strin
  * pixels: the game puts it at the bat), and `under`, the batter's boots, where
  * the line under it stands.
  */
-export function swipeHint(host: HTMLElement, at: { x: number; y: number; under: number }, left = false): SwipeHint {
+export function swipeHint(host: HTMLElement, at: { x: number; y: number; under: number }, left = false, putAway?: () => void): SwipeHint {
   const hint = document.createElement('div');
   hint.className = 'swipe-hint';
   hint.setAttribute('aria-hidden', 'true');
@@ -97,13 +97,38 @@ export function swipeHint(host: HTMLElement, at: { x: number; y: number; under: 
   const close = () => {
     if (closed) return;
     closed = true;
-    host.removeEventListener('pointerdown', close, true);
-    window.removeEventListener('keydown', close, true);
+    host.removeEventListener('pointerdown', got, true);
+    window.removeEventListener('keydown', got, true);
     hint.classList.remove('is-on');
     window.setTimeout(() => hint.remove(), 300);
   };
-  // The player's first touch or key is them having got it.
-  host.addEventListener('pointerdown', close, true);
-  window.addEventListener('keydown', close, true);
+  // The player's first touch or key is them having got it, and the bowler can go.
+  const got = () => { if (!closed) putAway?.(); close(); };
+  host.addEventListener('pointerdown', got, true);
+  window.addEventListener('keydown', got, true);
   return { close };
+}
+
+/** A key with the swipe it stands for: the key on a keyboard, the arrow on a touch screen. */
+const cap = (key: string, arrow: string, extra = '') => `<span class="ph-cap${extra}"><i class="ph-k">${key}</i><i class="ph-t">${arrow}</i></span>`;
+
+/**
+ * How to bat, on the pause sheet's left half in landscape (Figma "For game
+ * portals" L5): W over A, S and D with the stroke beside each, the straight
+ * drive lit, the two drives that take two keys in the top corners, and the
+ * arrows under it. On a touch screen the keys are the swipes' arrows. Named
+ * the way round the batter in now stands, as his ground is.
+ */
+export function howToBatMarkup(left: boolean): string {
+  const byKeys = new Map([0, 1, 2, 3, 4].map(i => { const lane = laneFor(i, left); return [lane.keys, lane.name] as const; }));
+  const name = (keys: string) => byKeys.get(keys) ?? '';
+  return `<div class="ph-head"><b>HOW TO BAT</b><span class="ph-k">Press as the ball arrives</span><span class="ph-t">Swipe as the ball arrives</span></div>`
+    + `<div class="ph-map" aria-hidden="true">`
+    + `<span class="ph-name is-up is-lit">${name('W')}</span>`
+    + cap('W', '↑', ' is-w is-lit') + cap('A', '←', ' is-a') + cap('S', '↓', ' is-s') + cap('D', '→', ' is-d')
+    + `<span class="ph-name is-left">${name('A')}</span><span class="ph-name is-right">${name('D')}</span><span class="ph-name is-down">Block</span>`
+    + `<span class="ph-pair is-tl"><span class="ph-k">${keycaps('A+W')}</span><span class="ph-t">${cap('', '↖')}</span><b>${name('A+W')}</b></span>`
+    + `<span class="ph-pair is-tr"><span class="ph-k">${keycaps('W+D')}</span><span class="ph-t">${cap('', '↗')}</span><b>${name('W+D')}</b></span>`
+    + `</div>`
+    + `<div class="ph-foot ph-k">Arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</div>`;
 }
