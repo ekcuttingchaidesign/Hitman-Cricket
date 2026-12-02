@@ -194,6 +194,42 @@ export function factsOf(mode: CareerMode, tally: BlastTally | SurviveTally | Mar
   };
 }
 
+/** One mode's career as the year's record counts it (`withCareers`). */
+export interface CareerFigures {
+  innings: number; runs: number; balls: number; fours: number; sixes: number;
+  best?: number; fifties?: number; hundreds?: number; wins?: number;
+}
+
+/**
+ * The year whose careers are all its own: the game began in September 2026
+ * and the careers on 20 September, while the year's record began only when it
+ * went live on 13 October, so a player's season card showed their innings since
+ * then and not their year (a player's 29,505 runs, 2 December 2026).
+ */
+export const CAREERS_YEAR = 2026;
+
+/**
+ * The year's record with each mode's career laid over it wherever the career
+ * has more, in the year whose careers are all its own. Figures only: the days,
+ * hours, kits and bats are the record's, and who has a recap at all is judged
+ * on the record as it was, so the line moves for nobody (`earned`).
+ */
+export function withCareers(record: YearRecap | null, careers: Partial<Record<CareerMode, CareerFigures | null>>, year: number): YearRecap | null {
+  if (!record || year !== CAREERS_YEAR) return record;
+  const modes = { ...record.modes };
+  for (const [mode, c] of Object.entries(careers) as [CareerMode, CareerFigures | null][]) {
+    if (!c || c.innings < 1) continue;
+    const m = modes[mode] ?? { innings: 0, runs: 0, balls: 0, fours: 0, sixes: 0, best: 0, fifties: 0, hundreds: 0, wins: 0 };
+    modes[mode] = {
+      innings: Math.max(m.innings, c.innings), runs: Math.max(m.runs, c.runs), balls: Math.max(m.balls, c.balls),
+      fours: Math.max(m.fours, c.fours), sixes: Math.max(m.sixes, c.sixes), best: Math.max(m.best, c.best ?? 0),
+      fifties: Math.max(m.fifties, c.fifties ?? 0), hundreds: Math.max(m.hundreds, c.hundreds ?? 0), wins: Math.max(m.wins, c.wins ?? 0),
+    };
+  }
+  const innings = Math.max(record.innings, Object.values(modes).reduce((sum, m) => sum + (m?.innings ?? 0), 0));
+  return { ...record, modes, innings, earned: recapEarned(record, year) };
+}
+
 export function emptyRecap(at: number): YearRecap {
   return { innings: 0, first: at, last: at, modes: {}, kits: {}, bats: {}, guard: {}, days: {}, hours: {}, unlocked: {}, cams: {}, camRuns: {}, kitRuns: {}, batRuns: {} };
 }

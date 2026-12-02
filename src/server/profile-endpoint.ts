@@ -132,7 +132,7 @@ export async function profileRequest(stores: ProfileStores, request: ProfileRequ
   if (recap !== undefined) {
     // A player's own year for the recap: their record, the year's totals and
     // where their best stands on each board (`recap-year.ts`).
-    const year = stores.recap ? await readOwnYear({ recap: stores.recap, boards: stores.boards }, player, recap) : null;
+    const year = stores.recap ? await readOwnYear({ recap: stores.recap, boards: stores.boards, careers: stores.careers }, player, recap) : null;
     if (!year) return { ok: false, status: 400, reason: 'That is not a player or a year.' };
     return { ok: true, body: year, cache: PRIVATE };
   }
