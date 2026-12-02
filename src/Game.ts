@@ -110,7 +110,8 @@ import { endCardDue, readIgnored, sheetDue, statsCardDue, writeIgnored, type Pas
 import type { RestoreEntry } from './ui/HUD';
 import type { PasswordEntry, PasswordMode } from './ui/Password';
 import type { LocalCareer } from './ui/Restore';
-import type { StatsSheetView, StatsSlide } from './ui/StatsSheet';
+import { cardMarkup, type StatsSheetView, type StatsSlide } from './ui/StatsSheet';
+import { roadToHitman } from './ui/Kit';
 import { headline } from './ui/Activity';
 import type { BatterKit } from './entities/Batter';
 import { STORIES, markWhatsNewShown, whatsNewDue } from './game/whats-new';
@@ -369,8 +370,8 @@ const KNOCKOUT_LIMITS: InningsLimits = { totalBalls: KNOCKOUT.maxBalls, maxWicke
 const SUPER10_CHALLENGES = SUPER10_OPEN && !NO_BOARD;
 /** Super10's kits on the Dressing Room's kit shelf: wherever Super10 is played beside the other modes. */
 const SUPER10_SHELF = SUPER10_OPEN && !SUPER10_ONLY;
-/** How long the bowler waits at his mark while the portal build's swipe hint plays: two swipes and a beat. */
-const SWIPE_HINT_MS = 2800;
+/** How long the bowler waits at his mark while the portal build's shot cues are up: long enough to read six chips. */
+const SWIPE_HINT_MS = 4500;
 /** Set once a browser has been shown it. */
 const SWIPE_HINT_KEY = 'hitman-swipe-hint';
 /** The mode a browser played last, which Choose a mode's rail opens on; a new player starts on the Blast. */
@@ -3630,19 +3631,26 @@ export class Game {
   }
   /**
    * The portal build's first-innings tutorial, in place of every coachmark
-   * (`src/ui/SwipeHint.ts`): a thumb drawn swiping up from the bat, while the
-   * bowler waits at his mark `SWIPE_HINT_MS`, once a browser (`SWIPE_HINT_KEY`).
-   * It takes no touch, and the first one, or the bowler setting off, puts it
-   * away. Not in a demo, nor under `?debug=1`, whose checks time the first ball.
+   * (`src/ui/SwipeHint.ts`): the strokes fanned out from the bat, each with its
+   * swipe or its keys, while the bowler waits at his mark `SWIPE_HINT_MS`, once
+   * a browser (`SWIPE_HINT_KEY`). It takes no touch, and the first touch or key,
+   * or the bowler setting off, puts it away. Not in a demo, nor under
+   * `?debug=1`, whose checks time the first ball, unless `?cues=1` asks for it,
+   * which shows it every innings.
    */
+  /** HOW TO PLAY asked for the shot cues on the portal: shown at the next first ball, whatever was shown before. */
+  private cuesAsked = false;
   private showSwipeHint() {
-    if (this.demoing || this.debug || readStored(SWIPE_HINT_KEY)) return;
+    const asked = this.cuesAsked || new URLSearchParams(location.search).get('cues') === '1';
+    this.cuesAsked = false;
+    if (!asked && (this.demoing || this.debug || readStored(SWIPE_HINT_KEY))) return;
     writeStored(SWIPE_HINT_KEY, '1');
     this.mark('swipe-hint', 'Swipe hint shown');
     this.bannerUntil = this.elapsed + SWIPE_HINT_MS;
-    // Up the middle of the screen from just under his boots, the swipe a straight drive is.
+    // From the bat, at his hips, with the line about the keys under his boots.
     const at = this.scene.batterOnScreen();
-    const hint = swipeHint(this.hud.viewport, { x: at.width / 2, y: at.feet.y + 40 });
+    const bat = at.head.y + (at.feet.y - at.head.y) * .62;
+    const hint = swipeHint(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, readHand() === 'left');
     window.setTimeout(() => hint.close(), SWIPE_HINT_MS + 400);
   }
   /** The keeper's card has been up this visit: `?keeperintro=1` shows it once a visit, not every spinner's ball. */
@@ -3659,6 +3667,8 @@ export class Game {
   private howToPlay = () => {
     track('how-to-play', 'How to play opened from the cover');
     noteHowTo(true);
+    // The portal build has no coachmark cards: HOW TO PLAY walks out into a Blast with the shot cues up.
+    if (ON_PORTAL) { this.cuesAsked = true; if (this.locked) this.walkOut(); else this.choose('CLASSIC'); return; }
     this.hud.marathonIntro(how => {
       if (how === 'skipped') return;
       // A link or a build locked to one mode plays that mode either way: PLAY NOW started a Blast.
@@ -7312,6 +7322,7 @@ export class Game {
     // own last word on the career and it is what the card would have drawn.
     const was = this.myCareer[mode]?.career ?? heldCareer(mode);
     let climbed = false;
+    if (ON_PORTAL) this.hud.portalCareer(null);
     const send = () => (ON_PORTAL ? Promise.resolve(countLocally<AnyCareer>(mode, tally, readPlayer()))
       : countInnings<AnyCareer>(this.player!, mode, tally, readPlayer(), nonce, look, this.scene.cameraId)).then(mine => {
       if (this.disposed) return true;
@@ -7329,6 +7340,10 @@ export class Game {
       this.myCareer[mode] = {
         career: mine.career, name: mine.name, avatar: mine.avatar, granted: mine.granted ?? null,
       };
+      if (ON_PORTAL && this.innings === innings) {
+        const facts = statsFacts(mode, mine.career, { name: '', avatar: 0, granted }, bestStanding(mode, placesOf(this.careerBoards[mode]?.boards ?? {}, this.player)));
+        this.hud.portalCareer(cardMarkup(facts, null) + roadToHitman(mode, facts.ladder));
+      }
       // The boards held from before this innings no longer have it on them, so
       // the next open asks again rather than drawing a career one innings old.
       delete this.careerBoards[mode];

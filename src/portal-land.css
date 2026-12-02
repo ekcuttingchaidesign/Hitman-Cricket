@@ -1,0 +1,129 @@
+/* The portal build's layouts (`src/ui/PortalLayout.ts`), from the Figma file's
+   "For game portals" page (node 1275:2). Loaded only by the portal build, and
+   every rule is under body.portal, so hitmancricket.in never sees any of it.
+
+   A portal frames the game in its own window, so the game is the whole of it:
+   no 9:16 column with a note beside it. Upright, on a phone, the layout is the
+   phone's. Wide (`land`), it is the landscape one, drawn on a 960 x 540 frame:
+   one design pixel is a 540th of the height (`--u`), so CrazyGames' smallest
+   window, 907 x 510, lays it out a shade smaller and a full-screen desktop a
+   good deal bigger. */
+body.portal #app{left:0;right:0;width:auto;transform:none;box-shadow:none}
+body.portal .desk-note{display:none!important}
+body.portal.land #app{--u:clamp(.7px,calc(100cqh / 540),1.9px)}
+/* The keys drawn in plain pixels grow with the rest on a big screen. */
+body.portal.land #app{--tap:calc(var(--u) * 44)}
+body.portal.land .k-icon-button .k-icon{width:calc(var(--u) * 18);height:calc(var(--u) * 18)}
+body.portal.land .modes-profile-face{width:calc(var(--u) * 36);height:calc(var(--u) * 36)}
+
+/* The screens not drawn for landscape keep the phone's layout, in a column the
+   middle of the frame with the game dimmed either side: a size container of
+   their own, so everything in them measures the column as it measures a phone. */
+body.portal.land :is(#viewport>.modal-overlay:not(#intro):not(#modes):not(#end):not(#pause-overlay),#dressing-overlay,#levelup-overlay,.ts){
+  left:50%;right:auto;
+  width:min(100cqw,max(360px,calc(100cqh * .62)));
+  transform:translateX(-50%);
+  container:app/size;
+  --u:clamp(.82px,calc(100cqw / 402),1.2px);
+  box-shadow:0 0 0 100vmax #03080ce6
+}
+
+/* ── L1, the cover ─────────────────────────────────────────────────────────
+   The logo, a line and the two keys down the left, the poster on the right
+   half fading into the ground under them. */
+body.portal .cover-tag{display:none}
+body.portal.land .cover-intro{align-items:flex-start;justify-content:center;padding:0 0 0 calc(var(--u) * 64);text-align:left}
+body.portal.land .cover-plate{left:49%}
+body.portal.land .cover-plate::after{
+  background:linear-gradient(90deg,var(--c-page) 0%,#0a0b0d00 32%),linear-gradient(0deg,var(--c-page) 0%,#0a0b0d00 30%)
+}
+body.portal.land .cover-art{object-position:50% 22%}
+body.portal.land .cover-title-wrap{width:calc(var(--u) * 380);margin:0}
+body.portal.land .cover-tag{display:block;margin:calc(var(--u) * 18) 0 0;font:500 calc(var(--u) * 16)/1.4 var(--f-ui);color:var(--c-text-2)}
+body.portal.land .cover-actions{flex:none;width:calc(var(--u) * 320);margin-top:calc(var(--u) * 26);gap:calc(var(--u) * 14)}
+
+/* ── L2, Choose a mode ─────────────────────────────────────────────────────
+   The three posters side by side, every one whole, so there is no rail to
+   swipe and no pager; the Dressing Room and My profile as one row under them. */
+body.portal.land .ms-content{
+  display:grid;grid-template-columns:1fr 1fr;align-content:start;
+  column-gap:calc(var(--u) * 20);row-gap:calc(var(--u) * 16);
+  padding:calc(var(--u) * 24) calc(var(--u) * 40) calc(var(--u) * 20)
+}
+body.portal .ms-content>*{grid-column:1/-1}
+body.portal .ms-pager{display:none}
+body.portal .ms-rail{display:grid;margin:0;padding:0;overflow:visible;scroll-snap-type:none}
+body.portal .ms-rail .ms-art{transform:scale(1.12)}
+body.portal .ms-rail .ms-poster.is-marathon .ms-art{transform:scale(1.18)}
+body.portal.land .ms-rail{grid-template-columns:repeat(3,1fr);gap:calc(var(--u) * 20)}
+body.portal.land .ms-rail>.ms-poster{height:calc(var(--u) * 330)}
+body.portal.land .ms-name{flex-direction:row;gap:.25em}
+body.portal.land .ms-name>span+span{margin-top:0}
+body.portal .ms-dressing{grid-column:1}
+body.portal .ms-bento{grid-column:2}
+body.portal.land .ms-dressing{height:calc(var(--u) * 86);justify-content:center;padding:0 calc(var(--u) * 20)}
+body.portal.land .ms-dressing .ms-tag{display:none}
+body.portal.land .ms-bento .ms-card{height:calc(var(--u) * 86)}
+/* My profile on one line: the runs under the heading, the rung's chip at the right. */
+body.portal.land .ms-stats{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-content:center;column-gap:calc(var(--u) * 12);padding:0 calc(var(--u) * 20)}
+body.portal.land .ms-stats .ms-card-head{grid-row:1;grid-column:1}
+body.portal.land .ms-stats .ms-card-head .k-icon{display:none}
+body.portal.land .ms-stats-body{grid-row:2;grid-column:1;flex-direction:row;align-items:baseline;gap:calc(var(--u) * 6)}
+body.portal.land .ms-stats-tier{grid-row:1/3;grid-column:2;align-self:center}
+
+/* ── P1, Choose a mode on a phone ──────────────────────────────────────────
+   Three modes leave the rail half empty, so the Blast stands whole across the
+   top, the two Tests side by side under it, and the Dressing Room beside My
+   profile at the foot. */
+body.portal:not(.land) .ms-content{display:grid;grid-template-columns:1fr 1fr;align-content:start;column-gap:calc(var(--u) * 12)}
+body.portal:not(.land) .ms-rail{grid-template-columns:1fr 1fr;gap:calc(var(--u) * 12)}
+body.portal:not(.land) .ms-rail>.ms-poster{height:calc(var(--u) * 260)}
+body.portal:not(.land) .ms-rail>.ms-poster.is-blast{grid-column:1/-1;height:calc(var(--u) * 318)}
+body.portal:not(.land) .ms-rail>.ms-poster.is-blast .ms-name{flex-direction:row;gap:.25em}
+body.portal:not(.land) .ms-rail>.ms-poster.is-blast .ms-name>span+span{margin-top:0}
+body.portal:not(.land) .ms-dressing{height:calc(var(--u) * 128);padding:0 calc(var(--u) * 14) calc(var(--u) * 14)}
+body.portal:not(.land) .ms-dressing-name{white-space:normal;font-size:calc(var(--u) * 20);line-height:1.05}
+body.portal:not(.land) .ms-dressing-name .k-icon{display:none}
+body.portal:not(.land) .ms-bento .ms-card{height:calc(var(--u) * 128)}
+body.portal:not(.land) .ms-rail>.ms-poster:not(.is-blast) .ms-name{font-size:calc(var(--u) * 24)}
+body.portal:not(.land) .ms-rail>.ms-poster:not(.is-blast) .ms-name>span+span{margin-top:calc(var(--u) * -3)}
+
+/* No ground's name on the score bar: it was HITMAN OVAL. */
+body.portal .bug-tag{display:none}
+
+/* ── L5, the pause sheet ───────────────────────────────────────────────────
+   One card in the middle of the frame, in two halves: PAUSED, where the
+   innings stands and the keys on the left, every setting on the right. */
+body.portal.land #pause-overlay{align-items:center;padding:calc(var(--u) * 24)}
+body.portal.land .pause-sheet{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto 1fr;
+  width:min(100%,calc(var(--u) * 800));max-height:min(100%,calc(var(--u) * 470))
+}
+body.portal.land .pause-head{grid-column:1;grid-row:1;border-bottom:0;padding:calc(var(--u) * 22) calc(var(--u) * 20) calc(var(--u) * 8) calc(var(--u) * 24)}
+body.portal.land .pause-dock{grid-column:1;grid-row:2;align-self:start;border-top:0;background:none;padding:calc(var(--u) * 12) calc(var(--u) * 20) calc(var(--u) * 24) calc(var(--u) * 24)}
+body.portal.land .pause-body{grid-column:2;grid-row:1/3;border-left:1px solid #ffffff12;padding:calc(var(--u) * 20) calc(var(--u) * 20) calc(var(--u) * 24)}
+
+/* ── L6, the end of an innings ─────────────────────────────────────────────
+   The score card on the left with the keys under it, and on the right where
+   the innings took the career: its rung's card and the road on
+   (`#card-portal`, `portalCareer` in the HUD), which is the player card on a
+   portal, there being no board to be placed on. */
+body.portal .ec-screen .ec-player{border:0;background:none;box-shadow:none;overflow:visible}
+body.portal .ec-portal{display:flex;flex-direction:column;gap:calc(var(--u) * 12);cursor:pointer}
+body.portal .ec-portal.hidden{display:none}
+body.portal .ec-portal .st-card{margin:0}
+body.portal.land #end.ec-screen{--ec-right:calc((100cqw - var(--u) * 84) / 2.25)}
+body.portal.land #end.ec-screen .ec-content{padding:calc(var(--u) * 24) calc(var(--u) * 52 + var(--ec-right)) calc(var(--u) * 100) calc(var(--u) * 32)}
+body.portal.land #end.ec-screen .ec-content>.ec-player{position:absolute;top:calc(var(--u) * 24);right:calc(var(--u) * 32);width:var(--ec-right)}
+body.portal.land #end.ec-screen .ec-content>.start-hint{display:none}
+body.portal.land #end.ec-screen>.ec-keys{
+  left:calc(var(--u) * 32);right:auto;bottom:calc(var(--u) * 20);
+  width:calc(100cqw - var(--u) * 84 - var(--ec-right));padding:0;background:none
+}
+
+/* The game's own HUD over the ground (the score bar and its keys, the call,
+   the line under the pitch, LEG SIDE and OFF SIDE, the speed gun) is drawn in
+   the phone's pixels; on a big screen it is zoomed with the frame (`--z`, the
+   frame's height over the design's 540, set by `watchLayout`). */
+body.portal.land :is(.score-stack,.result,.phase-label,.arena-bottom,.speed-gun,.level-banner,body:not(.start-screen) .stage:not(.picking-mode) .hud-top){zoom:var(--z,1)}
+body.portal.land.start-screen #sound svg{width:calc(var(--u) * 18);height:calc(var(--u) * 18)}

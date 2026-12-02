@@ -18,6 +18,7 @@
  */
 
 import { GAME_NAME, TITLE as BRAND_TITLE } from '../game/brand';
+import { ON_PORTAL } from '../game/portal';
 import { avatarSrc } from '../config/board';
 import type { Player } from '../game/player';
 import { escape } from './Leaderboard';
@@ -190,6 +191,7 @@ export function coverMarkup(view: CoverView): string {
           </div>
           <div class="cover-top">${profileChip(view.player)}</div>
           <div class="cover-title-wrap"><img class="cover-title" src="${TITLE}" alt="${GAME_NAME}" decoding="async"><span class="cover-shine" aria-hidden="true"></span></div>
+          ${ON_PORTAL ? '<p class="cover-tag">Smash it out of the park. No download.</p>' : ''}
           <div class="cover-actions">
             <button id="cover-board" type="button" class="cover-best">
               <span class="cover-best-trophy">${icon('trophy')}</span>

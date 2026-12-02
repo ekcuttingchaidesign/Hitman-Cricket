@@ -579,6 +579,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
                   <button id="claim-cancel" type="button" class="ghost-link">Not now</button>
                 </form>
               </div>
+              <div id="card-portal" class="ec-portal hidden" role="button" tabindex="0" aria-label="My profile"></div>
               <div class="k-actions ec-doors">
                 <button id="claim" class="k-action is-board claim-key" type="button">REGISTER SCORE ON LEADERBOARD</button>
                 <button id="card-career" class="k-action is-career career-widget hidden" type="button">
@@ -752,6 +753,8 @@ ${knockoutRulesMarkup()}
     this.super10Spark = new Super10Spark(this.$('mode-super10'));
     if (!document.fullscreenEnabled) this.$('fullscreen').classList.add('hidden');
     this.$('card-career').addEventListener('click', () => this.onStatsOpen?.());
+    this.$('card-portal').addEventListener('click', () => this.onStatsOpen?.());
+    this.$('card-portal').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.onStatsOpen?.(); } });
     const dialog = this.$('help-dialog') as HTMLDialogElement;
     this.$('help-done').onclick = () => dialog.close();
     dialog.querySelector<HTMLButtonElement>('.close-help')!.onclick = () => dialog.close();
@@ -1699,6 +1702,18 @@ ${knockoutRulesMarkup()}
    * The Career stats door under the innings card, and whose career it is.
    * No NEW pill: the redrawn card keeps its doors to a word and a chevron.
    */
+  /**
+   * The portal build's career under the innings card: its rung's card and the
+   * road on, drawn once the innings is counted on the device. A portal's player
+   * has no board to be placed on, so this is where the innings took them; a
+   * tap opens My profile. Null takes it off.
+   */
+  portalCareer(markup: string | null) {
+    const slot = this.$('card-portal');
+    slot.innerHTML = markup ?? '';
+    slot.classList.toggle('hidden', !markup);
+  }
+
   career(show: boolean, kit: number | null) {
     const widget = this.$('card-career');
     widget.classList.toggle('hidden', !show);
@@ -5068,6 +5083,9 @@ ${knockoutRulesMarkup()}
     rail.addEventListener('click', event => {
       const poster = (event.target as Element).closest<HTMLElement>('.ms-poster');
       if (!poster || poster === this.settledPoster()) return;
+      // A poster wholly on screen is in front of you too: the portal build lays them side by side.
+      const box = poster.getBoundingClientRect(), edge = rail.getBoundingClientRect();
+      if (box.left >= edge.left - 1 && box.right <= edge.right + 1) return;
       // In the capture phase, so the mode's own key never hears it.
       event.stopPropagation(); event.preventDefault();
       rail.scrollTo({ left: this.railLeft(poster), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

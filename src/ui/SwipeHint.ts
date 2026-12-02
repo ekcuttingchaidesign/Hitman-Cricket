@@ -1,28 +1,96 @@
+import { laneFor } from './ShotsIntro';
+
 /**
- * The portal build's whole first-innings tutorial (`src/game/portal.ts`): no
- * cards and nothing to press, only a thumb drawn swiping up from the bat
- * towards the bowler, twice, with SWIPE TO HIT over it, while the bowler waits
- * at his mark. It takes no touch, so a swipe goes straight through it to the
- * game, and the first one puts it away. Under reduced motion the thumb stands
- * at the top of its swipe with the streak drawn behind it.
+ * The portal build's whole first-innings tutorial (`src/game/portal.ts`), from
+ * the Figma file's "For game portals" page (L3, L4, P2): no cards and nothing to
+ * press. Lines fan out from the bat to six chips, one a stroke, each naming it
+ * beside how it is played: an arrow for the swipe on a touch screen, its keys
+ * where there is a keyboard (`keys` on the body, `src/ui/PortalLayout.ts`).
+ * The straight drive is lit in the game's orange, the first stroke to try.
+ * Under the batter, SWIPE TO HIT, or on a keyboard that the arrow keys work too.
+ * The bowler waits at his mark while it is up. It takes no touch, so a swipe
+ * goes straight through it to the game, and the first touch or key puts it
+ * away. Drawn the other way round for a left-hander, as his ground is.
  */
 export interface SwipeHint {
   /** Fades it out and takes it off the page; safe to call twice. */
   close(): void;
 }
 
+interface Cue {
+  /** Its lane in `ShotsIntro`, or null for the block, which has none. */
+  lane: number | null;
+  /** Where its chip stands from the bat, in design pixels: landscape, then upright. */
+  wide: readonly [number, number];
+  tall: readonly [number, number];
+}
+
+// Pull, on drive, straight drive, cover drive, cut, block, placed as the
+// design places them for a right-hander.
+const CUES: readonly Cue[] = [
+  { lane: 0, wide: [-320, -92], tall: [-110, -18] },
+  { lane: 1, wide: [-213, -223], tall: [-92, -128] },
+  { lane: 2, wide: [0, -281], tall: [0, -205] },
+  { lane: 3, wide: [197, -223], tall: [118, -128] },
+  { lane: 4, wide: [313, -92], tall: [122, -18] },
+  { lane: null, wide: [338, 52], tall: [112, 196] },
+];
+
+const keycaps = (keys: string) => keys.split('+').map(k => `<kbd>${k}</kbd>`).join('<i>+</i>');
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** The furthest a chip's middle stands from the bat sideways, in design pixels, as drawn. */
+const REACH = { wide: 338, tall: 122 };
+/** Room kept between a chip's middle and the edge of the screen, in design pixels. */
+const EDGE = 88;
+
 /**
- * Puts the hint up over `host`, its swipe starting at `at` (in the host's
- * pixels: the game starts it just under the batter's boots) and running up.
+ * The drawing, its lines and chips laid out from the bat for this hand and
+ * this shape of frame, drawn `spread` as wide as the design (a squarer screen
+ * than the design's 16:9, a tablet's, brings them in so none runs off it).
  */
-export function swipeHint(host: HTMLElement, at: { x: number; y: number }): SwipeHint {
+export function swipeHintMarkup(left: boolean, wide: boolean, spread = 1): string {
+  const flip = left ? -spread : spread;
+  const cues = CUES.map(cue => {
+    const lane = cue.lane === null ? null : laneFor(cue.lane, left);
+    const [x, y] = wide ? cue.wide : cue.tall;
+    return {
+      dx: x * flip, dy: y,
+      name: lane?.name ?? 'Block',
+      angle: lane?.angle ?? 180,
+      keys: lane?.keys ?? 'S',
+      lit: cue.lane === 2,
+    };
+  });
+  const lines = cues.map((cue, i) => `<line class="sc-line${cue.lit ? ' is-lit' : ''}" x1="0" y1="0" x2="${cue.dx}" y2="${cue.dy}" style="--i:${i}"/>`).join('');
+  const chips = cues.map((cue, i) => `<span class="sc-chip${cue.lit ? ' is-lit' : ''}" style="--dx:${cue.dx};--dy:${cue.dy};--a:${cue.angle}deg;--i:${i}">`
+    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keycaps(cue.keys)}</span></span><b>${cue.name}</b></span>`).join('');
+  return '<svg class="sc-lines" viewBox="-600 -600 1200 1200" aria-hidden="true">'
+    + `${lines}<circle class="sc-contact" r="6"/></svg>${chips}`
+    + '<span class="sc-word">SWIPE TO HIT</span>'
+    + `<span class="sc-also">Arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</span>`;
+}
+
+/**
+ * Puts the hint up over `host`, the lines fanning out from `at` (in the host's
+ * pixels: the game puts it at the bat), and `under`, the batter's boots, where
+ * the line under it stands.
+ */
+export function swipeHint(host: HTMLElement, at: { x: number; y: number; under: number }, left = false): SwipeHint {
   const hint = document.createElement('div');
   hint.className = 'swipe-hint';
   hint.setAttribute('aria-hidden', 'true');
   hint.style.setProperty('--x', `${Math.round(at.x)}px`);
   hint.style.setProperty('--y', `${Math.round(at.y)}px`);
-  hint.innerHTML = '<span class="sh-trail"></span><span class="sh-thumb"></span><span class="sh-word">SWIPE TO HIT</span>';
+  hint.style.setProperty('--under', `${Math.round(at.under)}px`);
+  const wide = document.body.classList.contains('land');
+  // One design pixel as this screen draws it, measured, so the fan can be brought in to fit the width.
+  hint.innerHTML = '<i class="sc-probe"></i>';
   host.appendChild(hint);
+  const u = (hint.firstElementChild as HTMLElement).getBoundingClientRect().width / 100 || 1;
+  const room = Math.min(at.x, host.clientWidth - at.x) / u - EDGE;
+  const spread = Math.max(.55, Math.min(1, room / (wide ? REACH.wide : REACH.tall)));
+  hint.innerHTML = swipeHintMarkup(left, wide, spread);
   // A frame later, so it fades in rather than appearing.
   requestAnimationFrame(() => hint.classList.add('is-on'));
   let closed = false;
@@ -30,10 +98,12 @@ export function swipeHint(host: HTMLElement, at: { x: number; y: number }): Swip
     if (closed) return;
     closed = true;
     host.removeEventListener('pointerdown', close, true);
+    window.removeEventListener('keydown', close, true);
     hint.classList.remove('is-on');
     window.setTimeout(() => hint.remove(), 300);
   };
-  // The player's first touch is them having got it.
+  // The player's first touch or key is them having got it.
   host.addEventListener('pointerdown', close, true);
+  window.addEventListener('keydown', close, true);
   return { close };
 }

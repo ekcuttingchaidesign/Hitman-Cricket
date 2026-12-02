@@ -74,6 +74,9 @@ void (async () => {
       return fetched(input, init);
     };
     document.body.classList.add('portal', 'no-board');
+    // The portal's frame is the game's: landscape on a desktop or a tablet, the phone's layout on a phone.
+    await import('./portal-land.css');
+    (await import('./ui/PortalLayout')).watchLayout(root);
   }
   if (!serverless) await comeBack();
   const hidden = serverless || await privateWindow();

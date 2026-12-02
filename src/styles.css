@@ -9033,20 +9033,40 @@ video.whatsnew-film.is-fit{height:auto;object-fit:contain;
   .lu-stage{gap:calc(var(--u) * 10)}
 }
 
-/* The portal build's swipe hint (`src/ui/SwipeHint.ts`): a thumb swiping up from the bat towards the
-   bowler, twice, over SWIPE TO HIT, taking no touch. Sizes in --u, so the desktop column scales it too. */
+/* The portal build's shot cues (`src/ui/SwipeHint.ts`, Figma "For game portals" L3, L4, P2): lines
+   fanned from the bat to a chip a stroke, the straight drive lit, taking no touch. Sizes in --u. */
 .swipe-hint{position:absolute;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .25s ease}
 .swipe-hint.is-on{opacity:1}
-.swipe-hint .sh-thumb{position:absolute;left:var(--x);top:var(--y);width:calc(var(--u) * 46);height:calc(var(--u) * 46);margin:calc(var(--u) * -23) 0 0 calc(var(--u) * -23);border-radius:50%;
-  background:radial-gradient(circle,#fff 0 38%,rgba(255,255,255,.35) 40% 62%,rgba(255,255,255,0) 64%);
-  box-shadow:0 0 calc(var(--u) * 18) rgba(255,255,255,.55);animation:sh-swipe 1.25s cubic-bezier(.3,.6,.25,1) infinite}
-.swipe-hint .sh-trail{position:absolute;left:var(--x);top:calc(var(--y) - var(--u) * 190);width:calc(var(--u) * 14);height:calc(var(--u) * 190);margin-left:calc(var(--u) * -7);border-radius:calc(var(--u) * 7);
-  background:linear-gradient(to top,rgba(255,255,255,0),rgba(255,255,255,.7));transform-origin:50% 100%;animation:sh-trail 1.25s cubic-bezier(.3,.6,.25,1) infinite}
-.swipe-hint .sh-word{position:absolute;left:var(--x);top:calc(var(--y) + var(--u) * 34);transform:translateX(-50%);white-space:nowrap;
-  font-family:var(--f-display);font-size:calc(var(--u) * 26);letter-spacing:.04em;color:#fff;text-shadow:0 calc(var(--u) * 2) calc(var(--u) * 10) rgba(0,0,0,.6)}
-@keyframes sh-swipe{0%{transform:translateY(0) scale(.8);opacity:0}12%{opacity:1;transform:translateY(0) scale(1)}62%{transform:translateY(calc(var(--u) * -190)) scale(1);opacity:1}82%,100%{transform:translateY(calc(var(--u) * -200)) scale(.9);opacity:0}}
-@keyframes sh-trail{0%,12%{transform:scaleY(0);opacity:0}62%{transform:scaleY(1);opacity:1}82%,100%{transform:scaleY(1);opacity:0}}
+.sc-probe{position:absolute;width:calc(var(--u) * 100)}
+.sc-lines{position:absolute;left:calc(var(--x) - var(--u) * 600);top:calc(var(--y) - var(--u) * 600);width:calc(var(--u) * 1200);height:calc(var(--u) * 1200);overflow:visible}
+.sc-line{stroke:#ffffffa6;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420;animation:sc-draw .5s calc(var(--i) * 70ms) ease-out forwards}
+.sc-line.is-lit{stroke:var(--c-accent);stroke-width:3}
+.sc-contact{fill:#fff;filter:drop-shadow(0 0 6px #fff)}
+.sc-chip{position:absolute;left:calc(var(--x) + var(--u) * var(--dx));top:calc(var(--y) + var(--u) * var(--dy));
+  display:flex;align-items:center;gap:calc(var(--u) * 7);height:calc(var(--u) * 34);padding:0 calc(var(--u) * 11) 0 calc(var(--u) * 5);
+  border:1px solid #ffffff2e;border-radius:calc(var(--u) * 10);background:#0b0f14d9;white-space:nowrap;
+  font:700 calc(var(--u) * 13)/1 var(--f-ui);color:#fff;box-shadow:0 calc(var(--u) * 4) calc(var(--u) * 14) #0006;
+  transform:translate(-50%,-50%) scale(.7);opacity:0;animation:sc-pop .35s calc(var(--i) * 70ms + .15s) cubic-bezier(.3,1.5,.5,1) forwards}
+.sc-chip.is-lit{border-color:#ffffff59;background:var(--c-accent)}
+.sc-how{display:flex;align-items:center}
+.sc-arrow{display:grid;place-items:center;width:calc(var(--u) * 24);height:calc(var(--u) * 24);border-radius:calc(var(--u) * 7);background:#ffffff26}
+.sc-arrow svg{width:calc(var(--u) * 16);height:calc(var(--u) * 16);transform:rotate(var(--a))}
+.sc-keys{display:none;align-items:center;gap:calc(var(--u) * 3)}
+.swipe-hint kbd{display:grid;place-items:center;min-width:calc(var(--u) * 24);height:calc(var(--u) * 24);padding:0 calc(var(--u) * 5);border:0;
+  border-radius:calc(var(--u) * 6);background:#fff;color:#0b0f14;box-shadow:0 calc(var(--u) * 2) 0 #9aa7b3;font:800 calc(var(--u) * 12)/1 var(--f-ui)}
+.swipe-hint i{font-style:normal;font-size:calc(var(--u) * 11);color:#ffffffb3}
+body.keys .sc-arrow{display:none}
+body.keys .sc-keys{display:flex}
+.sc-word,.sc-also{position:absolute;left:var(--x);top:calc(var(--under) + var(--u) * 18);transform:translateX(-50%);white-space:nowrap}
+.sc-word{font-family:var(--f-display);font-size:calc(var(--u) * 26);letter-spacing:.04em;color:#fff;text-shadow:0 calc(var(--u) * 2) calc(var(--u) * 10) #0009}
+.sc-also{display:none;align-items:center;gap:calc(var(--u) * 5);padding:calc(var(--u) * 5) calc(var(--u) * 6) calc(var(--u) * 5) calc(var(--u) * 12);
+  border:1px solid #ffffff2e;border-radius:calc(var(--u) * 12);background:#0b0f14d9;font:600 calc(var(--u) * 12)/1 var(--f-ui);color:#e6edf2}
+.sc-also kbd{min-width:calc(var(--u) * 22);height:calc(var(--u) * 22)}
+body.keys .sc-word{display:none}
+body.keys .sc-also{display:flex}
+@keyframes sc-draw{to{stroke-dashoffset:0}}
+@keyframes sc-pop{to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){
-  .swipe-hint .sh-thumb{animation:none;transform:translateY(calc(var(--u) * -190))}
-  .swipe-hint .sh-trail{animation:none;transform:none}
+  .sc-line{animation:none;stroke-dashoffset:0}
+  .sc-chip{animation:none;transform:translate(-50%,-50%);opacity:1}
 }
