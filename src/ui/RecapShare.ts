@@ -1,15 +1,12 @@
 /**
- * A recap poster as a picture to send (the Figma "Season '26" spec): the
- * poster as a print on a dark wall, the player's name over it and the address
- * under it, 1080 by 1920, with the story bars and the SHARE key left off.
+ * A recap poster as a picture to send: the poster itself, full frame, 1080
+ * wide at its own shape, with the story bars and the SHARE key left off.
  *
  * The poster is HTML, so it is painted the browser's own way: a copy of it laid
  * out off screen at the design's size with every move finished, every
  * computed style written onto the copy, its faces and pictures inlined, and the
  * lot drawn into a canvas as an SVG image. No library: nothing new to load.
  */
-import { INK } from '../game/recap-view';
-
 const FONTS: [family: string, weight: number, url: string][] = [
   ['Jaro', 400, new URL('../assets/jaro-latin.woff2', import.meta.url).href],
   ['Space Grotesk', 500, new URL('../assets/space-grotesk-latin-500-normal.woff2', import.meta.url).href],
@@ -18,10 +15,9 @@ const FONTS: [family: string, weight: number, url: string][] = [
 ];
 const GRAIN = new URL('../assets/entry/grain.webp', import.meta.url).href;
 
-export const SHARE_W = 1080, SHARE_H = 1920;
+/** The picture's width; its height is the poster's own shape, 1080 by 2348. */
+export const SHARE_W = 1080;
 const W = 402, H = 874;
-/** The print on the wall: its height, and the cream margin round it. */
-const PRINT_H = 1470, MARGIN = 14;
 
 const dataUrls = new Map<string, Promise<string>>();
 function asData(url: string): Promise<string> {
@@ -159,59 +155,27 @@ export async function paintPoster(section: HTMLElement, ground: string, scale: n
   }
 }
 
-/** The name across the top, as big as fits. */
-function fitText(ctx: CanvasRenderingContext2D, text: string, font: (size: number) => string, start: number, width: number): number {
-  let size = start;
-  ctx.font = font(size);
-  while (ctx.measureText(text).width > width && size > 24) { size -= 4; ctx.font = font(size); }
-  return size;
-}
-
 /**
- * The picture that is sent: a dark wall with the grain on it, the player's
- * name over the print (KABIR'S SEASON '26), the poster as a print with a cream
- * margin and a shadow under it, and the address under it.
+ * The picture that is sent: the poster itself, edge to edge, 1080 wide and
+ * the poster's own shape. It was a print on a dark wall with the name over it
+ * and the address under it, which sent the poster small in the middle of a
+ * black frame (the owner, 2 December 2026); the masthead carries the address.
  */
-export async function posterPicture(section: HTMLElement, ground: string, name: string): Promise<Blob> {
-  const printW = Math.round(PRINT_H * W / H);
-  const poster = await paintPoster(section, ground, PRINT_H / H);
-  const c = document.createElement('canvas');
-  c.width = SHARE_W; c.height = SHARE_H;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = INK.ink; ctx.fillRect(0, 0, SHARE_W, SHARE_H);
+export async function posterPicture(section: HTMLElement, ground: string): Promise<Blob> {
+  const k = SHARE_W / W;
+  const c = await paintPoster(section, ground, k);
+  // The screen's grain over it (`.rc-grain`: 50 design pixels a tile, at .6).
   try {
     const grain = await load(await asData(GRAIN));
-    ctx.globalAlpha = .5;
-    ctx.fillStyle = ctx.createPattern(grain, 'repeat')!;
-    ctx.fillRect(0, 0, SHARE_W, SHARE_H);
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = Math.round(50 * k);
+    tile.getContext('2d')!.drawImage(grain, 0, 0, tile.width, tile.height);
+    const ctx = c.getContext('2d')!;
+    ctx.globalAlpha = .6;
+    ctx.fillStyle = ctx.createPattern(tile, 'repeat')!;
+    ctx.fillRect(0, 0, c.width, c.height);
     ctx.globalAlpha = 1;
-  } catch { /* A wall with no grain is still a wall. */ }
-
-  const x = (SHARE_W - printW) / 2, y = 210;
-  // The print: a shadow on the wall, a cream margin, the poster.
-  ctx.save();
-  ctx.shadowColor = '#000000b3'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24;
-  ctx.fillStyle = INK.cream;
-  ctx.fillRect(x - MARGIN, y - MARGIN, printW + MARGIN * 2, PRINT_H + MARGIN * 2);
-  ctx.restore();
-  ctx.drawImage(poster, x, y, printW, PRINT_H);
-
-  // Over it, whose season it is.
-  const who = `${name.trim().toUpperCase() || 'MY'}${name.trim() ? "'S" : ''} SEASON '26`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  fitText(ctx, who, s => `400 ${s}px Jaro`, 92, SHARE_W - 120);
-  ctx.fillStyle = INK.tomato; ctx.fillText(who, SHARE_W / 2 + 5, 150 + 5);
-  ctx.fillStyle = INK.cream; ctx.fillText(who, SHARE_W / 2, 150);
-
-  // Under it, where to play.
-  const foot = y + PRINT_H + MARGIN;
-  ctx.font = `700 26px 'Space Grotesk'`;
-  ctx.fillStyle = INK.cream; ctx.globalAlpha = .7;
-  ctx.fillText('MY YEAR IN CRICKET, ON', SHARE_W / 2, foot + 70);
-  ctx.globalAlpha = 1;
-  ctx.font = `400 64px Jaro`; ctx.fillStyle = INK.marigold;
-  ctx.fillText('HITMANCRICKET.IN', SHARE_W / 2, foot + 140);
-
+  } catch { /* A poster with no grain is still the poster. */ }
   return new Promise((resolve, reject) => c.toBlob(b => b ? resolve(b) : reject(new Error('No picture.')), 'image/png'));
 }
 

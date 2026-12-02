@@ -39,8 +39,8 @@ function t(x: number, y: number, cls: string, text: string, style: Style = {}, e
 /** A figure printed twice on two plates: the back one offset down and right, slammed in 60 ms behind. */
 function plate(x: number, y: number, off: number, size: number, back: string, front: string, text: string, at = AT.figure, id = '', extra: Style = {}): string {
   const s = { 'font-size': size, ...extra };
-  return t(x + off, y + off, 'rc-j rc-slam', text, { ...s, color: back, '--d': `${at + 60}ms` }, id ? `data-back="${id}"` : '')
-    + t(x, y, 'rc-j rc-slam', text, { ...s, color: front, '--d': `${at}ms` }, id ? `data-front="${id}"` : '');
+  return t(x + off, y + off, 'rc-j rc-slam', text, { ...s, color: back, '--d': `${at + 60}ms` }, `data-plate="back"${id ? ` data-back="${id}"` : ''}`)
+    + t(x, y, 'rc-j rc-slam', text, { ...s, color: front, '--d': `${at}ms` }, `data-plate="${off}"${id ? ` data-front="${id}"` : ''}`);
 }
 /** The four-pointed sparkle. */
 const sparkle = (x: number, y: number, size: number, colour: string, at = AT.shape) =>
@@ -407,6 +407,8 @@ function posterMarkup(p: Poster, avatar: string): string {
   return `<section class="rc-poster" data-poster="${p.id}" data-ink="${ink}" data-ground="${ground}">${body}${masthead(p, ink)}</section>`;
 }
 
+const POSTER_W = 402;
+
 /** Sizes what was laid out against what it has to fit: names, figures and the words that stand beside them. */
 function settle(root: HTMLElement) {
   for (const poster of root.querySelectorAll<HTMLElement>('.rc-poster')) {
@@ -417,6 +419,19 @@ function settle(root: HTMLElement) {
         let size = parseFloat(el.style.fontSize);
         while (row.scrollWidth > max && size > 40) { size -= 4; row.querySelectorAll<HTMLElement>('.rc-j').forEach(j => { j.style.fontSize = `${size}px`; }); }
         break;
+      }
+    }
+    // A figure wider than the poster (2,059 FOURS at Jaro 236) comes down until
+    // its back plate clears the right edge as far in as it starts on the left.
+    for (const front of poster.querySelectorAll<HTMLElement>('[data-plate]:not([data-plate="back"])')) {
+      if (front.closest('[data-fit], [data-name]')) continue;
+      const back = front.previousElementSibling as HTMLElement | null;
+      const off = Number(front.dataset.plate);
+      let size = parseFloat(front.style.fontSize);
+      while (front.offsetLeft + front.offsetWidth + off > POSTER_W - front.offsetLeft && size > 40) {
+        size -= 4;
+        front.style.fontSize = `${size}px`;
+        if (back?.dataset.plate === 'back') back.style.fontSize = `${size}px`;
       }
     }
     for (const el of poster.querySelectorAll<HTMLElement>('[data-fit-w]')) {
@@ -778,7 +793,7 @@ export async function openRecap(host: HTMLElement, posters: Poster[], opts: Reca
   const pictureOf = (i: number) => {
     let found = pictures.get(i);
     if (!found) {
-      found = heroIn(i).then(() => posterPicture(sections[i], sections[i].dataset.ground!, opts.name ?? ''));
+      found = heroIn(i).then(() => posterPicture(sections[i], sections[i].dataset.ground!));
       found.catch(() => pictures.delete(i));
       pictures.set(i, found);
     }
