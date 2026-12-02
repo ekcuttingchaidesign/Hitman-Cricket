@@ -23,6 +23,7 @@
 import { avatarSrc } from '../config/board';
 import type { RivalsRecord } from '../game/challenge-api';
 import type { Player } from '../game/player';
+import { NO_NAME_AVATAR } from '../game/portal';
 import { escape } from './Leaderboard';
 import { cta, icon } from './Kit';
 import { super10CardMarkup, super10CardWords } from './Super10Card';
@@ -87,8 +88,8 @@ export function rivalsLine(record: RivalsRecord | null): string {
   return `${parts.join(' · ')} against friends`;
 }
 
-const face = (player: Player | null, cls: string) => player
-  ? `<img class="${cls}" src="${avatarSrc(player.avatar)}" alt="" width="44" height="44">`
+const face = (player: Player | null, cls: string, avatar = player?.avatar ?? NO_NAME_AVATAR) => avatar !== null
+  ? `<img class="${cls}" src="${avatarSrc(avatar)}" alt="" width="44" height="44">`
   : `<span class="${cls} is-guest">${icon('user')}</span>`;
 
 /** Everything on the screen that is about this player, by the id it is drawn into. */

@@ -1,4 +1,4 @@
-import { NO_NAME } from '../game/portal';
+import { NO_NAME, NO_NAME_AVATAR } from '../game/portal';
 import { TITLE as BRAND_TITLE } from '../game/brand';
 import { keyCardMarkup, type KeyView } from './CareerKey';
 import { passwordCardMarkup } from './Password';
@@ -140,7 +140,7 @@ function stageMarkup(card: StatsSlide, i: number, on: boolean): string {
  */
 function heroMarkup(card: StatsSlide, who: { name: string; avatar: number } | null, bio: string | null, i: number, on: boolean): string {
   const { facts } = card;
-  const face = who ? kitMarkup(who.avatar, who.name) : '<span class="board-kit is-empty" aria-hidden="true"></span>';
+  const face = who ? kitMarkup(who.avatar, who.name) : noFace();
   const line = bio ? `<p class="ps-bio">“${escape(bio)}”</p>`
     : who ? `<button type="button" class="mp-bio-add" data-bio-add><span aria-hidden="true">+</span><span>Add a line about you</span></button>` : '';
   const place = (n: number | null | undefined) => (n ? `#${n}` : '—');
@@ -192,10 +192,13 @@ function slideMarkup(card: StatsSlide, first: boolean, live: boolean, password: 
       </div>`;
 }
 
+/** A player with no name: the portal's own face for him, or the empty ring. */
+const noFace = () => NO_NAME_AVATAR === null ? '<span class="board-kit is-empty" aria-hidden="true"></span>' : kitMarkup(NO_NAME_AVATAR, NO_NAME);
+
 /** The career card, in its tier's material. */
 export function cardMarkup(facts: StatsFacts, who: { name: string; avatar: number } | null, first = true): string {
   const tier = facts.tier.key;
-  const face = who ? kitMarkup(who.avatar, who.name) : '<span class="board-kit is-empty" aria-hidden="true"></span>';
+  const face = who ? kitMarkup(who.avatar, who.name) : noFace();
   // One edit key a rail, on the first card, so the id stays one a page; the
   // others carry the same key by class and do the same thing.
   const edit = who ? `<button${first ? ' id="stats-edit"' : ''} class="st-edit" type="button" aria-label="Edit your name, kit and batting hand">${PENCIL}</button>` : '';

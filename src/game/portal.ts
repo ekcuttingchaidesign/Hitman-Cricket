@@ -23,3 +23,5 @@ export const ON_PORTAL = PORTAL !== '';
 export const PORTAL_TITLE = 'Super Slogger Cricket';
 /** What a player with no name is called on their own stats: a portal's player never gives one. */
 export const NO_NAME = ON_PORTAL ? 'Your Stats' : 'Guest';
+/** The face a portal's player bats under, never having picked one: the India-blue kit, a lad with curly hair. */
+export const NO_NAME_AVATAR = ON_PORTAL ? 1 : null;
