@@ -37,6 +37,10 @@
 .rc-bar.is-now i{position:absolute;inset:0;background:currentColor;transform-origin:0 50%;transform:scaleX(0);animation:rc-fill var(--rc-ms,6500ms) linear forwards}
 .rc.is-held .rc-bar.is-now i{animation-play-state:paused}
 @keyframes rc-fill{to{transform:scaleX(1)}}
+/* The bar is the story's clock, not motion: the game's reduced-motion rule
+   cuts every animation to .01ms, which ran the posters through to the end in
+   half a second on an iPhone with Reduce Motion on (2 December 2026). */
+@media (prefers-reduced-motion:reduce){.rc-bar.is-now i{animation-duration:var(--rc-ms,6500ms)!important}}
 .rc-close{position:absolute;right:16px;top:7px;width:22px;height:22px;z-index:4;padding:0;border:0;background:none;color:inherit;cursor:pointer}
 .rc-close svg{width:22px;height:22px;display:block}
 
