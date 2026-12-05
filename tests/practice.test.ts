@@ -56,6 +56,7 @@ describe('every switch the game reads', () => {
     replay: 'the action replay once a ball is dead, a camera and the same ball told again: nothing bowled, scored or counted under it',
     replayangle: 'which camera the action replay is shown from; nothing about the ball',
     cam: 'which camera the innings is watched through, Classic, Pro Cam or Broadcast: only the picture, the swipes read the way it shows them, and the field judged from the classic view',
+    starter: 'the portal build\'s starter balls for a new player, asked for again: a taught stroke paid as the lesson says, in a portal build only',
     cues: 'the portal build\'s shot cues before the first ball, asked for again: lines and chips, nothing about the batting',
     keeperintro: 'the keeper\'s coach card at the first spinner\'s ball, asked for again; it changes nothing about the batting',
     camturn: 'Pro Cam and Close going after the ball off the bat turned off: only where the camera looks',

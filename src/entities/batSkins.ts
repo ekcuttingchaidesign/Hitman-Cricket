@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SKIN } from './batGeometry';
 import type { BatId } from '../game/dressing';
+import { ON_PORTAL } from '../game/portal';
 
 /**
  * The sticker sheets, one a bat, drawn on the Figma template (Skin templates →
@@ -17,7 +18,8 @@ const SHEETS: Partial<Record<BatId, string>> = {
   icecold: new URL('../assets/bats/icecold.webp', import.meta.url).href,
   savage: new URL('../assets/bats/savage.webp', import.meta.url).href,
   inferno: new URL('../assets/bats/inferno.webp', import.meta.url).href,
-  hitman: new URL('../assets/bats/hitman.webp', import.meta.url).href,
+  // The portal build's top bat says SLOGGER down the blade (`src/assets/portal/bat-slogger.webp`), not HITMAN.
+  hitman: ON_PORTAL ? new URL('../assets/portal/bat-slogger.webp', import.meta.url).href : new URL('../assets/bats/hitman.webp', import.meta.url).href,
   goldenarrow: new URL('../assets/bats/goldenarrow.webp', import.meta.url).href,
   dhoom: new URL('../assets/bats/dhoom.webp', import.meta.url).href,
   chainreaction: new URL('../assets/bats/chainreaction.webp', import.meta.url).href,

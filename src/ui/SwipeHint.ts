@@ -132,3 +132,33 @@ export function howToBatMarkup(left: boolean): string {
     + `</div>`
     + `<div class="ph-foot ph-k">Arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</div>`;
 }
+
+/**
+ * One stroke's cue for a starter ball (`src/game/starter.ts`): its line from
+ * the bat to its chip, lit, and under the batter the swipe in words, or its
+ * keys on a keyboard. Up from the moment the bowler sets off until the ball is
+ * dealt with; it takes no touch, so the swipe goes through it to the game.
+ */
+export function starterCue(host: HTMLElement, at: { x: number; y: number; under: number }, lane: number, left = false): SwipeHint {
+  const cue = CUES.find(one => one.lane === lane) ?? CUES[2];
+  const stroke = laneFor(lane, left);
+  const wide = document.body.classList.contains('land');
+  const [x, y] = wide ? cue.wide : cue.tall;
+  const dx = x * (left ? -1 : 1) * (wide ? .8 : 1), dy = y;
+  const hint = document.createElement('div');
+  hint.className = 'swipe-hint is-starter';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.style.setProperty('--x', `${Math.round(at.x)}px`);
+  hint.style.setProperty('--y', `${Math.round(at.y)}px`);
+  hint.style.setProperty('--under', `${Math.round(at.under)}px`);
+  hint.innerHTML = '<svg class="sc-lines" viewBox="-600 -600 1200 1200" aria-hidden="true">'
+    + `<line class="sc-line is-lit" x1="0" y1="0" x2="${dx}" y2="${dy}" style="--i:0"/><circle class="sc-contact" r="6"/></svg>`
+    + `<span class="sc-chip is-lit" style="--dx:${dx};--dy:${dy};--a:${stroke.angle}deg;--i:0">`
+    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keycaps(stroke.keys)}</span></span><b>${stroke.name}</b></span>`
+    + `<span class="sc-word">${stroke.swipe.toUpperCase()}</span>`
+    + `<span class="sc-also">Press ${keycaps(stroke.keys)} as the ball arrives</span>`;
+  host.appendChild(hint);
+  requestAnimationFrame(() => hint.classList.add('is-on'));
+  let closed = false;
+  return { close() { if (closed) return; closed = true; hint.classList.remove('is-on'); window.setTimeout(() => hint.remove(), 300); } };
+}

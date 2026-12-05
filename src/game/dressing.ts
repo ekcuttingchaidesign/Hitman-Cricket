@@ -283,7 +283,7 @@ export function batSteps(id: BatId, r: DressingRecord): Step[] | null {
       const progress = (m: CareerMode) => (Math.min(1, measure(r, m) / at('hitman', m)) + Math.min(1, since(r, m) / (at('hitman', m) / 4))) / 2;
       const m = [...MODES].sort((a, b) => progress(b) - progress(a))[0];
       return [
-        { text: `Reach Hitman in ${MODE_NAME[m]}`, now: measure(r, m), of: at('hitman', m), mode: STEP_MODE[m] },
+        { text: `Reach ${ON_PORTAL ? 'Super Slogger' : 'Hitman'} in ${MODE_NAME[m]}`, now: measure(r, m), of: at('hitman', m), mode: STEP_MODE[m] },
         { text: 'Then a quarter more, since launch', now: since(r, m), of: Math.round(at('hitman', m) / 4), mode: STEP_MODE[m] },
       ];
     }

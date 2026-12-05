@@ -642,6 +642,8 @@ export class DeliveryGenerator {
    * delivery pitched up on off stump, nothing moving, every time.
    */
   drill(style: DeliveryStyle, line: BallLine) { this.drilled = { style, line }; }
+  /** Back to the plan's own bowling after a drill. */
+  undrill() { this.drilled = null; }
   /** The level over `over` is bowled at, in a plan by blocks. */
   levelAt(over: number): Level | null {
     const blocks = this.plan.blocks;

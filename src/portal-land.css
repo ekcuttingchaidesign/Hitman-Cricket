@@ -173,3 +173,6 @@ body:not(.keys) .ph-pair>.ph-t{display:flex}
 .ph-foot{display:flex;align-items:center;gap:calc(var(--u) * 6);font:500 calc(var(--u) * 11)/1 var(--f-ui);color:var(--c-text-3)}
 .ph-foot kbd{min-width:calc(var(--u) * 22);height:calc(var(--u) * 22)}
 .ph-foot i{display:none}
+
+/* A starter ball's cue (`starterCue`) says what to do under the batter; the line the game says there steps aside for it. */
+body.portal .stage:has(.swipe-hint.is-starter.is-on) .phase-label{visibility:hidden}

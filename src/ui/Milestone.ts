@@ -39,6 +39,11 @@
  */
 
 import type { Milestone, Moment } from '../game/milestone';
+import { ON_PORTAL } from '../game/portal';
+
+/** Six sixes' tag and the line under it: YUVI asks if that is you; a portal names no real player. */
+const SIXES_TAG = ON_PORTAL ? 'LEGEND' : 'YUVI';
+const SIXES_ASK = ON_PORTAL ? 'all six of them!' : 'is that you?';
 
 interface Point { x: number; y: number }
 export interface BatterOnScreen { feet: Point; head: Point; bat: Point; width: number; height: number }
@@ -291,9 +296,9 @@ function slam(x: number, y: number, size: number, tilt: number, delay: number, w
  */
 function tagged(x: number, y: number, size: number, tilt: number, delay: number, pen: number) {
   const text = (cls: string, dx = 0, dy = 0) =>
-    `<text class="${cls}" x="${f(x + dx)}" y="${f(y + dy)}" font-size="${f(size)}">YUVI</text>`;
+    `<text class="${cls}" x="${f(x + dx)}" y="${f(y + dy)}" font-size="${f(size)}">${SIXES_TAG}</text>`;
   const depth = Array.from({ length: 7 }, (_, i) => text('cy-yuvi-depth', (i + 1) * size * .012, (i + 1) * size * .014)).join('');
-  const w = size * 1.12;
+  const w = size * 1.12 * SIXES_TAG.length / 4;
   const swoosh = `M${f(x - w)} ${f(y + size * .2)}Q${f(x - w * .2)} ${f(y + size * .36)} ${f(x + w * 1.05)} ${f(y + size * .08)}`;
   const sparkle = (px: number, py: number, r: number) =>
     `M${f(px)} ${f(py - r)}L${f(px)} ${f(py + r)}M${f(px - r)} ${f(py)}L${f(px + r)} ${f(py)}`;
@@ -400,7 +405,7 @@ function yuvi(at: BatterOnScreen, s: number, pen: number, random: () => number):
   // YUVI, once, big: beside him on whichever side has the room, and where
   // neither does — a phone held upright — on the pitch below his feet. The
   // question goes under it, with an arrow from it to the man.
-  const tag = Math.min(size * 1.3, s * 1.0, W * .24, 150), tagWide = tag * 2.3;
+  const tag = Math.min(size * 1.3, s * 1.0, W * .24, 150) * Math.min(1, 4 / SIXES_TAG.length * 1.15), tagWide = tag * 2.3 * SIXES_TAG.length / 4;
   const roomLeft = x - s * .8 - 16, roomRight = W - x - s * .8 - 16;
   const side = roomRight >= tagWide ? 1 : roomLeft >= tagWide ? -1 : 0;
   const spot = side
@@ -412,10 +417,10 @@ function yuvi(at: BatterOnScreen, s: number, pen: number, random: () => number):
   const ask = Math.max(18, tag * .3);
   const askAt = { x: spot.x, y: spot.y + tag * .62 + ask };
   marks.push(`<g class="cy-slam is-ask" style="--delay:620ms"><text class="cy-ask" x="${f(askAt.x)}" y="${f(askAt.y)}" font-size="${f(ask)}" `
-    + `transform="skewX(-10) translate(${f(askAt.y * .176)} 0)">is that you?</text></g>`);
+    + `transform="skewX(-10) translate(${f(askAt.y * .176)} 0)">${SIXES_ASK}</text></g>`);
   // Beside him, from the end of the question nearest him round to his chest;
   // below him, from just over YUVI straight up at him, clear of both words.
-  const askHalf = ask * 2.75;
+  const askHalf = ask * 2.75 * SIXES_ASK.length / 12;
   const from = side
     ? { x: askAt.x - side * (askHalf + ask * .35), y: askAt.y - ask * .35 }
     : { x: spot.x - tagWide * .3, y: spot.y - tag * .95 };
@@ -431,7 +436,7 @@ function yuvi(at: BatterOnScreen, s: number, pen: number, random: () => number):
 
   marks.push(...stars(x, at.head.y, s, random, pen,
     [[-1.25, -.4, .14], [1.2, -.7, .13], [-.95, .95, .1], [1.05, .85, .1], [.1, -1.25, .09], [-1.5, .3, .08]], 300));
-  return { marks, dots: size, fire: true, said: 'Six sixes. Yuvi, is that you?' };
+  return { marks, dots: size, fire: true, said: ON_PORTAL ? 'Six sixes. Legend.' : 'Six sixes. Yuvi, is that you?' };
 }
 
 /**

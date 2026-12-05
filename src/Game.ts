@@ -57,6 +57,7 @@ import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_M
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
 import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
+import { STARTER, STARTER_SLOWMO, STARTER_SLOW_FROM, STARTER_SLOW_TO, STARTER_TRIES, starterOutcome } from './game/starter';
 import type { Delivery, Ending, GamePhase, ShotAttempt, ShotOutcome, ShotType, TimingGrade } from './game/types';
 import type { BoardFrame, PauseTone, Primed } from './ui/HUD';
 import { BOARD_MODES, type BoardContext } from './ui/Board';
@@ -192,7 +193,7 @@ import { AWAY_MS, STALL_MS } from './server/knockout-store';
 import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
 import { ON_PORTAL } from './game/portal';
-import { swipeHint } from './ui/SwipeHint';
+import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
 
@@ -3420,6 +3421,9 @@ export class Game {
     // `?cover=1`: the cover drive's ball every time, to play the stroke over
     // and over. Practice, so it counts for nothing; and not in a Rival Match.
     if (this.coverDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'OFF');
+    // A portal's new player's first three balls (`src/game/starter.ts`).
+    this.starter = this.starterDue() ? 0 : -1; this.starterTries = 0; this.starterCue?.close(); this.starterCue = null;
+    if (this.starter === 0) this.mark('starter', 'Starter balls bowled');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
     this.input.reset(); this.scene.reset();
     const look = this.myLook(); this.scene.dressBatter(look.outfit, look.bat, look.guard, this.super10 ? this.super10Kit() : null);
@@ -3630,6 +3634,39 @@ export class Game {
       // A beat to get set before he runs in: straight off the card, the ball was on him before his thumb was ready.
       this.keeperHeld = this.elapsed + KEEPER_SETTLE_MS;
     }, [KEEPER_STEP], { game: this.coachGame, place: spot => spot === 'keeper' ? this.scene.keeperOnScreen() : null });
+  }
+  /** The starter ball being bowled (`src/game/starter.ts`), or -1; and how often this one has come. */
+  private starter = -1;
+  private starterTries = 0;
+  private starterCue: { close(): void } | null = null;
+  /** `?starter=1` bowls the starter balls in any portal Blast, debug or not, for looking at them. */
+  private readonly starterAsked = new URLSearchParams(location.search).get('starter') === '1';
+  /** A portal's new player, in a Blast of their own: nothing counted in any mode yet. */
+  private starterDue() {
+    if (!ON_PORTAL || this.mode !== 'CLASSIC' || this.super10 || this.knockout || this.challenge.playing || this.matchPlay || this.demoing) return false;
+    return this.starterAsked || (!this.debug && this.careerInnings() === 0);
+  }
+  /** The one stroke a starter ball asks for, drawn from the bat while the bowler runs in. */
+  private showStarterCue(lane: number) {
+    this.starterCue?.close();
+    const at = this.scene.batterOnScreen();
+    const bat = at.head.y + (at.feet.y - at.head.y) * .62;
+    this.starterCue = starterCue(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, lane, readHand() === 'left');
+  }
+  /** A starter ball's outcome: paid as the step says when its stroke was played, never a wicket (`starterOutcome`). */
+  private starterBall(real: ShotOutcome): ShotOutcome {
+    const step = STARTER[this.starter], delivery = this.delivery!, attempt = this.attempt;
+    this.starterCue?.close(); this.starterCue = null;
+    const grade = attempt ? this.gradeFor(delivery, attempt) : 'MISS';
+    const good = (this.windows.perfect + this.windows.good) / 2;
+    const { outcome, paid } = starterOutcome(step, real, attempt?.shotType, grade,
+      offset => resolveShot(delivery, attempt ? { ...attempt, inputTimeMs: delivery.idealContactTimeMs + offset } : null, this.rng, false, this.windows), good);
+    this.starterTries++;
+    if (paid || this.starterTries >= STARTER_TRIES) {
+      this.mark(`starter-${this.starter + 1}-${paid ? 'paid' : 'skipped'}`, 'A starter ball');
+      this.starter = this.starter + 1 < STARTER.length ? this.starter + 1 : -1; this.starterTries = 0;
+    }
+    return outcome;
   }
   /** HOW TO PLAY asked for the shot cues on the portal: shown at the next first ball, whatever was shown before. */
   private cuesAsked = false;
@@ -5816,6 +5853,11 @@ export class Game {
     if (this.replay) return this.replay.start === null || this.replay.ending !== null ? 1 : replayPace(this.elapsed - this.replay.start - this.replay.times.contact);
     // The catch camera slows through the take (`catchPace`).
     if (this.catchCam?.on) return catchPace(this.elapsed - this.catchCam.take);
+    // A starter ball slows as it reaches him, so the swipe it asks for has time (`STARTER_SLOWMO`).
+    if (this.starter >= 0 && this.delivery && (this.phase === 'BALL_IN_FLIGHT' || this.phase === 'SHOT_RESOLVE')) {
+      const to = this.delivery.idealContactTimeMs - this.elapsed;
+      if (to < STARTER_SLOW_FROM && to > -STARTER_SLOW_TO) return STARTER_SLOWMO;
+    }
     if (this.phase !== 'SHOT_RESOLVE' || !this.outcome?.advance) return 1;
     const since = this.elapsed - this.contactAt;
     // Two thirds speed, chosen from three playtest builds side by side. It
@@ -5861,11 +5903,14 @@ export class Game {
       if (this.yorkerDrill && !this.challenge.playing && !this.matchPlay) this.generator.drill('YORKER', (['OFF', 'MIDDLE', 'LEG'] as const)[Math.floor(Math.random() * 3)]);
       const fuller = this.heliDrill && !this.challenge.playing && !this.matchPlay && this.lesson < 0 && this.heliBalls++ % 2 === 1;
       if (this.heliDrill && !this.challenge.playing && !this.matchPlay) this.generator.drill(fuller ? 'FAST' : 'YORKER', (['OFF', 'MIDDLE', 'LEG'] as const)[Math.floor(Math.random() * 3)]);
+      const starterStep = this.starter >= 0 ? STARTER[this.starter] : null;
+      if (starterStep) this.generator.drill(starterStep.style, starterStep.line);
       this.delivery = this.lesson >= 0 ? tutorialDelivery(TUTORIAL[this.lesson], this.elapsed + GAME.runupMs)
         : this.matchPlay ? this.matchBowled(this.elapsed + GAME.runupMs)
         : this.chargeable(this.generator.next(this.elapsed + GAME.runupMs));
       // The fuller ball: a quick one pitched up to a half-volley at the shin (`FULLER`).
       if (fuller) this.delivery = { ...this.delivery, bounceZ: FULLER.bounce, rise: FULLER.rise, full: true };
+      if (starterStep) { if (this.coverDrill) this.generator.drill('NORMAL', 'OFF'); else this.generator.undrill(); this.showStarterCue(starterStep.lane); }
       this.lightDay();
       this.attempt = null; this.outcome = null; this.bounced = false; this.specials = []; this.primed = null; this.chargeBall = false; this.meetsAt = 1;
       this.kept = null; this.keptSwing = null;
@@ -5999,6 +6044,7 @@ export class Game {
       if (this.outcome.fielder) this.mark(`fielded-${this.outcome.fielder.how}`, 'A ball fielded');
       if (lane && struck >= 4 && this.outcome.runs >= 4) this.s10.boundaries.push(line);
     }
+    if (!step && this.starter >= 0) this.outcome = this.starterBall(this.outcome);
     // Super Knockout's free hit: a wicket on it does not count (`freeHitOf`).
     if (!step && this.knockout?.freeHitOn(this.score.balls)) this.outcome = freeHitOf(this.outcome);
     if (step) this.hud.coachPlayed(step.praise, this.outcome.madeBatContact);
