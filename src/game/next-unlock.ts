@@ -9,7 +9,8 @@ import { onShelf } from './dressing-ids.js';
  * the innings to where it stands now, the part this innings added lit.
  *
  * Ready instead, when something was unlocked this innings and is not being
- * worn: its moment was put off with LATER, and a tap on the card wears it.
+ * worn: its moment was put off with LATER, and a tap on the card wears it
+ * (equips it, for a bat).
  */
 export type ShelfKey = `kit:${OutfitId}` | `bat:${BatId}`;
 
@@ -66,7 +67,7 @@ export function nextUnlock(before: DressingRecord, after: DressingRecord, wearin
   const fresh = LADDER.find(key => owned(key, after, now) && !owned(key, before, now) && key.slice(4) !== (key.startsWith('kit:') ? wearing.outfit : wearing.bat));
   if (fresh) {
     const steps = stepsOf(fresh, after) ?? [], last = steps[steps.length - 1];
-    return { ...base(fresh), state: 'ready', goal: last?.text ?? '', toGo: 'Yours now', from: 0, to: 1, gain: 'Unlocked: tap to wear it', count: last ? `${last.of.toLocaleString('en-IN')} / ${last.of.toLocaleString('en-IN')}` : '' };
+    return { ...base(fresh), state: 'ready', goal: last?.text ?? '', toGo: 'Yours now', from: 0, to: 1, gain: fresh.startsWith('bat:') ? 'Unlocked: tap to equip it' : 'Unlocked: tap to wear it', count: last ? `${last.of.toLocaleString('en-IN')} / ${last.of.toLocaleString('en-IN')}` : '' };
   }
   const open = LADDER.filter(key => stepsOf(key, after) && !owned(key, after, now));
   if (!open.length) return null;

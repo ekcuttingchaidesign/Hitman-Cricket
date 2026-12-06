@@ -23,7 +23,7 @@ export interface UnlockHandlers {
 
 /**
  * The portal build's way of it (Figma "For game portals", U2 and P4): the last
- * key is WEAR IT & PLAY, which puts it on and goes straight out to bat again,
+ * key is WEAR IT & PLAY (EQUIP & PLAY for a bat), which puts it on and goes straight out to bat again,
  * and under LATER, what the next unlock takes.
  */
 export interface UnlockOptions {
@@ -83,7 +83,8 @@ export class UnlockMoment {
 
   private start() {
     const item = this.items[this.index], words = unlockWords(item), last = this.index === this.items.length - 1;
-    if (this.options.play) words.key = last ? 'WEAR IT & PLAY' : 'WEAR IT';
+    // A kit is worn and a bat equipped: WEAR IT & PLAY, EQUIP & PLAY.
+    if (this.options.play) words.key = item.moment.kind === 'bat' ? (last ? 'EQUIP & PLAY' : 'EQUIP IT') : (last ? 'WEAR IT & PLAY' : 'WEAR IT');
     this.root.classList.remove('is-revealed');
     this.root.style.setProperty('--glow', words.glow);
     this.root.setAttribute('aria-label', words.eyebrow);

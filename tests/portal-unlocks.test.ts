@@ -61,7 +61,7 @@ describe('the portal ladder', () => {
 describe('the Next unlock card', () => {
   it('after the first innings with Boom put off, shows Boom ready to wear', () => {
     const u = next.nextUnlock(record(), record({ innings: 1, runs: 30 }), WEARING, AFTER_DIWALI)!;
-    expect(u).toMatchObject({ id: 'boom', state: 'ready', toGo: 'Yours now' });
+    expect(u).toMatchObject({ id: 'boom', state: 'ready', toGo: 'Yours now', gain: 'Unlocked: tap to equip it' });
   });
 
   it('with Boom on, shows Crimson almost there: one more innings', () => {
