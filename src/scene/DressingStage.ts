@@ -143,9 +143,16 @@ class ShowBat {
   /** The scan, where it has got to down the blade: nought at the handle, one at the toe; past one, all revealed. */
   readonly reveal = { uReveal: { value: 2 }, uGlow: { value: new THREE.Color('#46D2FF') }, uWillow: { value: new THREE.Color('#e0b77a') } };
   private bladeMesh!: THREE.Mesh;
+  /**
+   * White, standing in for the sheet until it has loaded (and for a bat with
+   * none): the scan's shader samples `map`, and compiled without one it
+   * failed, so the blade was not drawn at all, the grip alone, until the sheet
+   * arrived and the material was built again.
+   */
+  private static readonly BLANK = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; })();
   /** The blade bare willow above nothing and its stickers behind a moving scan line, with a honeycomb of light on the line. */
   readonly revealing = (() => {
-    const material = willowMaterial(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5 }));
+    const material = willowMaterial(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .5, map: ShowBat.BLANK }));
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, this.reveal);
       shader.fragmentShader = 'uniform float uReveal; uniform vec3 uGlow; uniform vec3 uWillow;\n' + shader.fragmentShader
@@ -178,7 +185,7 @@ class ShowBat {
     return batSheet(bat.id).then(sheet => {
       if (asked !== this.asked) return;
       this.blade.map = sheet; this.blade.color.set(sheet ? 0xffffff : 0xe0b77a); this.blade.needsUpdate = true;
-      this.revealing.map = sheet; this.revealing.needsUpdate = true;
+      this.revealing.map = sheet ?? ShowBat.BLANK; this.revealing.needsUpdate = true;
     });
   }
 }
@@ -382,8 +389,12 @@ export class DressingStage {
     this.spin = 0; this.spinV = 0; this.glow.set(what.kind === 'bat' ? what.bat.glow : what.from.glow);
     this.batter.reset();
     if (what.kind === 'bat') {
-      this.holder.visible = false; this.showBat.root.visible = true;
-      void this.showBat.hold(what.bat);
+      // Out of sight until its sheet is in, and the moment's clock started then, so the scan runs down the bat's own stickers.
+      this.holder.visible = false; this.showBat.root.visible = false;
+      void this.showBat.hold(what.bat).then(() => {
+        if (this.moment?.what !== what) return;
+        this.moment.at = performance.now(); this.showBat.root.visible = true;
+      });
       this.showBat.scanning(true); this.showBat.setGrip('#B9C2CA');
       this.showBat.reveal.uReveal.value = -.08; this.showBat.reveal.uGlow.value.set(what.bat.glow);
     } else {
