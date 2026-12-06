@@ -1,4 +1,5 @@
 import { cta } from './Kit';
+import { ON_PORTAL } from '../game/portal';
 import { escape } from './Leaderboard';
 import type { BatSkin } from '../game/dressing';
 import type { DressingStage, Moment, StageKit } from '../scene/DressingStage';
@@ -16,8 +17,19 @@ export interface UnlockItem {
 export interface UnlockHandlers {
   /** TAKE IT IN or WEAR IT NOW: it goes on, and goes out to bat. */
   wear(shelf: 'kit' | 'bat', id: string): void;
-  /** The last one put away. */
-  done(): void;
+  /** The last one put away; `play` when it went with WEAR IT & PLAY, which walks out to the next innings. */
+  done(play?: boolean): void;
+}
+
+/**
+ * The portal build's way of it (Figma "For game portals", U2 and P4): the last
+ * key is WEAR IT & PLAY, which puts it on and goes straight out to bat again,
+ * and under LATER, what the next unlock takes.
+ */
+export interface UnlockOptions {
+  play?: boolean;
+  /** Markup for what comes next, under the last one's keys. */
+  teaser?: string;
 }
 
 type Bit = { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; c: string; life: number };
@@ -25,7 +37,9 @@ type Bit = { x: number; y: number; vx: number; vy: number; r: number; vr: number
 export function unlockWords(item: UnlockItem): { eyebrow: string; name: string; line: string; key: string; glow: string } {
   const thing: StageKit | BatSkin = item.moment.kind === 'bat' ? item.moment.bat : item.moment.to;
   return {
-    eyebrow: item.moment.kind === 'bat' ? 'New bat unlocked' : 'New kit unlocked',
+    // On a portal Boom is the first innings' reward (`batSteps`), not a key in the room.
+    eyebrow: ON_PORTAL && item.moment.kind === 'bat' && item.moment.bat.id === 'boom' ? 'Innings one done · your first bat'
+      : item.moment.kind === 'bat' ? 'New bat unlocked' : 'New kit unlocked',
     name: thing.name.toUpperCase(),
     line: thing.line,
     key: item.moment.kind === 'bat' ? 'TAKE IT IN' : 'WEAR IT NOW',
@@ -42,7 +56,7 @@ export class UnlockMoment {
   private index = 0;
   private readonly reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(host: HTMLElement, private readonly items: UnlockItem[], private readonly stage: DressingStage, private readonly handlers: UnlockHandlers) {
+  constructor(host: HTMLElement, private readonly items: UnlockItem[], private readonly stage: DressingStage, private readonly handlers: UnlockHandlers, private readonly options: UnlockOptions = {}) {
     this.root = document.createElement('div');
     this.root.id = 'unlock-overlay'; this.root.className = 'ul-overlay';
     this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-modal', 'true'); this.root.setAttribute('aria-live', 'polite');
@@ -68,13 +82,15 @@ export class UnlockMoment {
   }
 
   private start() {
-    const item = this.items[this.index], words = unlockWords(item);
+    const item = this.items[this.index], words = unlockWords(item), last = this.index === this.items.length - 1;
+    if (this.options.play) words.key = last ? 'WEAR IT & PLAY' : 'WEAR IT';
     this.root.classList.remove('is-revealed');
     this.root.style.setProperty('--glow', words.glow);
     this.root.setAttribute('aria-label', words.eyebrow);
     this.root.querySelector('#unlock-words')!.innerHTML = `<span class="ul-eyebrow">${escape(words.eyebrow)}</span><h2 class="ul-name${words.name.length > 12 ? ' is-long' : ''}">${escape(words.name)}</h2>`
       + `<p class="ul-line">${escape(words.line)}</p>${cta({ kind: 'primary', label: words.key, id: 'unlock-take', wide: true })}`
-      + `<button type="button" class="ul-later" id="unlock-later">${this.index < this.items.length - 1 ? 'NEXT' : 'LATER'}</button>`;
+      + `<button type="button" class="ul-later" id="unlock-later">${this.index < this.items.length - 1 ? 'NEXT' : 'LATER'}</button>`
+      + (last && this.options.teaser ? this.options.teaser : '');
     this.bits = [];
     this.stage.play(item.moment, () => this.reveal(words.glow, item));
     this.place();
@@ -84,7 +100,9 @@ export class UnlockMoment {
   private place = () => {
     const box = this.stage.canvas.getBoundingClientRect();
     const label = this.root.querySelector('.ul-scanning')!.getBoundingClientRect(), words = this.root.querySelector('#unlock-words')!.getBoundingClientRect();
-    if (box.height) this.stage.frameMoment(label.bottom - box.top + 6, words.top - box.top + 10);
+    // Side by side on a wide screen (a portal's landscape): the moment has its half's whole height.
+    const beside = words.left >= box.right - 4;
+    if (box.height) this.stage.frameMoment(label.bottom - box.top + 6, beside ? box.height - 16 : words.top - box.top + 10);
   };
 
   private reveal(glow: string, item: UnlockItem) {
@@ -98,11 +116,12 @@ export class UnlockMoment {
     const target = (event.target as HTMLElement).closest<HTMLElement>('button');
     if (!target || !this.root.classList.contains('is-revealed')) return;
     const m = this.items[this.index].moment;
-    if (target.id === 'unlock-take') this.handlers.wear(m.kind, m.kind === 'bat' ? m.bat.id : m.to.id);
+    const take = target.id === 'unlock-take';
+    if (take) this.handlers.wear(m.kind, m.kind === 'bat' ? m.bat.id : m.to.id);
     else if (target.id !== 'unlock-later') return;
     this.index += 1;
     if (this.index < this.items.length) this.start();
-    else this.handlers.done();
+    else this.handlers.done(take && !!this.options.play);
   };
 
   private confetti(colours: string[]) {

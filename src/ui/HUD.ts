@@ -582,6 +582,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
                 </form>
               </div>
               <div id="card-portal" class="ec-portal hidden" role="button" tabindex="0" aria-label="My profile"></div>
+              <div id="card-unlock" class="ec-unlock hidden"></div>
               <div class="k-actions ec-doors">
                 <button id="claim" class="k-action is-board claim-key" type="button">REGISTER SCORE ON LEADERBOARD</button>
                 <button id="card-career" class="k-action is-career career-widget hidden" type="button">
@@ -756,6 +757,10 @@ ${knockoutRulesMarkup()}
     if (!document.fullscreenEnabled) this.$('fullscreen').classList.add('hidden');
     this.$('card-career').addEventListener('click', () => this.onStatsOpen?.());
     this.$('card-portal').addEventListener('click', () => this.onStatsOpen?.());
+    this.$('card-unlock').addEventListener('click', event => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>('#next-unlock');
+      if (card) this.onNextUnlock?.(card.dataset.shelf as 'kit' | 'bat', card.dataset.id ?? '', card.classList.contains('is-ready'));
+    });
     this.$('card-portal').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.onStatsOpen?.(); } });
     const dialog = this.$('help-dialog') as HTMLDialogElement;
     this.$('help-done').onclick = () => dialog.close();
@@ -1710,6 +1715,15 @@ ${knockoutRulesMarkup()}
    * has no board to be placed on, so this is where the innings took them; a
    * tap opens My profile. Null takes it off.
    */
+  /** The portal's Next unlock card under it (`nextUnlockMarkup`); null takes it off. */
+  portalUnlock(markup: string | null) {
+    const slot = this.$('card-unlock');
+    slot.innerHTML = markup ?? '';
+    slot.classList.toggle('hidden', !markup);
+  }
+  /** A tap on the Next unlock card: its shelf, its id, and whether it is one put off, ready to wear. */
+  onNextUnlock: ((shelf: 'kit' | 'bat', id: string, ready: boolean) => void) | null = null;
+
   portalCareer(markup: string | null) {
     const slot = this.$('card-portal');
     slot.innerHTML = markup ?? '';

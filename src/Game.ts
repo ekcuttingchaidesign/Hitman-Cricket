@@ -193,6 +193,8 @@ import { AWAY_MS, STALL_MS } from './server/knockout-store';
 import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
 import { ON_PORTAL } from './game/portal';
+import { nextUnlock } from './game/next-unlock';
+import { nextUnlockMarkup, unlockTeaserMarkup } from './ui/NextUnlock';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
@@ -1178,6 +1180,7 @@ export class Game {
     };
     this.hud.onBoardName = () => this.askProfile(false);
     this.hud.onStatsOpen = this.showStats;
+    this.hud.onNextUnlock = this.nextUnlockTapped;
     this.hud.onStatsPlay = mode => {
       this.hud.closeStats();
       this.choose(this.inningsOf(mode));
@@ -1609,10 +1612,45 @@ export class Game {
           // Over the room, the room puts it on too.
           this.dressing?.update(shelf === 'kit' ? { kit: id as OutfitId, wearing: id as OutfitId, shelf } : { bat: id as BatId, holding: id as BatId, shelf });
         },
-        done: () => { this.unlock?.close(); this.unlock = null; if (!this.hud.viewport.querySelector('#modes.hidden')) this.hud.modesFill(this.modeSelectView()); },
-      });
+        done: play => {
+          this.unlock?.close(); this.unlock = null;
+          if (!this.hud.viewport.querySelector('#modes.hidden')) this.hud.modesFill(this.modeSelectView());
+          this.drawNextUnlock();
+          // WEAR IT & PLAY: out to bat again, as PLAY AGAIN would.
+          if (play && this.phase === 'INNINGS_END') document.getElementById(this.surviving ? 'survive-again' : 'again')?.click();
+        },
+      }, ON_PORTAL && !preview ? { play: true, teaser: this.unlockTeaser() } : {});
     });
   }
+  /** What the next unlock takes once these are had, for under an unlock's keys on a portal. */
+  private unlockTeaser(): string | undefined {
+    const record = this.dressingRecord(), look = this.myLook();
+    const next = nextUnlock(record, record, { outfit: look.outfit.id, bat: look.bat.id });
+    return next ? unlockTeaserMarkup(next) : undefined;
+  }
+  /**
+   * The portal's end card: the next unlock, or one put off this innings, read
+   * against the career as the innings found it (`portalBefore`). Redrawn when
+   * an unlock is put away, since what it shows may just have been worn.
+   */
+  private portalBefore: { innings: number; record: DressingRecord } | null = null;
+  private drawNextUnlock() {
+    if (!ON_PORTAL) return;
+    const before = this.portalBefore;
+    if (!before || before.innings !== this.innings || this.phase !== 'INNINGS_END') { this.hud.portalUnlock(null); return; }
+    const look = this.myLook();
+    const next = nextUnlock(before.record, this.dressingRecord(), { outfit: look.outfit.id, bat: look.bat.id });
+    this.hud.portalUnlock(next ? nextUnlockMarkup(next) : null);
+  }
+  /** A tap on the end card's Next unlock: one put off goes on, anything else opens the room to look at it. */
+  private nextUnlockTapped = (shelf: 'kit' | 'bat', id: string, ready: boolean) => {
+    if (!ready) { this.openDressing('modes'); return; }
+    const now = readDressing();
+    writeDressing(shelf === 'kit' ? { ...now, outfit: id as OutfitId } : { ...now, bat: id as BatId });
+    const worn = this.myLook(); this.scene.dressBatter(worn.outfit, worn.bat, worn.guard);
+    this.dressingMark(`dressing-wear-${shelf}-${id}`, `Put on the ${shelf} ${id}`);
+    this.drawNextUnlock();
+  };
   private closeDressing() {
     const was = !!this.dressing;
     this.dressing?.close(); this.dressing = null;
@@ -7373,7 +7411,7 @@ export class Game {
     // own last word on the career and it is what the card would have drawn.
     const was = this.myCareer[mode]?.career ?? heldCareer(mode);
     let climbed = false;
-    if (ON_PORTAL) this.hud.portalCareer(null);
+    if (ON_PORTAL) { this.hud.portalCareer(null); this.hud.portalUnlock(null); this.portalBefore = { innings, record: this.dressingRecord() }; }
     const send = () => (ON_PORTAL ? Promise.resolve(countLocally<AnyCareer>(mode, tally, readPlayer()))
       : countInnings<AnyCareer>(this.player!, mode, tally, readPlayer(), nonce, look, this.scene.cameraId)).then(mine => {
       if (this.disposed) return true;
@@ -7393,7 +7431,11 @@ export class Game {
       };
       if (ON_PORTAL && this.innings === innings) {
         const facts = statsFacts(mode, mine.career, { name: '', avatar: 0, granted }, bestStanding(mode, placesOf(this.careerBoards[mode]?.boards ?? {}, this.player)));
-        this.hud.portalCareer(cardMarkup(facts, null) + roadToHitman(mode, facts.ladder));
+        // The road gives its place to the next unlock while there is one (Figma U1, P3); it stays on My profile.
+        const look = this.myLook();
+        const next = nextUnlock(this.portalBefore?.record ?? this.dressingRecord(), this.dressingRecord(), { outfit: look.outfit.id, bat: look.bat.id });
+        this.hud.portalCareer(cardMarkup(facts, null) + (next ? '' : roadToHitman(mode, facts.ladder)));
+        this.drawNextUnlock();
       }
       // The boards held from before this innings no longer have it on them, so
       // the next open asks again rather than drawing a career one innings old.

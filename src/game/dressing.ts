@@ -106,8 +106,46 @@ export interface BatSkin {
   limited?: { tag: string; line: string };
 }
 
+/**
+ * The portal build's ladder (Figma "For game portals", v13 · Unlocks): a
+ * portal's player plays one to three innings and goes, so the first unlocks
+ * land in the first innings, the second and the third, and the gaps widen
+ * after the sixth for a reason to come back. hitmancricket.in keeps its own:
+ * its players earned Crimson in 25 innings, and halving it would cheapen it.
+ * Nothing here can ask for what a portal has none of: Rival Matches, Super10.
+ */
+export const PORTAL_TARGETS = {
+  crimson: 2, violetBest: 100, electricBest: 100, electricRuns: 1500, lagoon: 100, goldBest: 50,
+  boom: 1, rage: 10, venom: 100, lonewolf: 1, meg: 500, icecold: 25, reign: 2000,
+} as const;
+const SITE_TARGETS = {
+  crimson: 25, violetBest: 200, electricBest: 150, electricRuns: 5000, lagoon: 500, goldBest: 0,
+  boom: 1, rage: 100, venom: 1000, lonewolf: 10, meg: 0, icecold: 250, reign: 10000,
+} as const;
+const T: { readonly [K in keyof typeof SITE_TARGETS]: number } = ON_PORTAL ? PORTAL_TARGETS : SITE_TARGETS;
+
+/** What each changed item says on a portal: what earned it, and in a few words what it takes. */
+const PORTAL_WORDS: Partial<Record<OutfitId | BatId, { line: string; short: string }>> = {
+  boom: { line: 'Every slogger starts with a Boom.', short: 'First innings' },
+  crimson: { line: 'Two innings in. You look the part now.', short: '2 innings' },
+  venom: { line: '100 career runs. One bite is all it takes.', short: '100 runs' },
+  rage: { line: '10 career sixes. Head down, horns out.', short: '10 sixes' },
+  gold: { line: 'Fifty in the Blast. Buzzing.', short: '50 in the Blast' },
+  lonewolf: { line: 'A Test Survival won. Out there on your own.', short: 'A Survival win' },
+  meg: { line: '500 career runs. Something big in the water.', short: '500 runs' },
+  forest: { line: 'Emerging Player in a mode.', short: 'Emerging in a mode' },
+  icecold: { line: '25 career sixes. Cool head, hot hands.', short: '25 sixes' },
+  violet: { line: 'A hundred in a Test Marathon.', short: 'A Test hundred' },
+  electric: { line: '100 in a Blast, and 1,500 Blast runs.', short: '100 and 1,500 Blast runs' },
+  reign: { line: '2,000 career runs. Long may it last.', short: '2,000 runs' },
+  lagoon: { line: '100 finished innings.', short: '100 innings' },
+};
+function portalWords<T extends { id: OutfitId | BatId; line: string; short: string }>(items: T[]): T[] {
+  return ON_PORTAL ? items.map(item => ({ ...item, ...PORTAL_WORDS[item.id] })) : items;
+}
+
 /** Every kit there has ever been, the limited ones past their time too: `outfitOf` reads them all. */
-export const ALL_OUTFITS: readonly Outfit[] = [
+export const ALL_OUTFITS: readonly Outfit[] = portalWords<Outfit>([
   // Production's kit to the last colour (`BATTER_KITS.home`): the room is where it is shown off, not changed.
   { id: 'home', name: 'OG Navy', shirt: '#2F5A88', helmet: '#2A527C', trousers: '#F4F0E4', pads: '#FDFCF4', trim: '#ED7044', number: '#ED7044', glow: '#ED7044', line: 'Your kit from day one.', short: 'Free' },
   // Papaya: orange with white trousers, free beside OG Navy, for a player who wants colour from the first ball.
@@ -124,10 +162,10 @@ export const ALL_OUTFITS: readonly Outfit[] = [
   { id: 'violet', name: 'Thanos Eclipse', shirt: '#5232A6', helmet: '#5435A8', trousers: '#ECE8E3', pads: '#E9E4DE', trim: '#5232A6', number: '#FFFFFF', glow: '#8B5CFF', line: 'A double hundred in a Test Marathon.', short: 'A Test double hundred' },
   { id: 'electric', name: 'Electric', shirt: '#0A64D6', helmet: '#176DD3', trousers: '#0B56C0', pads: '#1A4A95', trim: '#F08A2C', number: '#FFFFFF', glow: '#2F8BFF', line: '150 in a Blast, and 5,000 Blast runs.', short: '150 and 5,000 Blast runs' },
   { id: 'lagoon', name: 'Lagoon', shirt: '#0597B0', helmet: '#0197B0', trousers: '#0F2A52', pads: '#183868', trim: '#2B4F86', number: '#FFFFFF', glow: '#1FD1E6', line: '500 finished innings.', short: '500 innings' },
-];
+]);
 
 /** Every bat there has ever been, the limited ones past their time too: `batOf` reads them all. */
-export const ALL_BATS: readonly BatSkin[] = [
+export const ALL_BATS: readonly BatSkin[] = portalWords<BatSkin>([
   { id: 'plain', name: 'Plain', grip: '#777E80', glow: '#E0B77A', line: 'Bare English willow.', short: 'Free', stickers: false },
   { id: 'boom', name: 'Boom', grip: '#FF2E88', glow: '#FF2E88', line: 'Yours for walking in. Every batter starts with a Boom.', short: 'Unlock it in the Dressing Room', stickers: true },
   // Diwali 2026: five firecrackers, free to everybody and off the shelf after 11 November (`LIMITED_UNTIL`),
@@ -148,7 +186,7 @@ export const ALL_BATS: readonly BatSkin[] = [
   { id: 'reign', name: 'Reign', grip: '#1E3A8A', glow: '#F5C542', line: '10,000 career runs. Long may it last.', short: '10,000 runs', stickers: true },
   { id: 'inferno', name: 'Inferno', grip: '#FF5A1F', glow: '#FF6A1F', line: 'Star everywhere. Then prove it again.', short: 'Star in every mode', stickers: true },
   { id: 'hitman', name: ON_PORTAL ? 'Super Slogger' : 'Hitman', grip: '#C8FF1E', glow: '#B6FF2E', line: 'Top of the game.', short: ON_PORTAL ? 'Super Slogger tier' : 'Hitman tier', stickers: true },
-];
+]);
 
 /** The kits on the shelf, the limited ones only while they are up (as the page loaded). */
 export const OUTFITS: readonly Outfit[] = ALL_OUTFITS.filter(o => onShelf(o.id));
@@ -174,7 +212,7 @@ export const WELCOME_BAT: BatId = 'boom';
  * played (`waiting`).
  */
 export const ready = (shelf: 'kit' | 'bat', id: string, r: DressingRecord) =>
-  (shelf === 'bat' && id === WELCOME_BAT && !r.welcomed) || !!r.waiting?.includes(`${shelf}:${id}`);
+  (!ON_PORTAL && shelf === 'bat' && id === WELCOME_BAT && !r.welcomed) || !!r.waiting?.includes(`${shelf}:${id}`);
 
 export const outfitOf = (id: string | null | undefined): Outfit => ALL_OUTFITS.find(o => o.id === id) ?? ALL_OUTFITS[0];
 export const batOf = (id: string | null | undefined): BatSkin => ALL_BATS.find(b => b.id === id) ?? ALL_BATS.find(b => b.id === FREE_BAT)!;
@@ -187,7 +225,11 @@ export type StepMode = 'blast' | 'survival' | 'marathon' | 'super10' | 'rivals';
  * a one-off (a hundred, a double) where adding up means nothing; it is done
  * when the best reaches `of`.
  */
-export interface Step { text: string; now: number; of: number; best?: true; mode?: StepMode }
+export interface Step {
+  text: string; now: number; of: number; best?: true; mode?: StepMode;
+  /** What is counted, one and many (`six`, `sixes`), for a line saying how many more: see `next-unlock.ts`. */
+  unit?: readonly [string, string];
+}
 
 /** Everything an unlock is read off. */
 export interface DressingRecord {
@@ -221,6 +263,9 @@ const since = (r: DressingRecord, mode: CareerMode) => Math.max(0, measure(r, mo
 const innings = (r: DressingRecord) => r.careers.classic.innings + r.careers.survive.innings + r.careers.marathon.innings + r.careers.super10.innings;
 const sixes = (r: DressingRecord) => r.careers.classic.sixes + r.careers.survive.sixes + r.careers.marathon.sixes + r.careers.super10.sixes;
 const runs = (r: DressingRecord) => r.careers.classic.runs + r.careers.survive.runs + r.careers.marathon.runs + r.careers.super10.runs;
+/** A figure as the game writes one: 1,000 and 10,000. */
+const n = (figure: number) => figure.toLocaleString('en-IN');
+const INNINGS = ['innings', 'innings'] as const, RUNS = ['run', 'runs'] as const, SIXES = ['six', 'sixes'] as const, WINS = ['win', 'wins'] as const;
 
 export const done = (s: Step) => s.now >= s.of;
 /** How far along a list is, all its lines together, nought to one. */
@@ -230,18 +275,23 @@ export const shareOf = (steps: readonly Step[]) => steps.length ? steps.reduce((
 export function outfitSteps(id: OutfitId, r: DressingRecord): Step[] | null {
   switch (id) {
     case 'home': case 'papaya': case 'diwali': case 'diwali-blue': case 'diwali-ivory': case 'diwali-green': case 'diwali-yellow': return null;
-    case 'crimson': return [{ text: 'Play 25 finished innings', now: innings(r), of: 25 }];
-    case 'forest': return MODES.map(m => ({ text: `Emerging Player in ${MODE_NAME[m]}`, now: measure(r, m), of: at('emerging', m), mode: STEP_MODE[m] }));
-    case 'gold': return [
+    case 'crimson': return [{ text: `Play ${n(T.crimson)} finished innings`, now: innings(r), of: T.crimson, unit: INNINGS }];
+    case 'forest': {
+      if (!ON_PORTAL) return MODES.map(m => ({ text: `Emerging Player in ${MODE_NAME[m]}`, now: measure(r, m), of: at('emerging', m), mode: STEP_MODE[m] }));
+      // Any one mode will do on a portal, shown in the one nearest it.
+      const m = [...MODES].sort((a, b) => measure(r, b) / at('emerging', b) - measure(r, a) / at('emerging', a))[0];
+      return [{ text: `Emerging Player in ${MODE_NAME[m]}`, now: measure(r, m), of: at('emerging', m), mode: STEP_MODE[m] }];
+    }
+    case 'gold': return ON_PORTAL ? [{ text: `Make ${T.goldBest} in the Blast`, now: r.careers.classic.highest, of: T.goldBest, best: true, mode: 'blast', unit: RUNS }] : [
       { text: 'Win 10 Rival Matches', now: r.rivals.won, of: 10, mode: 'rivals' },
       { text: 'Beat 5 different players', now: r.rivals.beaten, of: 5, mode: 'rivals' },
     ];
-    case 'violet': return [{ text: 'Make 200 in a Test Marathon', now: r.careers.marathon.highest, of: 200, best: true, mode: 'marathon' }];
+    case 'violet': return [{ text: `Make ${T.violetBest} in a Test Marathon`, now: r.careers.marathon.highest, of: T.violetBest, best: true, mode: 'marathon', unit: RUNS }];
     case 'electric': return [
-      { text: 'Make 150 in the Blast', now: r.careers.classic.highest, of: 150, best: true, mode: 'blast' },
-      { text: 'Score 5,000 runs in the Blast', now: r.careers.classic.runs, of: 5000, mode: 'blast' },
+      { text: `Make ${T.electricBest} in the Blast`, now: r.careers.classic.highest, of: T.electricBest, best: true, mode: 'blast', unit: RUNS },
+      { text: `Score ${n(T.electricRuns)} runs in the Blast`, now: r.careers.classic.runs, of: T.electricRuns, mode: 'blast', unit: RUNS },
     ];
-    case 'lagoon': return [{ text: 'Play 500 finished innings', now: innings(r), of: 500 }];
+    case 'lagoon': return [{ text: `Play ${n(T.lagoon)} finished innings`, now: innings(r), of: T.lagoon, unit: INNINGS }];
   }
 }
 
@@ -250,18 +300,20 @@ export function batSteps(id: BatId, r: DressingRecord): Step[] | null {
   const c = r.careers;
   switch (id) {
     case 'plain': case 'goldenarrow': case 'dhoom': case 'chainreaction': case 'angaar': case 'chakri': return null;
-    case 'boom': return [{ text: 'Unlock it here, in the Dressing Room', now: r.welcomed ? 1 : 0, of: 1 }];
-    case 'rage': return [{ text: 'Hit 100 career sixes', now: sixes(r), of: 100, mode: 'blast' }];
-    case 'venom': return [{ text: 'Score 1,000 career runs', now: runs(r), of: 1000, mode: 'blast' }];
-    case 'lonewolf': return [{ text: 'Win 10 Test Survivals', now: c.survive.wins, of: 10, mode: 'survival' }];
-    case 'meg': return [{ text: 'Win 5 Rival Matches', now: r.rivals.won, of: 5, mode: 'rivals' }];
-    case 'icecold': return [{ text: 'Hit 250 career sixes', now: sixes(r), of: 250, mode: 'blast' }];
+    case 'boom': return ON_PORTAL ? [{ text: 'Finish your first innings', now: innings(r), of: T.boom, unit: INNINGS }]
+      : [{ text: 'Unlock it here, in the Dressing Room', now: r.welcomed ? 1 : 0, of: 1 }];
+    case 'rage': return [{ text: `Hit ${n(T.rage)} career sixes`, now: sixes(r), of: T.rage, mode: 'blast', unit: SIXES }];
+    case 'venom': return [{ text: `Score ${n(T.venom)} career runs`, now: runs(r), of: T.venom, mode: 'blast', unit: RUNS }];
+    case 'lonewolf': return [{ text: T.lonewolf === 1 ? 'Win a Test Survival' : `Win ${n(T.lonewolf)} Test Survivals`, now: c.survive.wins, of: T.lonewolf, mode: 'survival', unit: WINS }];
+    case 'meg': return ON_PORTAL ? [{ text: `Score ${n(T.meg)} career runs`, now: runs(r), of: T.meg, mode: 'blast', unit: RUNS }]
+      : [{ text: 'Win 5 Rival Matches', now: r.rivals.won, of: 5, mode: 'rivals' }];
+    case 'icecold': return [{ text: `Hit ${n(T.icecold)} career sixes`, now: sixes(r), of: T.icecold, mode: 'blast', unit: SIXES }];
     case 'roar': {
       // Any one mode will do, shown in the one nearest its Star.
       const m = [...MODES].sort((a, b) => measure(r, b) / at('star', b) - measure(r, a) / at('star', a))[0];
       return [{ text: `Reach Star in ${MODE_NAME[m]}`, now: measure(r, m), of: at('star', m), mode: STEP_MODE[m] }];
     }
-    case 'reign': return [{ text: 'Score 10,000 career runs', now: runs(r), of: 10000, mode: 'blast' }];
+    case 'reign': return [{ text: `Score ${n(T.reign)} career runs`, now: runs(r), of: T.reign, mode: 'blast', unit: RUNS }];
     case 'savage': return [
       { text: 'A hundred in the Blast', now: c.classic.highest, of: 100, best: true, mode: 'blast' },
       // Survival keeps no top score: a hundred there is a chase completed, a win.

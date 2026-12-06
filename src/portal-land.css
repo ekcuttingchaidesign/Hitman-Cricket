@@ -176,3 +176,74 @@ body:not(.keys) .ph-pair>.ph-t{display:flex}
 
 /* A starter ball's cue (`starterCue`) says what to do under the batter; the line the game says there steps aside for it. */
 body.portal .stage:has(.swipe-hint.is-starter.is-on) .phase-label{visibility:hidden}
+
+/* ── v13, the unlocks (Figma "For game portals", v13 · Unlocks) ─────────────
+   The Next unlock card on the end card (`nextUnlockMarkup`, `#card-unlock`):
+   under the rung's card on the right in landscape, in the Road's place (U1);
+   last over PLAY AGAIN on a phone (P3). Its bar runs from where the innings
+   found the career (`--from`) to where it left it (`--to`), this innings lit. */
+body.portal .ec-unlock{margin-top:calc(var(--u) * 12)}
+body.portal .ec-unlock.hidden{display:none}
+.nu-card{
+  position:relative;display:grid;width:100%;overflow:hidden;
+  grid-template-columns:calc(var(--u) * 84) minmax(0,1fr) auto;
+  grid-template-areas:"eye eye kind" "tile words words" "bar bar bar" "gain gain count";
+  column-gap:calc(var(--u) * 14);row-gap:calc(var(--u) * 8);
+  padding:calc(var(--u) * 15) calc(var(--u) * 18) calc(var(--u) * 13);border:1px solid #ffffff14;border-radius:calc(var(--u) * 24);
+  background:radial-gradient(circle at 14% 42%,color-mix(in srgb,var(--glow) 30%,transparent),transparent 42%),linear-gradient(180deg,#20252c,#13161a);
+  color:#fff;font-family:var(--f-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent
+}
+.nu-card:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+.nu-eye{grid-area:eye;font:700 calc(var(--u) * 11)/1.2 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--c-accent)}
+.nu-kind{grid-area:kind;justify-self:end;padding:calc(var(--u) * 3) calc(var(--u) * 8);border:1px solid #ffffff1f;border-radius:999px;background:#ffffff0f;
+  font:700 calc(var(--u) * 10)/1 var(--f-ui);letter-spacing:.14em;color:#ffffffb3}
+.nu-tile{grid-area:tile;display:grid;place-items:center;width:calc(var(--u) * 84);aspect-ratio:1;border-radius:calc(var(--u) * 18);overflow:hidden;
+  background:#0b0c0e8c;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--glow) 45%,transparent)}
+.nu-tile img{width:100%;height:100%;object-fit:contain}
+.nu-words{grid-area:words;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 3);min-width:0}
+.nu-name{font:400 calc(var(--u) * 30)/1 var(--f-display);letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nu-goal{font:500 calc(var(--u) * 13)/1.25 var(--f-ui);color:#ffffff9e}
+.nu-togo{font:900 calc(var(--u) * 17)/1.2 var(--f-ui);color:var(--c-accent)}
+.nu-bar{grid-area:bar;position:relative;height:calc(var(--u) * 10);border-radius:999px;background:#ffffff14;overflow:hidden}
+.nu-bar i{position:absolute;top:0;bottom:0;border-radius:999px}
+.nu-was{left:0;width:var(--from,0%);background:#ffffff8c}
+.nu-now{left:var(--from,0%);width:calc(var(--to,0%) - var(--from,0%));background:var(--c-accent);box-shadow:0 0 calc(var(--u) * 8) var(--c-accent);
+  animation:nu-fill .9s cubic-bezier(.2,.8,.2,1) .35s backwards}
+@keyframes nu-fill{from{width:0}}
+.nu-gain{grid-area:gain;font:700 calc(var(--u) * 11)/1.2 var(--f-ui);color:var(--c-accent)}
+.nu-count{grid-area:count;justify-self:end;font:700 calc(var(--u) * 11)/1.2 var(--f-ui);color:#ffffff8c}
+.nu-card.is-almost{border:1.5px solid color-mix(in srgb,var(--c-accent) 75%,transparent);box-shadow:0 0 calc(var(--u) * 24) color-mix(in srgb,var(--c-accent) 35%,transparent)}
+.nu-card.is-almost .nu-eye{animation:nu-pulse 1.4s ease-in-out infinite}
+@keyframes nu-pulse{50%{opacity:.45}}
+.nu-card.is-ready{--c-accent:#3ddc84;border:1.5px solid #3ddc84b3;box-shadow:0 0 calc(var(--u) * 24) #3ddc845a}
+@media (prefers-reduced-motion:reduce){.nu-now{animation:none}.nu-card.is-almost .nu-eye{animation:none}}
+
+/* What the next unlock takes, under an unlock's keys (`unlockTeaserMarkup`, U2 and P4). */
+.nu-tease{
+  display:grid;width:100%;grid-template-columns:calc(var(--u) * 52) minmax(0,1fr) auto;
+  grid-template-areas:"tile words count" "tile bar bar";column-gap:calc(var(--u) * 14);row-gap:calc(var(--u) * 8);align-items:center;
+  margin-top:calc(var(--u) * 6);padding:calc(var(--u) * 11) calc(var(--u) * 14) calc(var(--u) * 11) calc(var(--u) * 11);
+  border:1px solid #ffffff1a;border-radius:calc(var(--u) * 18);background:#ffffff0d;text-align:left;font-family:var(--f-ui);color:#fff
+}
+.nu-tease .nu-tile{width:calc(var(--u) * 52);border-radius:calc(var(--u) * 12)}
+.nu-tease-words{grid-area:words;display:flex;flex-direction:column;gap:calc(var(--u) * 4);min-width:0}
+.nu-tease-words .nu-eye{font-size:calc(var(--u) * 11);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nu-tease-words b{font:700 calc(var(--u) * 15)/1.1 var(--f-ui)}
+.nu-tease .nu-count{align-self:start}
+.nu-tease .nu-bar{height:calc(var(--u) * 6)}
+.nu-tease .nu-now{left:0;width:var(--to,0%);animation:none}
+
+/* The unlock itself in landscape (U2): the moment on the left half, the
+   words and keys on the right, left-aligned, standing in the middle. */
+body.portal.land .ul-overlay{background:radial-gradient(ellipse 55% 70% at 78% 45%,color-mix(in srgb,var(--glow) 14%,transparent),transparent 70%),#06080b}
+body.portal.land .ul-overlay>.dr-stage{right:auto;width:50%}
+body.portal.land .ul-scanning{right:50%}
+body.portal.land .ul-words{
+  left:52%;right:calc(var(--u) * 48);top:0;bottom:0;justify-content:center;align-items:flex-start;text-align:left;gap:calc(var(--u) * 10)
+}
+body.portal.land .ul-name{font-size:calc(var(--u) * 96)}
+body.portal.land .ul-name.is-long{font-size:calc(var(--u) * 64)}
+body.portal.land .ul-line{font-size:calc(var(--u) * 16);max-width:calc(var(--u) * 400)}
+body.portal.land .ul-words .k-cta{max-width:calc(var(--u) * 420)}
+body.portal.land .ul-later{align-self:stretch;max-width:calc(var(--u) * 420)}
+body.portal.land .nu-tease{max-width:calc(var(--u) * 420)}
