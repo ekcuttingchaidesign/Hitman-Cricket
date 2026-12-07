@@ -4002,9 +4002,10 @@ export class Batter {
     const hair = new THREE.MeshStandardMaterial({ color: 0x1d1713, roughness: .92 });
     for (const [scale, at, tip] of [[[.152, .112, .156], [0, .04, -.014], 0], [[.15, .13, .118], [0, 0, -.052], 0], [[.13, .048, .07], [0, .128, .066], -.42]] as const) {
       const lock = this.mesh(this.head, hair, [scale[0], scale[1], scale[2]], 'ball');
-      lock.position.set(at[0], at[1], at[2]); lock.rotation.x = tip; lock.visible = false; this.hair.push(lock);
+      lock.position.set(at[0], at[1], at[2]); lock.rotation.x = tip; lock.userData.role = 'hair';
     }
-    const part = (mesh: THREE.Mesh) => { this.helmetParts.push(mesh); return mesh; };
+    // Tagged, so the head's merge below keeps the helmet and the hair apart from the face and each other.
+    const part = (mesh: THREE.Mesh) => { mesh.userData.role = 'helmet'; return mesh; };
     part(this.mesh(this.head, this.palette.helmet, [1, 1, 1], 'helmet'));
     part(this.mesh(this.head, this.palette.handle, [1, 1, 1], 'helmetRim'));
     // A cricket helmet: the peak following the shell round the front, the
@@ -4062,6 +4063,12 @@ export class Batter {
     // separate because the grip solver and its inspection hooks use them.
     for (const group of [this.torso, this.hips, this.head, this.bat,
       ...this.arms.map(a => a.glove), ...this.arms.map(a => a.cuff), ...this.legs.flatMap(l => [l.pad, l.shoe])]) compactRigidParts(group);
+    // What the merge left of the helmet and the hair, found by their tags: the pieces tagged above are gone from the head.
+    for (const child of this.head.children) {
+      if (!(child as THREE.Mesh).isMesh) continue;
+      if (child.userData.role === 'helmet') this.helmetParts.push(child as THREE.Mesh);
+      if (child.userData.role === 'hair') { child.visible = false; this.hair.push(child as THREE.Mesh); }
+    }
 
     for (let i = 0; i < 2; i++) {
       const arm = this.arms[i], leg = this.legs[i];
