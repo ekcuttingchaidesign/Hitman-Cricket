@@ -4161,16 +4161,23 @@ export class Batter {
     this.bat.updateWorldMatrix(true, true);
     const copy = new THREE.Group();
     copy.name = 'Bat let go';
-    for (const child of this.bat.children) if (child.visible) {
+    // His gloves hang off the bat's group (a hand let go is still placed in
+    // its frame), so only the bat's own pieces go: taking the group, his hands
+    // went down to the turf with it and he was left with stumps at the wrists.
+    const gloves = new Set<THREE.Object3D>(this.arms.map(arm => arm.glove));
+    this.batPieces = this.bat.children.filter(child => child.visible && !gloves.has(child));
+    for (const child of this.batPieces) {
       const piece = child.clone();
       piece.traverse(o => { o.layers.set(0); if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       copy.add(piece);
+      child.visible = false;
     }
-    this.bat.visible = false;
     return { bat: copy, at: this.bat.matrixWorld.clone() };
   }
+  /** The bat's own pieces hidden while it lies on the turf (`batOff`). */
+  private batPieces: THREE.Object3D[] = [];
   /** His bat back in his hands. */
-  batOn() { this.bat.visible = true; }
+  batOn() { this.batPieces.forEach(piece => piece.visible = true); this.batPieces = []; }
   /** Under Pro Cam, whether the bat and gloves are in the picture: out of it while they pass the lens. */
   private batInSight = true;
   get batShown() { return this.batInSight; }
