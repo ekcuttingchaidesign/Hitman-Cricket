@@ -87,6 +87,9 @@ void (async () => {
   // A forgetful window can still bat; what it cannot do is take a place on the
   // board, so the card offers it nothing to claim.
   const game = new Game(root, { canRegister: !hidden });
+  // The portal page's loading screen (`PORTAL_BOOT` in vite.config.ts), down once the cover is drawn.
+  const boot = document.getElementById('boot');
+  if (boot) requestAnimationFrame(() => { boot.classList.add('is-gone'); setTimeout(() => boot.remove(), 400); });
   window.addEventListener('pagehide', () => game.dispose(), { once: true });
 })();
 // A back/forward-cache restore must not reuse a disposed WebGL renderer.

@@ -534,10 +534,45 @@ function portalPage(): Plugin {
         .replace(/<h2>Made for your phone<\/h2>/, '<h2>How to bat</h2>')
         .replace(/\s*<p>[^<]*Scan to bat on your phone\.<\/p>/, '')
         .replace(/\s*<div class="desk-qr">[\s\S]*?<\/div>/, '')
-        .replace(/<p>Or bat here on the keyboard:<\/p>/, '<p>Swipe on a phone, or play every shot on the keyboard:</p>');
+        .replace(/<p>Or bat here on the keyboard:<\/p>/, '<p>Swipe on a phone, or play every shot on the keyboard:</p>')
+        .replace('<div id="app"></div>', `<div id="app"></div>\n    ${PORTAL_BOOT}`);
     },
   };
 }
+
+/**
+ * What a portal's player sees between the frame loading and the cover: the
+ * name, a ball and a bar, in the page itself so it is up in the first frame.
+ * The game is about four megabytes and a few seconds of a phone's work before
+ * its cover, and the screen stood empty all that while, the time a portal
+ * counts as play and the moment most phones left (CrazyGames' gameplay
+ * conversion, December 2026: desktop 74%, mobile 52%). Taken down by
+ * `main.ts` once the cover is drawn.
+ */
+const PORTAL_BOOT = `<div id="boot" role="status" aria-label="Loading">
+      <style>
+        #boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+          background:radial-gradient(ellipse at 50% 38%,#1e4c8a 0%,#0c1a2e 58%,#070d17 100%);color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;transition:opacity .35s}
+        #boot.is-gone{opacity:0;pointer-events:none}
+        #boot .b-name{display:flex;flex-direction:column;align-items:center;transform:rotate(-6deg);line-height:.9;text-align:center}
+        #boot .b-name b{font-size:clamp(34px,11vmin,72px);font-weight:900;font-style:italic;letter-spacing:.01em;
+          background:linear-gradient(180deg,#fff6a8,#ffc21c 45%,#ff7a12);-webkit-background-clip:text;background-clip:text;color:transparent;
+          -webkit-text-stroke:1.5px #6b2a04;filter:drop-shadow(0 4px 0 #3a1602)}
+        #boot .b-name span{margin-top:6px;font-size:clamp(14px,4.4vmin,28px);font-weight:900;letter-spacing:.12em;color:#fff;text-shadow:0 3px 0 #0b2346}
+        #boot .b-ball{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8b7a,#d4142a 55%,#7a0612);
+          box-shadow:inset 0 0 0 2px #ffffff30;animation:b-bounce .7s cubic-bezier(.3,0,.7,1) infinite alternate}
+        #boot .b-bar{width:min(240px,60vw);height:6px;border-radius:999px;background:#ffffff1f;overflow:hidden}
+        #boot .b-bar i{display:block;width:40%;height:100%;border-radius:999px;background:#ed7044;animation:b-run 1.1s ease-in-out infinite}
+        #boot p{margin:0;font-size:13px;letter-spacing:.2em;color:#ffffffa0}
+        @keyframes b-bounce{from{transform:translateY(-14px)}to{transform:translateY(8px) scaleY(.88)}}
+        @keyframes b-run{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+        @media (prefers-reduced-motion:reduce){#boot .b-ball,#boot .b-bar i{animation:none}}
+      </style>
+      <div class="b-name"><b>SUPER SLOGGER</b><span>CRICKET</span></div>
+      <i class="b-ball"></i>
+      <div class="b-bar"><i></i></div>
+      <p>LOADING</p>
+    </div>`;
 
 /**
  * What the portal build keeps of `public/`, which Vite otherwise copies whole:

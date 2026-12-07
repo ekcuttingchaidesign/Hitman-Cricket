@@ -190,7 +190,7 @@ export function coverMarkup(view: CoverView): string {
             ${motion()}
           </div>
           <div class="cover-top">${profileChip(view.player)}</div>
-          <div class="cover-title-wrap"><img class="cover-title" src="${TITLE}" alt="${GAME_NAME}" decoding="async"><span class="cover-shine" aria-hidden="true"></span></div>
+          <div class="cover-title-wrap"><img class="cover-title" src="${TITLE}" alt="${GAME_NAME}" decoding="async" crossorigin="anonymous"><span class="cover-shine" aria-hidden="true"></span></div>
           ${ON_PORTAL ? '<p class="cover-tag">Smash it out of the park. No download.</p>' : ''}
           <div class="cover-actions">
             <button id="cover-board" type="button" class="cover-best">
