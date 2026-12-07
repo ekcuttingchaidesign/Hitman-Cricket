@@ -83,14 +83,20 @@ void (async () => {
   // Asked once a session: a player who has read the notice and chosen to bat on
   // should not meet it again every time the page reloads.
   if (hidden && !serverless && !noticeSeen()) { await privateNotice(root); markNoticeSeen(); }
+  bootAt(40);
   const { Game } = await import('./Game');
   // A forgetful window can still bat; what it cannot do is take a place on the
   // board, so the card offers it nothing to claim.
+  bootAt(80);
   const game = new Game(root, { canRegister: !hidden });
-  // The portal page's loading screen (`PORTAL_BOOT` in vite.config.ts), down once the cover is drawn.
-  const boot = document.getElementById('boot');
-  if (boot) requestAnimationFrame(() => { boot.classList.add('is-gone'); setTimeout(() => boot.remove(), 400); });
+  // The cover is drawn, and its picture in, or a moment's grace for it: the
+  // loading screen says READY and lets it through.
+  const art = root.querySelector<HTMLImageElement>('.cover-art');
+  const pictured = art && !art.complete ? Promise.race([art.decode().catch(() => undefined), new Promise(done => setTimeout(done, 2500))]) : Promise.resolve();
+  void pictured.then(() => requestAnimationFrame(() => bootAt(100)));
   window.addEventListener('pagehide', () => game.dispose(), { once: true });
 })();
+/** How far the portal page's loading screen is to say the load has got (`portalBoot` in vite.config.ts); nothing elsewhere. */
+function bootAt(part: number) { (window as { __boot?: (part: number) => void }).__boot?.(part); }
 // A back/forward-cache restore must not reuse a disposed WebGL renderer.
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

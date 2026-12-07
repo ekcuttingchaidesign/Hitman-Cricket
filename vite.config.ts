@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
-import { readdirSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { memoryChallenges, memoryStore } from './src/server/memory-store';
 import type { SurviveInnings } from './src/game/survive-board';
@@ -534,45 +534,140 @@ function portalPage(): Plugin {
         .replace(/<h2>Made for your phone<\/h2>/, '<h2>How to bat</h2>')
         .replace(/\s*<p>[^<]*Scan to bat on your phone\.<\/p>/, '')
         .replace(/\s*<div class="desk-qr">[\s\S]*?<\/div>/, '')
-        .replace(/<p>Or bat here on the keyboard:<\/p>/, '<p>Swipe on a phone, or play every shot on the keyboard:</p>')
-        .replace('<div id="app"></div>', `<div id="app"></div>\n    ${PORTAL_BOOT}`);
+        .replace(/<p>Or bat here on the keyboard:<\/p>/, '<p>Swipe on a phone, or play every shot on the keyboard:</p>');
     },
   };
 }
 
 /**
- * What a portal's player sees between the frame loading and the cover: the
- * name, a ball and a bar, in the page itself so it is up in the first frame.
- * The game is about four megabytes and a few seconds of a phone's work before
- * its cover, and the screen stood empty all that while, the time a portal
- * counts as play and the moment most phones left (CrazyGames' gameplay
- * conversion, December 2026: desktop 74%, mobile 52%). Taken down by
- * `main.ts` once the cover is drawn.
+ * The portal page's loading screen (Figma "For game portals", v13.4 · Loading,
+ * B1 and B2): the cover itself, arriving. Its picture, tiny and inlined, is up
+ * blurred in the first frame, the logo sharp over it, and where PLAY will be a
+ * bar the key's size filling as each part lands (`window.__boot`, called from
+ * `main.ts`); under it a tip on how to hit, swipes on a phone and keys on a
+ * keyboard. When the cover is drawn the bar says READY and the screen fades,
+ * the real cover sharp underneath with PLAY where the bar was.
+ *
+ * Before it the screen stood empty two to four seconds on 4G and fifteen or
+ * more on a slow network, time a portal counts as play and the moment most
+ * phones left (CrazyGames' gameplay conversion, December 2026: desktop 74%,
+ * mobile 52%). The logo and the display face are the files the cover loads,
+ * asked for the same way (CORS), so nothing is fetched twice.
  */
-const PORTAL_BOOT = `<div id="boot" role="status" aria-label="Loading">
+function portalBoot(): Plugin {
+  const poster = `data:image/webp;base64,${readFileSync(resolvePath('src/assets/portal/boot-poster.webp')).toString('base64')}`;
+  return {
+    name: 'hitman-portal-boot',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!process.env.VITE_PORTAL) return html;
+        const built = (source: string) => {
+          for (const file of Object.values(ctx.bundle ?? {})) {
+            if (file.type === 'asset' && (file.originalFileNames ?? []).some(name => name.replace(/\\/g, '/').endsWith(source))) return `./${file.fileName}`;
+          }
+          return `/${source}`;
+        };
+        const logo = built('src/assets/portal/title.webp'), face = built('src/assets/jaro-latin.woff2');
+        const head = `<link rel="preload" as="image" href="${logo}" crossorigin="anonymous">\n    <link rel="preload" as="font" type="font/woff2" href="${face}" crossorigin="anonymous">\n  </head>`;
+        return html.replace('</head>', head).replace('<div id="app"></div>', `<div id="app"></div>\n    ${bootMarkup(poster, logo, face)}`);
+      },
+    },
+  };
+}
+
+function bootMarkup(poster: string, logo: string, face: string): string {
+  return `<div id="boot" role="status" aria-live="polite" aria-label="Loading">
       <style>
-        #boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
-          background:radial-gradient(ellipse at 50% 38%,#1e4c8a 0%,#0c1a2e 58%,#070d17 100%);color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;transition:opacity .35s}
+        @font-face{font-family:'Jaro';src:url('${face}') format('woff2');font-display:swap}
+        #boot{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#0b0c0e;color:#fff;font-family:Outfit,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+          --u:clamp(.82px,calc(100vw / 402),1.2px);transition:opacity .4s ease}
         #boot.is-gone{opacity:0;pointer-events:none}
-        #boot .b-name{display:flex;flex-direction:column;align-items:center;transform:rotate(-6deg);line-height:.9;text-align:center}
-        #boot .b-name b{font-size:clamp(34px,11vmin,72px);font-weight:900;font-style:italic;letter-spacing:.01em;
-          background:linear-gradient(180deg,#fff6a8,#ffc21c 45%,#ff7a12);-webkit-background-clip:text;background-clip:text;color:transparent;
-          -webkit-text-stroke:1.5px #6b2a04;filter:drop-shadow(0 4px 0 #3a1602)}
-        #boot .b-name span{margin-top:6px;font-size:clamp(14px,4.4vmin,28px);font-weight:900;letter-spacing:.12em;color:#fff;text-shadow:0 3px 0 #0b2346}
-        #boot .b-ball{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8b7a,#d4142a 55%,#7a0612);
-          box-shadow:inset 0 0 0 2px #ffffff30;animation:b-bounce .7s cubic-bezier(.3,0,.7,1) infinite alternate}
-        #boot .b-bar{width:min(240px,60vw);height:6px;border-radius:999px;background:#ffffff1f;overflow:hidden}
-        #boot .b-bar i{display:block;width:40%;height:100%;border-radius:999px;background:#ed7044;animation:b-run 1.1s ease-in-out infinite}
-        #boot p{margin:0;font-size:13px;letter-spacing:.2em;color:#ffffffa0}
-        @keyframes b-bounce{from{transform:translateY(-14px)}to{transform:translateY(8px) scaleY(.88)}}
-        @keyframes b-run{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
-        @media (prefers-reduced-motion:reduce){#boot .b-ball,#boot .b-bar i{animation:none}}
+        #boot *{box-sizing:border-box}
+        #boot .bt-art{position:absolute;inset:0;background:url('${poster}') 50% 30%/cover no-repeat;filter:blur(16px) saturate(1.1);transform:scale(1.12)}
+        #boot .bt-dim{position:absolute;inset:0;background:linear-gradient(180deg,#05070a99 0%,#05070a40 20%,#0b0c0e33 52%,#0b0c0ee0 74%,#0b0c0e 100%)}
+        #boot .bt-col{position:absolute;inset:0}
+        /* Where the cover puts each of these (.cover-intro, .cover-title-wrap, .cover-actions in styles.css), so nothing moves at the hand-over. */
+        #boot .bt-logo{position:absolute;left:50%;top:calc(var(--u) * 14 + 44px + min(calc(var(--u) * 20),2vh));width:min(calc(var(--u) * 300),34vh);aspect-ratio:1400/726;
+          height:auto;transform:translateX(-50%)}
+        #boot .bt-tag{display:none}
+        #boot .bt-bar,#boot .bt-tip{position:absolute;left:calc(var(--u) * 20);right:calc(var(--u) * 20);height:calc(var(--u) * 56);border-radius:calc(var(--u) * 16)}
+        #boot .bt-bar{bottom:calc(var(--u) * 102);overflow:hidden;background:#0b1119b8;box-shadow:inset 0 0 0 1.5px #ffffff29;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+        #boot .bt-fill{position:absolute;left:0;top:0;bottom:0;width:6%;border-radius:inherit;background:linear-gradient(90deg,#ff9a4a,#ed7044);
+          box-shadow:0 0 calc(var(--u) * 16) #ed7044b3;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+        #boot .bt-fill::after{content:'';position:absolute;left:calc(var(--u) * 4);right:calc(var(--u) * 4);top:calc(var(--u) * 4);height:calc(var(--u) * 20);border-radius:calc(var(--u) * 12);
+          background:linear-gradient(180deg,#ffffff59,#fff0)}
+        #boot .bt-label{position:absolute;inset:0;display:grid;place-items:center;font:400 calc(var(--u) * 20)/1 Jaro,system-ui,sans-serif;letter-spacing:.1em;
+          text-shadow:0 calc(var(--u) * 2) calc(var(--u) * 4) #00000073;white-space:pre}
+        #boot .bt-tip{bottom:calc(var(--u) * 34);display:flex;align-items:center;gap:calc(var(--u) * 12);padding:0 calc(var(--u) * 16) 0 calc(var(--u) * 12);
+          background:#0b11198c;box-shadow:inset 0 0 0 1px #ffffff1a;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .3s}
+        #boot .bt-tip.is-out{opacity:0}
+        #boot .bt-chip{flex:none;padding:calc(var(--u) * 4) calc(var(--u) * 8);border-radius:999px;background:#ed70442e;color:#ff9a5a;font:700 calc(var(--u) * 11)/1 Outfit,system-ui,sans-serif;letter-spacing:.16em}
+        #boot .bt-how{flex:none;display:grid;place-items:center;min-width:calc(var(--u) * 30);height:calc(var(--u) * 30);padding:0 calc(var(--u) * 6);border-radius:calc(var(--u) * 8);background:#ed7044;
+          font:900 calc(var(--u) * 14)/1 Outfit,system-ui,sans-serif}
+        #boot .bt-how.is-key{background:#f2ede4;color:#0b0f14;box-shadow:0 calc(var(--u) * 3) 0 #9aa7b3}
+        #boot .bt-how svg{width:calc(var(--u) * 18);height:calc(var(--u) * 18)}
+        #boot .bt-line{font:500 calc(var(--u) * 13)/1.25 Outfit,system-ui,sans-serif;color:#ffffffe0}
+        /* The first tip is in the page as it stands, the swipe on a touch screen and the key on a keyboard, before any script has run. */
+        #boot .is-keys{display:none}
+        @media (pointer:fine){#boot .is-keys{display:contents}#boot .is-touch{display:none}}
+        /* Landscape, as the portal's L1 cover lays it out: the column standing in the middle, under the top row's 44. */
+        @media (min-aspect-ratio:6/5){
+          #boot{--u:clamp(.7px,calc(100vh / 540),1.9px)}
+          #boot .bt-art{left:49%;background-position:50% 22%}
+          #boot .bt-dim{background:linear-gradient(90deg,#0b0c0e 0%,#0b0c0e 46%,#0b0c0e00 62%),linear-gradient(180deg,#0b0c0e00 70%,#0b0c0e99)}
+          #boot .bt-col{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:calc(var(--u) * 64)}
+          #boot .bt-col::before{content:'';flex:none;height:calc(var(--u) * 44)}
+          #boot .bt-logo,#boot .bt-tag,#boot .bt-bar,#boot .bt-tip{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;flex:none}
+          #boot .bt-logo{width:calc(var(--u) * 380)}
+          #boot .bt-tag{display:block;margin:calc(var(--u) * 18) 0 0;font:500 calc(var(--u) * 16)/1.4 Outfit,system-ui,sans-serif;color:#ffffffc4}
+          #boot .bt-bar{width:calc(var(--u) * 320);margin-top:calc(var(--u) * 26)}
+          #boot .bt-tip{width:calc(var(--u) * 320);margin-top:calc(var(--u) * 14)}
+        }
+        @media (prefers-reduced-motion:reduce){#boot,#boot .bt-fill,#boot .bt-tip{transition:none}}
       </style>
-      <div class="b-name"><b>SUPER SLOGGER</b><span>CRICKET</span></div>
-      <i class="b-ball"></i>
-      <div class="b-bar"><i></i></div>
-      <p>LOADING</p>
+      <i class="bt-art" aria-hidden="true"></i><i class="bt-dim" aria-hidden="true"></i>
+      <div class="bt-col">
+        <img class="bt-logo" src="${logo}" alt="Super Slogger Cricket" crossorigin="anonymous" fetchpriority="high">
+        <p class="bt-tag">Smash it out of the park. No download.</p>
+        <div class="bt-bar"><i class="bt-fill"></i><span class="bt-label">LOADING</span></div>
+        <div class="bt-tip"><span class="bt-chip">TIP</span><span class="bt-first is-touch"><span class="bt-how"><svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bt-line">Swipe up as the ball arrives: straight drive</span></span><span class="bt-first is-keys"><span class="bt-how is-key">W</span><span class="bt-line">Press W as the ball arrives: straight drive</span></span></div>
+      </div>
+      <script>
+        (function () {
+          var boot = document.getElementById('boot'), fill = boot.querySelector('.bt-fill'), label = boot.querySelector('.bt-label');
+          var tip = boot.querySelector('.bt-tip'), how, line;
+          var touch = !matchMedia('(pointer: fine)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var UP = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          var turn = function (deg) { return UP.replace('<svg ', '<svg style="transform:rotate(' + deg + 'deg)" '); };
+          var TIPS = touch
+            ? [[UP, 'Swipe up as the ball arrives: straight drive'], [turn(45), 'Swipe up and right: cover drive'], [turn(-90), 'Swipe left at a short ball: pull']]
+            : [['W', 'Press W as the ball arrives: straight drive'], ['W+D', 'W and D together: cover drive'], ['A', 'A at a short ball: pull']];
+          // The first is in the page already; from the second the script writes them.
+          var at = 1;
+          var showTip = function () {
+            var one = TIPS[at % TIPS.length]; at++;
+            if (!how) { tip.innerHTML = '<span class="bt-chip">TIP</span><span class="bt-how"></span><span class="bt-line"></span>'; how = tip.querySelector('.bt-how'); line = tip.querySelector('.bt-line'); }
+            how.className = 'bt-how' + (touch ? '' : ' is-key'); how.innerHTML = one[0]; line.textContent = one[1];
+            tip.classList.remove('is-out');
+          };
+          var tips = setInterval(function () { tip.classList.add('is-out'); setTimeout(showTip, 300); }, 3000);
+          // Where the load has got (each part as it lands) and a slow creep on from it, never back.
+          var goal = 8, shown = 6, done = false;
+          var draw = function () { fill.style.width = Math.max(6, shown) + '%'; label.textContent = done ? 'READY' : 'LOADING  ' + Math.floor(shown) + '%'; };
+          var creep = setInterval(function () { if (!done) { goal = Math.min(goal + 0.6, 94); shown += (goal - shown) * 0.25; draw(); } }, 120);
+          window.__boot = function (part) {
+            if (done) return;
+            goal = Math.max(goal, part); shown = Math.max(shown, Math.min(part, 99));
+            if (part < 100) { draw(); return; }
+            done = true; shown = 100; draw(); clearInterval(creep); clearInterval(tips);
+            setTimeout(function () { boot.classList.add('is-gone'); setTimeout(function () { boot.remove(); }, still ? 0 : 420); }, still ? 0 : 260);
+          };
+          draw();
+        })();
+      </script>
     </div>`;
+}
 
 /**
  * What the portal build keeps of `public/`, which Vite otherwise copies whole:
@@ -622,7 +717,7 @@ export default defineConfig({
   // Unset anywhere off Vercel, which the page reads as not production, as the
   // functions read their key prefix.
   define: { 'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? '') },
-  plugins: [boardEndpoints(), noCounter(), portalPage(), portalPrune()],
+  plugins: [boardEndpoints(), noCounter(), portalPage(), portalBoot(), portalPrune()],
   // Git worktrees get made inside `.claude/`, and a worktree is a whole second
   // copy of this repository — tests included. Left to its default globs vitest
   // collects those copies too, so one checkout's run reports another checkout's
