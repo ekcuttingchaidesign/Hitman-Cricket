@@ -3998,19 +3998,26 @@ export class Batter {
     for (const x of [-.055, .055]) this.mesh(this.torso, this.palette.number, [.028, .125, .008], 'soft').position.set(x, -.04, -.143);
     const face = this.mesh(this.head, this.palette.skin, [.148, .17, .15], 'ball'); face.position.y = -.03;
     // No nose, no chin: behind the grille the face is one smooth shape.
-    this.mesh(this.head, this.palette.helmet, [1, 1, 1], 'helmet');
-    this.mesh(this.head, this.palette.handle, [1, 1, 1], 'helmetRim');
+    // Under the helmet, a short crop of hair, seen only once it has been knocked off (`helmetOff`).
+    const hair = new THREE.MeshStandardMaterial({ color: 0x1d1713, roughness: .92 });
+    for (const [scale, at, tip] of [[[.152, .112, .156], [0, .04, -.014], 0], [[.15, .13, .118], [0, 0, -.052], 0], [[.13, .048, .07], [0, .128, .066], -.42]] as const) {
+      const lock = this.mesh(this.head, hair, [scale[0], scale[1], scale[2]], 'ball');
+      lock.position.set(at[0], at[1], at[2]); lock.rotation.x = tip; lock.visible = false; this.hair.push(lock);
+    }
+    const part = (mesh: THREE.Mesh) => { this.helmetParts.push(mesh); return mesh; };
+    part(this.mesh(this.head, this.palette.helmet, [1, 1, 1], 'helmet'));
+    part(this.mesh(this.head, this.palette.handle, [1, 1, 1], 'helmetRim'));
     // A cricket helmet: the peak following the shell round the front, the
     // grille bolted on at either temple and wrapping the face down to a point
     // under the chin, and the vent on the crown.
-    this.mesh(this.head, this.palette.helmet, [1, 1, 1], 'peak');
-    this.mesh(this.head, this.palette.grille, [1, 1, 1], 'grille');
+    part(this.mesh(this.head, this.palette.helmet, [1, 1, 1], 'peak'));
+    part(this.mesh(this.head, this.palette.grille, [1, 1, 1], 'grille'));
     for (const s of [-1, 1]) {
-      const mount = this.mesh(this.head, this.palette.grille, [.012, .026, .085], 'soft');
+      const mount = part(this.mesh(this.head, this.palette.grille, [.012, .026, .085], 'soft'));
       mount.position.copy(GRILLE_MOUNT).setX(GRILLE_MOUNT.x * s * 1.02).add(new THREE.Vector3(0, .004, -.012));
       mount.rotation.y = s * -.32;
     }
-    const vent = this.mesh(this.head, this.palette.handle, [.014, .014, .014], 'vent');
+    const vent = part(this.mesh(this.head, this.palette.handle, [.014, .014, .014], 'vent'));
     vent.position.set(0, .197, .05); vent.rotation.x = -Math.PI / 2 + .34;
     // Bat: a dark bound handle standing clear of a plain blade.
     const rubber=new THREE.Mesh(gripGeometry(),this.palette.grip);
@@ -4092,6 +4099,37 @@ export class Batter {
     // The bat and gloves too while they are up against the lens (`batShown` false), still casting their shadow.
     this.bat.traverse(o => o.layers.set(this.batInSight ? 0 : BODY_LAYER));
   }
+  /** The helmet's pieces on his head, which come off together (`helmetOff`), and the hair under it. */
+  private helmetParts: THREE.Mesh[] = [];
+  private hair: THREE.Mesh[] = [];
+  private loose: THREE.Group | null = null;
+  /**
+   * The helmet knocked off his head: its pieces on his head hidden and his
+   * hair shown, and handed back as a group of their own, the same geometry
+   * and materials (so it wears his kit's colour), with where his head was in
+   * the world, for whoever moves it from there (`GameScene.helmetBlow`).
+   */
+  helmetOff(): { helmet: THREE.Group; head: THREE.Matrix4 } {
+    if (!this.loose) {
+      this.loose = new THREE.Group();
+      this.loose.name = 'Helmet knocked off';
+      for (const piece of this.helmetParts) {
+        const copy = new THREE.Mesh(piece.geometry, piece.material);
+        copy.position.copy(piece.position); copy.quaternion.copy(piece.quaternion); copy.scale.copy(piece.scale);
+        copy.castShadow = true; copy.receiveShadow = true; this.loose.add(copy);
+      }
+    }
+    this.helmetParts.forEach(piece => piece.visible = false);
+    this.hair.forEach(lock => lock.visible = true);
+    this.head.updateWorldMatrix(true, false);
+    return { helmet: this.loose, head: this.head.matrixWorld.clone() };
+  }
+  /** His helmet back on, as every ball starts. */
+  helmetOn() {
+    this.helmetParts.forEach(piece => piece.visible = true);
+    this.hair.forEach(lock => lock.visible = false);
+  }
+  get helmetOnHead() { return this.helmetParts[0]?.visible ?? true; }
   /** Under Pro Cam, whether the bat and gloves are in the picture: out of it while they pass the lens. */
   private batInSight = true;
   get batShown() { return this.batInSight; }

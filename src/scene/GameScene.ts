@@ -21,7 +21,8 @@ import { box, colors, cylinder, forgetMaterials, mat, soft } from './build';
 import { buildGround, groundFrom, nightOnly, ownFloodlights, turfOf, type GroundName } from './grounds';
 import { Arena, LedStumps, MILESTONE_WORDS, Showboards, screenFrom, type ArenaCue, type ArenaMood, type Scoreboard } from './arena';
 import { STUMP_XS, buildWicket } from './wicket';
-import { bailPose, fallOf, stumpPose, type WicketHit } from './stumpsDown';
+import { bailPose, fallOf, rollOf, stumpPose, type WicketHit } from './stumpsDown';
+import { bakedNow, fallFor, fallPose, helmetComesOff, helmetFor, helmetPose, loadBaked, type FallChoice, type HelmetKey, type Pose, type Track } from './physicsTracks';
 import type { CrowdCelebration, CrowdMoment } from './CrowdCelebration';
 import { PerformanceReadout } from './performance';
 import { grassBlades } from './grassBlades';
@@ -264,6 +265,19 @@ export class GameScene {
   };
   /** How the batter's wicket is going, once the ball has hit it (`stumpsDown.ts`); and the ball that will, from `hit`. */
   private fallen: WicketHit | null = null;
+  /**
+   * Baked physics on (`?physics=1`): the wicket goes, and a helmet comes off,
+   * as Rapier worked them out (`physicsTracks.ts`), played back on the same
+   * clock as everything else. Only the picture: which way the wicket goes is
+   * still `fallOf`'s.
+   */
+  private physics = false;
+  /** The recording the wicket is going by, when the baked physics are on and one was made for its fall. */
+  private fallTrack: FallChoice | null = null;
+  /** The helmet knocked off: its pieces, the recording, when, and where his head was. */
+  private shed: { helmet: THREE.Group; track: Track<HelmetKey>; at: number; start: Pose; yaw: number } | null = null;
+  usePhysics(on: boolean) { this.physics = on; if (on) void loadBaked(); }
+  get physicsOn() { return this.physics && !!bakedNow(); }
   private wicketBall = { kph: 0, yorker: false, spun: false };
   private led!: LedStumps;
   /** A Super10 innings: its stumps are the LED stumps, and the screen and the boards play its moments. */
@@ -1658,6 +1672,7 @@ export class GameScene {
     this.trail.forEach(t => t.visible = false); this.streak.forEach(t => t.visible = false); this.fire.forEach(f => f.visible = false); this.batter.reset(carryOn);
     this.bails.forEach((b, i) => { b.position.set(i ? 0.073 : -0.073, GAME.stumpHeight + 0.02, 0); b.rotation.set(0, 0, 0); });
     this.standStumps();
+    this.helmetBack();
     this.batter.root.visible = true;
     this.field.reset(); this.released = false; this.gathered = false;
     // Out of the holder's hands and back into his own.
@@ -1989,6 +2004,8 @@ export class GameScene {
       // Bowled, the ball takes a stump with the bails, by where it hit and what it was (`stumpsDown.ts`):
       // the batched wicket is swapped for its three stumps on their own.
       this.fallen = bowled ? fallOf(this.ball.position.x, this.ball.position.y, this.wicketBall.kph, this.wicketBall.yorker, !!this.hitOutcome?.madeBatContact, this.wicketBall.spun) : null;
+      const baked = this.physics ? bakedNow() : null;
+      this.fallTrack = this.fallen && baked ? fallFor(baked, this.fallen) : null;
       if (this.fallen) {
         const set = this.wickets[this.ledUp ? 'led' : 'plain'];
         set.timber.forEach(mesh => mesh.visible = false);
@@ -2006,6 +2023,15 @@ export class GameScene {
       });
       return;
     }
+    const track = this.fallTrack;
+    if (track) {
+      this.bails.forEach((bail, i) => { const p = fallPose(track, 3 + i, since); bail.position.set(p.x, p.y, p.z); bail.quaternion.set(p.qx, p.qy, p.qz, p.qw); });
+      this.wickets[this.ledUp ? 'led' : 'plain'].loose.forEach((group, i) => {
+        const p = fallPose(track, i, since);
+        group.position.set(p.x, p.y, p.z); group.quaternion.set(p.qx, p.qy, p.qz, p.qw);
+      });
+      return;
+    }
     this.bails.forEach((bail, i) => {
       const p = bailPose(fallen, i, since, { x: i ? 0.073 : -0.073, y: GAME.stumpHeight + 0.02 });
       bail.position.set(p.x, p.y, p.z); bail.rotation.set(p.rx, p.ry, p.rz);
@@ -2017,12 +2043,59 @@ export class GameScene {
   }
   /** The batter's wicket stood up again: the batched stumps back, the loose ones hidden on their marks. */
   private standStumps() {
-    this.fallen = null;
+    this.fallen = null; this.fallTrack = null;
     for (const kind of ['plain', 'led'] as const) this.wickets[kind].loose.forEach((group, i) => { group.visible = false; group.position.set(STUMP_XS[i], 0, 0); group.rotation.set(0, 0, 0); });
     this.wickets[this.ledUp ? 'led' : 'plain'].timber.forEach(mesh => mesh.visible = true);
   }
   /** How the wicket fell, for the checks: the fall and the stump it took, or null. */
-  get wicketFall() { return this.fallen ? { fall: this.fallen.fall, struck: this.fallen.struck, yorker: this.fallen.yorker } : null; }
+  get wicketFall() { return this.fallen ? { fall: this.fallen.fall, struck: this.fallen.struck, yorker: this.fallen.yorker, baked: !!this.fallTrack } : null; }
+
+  /**
+   * A blow on the helmet. With the baked physics on, it comes off — always
+   * for the blow that fells him, one in three of the others, off the ball's
+   * own speed — and goes by the recording made nearest the way his head was
+   * turned, from where his head was, tipping off and rocking to rest on the
+   * pitch until the next ball, when he has it back on. Without them, or
+   * before the recordings have come, nothing happens: the blow is his
+   * routine's alone, as it always was.
+   */
+  helmetBlow(now: number, kph: number, felled: boolean) {
+    const baked = this.physics ? bakedNow() : null;
+    if (!baked || this.shed || !helmetComesOff(felled, rollOf(kph, 7))) return false;
+    const { helmet, head } = this.batter.helmetOff();
+    // His head as the stage sees it: the stage itself is mirrored for a right-hander.
+    this.world.updateWorldMatrix(true, false);
+    const local = new THREE.Matrix4().copy(this.world.matrixWorld).invert().multiply(head);
+    const at = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3();
+    local.decompose(at, turn, size);
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(turn);
+    const yaw = Math.atan2(face.x, face.z);
+    const across = rollOf(kph, 8) < .5 ? -.04 : .04, pace = Math.min(1, Math.max(0, (kph - 120) / 30));
+    const track = helmetFor(baked, yaw, across, pace);
+    if (!track) { this.batter.helmetOn(); return false; }
+    if (helmet.parent !== this.world) this.world.add(helmet);
+    helmet.visible = true;
+    this.shed = { helmet, track, at: now, yaw, start: { x: at.x, y: at.y, z: at.z, qx: turn.x, qy: turn.y, qz: turn.z, qw: turn.w } };
+    this.moveHelmet(now);
+    return true;
+  }
+  private moveHelmet(now: number) {
+    const shed = this.shed;
+    if (!shed) return;
+    const p = helmetPose(shed.track, Math.max(0, now - shed.at), shed.start, shed.yaw);
+    shed.helmet.position.set(p.x, p.y, p.z); shed.helmet.quaternion.set(p.qx, p.qy, p.qz, p.qw);
+    // From his own eyes it starts at the lens: out of the picture until it is clear of it, still casting its shadow.
+    const layer = this.eyesOn && now - shed.at < 260 ? BODY_LAYER : 0;
+    shed.helmet.traverse(o => o.layers.set(layer));
+  }
+  /** Back on his head, and the one on the pitch gone. */
+  private helmetBack() {
+    if (this.shed) this.shed.helmet.visible = false;
+    this.shed = null;
+    this.batter.helmetOn();
+  }
+  /** Where the knocked-off helmet is, for the checks. */
+  get helmetShed() { return this.shed ? { ms: Math.round(this.clock - this.shed.at), y: +this.shed.helmet.position.y.toFixed(3) } : null; }
 
   /** Where a struck ball sits at `t` through its flight; also drives the trail. */
   private struckAt(t: number, into: THREE.Vector3) {
@@ -2216,6 +2289,7 @@ export class GameScene {
     }
     this.flood(now);
     this.batter.update(now);
+    this.moveHelmet(now);
     const eyes = this.eyesOn;
     // Into his eyes or out of them (a moment cutting to Close and back): the lens and the pose set again.
     if (eyes !== this.eyesWere) { this.eyesWere = eyes; if (!this.cinema) this.resize(); }

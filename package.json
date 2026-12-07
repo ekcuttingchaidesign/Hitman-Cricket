@@ -19,6 +19,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@playwright/test": "^1.55.1",
     "@types/node": "^22.20.2",
     "@types/three": "^0.180.0",

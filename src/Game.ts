@@ -946,6 +946,8 @@ export class Game {
     // The batter's follow-through, off on `?follow=0` for holding the two side by side: only how he is drawn.
     // `?follow=2` or `3` draws it that many times over, for seeing what it does.
     { const asked = new URLSearchParams(location.search).get('follow'); this.scene.followThrough = asked === null ? 1 : Math.min(3, Math.max(0, Number(asked) || 0)); }
+    // `?physics=1`: the wicket goes, and a helmet comes off, as the physics engine baked them (`physicsTracks.ts`). Only the picture.
+    this.scene.usePhysics(new URLSearchParams(location.search).get('physics') === '1');
     // Bowled or stumped, the wicket is heard when the ball reaches it.
     this.scene.onStumps = () => { this.audio.play('stumps'); if (this.outcome?.isWicket) this.knockoutHit(); };
     // The stars' keys first, so the moments' keys come after them in the page
@@ -4090,7 +4092,10 @@ export class Game {
       // Down, held there a moment, and up again for the next ball, which is
       // the one thing a real one does not do.
       if (kind === 'fall') {
-        this.scene.fall(this.elapsed, FALLS[this.fallShown++ % FALLS.length]);
+        const where = FALLS[this.fallShown++ % FALLS.length];
+        this.scene.fall(this.elapsed, where);
+        // On the helmet, with the baked physics on, it comes off as it would.
+        if (where === 'HELMET') this.scene.helmetBlow(this.elapsed, 140, true);
         this.bannerUntil = Math.max(this.bannerUntil, this.elapsed + FALL_SHOWN_MS);
       } else this.bannerUntil = Math.max(this.bannerUntil, this.scene.rehearse(kind, this.elapsed));
     }
@@ -6834,6 +6839,7 @@ export class Game {
       // that does, which is what makes it read as the end rather than as
       // another dent in the meter.
       if (this.felled) this.scene.fall(this.elapsed, outcome.hit.where);
+      if (outcome.hit.where === 'HELMET') this.scene.helmetBlow(this.elapsed, this.delivery?.speedKph ?? 135, this.felled);
     }
     const sound = outcomeSound(outcome);
     // The bat's own sounds are voiced by how it was hit; a skied ball's was at the bat, and what it comes to is plain.
@@ -9407,7 +9413,7 @@ export class Game {
       compatibility: this.outcome?.compatibility ?? '—', quality: this.outcome?.quality.toFixed(2) ?? '—', outcome: this.outcome?.feedback ?? '—', shot: this.attempt?.shotType ?? '—',
       confidence: this.confidence.value, primed: this.isPrimed, chargeMiss: this.chargeMiss ?? '—', chargeable: this.delivery ? chargeable(this.delivery) : '—', advance: this.outcome?.advance ?? false, celebrating: this.celebrating > 0, muted: Math.round(this.scene.muted * 100) / 100,
       special: this.outcome ? landedSpecial(this.outcome) : false, burning: this.scene.burning, powerStyle: this.powerStyle,
-      pulled: this.outcome && this.delivery ? pulledBouncer(this.delivery, this.attempt?.shotType, this.outcome) : false, swishing: this.scene.swishing, tail: this.scene.tailKind, streak: this.scene.streakShown, wicketFall: this.scene.wicketFall, pullPen: this.pullPen,
+      pulled: this.outcome && this.delivery ? pulledBouncer(this.delivery, this.attempt?.shotType, this.outcome) : false, swishing: this.scene.swishing, tail: this.scene.tailKind, streak: this.scene.streakShown, wicketFall: this.scene.wicketFall, helmetShed: this.scene.helmetShed, physics: this.scene.physicsOn, pullPen: this.pullPen,
       mirrored: this.scene.mirrored, camera: this.scene.cameraId, firstPerson: this.scene.firstPerson, proBat: this.scene.proBat, ballLook: this.scene.ballLookShown, look: this.scene.wearing, shirt: this.scene.shirt, fieldingKit: this.scene.fieldingKit, chase: this.chase ? { handle: this.chase.handle, mode: this.chase.mode, target: this.chase.target } : null, marathon: this.marathon ? this.marathonState() : null,
       super10: this.super10 ? this.super10State() : null,
       standing: this.standing, ease: this.ease };

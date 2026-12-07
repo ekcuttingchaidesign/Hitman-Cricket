@@ -63,6 +63,7 @@ describe('every switch the game reads', () => {
     contact: 'the feel of the bat meeting the ball turned off: a beat held, a knock in the hand, the camera and the sound of a ball already resolved',
     follow: 'the batter\'s follow-through turned off: his trunk, hips and head settling after a stroke, only how he is drawn',
     day: 'the time of day an innings is lit as, morning to evening: only the light, no ball is bowled differently',
+    physics: 'the wicket going and a helmet coming off as the physics engine baked them: only the picture, which way the wicket goes still decided by the rules',
     polish: 'the picture\'s finish turned off: the dark under his boots, the light along his edges and the corners let fall away',
     actions: 'what the batter does after a ball, on demand, at no ball and counting nothing',
     demo: 'made-up rows on the boards, in this browser only',
