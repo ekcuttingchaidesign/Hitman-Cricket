@@ -2411,6 +2411,37 @@ branch of `spotlight` in the HUD lifts it whenever the outline would stand
 under it).
 GoatCounter counts `keeper-intro` and `-done` or `-skipped`.
 
+## `?physics=1`: the wicket, the helmet and the bat as Rapier had them
+
+A trial, behind the switch, of the physics engine Rapier
+(`@dimforge/rapier3d-compat`, a devDependency only): it is run offline by
+`scripts/physics-bake.ts` (`--write` writes `src/scene/baked-physics.json`)
+and the game plays its recordings back as a function of time
+(`src/scene/physicsTracks.ts`, in `tests/physics-tracks.test.ts`), so the
+engine never ships and a replay or a held clock still works. What it moves:
+
+- **The wicket bowled**: the stumps and bails by the recording nearest the
+  ball's fall, stump and pace (`fallFor`; stump 2 plays stump 0's mirrored).
+  Which way it falls is still `fallOf`'s, the owner's rules; the engine only
+  moves it.
+- **The helmet knocked off** (`helmetBlow`): always on the blow that fells
+  him, and of the rest only a ball of 140 or more, one in eight
+  (`HELMET_OFF`): one in three had it off every other over against the
+  bouncers. His hair shows under it (`Batter.helmetOff`; the head's meshes
+  are merged after they are built, so the helmet and the hair are tagged to
+  merge apart and found again). Body blows are Survival's and the Marathon's
+  alone, so nothing comes off in the Blast or Super10.
+- **The bat let go**, only on the blow that fells him, never on one he bats
+  on after (the owner's word, 7 December 2026): both hands leave it on the
+  jolt for where it hurts (`fallPoses`' `dropped`, `clutchToo`) and it falls
+  `BAT_LET_GO_MS` after the blow by the recording nearest its tilt that keeps
+  clear of his stumps all the way down (`batFor`, `stumpsHit`).
+
+All three are back for the next ball. Without the switch he falls holding
+the bat, as before. It is practice. `scripts/physics-check.mjs` walks it
+(`ONLY=wicket` or `helmet`; the helmet half by `?actions=1`'s FALL key,
+since bowling bouncers until one lands on him outruns a software renderer).
+
 ## Chopped on, and caught and bowled
 
 Two dismissals laid over the ones a ladder has already settled (`howOut` in

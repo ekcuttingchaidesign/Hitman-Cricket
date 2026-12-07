@@ -184,17 +184,32 @@ function clutch(body: Pose, where: Hurt) {
   if (where === 'THIGH') return point(V(body.hip).addScaledVector(ahead, .17).addScaledVector(outwards(body, 0), .08).addScaledVector(UP, -.10));
   return point(shoulderOf(body, 0).addScaledVector(spine, -.19).addScaledVector(outwards(body, 0), .04).addScaledVector(ahead, .07));
 }
-/** The fall's three shapes, for a blow on `where`. */
-function fallPoses(where: Hurt) {
+/**
+ * Where the other hand goes when the bat has been let go (`fallPoses`'
+ * `dropped`): to the other side of the helmet, or over the first hand.
+ */
+function clutchToo(body: Pose, where: Hurt) {
+  const ahead = new THREE.Vector3(Math.sin(body.yaw), 0, Math.cos(body.yaw));
+  const chest = V(body.chest), spine = chest.clone().sub(V(body.hip)).normalize();
+  if (where === 'HELMET') return point(chest.clone().addScaledVector(spine, .30).addScaledVector(outwards(body, 1), .22).addScaledVector(ahead, .02));
+  return point(V(clutch(body, where)).addScaledVector(ahead, .07).addScaledVector(outwards(body, 1), .07));
+}
+/**
+ * The fall's three shapes, for a blow on `where`. With the bat `dropped` (the
+ * baked physics' fall, `GameScene.fall`) both hands leave it on the jolt for
+ * where it hurts; the bat's own place in the poses is then nobody's.
+ */
+function fallPoses(where: Hurt, dropped = false) {
+  const both = (body: Pose): Pose => dropped ? { ...body, letGo: 1, otherFist: clutchToo(body, where) } : body;
   const look = where === 'HELMET' ? -.32 : .22;
-  const recoil: Pose = { ...RECOIL, release: 1, look, fist: clutch(RECOIL, where) };
+  const recoil: Pose = both({ ...RECOIL, release: 1, look, fist: clutch(RECOIL, where) });
   // Bent over it, the knees going, the bat coming down in front of him, and
   // turning away from the bowler: from behind, the hand on the hurt was on his
   // far side, out of sight.
   const turning = 2.1, across = new THREE.Vector3(Math.sin(turning), 0, Math.cos(turning));
   const bent: Pose = { ...RECOIL, hip: [-.07, .72, -.08], chest: point(new THREE.Vector3(-.07, 1.02, -.08).addScaledVector(across, .14)),
     yaw: turning, face: turning, heel: .2, grip: [.30, .68, .02], ...hanging(UP.clone().addScaledVector(across, -.8)), release: 1, look: .35 };
-  const stagger: Pose = { ...bent, fist: clutch(bent, where) };
+  const stagger: Pose = both({ ...bent, fist: clutch(bent, where) });
   // On both knees, three-quarters to the camera: the hips over the knees, the
   // chest bent forward, the shins flat behind, and the bat stood in front of
   // him with its toe on the turf.
@@ -206,7 +221,7 @@ function fallPoses(where: Hurt) {
   const grip = hip.clone().addScaledVector(ahead, .34).addScaledVector(side, .17).setY(.62);
   const body: Pose = { ...RECOIL, hip: point(hip), chest: point(chest), frontFoot: foot(-1), backFoot: foot(1), heel: 0,
     yaw, face: yaw, backFootYaw: yaw, grip: point(grip), batUp: point(batUp), batFace: point(side.clone().negate()), release: 1, kneel: 1, look: .6 };
-  const knelt: Pose = { ...body, fist: clutch(body, where) };
+  const knelt: Pose = both({ ...body, fist: clutch(body, where) });
   return { recoil, stagger, knelt };
 }
 /** How long each stage of going down lasts, cumulative from the blow. */
@@ -4137,6 +4152,25 @@ export class Batter {
     this.hair.forEach(lock => lock.visible = false);
   }
   get helmetOnHead() { return this.helmetParts[0]?.visible ?? true; }
+  /**
+   * The bat let go: his own hidden, and a copy of it handed back (the same
+   * geometry and materials, skin and stickers and all) with where it was in
+   * the world, for whoever moves it from there (`GameScene.fall`).
+   */
+  batOff(): { bat: THREE.Group; at: THREE.Matrix4 } {
+    this.bat.updateWorldMatrix(true, true);
+    const copy = new THREE.Group();
+    copy.name = 'Bat let go';
+    for (const child of this.bat.children) if (child.visible) {
+      const piece = child.clone();
+      piece.traverse(o => { o.layers.set(0); if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      copy.add(piece);
+    }
+    this.bat.visible = false;
+    return { bat: copy, at: this.bat.matrixWorld.clone() };
+  }
+  /** His bat back in his hands. */
+  batOn() { this.bat.visible = true; }
   /** Under Pro Cam, whether the bat and gloves are in the picture: out of it while they pass the lens. */
   private batInSight = true;
   get batShown() { return this.batInSight; }
@@ -4184,12 +4218,14 @@ export class Batter {
    * to the pick-up can stand him up again. Only `reset` does, and that is a new
    * innings.
    */
-  fall(now: number, where: Hurt = 'RIBS') {
+  fall(now: number, where: Hurt = 'RIBS', dropsBat = false) {
     this.idle = null;
     this.felledFrom = this.pose;
     this.felledAt = now;
-    this.felledBy = where; this.fallKeys = fallPoses(where);
+    this.felledBy = where; this.dropsBat = dropsBat; this.fallKeys = fallPoses(where, dropsBat);
   }
+  /** Whether this fall lets the bat go (`fall`'s last argument). */
+  private dropsBat = false;
   /** Whether he is on his way down or already there. */
   get felled() { return Number.isFinite(this.felledAt); }
   /** His hundred, or any of the others: up, held, and back into his guard. See `ROUTINES`. */
@@ -5381,7 +5417,7 @@ export class Batter {
   }
   /** The fall, stage by stage, and then he stays where he lands. */
   private applyFall(age: number) {
-    const { recoil, stagger, knelt } = this.fallKeys ??= fallPoses(this.felledBy);
+    const { recoil, stagger, knelt } = this.fallKeys ??= fallPoses(this.felledBy, this.dropsBat);
     if (age <= FALL.recoil) return this.apply(mix(this.felledFrom, recoil, age / FALL.recoil));
     if (age <= FALL.buckle) return this.apply(mix(recoil, stagger, (age - FALL.recoil) / (FALL.buckle - FALL.recoil)));
     // The last stretch is the slowest: the knees have already gone, and what

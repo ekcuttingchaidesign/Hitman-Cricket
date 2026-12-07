@@ -5,11 +5,11 @@ import { STUMP_XS } from '../src/scene/wicket';
 import { fallOf } from '../src/scene/stumpsDown';
 import file from '../src/scene/baked-physics.json';
 import {
-  TRACK_HZ, decode, encodeBody, fallFor, fallPose, helmetComesOff, helmetFor, helmetPose, mirrored, sample,
+  TRACK_HZ, HELMET_OFF, batFor, stumpsHit, decode, dropPose, encodeBody, fallFor, fallPose, helmetComesOff, helmetFor, helmetPose, mirrored, sample,
   type BakedFile, type Pose,
 } from '../src/scene/physicsTracks';
 
-const baked = decode(file as BakedFile);
+const baked = decode(file as unknown as BakedFile);
 const H = GAME.stumpHeight;
 /** Where a stump's top is, off its foot's pose. */
 const topOf = (p: Pose) => new THREE.Vector3(0, H, 0).applyQuaternion(new THREE.Quaternion(p.qx, p.qy, p.qz, p.qw)).add(new THREE.Vector3(p.x, p.y, p.z));
@@ -25,7 +25,7 @@ describe('the baked physics, as stored', () => {
       const s = i % 2 ? -1 : 1;
       return { x: i * .123, y: 1 - i * .25, z: -i * .9, qx: q.x * s, qy: q.y * s, qz: q.z * s, qw: q.w * s };
     });
-    const t = decode({ hz: TRACK_HZ, stumps: [{ key: { fall: 'clip', struck: 0, second: null, pace: 0, yorker: false, side: 0 }, frames: 4, bodies: [encodeBody(poses)] }], helmets: [] }).stumps[0];
+    const t = decode({ hz: TRACK_HZ, stumps: [{ key: { fall: 'clip', struck: 0, second: null, pace: 0, yorker: false, side: 0 }, frames: 4, bodies: [encodeBody(poses)] }], helmets: [], bats: [] }).stumps[0];
     poses.forEach((p, f) => {
       const got = sample(t, 0, f / TRACK_HZ * 1000);
       expect(Math.abs(got.x - p.x) + Math.abs(got.y - p.y) + Math.abs(got.z - p.z)).toBeLessThan(.002);
@@ -149,10 +149,12 @@ describe('the wicket going, as the engine baked it', () => {
 describe('the helmet knocked off, as the engine baked it', () => {
   const start: Pose = { x: .3, y: 1.48, z: 1.2, qx: 0, qy: 0, qz: 0, qw: 1 };
 
-  it('comes off for the blow that fells him, and for a third of the rest', () => {
-    expect(helmetComesOff(true, .99)).toBe(true);
-    expect(helmetComesOff(false, .2)).toBe(true);
-    expect(helmetComesOff(false, .5)).toBe(false);
+  it('comes off for the blow that fells him, and for one in eight of the rest, off a quick ball only', () => {
+    expect(helmetComesOff(true, .99, 120)).toBe(true);
+    expect(helmetComesOff(false, .1, 145)).toBe(true);
+    expect(helmetComesOff(false, .2, 145)).toBe(false);
+    expect(helmetComesOff(false, .05, 135)).toBe(false);
+    expect(HELMET_OFF.share).toBe(1 / 8);
   });
 
   it('starts on his head as it was, and comes to rest on the turf a little way off', () => {
@@ -177,3 +179,43 @@ describe('the helmet knocked off, as the engine baked it', () => {
     }
   });
 });
+
+describe('the bat let go as he goes down, as the engine baked it', () => {
+  // About where his bat is on the jolt: a little off his hip, the toe down and out.
+  const start: Pose = { x: .3, y: .84, z: .1, qx: -.38, qy: 0, qz: 0, qw: .92 };
+
+  it('has one for every tilt a bat can be let go at', () => {
+    expect(baked.bats.length).toBeGreaterThanOrEqual(8);
+    for (const tilt of [0, .5, 1, 1.5, 2, 2.4]) expect(Math.abs(batFor(baked, tilt, .7)!.key.tilt - tilt)).toBeLessThanOrEqual(.3);
+  });
+
+  it('starts in his hands as it was, falls, and lies flat on the turf near him', () => {
+    for (const t of baked.bats) {
+      const yaw = .4;
+      const first = dropPose(t, 0, start, yaw);
+      expect(Math.hypot(first.x - start.x, first.y - start.y, first.z - start.z)).toBeLessThan(.01);
+      const end = dropPose(t, ends(t.frames), start, yaw);
+      // Lying on its back or its face: its origin a few centimetres off the turf.
+      expect(end.y, JSON.stringify(t.key)).toBeGreaterThan(.01); expect(end.y).toBeLessThan(.08);
+      const flat = Math.abs(new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(end.qx, end.qy, end.qz, end.qw)).y);
+      expect(flat, JSON.stringify(t.key)).toBeLessThan(.15);
+      expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeLessThan(1.2);
+    }
+  });
+
+  it('never goes through his stumps when a recording that misses them can be had', () => {
+    // Let go just in front of his stumps, the toe pointing every way round.
+    const near: Pose = { ...start, x: .2, z: .45 };
+    let clear = 0;
+    for (let yaw = -Math.PI; yaw < Math.PI; yaw += .4) {
+      const picked = batFor(baked, .9, .7, near, yaw)!;
+      const any = baked.bats.some(t => stumpsHit(t, near, yaw) === 0);
+      if (any) { expect(stumpsHit(picked, near, yaw), `yaw ${yaw.toFixed(1)}`).toBe(0); clear++; }
+    }
+    expect(clear).toBeGreaterThan(10);
+    // And it does see a bat laid through them.
+    const through: Pose = { x: 0, y: .1, z: 0, qx: Math.SQRT1_2, qy: 0, qz: 0, qw: Math.SQRT1_2 };
+    expect(stumpsHit(baked.bats[0], { ...through, qx: 0, qz: Math.SQRT1_2 }, 0)).toBeGreaterThan(0);
+  });
+});
+

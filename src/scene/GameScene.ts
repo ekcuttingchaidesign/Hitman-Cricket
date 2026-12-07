@@ -22,7 +22,7 @@ import { buildGround, groundFrom, nightOnly, ownFloodlights, turfOf, type Ground
 import { Arena, LedStumps, MILESTONE_WORDS, Showboards, screenFrom, type ArenaCue, type ArenaMood, type Scoreboard } from './arena';
 import { STUMP_XS, buildWicket } from './wicket';
 import { bailPose, fallOf, rollOf, stumpPose, type WicketHit } from './stumpsDown';
-import { bakedNow, fallFor, fallPose, helmetComesOff, helmetFor, helmetPose, loadBaked, type FallChoice, type HelmetKey, type Pose, type Track } from './physicsTracks';
+import { batFor, bakedNow, stumpsHit, dropPose, fallFor, fallPose, helmetComesOff, helmetFor, helmetPose, loadBaked, type BatKey, type FallChoice, type HelmetKey, type Pose, type Track } from './physicsTracks';
 import type { CrowdCelebration, CrowdMoment } from './CrowdCelebration';
 import { PerformanceReadout } from './performance';
 import { grassBlades } from './grassBlades';
@@ -91,6 +91,8 @@ function mutable(material: THREE.Material, amount: { value: number }) {
  * off the GPU. It is worked at CSS pixels: at half of them, it came out in
  * steps on an iPhone, whose screen has three pixels to each.
  */
+/** How long after the blow that fells him the bat leaves his hands, in a fall that lets it go (`GameScene.fall`): on the jolt, as both hands go to where it hurts. */
+const BAT_LET_GO_MS = 110;
 const OUTLINE_MS = 1000 / 30;
 /** How long the flash of grey round a special stroke lasts, from the hit. */
 export const POWER_MS = 1100;
@@ -1207,7 +1209,17 @@ export class GameScene {
   /** Whether the ground is lit for night. For the checks. */
   get lit() { return this.now; }
   /** He has taken one too many. Nothing stands him back up but a new innings. */
-  fall(now: number, where?: Hurt) { this.batter.fall(now, where); }
+  /**
+   * He goes down. With the baked physics on (and its recordings come) he lets
+   * the bat go on the jolt, both hands going where it hurts, and it falls as
+   * the engine had it (`dropBat`); without them he keeps hold of it, as he
+   * always did, and goes down leaning on it.
+   */
+  fall(now: number, where?: Hurt) {
+    const drops = !!(this.physics && bakedNow()?.bats.length);
+    this.batter.fall(now, where, drops);
+    this.batDropAt = drops ? now + BAT_LET_GO_MS : 0;
+  }
   /**
    * A left-hander at the crease. The stage is mirrored once already so that a
    * right-hander's leg side reads left; this takes the mirror off, and the
@@ -2061,7 +2073,7 @@ export class GameScene {
    */
   helmetBlow(now: number, kph: number, felled: boolean) {
     const baked = this.physics ? bakedNow() : null;
-    if (!baked || this.shed || !helmetComesOff(felled, rollOf(kph, 7))) return false;
+    if (!baked || this.shed || !helmetComesOff(felled, rollOf(kph, 7), kph)) return false;
     const { helmet, head } = this.batter.helmetOff();
     // His head as the stage sees it: the stage itself is mirrored for a right-hander.
     this.world.updateWorldMatrix(true, false);
@@ -2088,12 +2100,50 @@ export class GameScene {
     const layer = this.eyesOn && now - shed.at < 260 ? BODY_LAYER : 0;
     shed.helmet.traverse(o => o.layers.set(layer));
   }
-  /** Back on his head, and the one on the pitch gone. */
+  /** Back on his head, and the one on the pitch gone; and the same for his bat. */
   private helmetBack() {
     if (this.shed) this.shed.helmet.visible = false;
     this.shed = null;
     this.batter.helmetOn();
+    if (this.dropped) this.dropped.bat.removeFromParent();
+    this.dropped = null; this.batDropAt = 0;
+    this.batter.batOn();
   }
+  /** When the bat leaves his hands in a fall that lets it go (`fall`), or 0. */
+  private batDropAt = 0;
+  private dropped: { bat: THREE.Group; track: Track<BatKey>; at: number; yaw: number; start: Pose } | null = null;
+  /**
+   * The bat out of his hands: a copy where his was, its toe's tilt off
+   * straight down picking the recording nearest it that keeps clear of his
+   * stumps (`batFor`), turned to the way the toe pointed.
+   */
+  private dropBat(now: number) {
+    const baked = bakedNow();
+    if (!baked || this.dropped) return;
+    const { bat, at: matrix } = this.batter.batOff();
+    this.world.updateWorldMatrix(true, false);
+    const local = new THREE.Matrix4().copy(this.world.matrixWorld).invert().multiply(matrix);
+    const at = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3();
+    local.decompose(at, turn, size);
+    const toe = new THREE.Vector3(0, -1, 0).applyQuaternion(turn);
+    const tilt = Math.acos(THREE.MathUtils.clamp(-toe.y, -1, 1)), yaw = Math.atan2(toe.x, toe.z);
+    const start = { x: at.x, y: at.y, z: at.z, qx: turn.x, qy: turn.y, qz: turn.z, qw: turn.w };
+    const track = batFor(baked, tilt, .7, start, yaw);
+    if (!track) { this.batter.batOn(); return; }
+    bat.scale.copy(size);
+    this.world.add(bat);
+    this.dropped = { bat, track, at: now, yaw, start };
+    this.moveBat(now);
+  }
+  private moveBat(now: number) {
+    if (this.batDropAt && now >= this.batDropAt && !this.dropped) { this.batDropAt = 0; this.dropBat(now); }
+    const d = this.dropped;
+    if (!d) return;
+    const p = dropPose(d.track, Math.max(0, now - d.at), d.start, d.yaw);
+    d.bat.position.set(p.x, p.y, p.z); d.bat.quaternion.set(p.qx, p.qy, p.qz, p.qw);
+  }
+  /** Where the dropped bat is, for the checks. */
+  get batDropped() { const d = this.dropped; return d ? { ms: Math.round(this.clock - d.at), y: +d.bat.position.y.toFixed(3), x: +d.bat.position.x.toFixed(2), z: +d.bat.position.z.toFixed(2), stumps: stumpsHit(d.track, d.start, d.yaw), tilt: d.track.key.tilt } : null; }
   /** Where the knocked-off helmet is, for the checks. */
   get helmetShed() { return this.shed ? { ms: Math.round(this.clock - this.shed.at), y: +this.shed.helmet.position.y.toFixed(3) } : null; }
 
@@ -2289,7 +2339,7 @@ export class GameScene {
     }
     this.flood(now);
     this.batter.update(now);
-    this.moveHelmet(now);
+    this.moveHelmet(now); this.moveBat(now);
     const eyes = this.eyesOn;
     // Into his eyes or out of them (a moment cutting to Close and back): the lens and the pose set again.
     if (eyes !== this.eyesWere) { this.eyesWere = eyes; if (!this.cinema) this.resize(); }

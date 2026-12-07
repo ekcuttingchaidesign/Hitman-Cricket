@@ -142,18 +142,25 @@ if (only !== 'wicket') {
   for (let i = 0; i < 40 && !shed; i++) { await advance(10); shed = (await snap()).helmetShed; }
   check(!!shed, 'a blow on the helmet knocks it off', JSON.stringify(shed));
   if (shed) {
-    const heights = [];
-    for (const ms of [80, 250, 900]) {
-      await advance(ms === 80 ? 80 : ms === 250 ? 170 : 650);
-      heights.push((await snap()).helmetShed?.y);
+    const heights = [], bats = [];
+    for (const ms of [80, 250, 900, 1600]) {
+      await advance(ms === 80 ? 80 : ms === 250 ? 170 : ms === 900 ? 650 : 700);
+      const now = await snap();
+      heights.push(now.helmetShed?.y); bats.push(now.batDropped?.y ?? null);
       await page.screenshot({ path: `test-results/physics-helmet-${ms}.png` });
     }
     check(heights[0] > 1, 'it leaves from his head', JSON.stringify(heights));
     check(heights[2] < .35, 'and is down on the turf', JSON.stringify(heights));
+    // Felled, he lets the bat go too, and it ends flat on the turf.
+    check(bats[0] === null || bats[0] > .4, 'the bat leaves his hands on the jolt', JSON.stringify(bats));
+    check(bats[3] !== null && bats[3] < .08, 'and lies on the turf', JSON.stringify(bats));
+    const lying = (await snap()).batDropped;
+    check(lying?.stumps === 0, 'clear of his stumps all the way down', JSON.stringify(lying));
     // The next ball, or the man after him, has it on again.
     let back = await snap();
     for (let i = 0; i < 200 && back.helmetShed && back.phase !== 'INNINGS_END'; i++) { await advance(100); back = await snap(); }
     check(!back.helmetShed || back.phase === 'INNINGS_END', 'and it is back on his head for the next ball', JSON.stringify(back.helmetShed));
+    check(!back.batDropped || back.phase === 'INNINGS_END', 'and the bat back in his hands', JSON.stringify(back.batDropped));
   }
   check(errors.length === 0, 'with nothing in the console', errors.join('\n        '));
   await page.close();

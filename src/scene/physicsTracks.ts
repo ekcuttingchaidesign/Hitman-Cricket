@@ -52,13 +52,25 @@ export interface HelmetKey {
   lands: number;
 }
 
+/** What a bat recording was made for: how far its toe pointed off straight down, and how hard it was let go. */
+export interface BatKey {
+  /** Which way its toe pointed about the vertical, radians: every recording is made pointing along +z. */
+  yaw: number;
+  tilt: number;
+  push: number;
+  /** Its height the recording started from. */
+  height: number;
+  /** The first frame it touches the turf. */
+  lands: number;
+}
+
 /** A recording as the file keeps it. */
 export interface StoredTrack<K> { key: K; frames: number; bodies: number[][] }
-export interface BakedFile { hz: number; stumps: StoredTrack<FallKey>[]; helmets: StoredTrack<HelmetKey>[] }
+export interface BakedFile { hz: number; stumps: StoredTrack<FallKey>[]; helmets: StoredTrack<HelmetKey>[]; bats: StoredTrack<BatKey>[] }
 
 /** A recording ready to play: each body's frames, seven numbers a frame. */
 export interface Track<K> { key: K; frames: number; bodies: Float32Array[] }
-export interface Baked { stumps: Track<FallKey>[]; helmets: Track<HelmetKey>[] }
+export interface Baked { stumps: Track<FallKey>[]; helmets: Track<HelmetKey>[]; bats: Track<BatKey>[] }
 
 export interface Pose { x: number; y: number; z: number; qx: number; qy: number; qz: number; qw: number }
 
@@ -87,7 +99,7 @@ function decodeBody(stored: number[]): Float32Array {
 
 export function decode(file: BakedFile): Baked {
   const play = <K>(t: StoredTrack<K>): Track<K> => ({ key: t.key, frames: t.frames, bodies: t.bodies.map(decodeBody) });
-  return { stumps: file.stumps.map(play), helmets: file.helmets.map(play) };
+  return { stumps: file.stumps.map(play), helmets: file.helmets.map(play), bats: (file.bats ?? []).map(play) };
 }
 
 /** Body `body` of a recording `ms` after it began: positions in between frames, turns slerped; held on its last frame. */
@@ -153,12 +165,55 @@ export function fallPose(choice: FallChoice, i: number, ms: number): Pose {
 }
 
 /**
- * Whether a blow on the helmet knocks it off: the one that fells him always,
- * and one in three of the rest, off the delivery's own speed so a replay of
- * the ball does the same.
+ * Whether a blow on the helmet knocks it off: the one that fells him always;
+ * of the rest, only a quick ball's (`HELMET_OFF.kph` and over), and one in
+ * eight of those, off the delivery's own speed so a replay of the ball does
+ * the same. The strap holds it, mostly: one in three had it off every other
+ * over against the bouncers, and it stopped being a moment.
  */
-export function helmetComesOff(felled: boolean, roll: number): boolean {
-  return felled || roll < 1 / 3;
+export const HELMET_OFF = { kph: 140, share: 1 / 8 } as const;
+export function helmetComesOff(felled: boolean, roll: number, kph: number): boolean {
+  return felled || (kph >= HELMET_OFF.kph && roll < HELMET_OFF.share);
+}
+
+/**
+ * The bat recording for a bat let go from `start`, its toe `tilt` off straight
+ * down and pointing `yaw` round: the nearest in tilt, then how hard it went,
+ * that never puts the bat through his stumps on its way down or where it lies.
+ * The recordings were made on an empty field, so it is checked here, frame by
+ * frame, the bat taken as points down its length; if every one touches them,
+ * the one that touches them least.
+ */
+export function batFor(baked: Baked, tilt: number, push: number, start?: Pose, yaw = 0): Track<BatKey> | null {
+  const near = [...baked.bats].sort((a, b) =>
+    Math.abs(a.key.tilt - tilt) + .2 * Math.abs(a.key.push - push) - (Math.abs(b.key.tilt - tilt) + .2 * Math.abs(b.key.push - push)));
+  if (!start) return near[0] ?? null;
+  let best: Track<BatKey> | null = null, least = Infinity;
+  for (const t of near) {
+    const hits = stumpsHit(t, start, yaw);
+    if (hits === 0) return t;
+    if (hits < least) { least = hits; best = t; }
+  }
+  return best;
+}
+/** His stumps, as the bat must miss them: either side of the outer two, up to the bails, a stump's width either side of the crease. */
+export const STUMPS_BOX = { x: .145 + .03, y: .8, z: .035 } as const;
+/** How many of a bat's points, over every frame of `track` played from `start`, fall inside his stumps. */
+export function stumpsHit(track: Track<BatKey>, start: Pose, yaw: number): number {
+  let hits = 0;
+  for (let f = 0; f < track.frames; f++) {
+    const p = dropPose(track, f / TRACK_HZ * 1000, start, yaw);
+    for (let a = .238; a >= -.834; a -= .06) {
+      // The point `a` along the bat's own y, turned by its quaternion.
+      const [x, y, z] = turnBy([0, a, 0], [p.qx, p.qy, p.qz, p.qw]);
+      if (Math.abs(p.x + x) < STUMPS_BOX.x && p.y + y < STUMPS_BOX.y && Math.abs(p.z + z) < STUMPS_BOX.z) hits++;
+    }
+  }
+  return hits;
+}
+function turnBy(v: number[], q: number[]): number[] {
+  const r = mul(mul(q, [v[0], v[1], v[2], 0]), [-q[0], -q[1], -q[2], q[3]]);
+  return [r[0], r[1], r[2]];
 }
 
 /** The helmet recording for a blow: nearest in the way he faced, then across, then pace. */
@@ -177,9 +232,10 @@ export function helmetFor(baked: Baked, yaw: number, across: number, pace: numbe
  * off the recording's, slid across to his head, and its height off the
  * recording's eased away by the time it reaches the turf, so it lands on it.
  * `start` is where it was on his head; for the first tenth of a second its
- * turn is eased from his head's own into the recording's.
+ * turn is eased from his head's own into the recording's. The bat let go is
+ * moved the same way (`dropPose`), from where it was in his hands.
  */
-export function helmetPose(track: Track<HelmetKey>, ms: number, start: Pose, yaw: number): Pose {
+export function helmetPose(track: Track<{ yaw: number; height: number; lands: number }>, ms: number, start: Pose, yaw: number): Pose {
   const p = sample(track, 0, ms);
   const k = track.key, turn = yaw - k.yaw, c = Math.cos(turn), s = Math.sin(turn);
   const dx = p.x, dz = p.z;
@@ -197,6 +253,8 @@ export function helmetPose(track: Track<HelmetKey>, ms: number, start: Pose, yaw
   }
   return { x: start.x + c * dx + s * dz, y, z: start.z - s * dx + c * dz, qx: q[0], qy: q[1], qz: q[2], qw: q[3] };
 }
+
+export const dropPose = helmetPose;
 
 function mul(a: number[], b: number[]): number[] {
   return [

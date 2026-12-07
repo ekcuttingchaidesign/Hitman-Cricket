@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GAME } from '../src/config/gameplay';
 import { helmetGeometry, helmetGrilleGeometry, helmetPeakGeometry } from '../src/entities/helmetGeometry';
-import { encodeBody, TRACK_HZ, type BakedFile, type FallKey, type HelmetKey, type Pose, type StoredTrack } from '../src/scene/physicsTracks';
+import { encodeBody, TRACK_HZ, type BakedFile, type FallKey, type HelmetKey, type BatKey, type Pose, type StoredTrack } from '../src/scene/physicsTracks';
 import { STUMP_XS } from '../src/scene/wicket';
 
 /**
@@ -238,16 +238,60 @@ function bakeHelmet(yaw: number, across: number, pace: number): StoredTrack<Helm
   return { key: { yaw, across, pace, height: HEAD, lands: lands || frames.length - 1 }, frames: frames.length, bodies: [encodeBody(frames.map(f => f[0]))] };
 }
 
+// ---------------------------------------------------------------- the bat
+
+/**
+ * The bat let go as he goes down: out of his hands, from a metre up (eased to
+ * the height it really was by the time it lands, so no toe starts in the turf),
+ * its toe pointing `tilt` off straight down and away from him, with
+ * a push off the jolt of `push` metres a second the way the toe points. Its
+ * origin is the bat's own, at the top of the blade's shoulders, and its
+ * pieces are the game's: the handle from .122 below it to .238 above, the
+ * blade from .134 to .834 below, 126 wide and its back bowed behind the face.
+ * About 1.2 kilograms, most of it in the blade. It falls, lands on its edge or
+ * its back, bounces and clatters, and lies where it stops.
+ */
+function bakeBat(tilt: number, push: number): StoredTrack<BatKey> {
+  const world = new RAPIER.World(v(0, -9.81, 0));
+  ground(world);
+  // Turned about x so the toe (the bat's -y) points down and out along +z.
+  const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tilt);
+  const toe = new THREE.Vector3(0, -1, 0).applyQuaternion(turn);
+  const bat = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, BAT_HEIGHT, 0)
+    .setRotation({ x: turn.x, y: turn.y, z: turn.z, w: turn.w })
+    .setLinvel(toe.x * push, .4 * push, toe.z * push)
+    // Turning over as it goes, from the hands letting go.
+    .setAngvel(v(-1.6 * push, 0, .5 * push)).setAngularDamping(.4).setLinearDamping(.05));
+  world.createCollider(RAPIER.ColliderDesc.cylinder(.18, .02).setTranslation(0, .058, 0).setMass(.2).setFriction(.6).setRestitution(.3), bat);
+  world.createCollider(RAPIER.ColliderDesc.roundCuboid(.055, .342, .012, .008).setTranslation(0, -.484, -.012).setMass(1).setFriction(.6).setRestitution(.3), bat);
+  const ends = [new THREE.Vector3(0, -.834, 0), new THREE.Vector3(0, .238, 0), new THREE.Vector3(.063, -.834, 0), new THREE.Vector3(-.063, -.834, 0)];
+  let lands = 0, frame = 0;
+  const read = () => {
+    frame++;
+    const p = poseOf(bat), q = new THREE.Quaternion(p.qx, p.qy, p.qz, p.qw);
+    const low = Math.min(...ends.map(e => e.clone().applyQuaternion(q).y + p.y));
+    if (!lands && low < .03) lands = frame - 1;
+    return [p];
+  };
+  const frames = record(world, read);
+  world.free();
+  return { key: { yaw: 0, tilt, push, height: BAT_HEIGHT, lands: lands || frames.length - 1 }, frames: frames.length, bodies: [encodeBody(frames.map(f => f[0]))] };
+}
+const BAT_HEIGHT = 1;
+
 // ---------------------------------------------------------------- out
 
 const stumps = fallPlans().map(bakeFall);
 const helmets: StoredTrack<HelmetKey>[] = [];
 for (const yaw of [-.9, -.45, 0, .45, .9]) for (const across of [-.04, .04]) for (const pace of [.4, 1]) helmets.push(bakeHelmet(yaw, across, pace));
 
-const file: BakedFile = { hz: TRACK_HZ, stumps, helmets };
+const bats: StoredTrack<BatKey>[] = [];
+for (const tilt of [.25, .7, 1.15, 1.6, 2.1]) for (const push of [.4, 1]) bats.push(bakeBat(tilt, push));
+
+const file: BakedFile = { hz: TRACK_HZ, stumps, helmets, bats };
 const text = JSON.stringify(file);
 const { gzipSync } = await import('node:zlib');
-console.log(`${stumps.length} wicket falls, ${helmets.length} helmets: ${(text.length / 1024).toFixed(0)} KB, ${(gzipSync(text).length / 1024).toFixed(0)} KB gzipped`);
+console.log(`${stumps.length} wicket falls, ${helmets.length} helmets, ${bats.length} bats: ${(text.length / 1024).toFixed(0)} KB, ${(gzipSync(text).length / 1024).toFixed(0)} KB gzipped`);
 // What each comes to, for checking by eye against the falls they stand in for.
 for (const t of stumps) {
   const end = t.frames - 1, last = (b: number) => { const a = t.bodies[b], o = [0, 0, 0, 0, 0, 0, 0]; a.forEach((d, i) => { o[i % 7] += d; }); return o; };
@@ -258,6 +302,10 @@ for (const t of stumps) {
 for (const t of helmets) {
   const a = t.bodies[0], o = [0, 0, 0, 0, 0, 0, 0]; a.forEach((d, i) => { o[i % 7] += d; });
   console.log(`helmet yaw ${t.key.yaw.toFixed(2).padStart(5)} across ${t.key.across.toFixed(2).padStart(5)} p${t.key.pace}  lands f${t.key.lands}  ends ${(t.frames / TRACK_HZ).toFixed(2)}s at x ${(o[0] / 1000).toFixed(2)} z ${(o[2] / 1000).toFixed(2)} y ${(o[1] / 1000).toFixed(2)}`);
+}
+for (const t of bats) {
+  const a = t.bodies[0], o = [0, 0, 0, 0, 0, 0, 0]; a.forEach((d, i) => { o[i % 7] += d; });
+  console.log(`bat tilt ${t.key.tilt.toFixed(2)} push ${t.key.push}  lands f${t.key.lands}  ends ${(t.frames / TRACK_HZ).toFixed(2)}s at x ${(o[0] / 1000).toFixed(2)} z ${(o[2] / 1000).toFixed(2)} y ${(o[1] / 1000).toFixed(3)}`);
 }
 if (WRITE) { writeFileSync(OUT, text); console.log(`Written: ${OUT.pathname}`); }
 else console.log('Nothing written: --write writes it.');
