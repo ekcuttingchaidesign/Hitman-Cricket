@@ -95,7 +95,14 @@ void (async () => {
   const pictured = art && !art.complete ? Promise.race([art.decode().catch(() => undefined), new Promise(done => setTimeout(done, 2500))]) : Promise.resolve();
   void pictured.then(() => requestAnimationFrame(() => bootAt(100)));
   window.addEventListener('pagehide', () => game.dispose(), { once: true });
-})();
+})().catch(error => {
+  // A part of the game that would not load (a phone's connection dropping mid-download is
+  // the usual one): on a portal the loading screen offers the way out, a reload; elsewhere
+  // it is the error it always was.
+  const fail = (window as { __bootFail?: () => void }).__bootFail;
+  if (!fail) throw error;
+  fail();
+});
 /** How far the portal page's loading screen is to say the load has got (`portalBoot` in vite.config.ts); nothing elsewhere. */
 function bootAt(part: number) { (window as { __boot?: (part: number) => void }).__boot?.(part); }
 // A back/forward-cache restore must not reuse a disposed WebGL renderer.

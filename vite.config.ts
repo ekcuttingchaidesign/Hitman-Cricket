@@ -624,7 +624,10 @@ function bootMarkup(poster: string, logo: string, face: string): string {
           #boot .bt-bar{width:calc(var(--u) * 320);margin-top:calc(var(--u) * 26)}
           #boot .bt-tip{width:calc(var(--u) * 320);margin-top:calc(var(--u) * 14)}
         }
-        @media (prefers-reduced-motion:reduce){#boot,#boot .bt-fill,#boot .bt-tip{transition:none}}
+        #boot.is-failed .bt-bar{cursor:pointer;box-shadow:inset 0 0 0 1.5px #ffffff59,0 0 calc(var(--u) * 24) #ed704480;animation:bt-ask 1.6s ease-in-out infinite}
+        #boot.is-failed .bt-chip{background:#ff5a5a2e;color:#ff8a8a}
+        @keyframes bt-ask{50%{transform:scale(1.025)}}
+        @media (prefers-reduced-motion:reduce){#boot,#boot .bt-fill,#boot .bt-tip{transition:none}#boot.is-failed .bt-bar{animation:none}}
       </style>
       <i class="bt-art" aria-hidden="true"></i><i class="bt-dim" aria-hidden="true"></i>
       <div class="bt-col">
@@ -659,10 +662,42 @@ function bootMarkup(poster: string, logo: string, face: string): string {
           window.__boot = function (part) {
             if (done) return;
             goal = Math.max(goal, part); shown = Math.max(shown, Math.min(part, 99));
-            if (part < 100) { draw(); return; }
-            done = true; shown = 100; draw(); clearInterval(creep); clearInterval(tips);
+            if (part < 100) { if (!asking) draw(); return; }
+            done = true; shown = 100; asking = false; draw(); clearInterval(creep); clearInterval(tips); clearTimeout(slow);
+            try { sessionStorage.removeItem(RETRY); } catch (e) {}
             setTimeout(function () { boot.classList.add('is-gone'); setTimeout(function () { boot.remove(); }, still ? 0 : 420); }, still ? 0 : 260);
           };
+          // A part of the game that would not load (the page script, a chunk of it, a preload):
+          // one reload by itself, and then the bar becomes a key to try again. Without this the
+          // screen stood still for good, which a portal counts as a crash in loading.
+          var RETRY = 'ss-boot-retry', asking = false;
+          var ask = function (why) {
+            asking = true; clearInterval(creep); clearInterval(tips);
+            boot.classList.add('is-failed'); fill.style.width = '100%'; label.textContent = 'TAP TO RETRY';
+            tip.classList.remove('is-out');
+            tip.innerHTML = '<span class="bt-chip">' + (why === 'slow' ? 'SLOW' : 'OOPS') + '</span><span class="bt-line">'
+              + (why === 'slow' ? 'This is taking longer than usual.' : 'The connection dropped while loading.') + '</span>';
+            var bar = boot.querySelector('.bt-bar');
+            bar.setAttribute('role', 'button'); bar.tabIndex = 0;
+            var again = function () { try { sessionStorage.removeItem(RETRY); } catch (e) {} location.reload(); };
+            bar.onclick = again; bar.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') again(); };
+          };
+          window.__bootFail = function () {
+            if (done) return;
+            var tries = 0; try { tries = Number(sessionStorage.getItem(RETRY)) || 0; } catch (e) {}
+            if (tries < 1) { try { sessionStorage.setItem(RETRY, String(tries + 1)); } catch (e) {} location.reload(); return; }
+            ask('dropped');
+          };
+          addEventListener('error', function (e) {
+            var t = e.target;
+            if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && /stylesheet|modulepreload/.test(t.rel)))) window.__bootFail();
+          }, true);
+          addEventListener('unhandledrejection', function (e) {
+            var m = String((e.reason && e.reason.message) || e.reason);
+            if (/dynamically imported module|Importing a module script failed|error loading dynamically|Unable to preload/i.test(m)) window.__bootFail();
+          });
+          // Still not there after a minute: the way out is offered, and loading goes on under it.
+          var slow = setTimeout(function () { if (!done) ask('slow'); }, 60000);
           draw();
         })();
       </script>
