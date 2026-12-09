@@ -247,3 +247,86 @@ body.portal.land .ul-line{font-size:calc(var(--u) * 16);max-width:calc(var(--u) 
 body.portal.land .ul-words .k-cta{max-width:calc(var(--u) * 420)}
 body.portal.land .ul-later{align-self:stretch;max-width:calc(var(--u) * 420)}
 body.portal.land .nu-tease{max-width:calc(var(--u) * 420)}
+
+/* ── v14, the daily challenge and the target (Figma "For game portals", v14) ─
+   `src/ui/Daily.ts` draws them, `src/game/daily.ts` decides them. */
+.dc-flame,.dc-target,.dc-tick{display:block;flex:none}
+.dc-streak{display:inline-flex;align-items:center;gap:calc(var(--u) * 4);padding:calc(var(--u) * 4) calc(var(--u) * 10) calc(var(--u) * 4) calc(var(--u) * 8);
+  border-radius:999px;background:#ff7a1a29;box-shadow:inset 0 0 0 1px #ff7a1a66;font:900 calc(var(--u) * 14)/1 var(--f-ui);color:#ffb35c}
+.dc-streak .dc-flame{width:calc(var(--u) * 16);height:calc(var(--u) * 16)}
+.dc-eye{font:700 calc(var(--u) * 10)/1.2 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:#ffc93c}
+
+/* The cover's card: over PLAY on a phone, under HOW TO PLAY in landscape (C1, C2). */
+.cover-daily.hidden{display:none}
+body.portal.land .cover-daily{order:5}
+.dc-card{position:relative;display:flex;align-items:center;gap:calc(var(--u) * 14);width:100%;min-height:calc(var(--u) * 76);
+  padding:calc(var(--u) * 14);border-radius:calc(var(--u) * 20);overflow:hidden;text-align:left;color:#fff;
+  background:radial-gradient(circle at 8% 30%,#ffc93c38,transparent 40%),linear-gradient(180deg,#20252cf2,#13161af2);box-shadow:inset 0 0 0 1.2px #ffc93c59}
+.dc-card.is-done{background:radial-gradient(circle at 8% 30%,#3ddc8433,transparent 40%),linear-gradient(180deg,#20252cf2,#13161af2);box-shadow:inset 0 0 0 1.2px #3ddc8466}
+.dc-tile{flex:none;display:grid;place-items:center;width:calc(var(--u) * 48);height:calc(var(--u) * 48);border-radius:calc(var(--u) * 14);
+  background:#0b0c0e8c;box-shadow:inset 0 0 0 1px #ffc93c66}
+.dc-card.is-done .dc-tile{background:#3ddc8429;box-shadow:none}
+.dc-tile .dc-target{width:calc(var(--u) * 32);height:calc(var(--u) * 32)}
+.dc-tile .dc-tick{width:calc(var(--u) * 24);height:calc(var(--u) * 24)}
+.dc-words{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u) * 5)}
+.dc-words b{font:700 calc(var(--u) * 15)/1.2 var(--f-ui)}
+.dc-card.is-done .dc-eye{color:#3ddc84}
+.dc-card .dc-streak{align-self:flex-start}
+
+/* While batting, under the scoreboard (C3, C4): in the phone's pixels, as the score bar is. */
+.daily-chip-slot{margin-top:6px}
+.daily-chip-slot.hidden{display:none}
+.dc-chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 7px;border-radius:999px;background:#0b1119c7;box-shadow:inset 0 0 0 1px #ffc93c80;
+  font:700 12px/1 var(--f-ui);letter-spacing:.06em;color:#fff;white-space:nowrap}
+.dc-chip .dc-target,.dc-chip .dc-tick{width:18px;height:18px}
+.dc-chip.is-done{box-shadow:inset 0 0 0 1px #3ddc8499;color:#3ddc84}
+.dc-chip.is-gone{opacity:.55}
+.dc-dots{display:inline-flex;gap:4px}
+.dc-dots i{width:8px;height:8px;border-radius:50%;background:#ffffff33}
+.dc-dots i.is-lit{background:#ffc93c;box-shadow:0 0 6px #ffc93c}
+.dc-chip .dc-count{font-size:11px;color:#ffc93c}
+.daily-chip-slot.is-pop .dc-chip{animation:dc-pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes dc-pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* On the end card, in the career card's place (C5 to C7). */
+body.portal .ec-daily.hidden{display:none}
+.dc-result{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:calc(var(--u) * 10);row-gap:calc(var(--u) * 8);
+  padding:calc(var(--u) * 15) calc(var(--u) * 18) calc(var(--u) * 14);border-radius:calc(var(--u) * 20);overflow:hidden;color:#fff;font-family:var(--f-ui);
+  background:radial-gradient(circle at 6% 10%,#ffc93c30,transparent 38%),linear-gradient(180deg,#20252c,#13161a);box-shadow:inset 0 0 0 1.2px #ffc93c73}
+.dc-result .dc-eye{align-self:center;font-size:calc(var(--u) * 11)}
+.dc-result .dc-streak{justify-self:end}
+.dc-title{grid-column:1/-1;display:flex;align-items:center;gap:calc(var(--u) * 6);font:700 calc(var(--u) * 17)/1.2 var(--f-ui)}
+.dc-title .dc-tick{width:calc(var(--u) * 18);height:calc(var(--u) * 18)}
+.dc-result.is-done{background:radial-gradient(circle at 6% 10%,#3ddc8430,transparent 38%),linear-gradient(180deg,#20252c,#13161a);
+  box-shadow:inset 0 0 0 1.2px #3ddc848c,0 0 calc(var(--u) * 22) #3ddc8447}
+.dc-result.is-done>.dc-eye{color:#3ddc84}
+.dc-togo{font:900 calc(var(--u) * 15)/1.2 var(--f-ui);color:var(--c-accent)}
+.dc-result .dc-count{justify-self:end;align-self:center;font:700 calc(var(--u) * 11)/1 var(--f-ui);color:#ffffff8c}
+.dc-bar{grid-column:1/-1;position:relative;height:calc(var(--u) * 8);border-radius:999px;background:#ffffff14;overflow:hidden}
+.dc-bar i{position:absolute;left:0;top:0;bottom:0;width:var(--share,0%);border-radius:inherit;background:#ffc93c;box-shadow:0 0 calc(var(--u) * 8) #ffc93c;animation:nu-fill .9s cubic-bezier(.2,.8,.2,1) .35s backwards}
+.dc-week{grid-column:1/-1;display:flex;align-items:center;gap:calc(var(--u) * 6)}
+.dc-week i{display:grid;place-items:center;width:calc(var(--u) * 24);height:calc(var(--u) * 24);border-radius:50%;background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff1f;
+  font:700 calc(var(--u) * 10)/1 var(--f-ui);font-style:normal;color:#ffffff73}
+.dc-week i.is-done{background:#ff7a1a;box-shadow:none;color:#fff}
+.dc-week i.is-today{box-shadow:inset 0 0 0 2px #fff}
+.dc-week em{margin-left:calc(var(--u) * 6);font:700 calc(var(--u) * 12)/1 var(--f-ui);font-style:normal;color:#ffb35c}
+.dc-next{grid-column:1/-1;display:flex;align-items:center;gap:calc(var(--u) * 12);padding:calc(var(--u) * 8);border-radius:calc(var(--u) * 14);
+  background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a}
+.dc-next.is-plain{padding:calc(var(--u) * 10) calc(var(--u) * 12)}
+.dc-next-tile{flex:none;display:grid;place-items:center;width:calc(var(--u) * 46);height:calc(var(--u) * 46);border-radius:calc(var(--u) * 10);overflow:hidden;
+  background:#0b0c0e99;box-shadow:inset 0 0 0 1px #2f8bff80}
+.dc-next-tile img{width:100%;height:100%;object-fit:contain}
+.dc-next-words{display:flex;flex-direction:column;gap:calc(var(--u) * 4);min-width:0}
+.dc-next-words b{font:700 calc(var(--u) * 14)/1.2 var(--f-ui)}
+body.portal .ec-daily+.ec-unlock{margin-top:calc(var(--u) * 12)}
+
+/* The target, a tab on top of PLAY AGAIN. */
+.tg-tab{position:absolute;left:calc(var(--u) * 14);bottom:100%;display:inline-flex;align-items:center;gap:calc(var(--u) * 6);
+  padding:calc(var(--u) * 5) calc(var(--u) * 12);border-radius:calc(var(--u) * 10) calc(var(--u) * 10) 0 0;background:#1c2129;
+  box-shadow:inset 1px 1px 0 #ffc93c73,inset -1px 0 0 #ffc93c73;white-space:nowrap;pointer-events:none}
+.tg-tab b{font:700 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.12em;color:#ffc93c}
+.tg-tab em{font:400 calc(var(--u) * 16)/1 var(--f-display);font-style:normal;color:#fff}
+.tg-tab span{font:500 calc(var(--u) * 11)/1 var(--f-ui);color:#ffffff99}
+@media (prefers-reduced-motion:reduce){.daily-chip-slot.is-pop .dc-chip,.dc-bar i{animation:none}}
+/* With the target on PLAY AGAIN, a phone's card scrolls its last line clear of the tab as well as the keys. */
+body.portal:not(.land) #end.ec-screen:has(#again.has-target) .ec-content{padding-bottom:calc(var(--u) * 158)}

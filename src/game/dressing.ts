@@ -136,8 +136,8 @@ const PORTAL_WORDS: Partial<Record<OutfitId | BatId, { line: string; short: stri
   forest: { line: 'Emerging Player in a mode.', short: 'Emerging in a mode' },
   icecold: { line: '25 career sixes. Cool head, hot hands.', short: '25 sixes' },
   violet: { line: 'A hundred in a Test Marathon.', short: 'A Test hundred' },
-  electric: { line: '100 in a Blast, and 1,500 Blast runs.', short: '100 and 1,500 Blast runs' },
-  reign: { line: '2,000 career runs. Long may it last.', short: '2,000 runs' },
+  electric: { line: 'A 3-day challenge streak, or 100 in a Blast and 1,500 Blast runs.', short: '100 and 1,500 Blast runs' },
+  reign: { line: 'A 7-day challenge streak, or 2,000 career runs. Long may it last.', short: '2,000 runs' },
   lagoon: { line: '100 finished innings.', short: '100 innings' },
 };
 function portalWords<T extends { id: OutfitId | BatId; line: string; short: string }>(items: T[]): T[] {
@@ -250,6 +250,11 @@ export interface DressingRecord {
    * when the player comes for it rather than all at once after an innings.
    */
   waiting?: readonly string[];
+  /**
+   * Given outright, ahead of their own targets: the portal's daily challenge
+   * streak (`STREAK_REWARDS` in daily.ts), \`kit:electric\` and \`bat:reign\`.
+   */
+  granted?: readonly string[];
 }
 
 /** The modes a Dressing Room goal can be set in: Super10's kits are its own (`super10-kits.ts`), and its runs, sixes and innings count toward the rest below. */
@@ -287,7 +292,8 @@ export function outfitSteps(id: OutfitId, r: DressingRecord): Step[] | null {
       { text: 'Beat 5 different players', now: r.rivals.beaten, of: 5, mode: 'rivals' },
     ];
     case 'violet': return [{ text: `Make ${T.violetBest} in a Test Marathon`, now: r.careers.marathon.highest, of: T.violetBest, best: true, mode: 'marathon', unit: RUNS }];
-    case 'electric': return [
+    case 'electric': if (r.granted?.includes('kit:electric')) return [{ text: 'A 3-day challenge streak', now: 1, of: 1 }];
+      return [
       { text: `Make ${T.electricBest} in the Blast`, now: r.careers.classic.highest, of: T.electricBest, best: true, mode: 'blast', unit: RUNS },
       { text: `Score ${n(T.electricRuns)} runs in the Blast`, now: r.careers.classic.runs, of: T.electricRuns, mode: 'blast', unit: RUNS },
     ];
@@ -313,7 +319,8 @@ export function batSteps(id: BatId, r: DressingRecord): Step[] | null {
       const m = [...MODES].sort((a, b) => measure(r, b) / at('star', b) - measure(r, a) / at('star', a))[0];
       return [{ text: `Reach Star in ${MODE_NAME[m]}`, now: measure(r, m), of: at('star', m), mode: STEP_MODE[m] }];
     }
-    case 'reign': return [{ text: `Score ${n(T.reign)} career runs`, now: runs(r), of: T.reign, mode: 'blast', unit: RUNS }];
+    case 'reign': if (r.granted?.includes('bat:reign')) return [{ text: 'A 7-day challenge streak', now: 1, of: 1 }];
+      return [{ text: `Score ${n(T.reign)} career runs`, now: runs(r), of: T.reign, mode: 'blast', unit: RUNS }];
     case 'savage': return [
       { text: 'A hundred in the Blast', now: c.classic.highest, of: 100, best: true, mode: 'blast' },
       // Survival keeps no top score: a hundred there is a chase completed, a win.

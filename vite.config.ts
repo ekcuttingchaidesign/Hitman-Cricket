@@ -618,6 +618,8 @@ function bootMarkup(poster: string, logo: string, face: string): string {
           #boot .bt-dim{background:linear-gradient(90deg,#0b0c0e 0%,#0b0c0e 46%,#0b0c0e00 62%),linear-gradient(180deg,#0b0c0e00 70%,#0b0c0e99)}
           #boot .bt-col{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:calc(var(--u) * 64)}
           #boot .bt-col::before{content:'';flex:none;height:calc(var(--u) * 44)}
+          /* The daily challenge's card under HOW TO PLAY (\`.cover-daily\`), and its gap: the column stands as the cover's does. */
+          #boot .bt-col::after{content:'';flex:none;height:calc(var(--u) * 90)}
           #boot .bt-logo,#boot .bt-tag,#boot .bt-bar,#boot .bt-tip{position:relative;left:auto;right:auto;top:auto;bottom:auto;transform:none;flex:none}
           #boot .bt-logo{width:calc(var(--u) * 380)}
           #boot .bt-tag{display:block;margin:calc(var(--u) * 18) 0 0;font:500 calc(var(--u) * 16)/1.4 Outfit,system-ui,sans-serif;color:#ffffffc4}

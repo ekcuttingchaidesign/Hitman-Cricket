@@ -194,6 +194,8 @@ import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
 import { ON_PORTAL } from './game/portal';
 import { nextUnlock } from './game/next-unlock';
+import { challengeOf, dayOf, leftOf, markDone, nextReward, readDaily, streakOf, targetOf, weekOf, writeDaily, type Challenge as DailyChallenge } from './game/daily';
+import { coverDailyMarkup, dailyChipMarkup, dailyResultMarkup, targetTabMarkup } from './ui/Daily';
 import { nextUnlockMarkup, unlockTeaserMarkup } from './ui/NextUnlock';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
@@ -1180,6 +1182,11 @@ export class Game {
     };
     this.hud.onBoardName = () => this.askProfile(false);
     this.hud.onStatsOpen = this.showStats;
+    if (ON_PORTAL) this.hud.coverDailyView = () => {
+      const today = dayOf(new Date()), held = readDaily();
+      return coverDailyMarkup(challengeOf(today), held.done.includes(today), streakOf(held, today));
+    };
+    this.hud.drawCoverDaily();
     this.hud.onNextUnlock = this.nextUnlockTapped;
     this.hud.onStatsPlay = mode => {
       this.hud.closeStats();
@@ -1622,6 +1629,46 @@ export class Game {
       }, ON_PORTAL && !preview ? { play: true, teaser: this.unlockTeaser() } : {});
     });
   }
+  /**
+   * The daily challenge of the innings being batted (`src/game/daily.ts`):
+   * a portal's Blast only, never practice, a demo or a Rival Match, and
+   * fixed to the day the innings began on.
+   */
+  private dailyLive: { challenge: DailyChallenge; day: string; doneBefore: boolean; doneNow: boolean } | null = null;
+  private startDaily() {
+    const live = ON_PORTAL && this.mode === 'CLASSIC' && !this.super10 && !this.knockout && !this.challenge.playing && !this.matchPlay && !this.demoing && !this.practising;
+    if (!live) { this.dailyLive = null; this.hud.dailyChip(null); return; }
+    const day = dayOf(new Date()), done = readDaily().done.includes(day);
+    this.dailyLive = { challenge: challengeOf(day), day, doneBefore: done, doneNow: false };
+    this.hud.dailyChip(dailyChipMarkup(this.dailyLive.challenge, { now: 0, done: false }, done));
+  }
+  /** A ball recorded: the chip moves on, and the ball that does it marks the day done, at once. */
+  private dailyBall() {
+    const live = this.dailyLive;
+    if (!live || live.doneBefore || live.doneNow) return;
+    const progress = live.challenge.progress(this.score.history, this.score.limits.totalBalls);
+    if (progress.done) {
+      live.doneNow = true;
+      writeDaily(markDone(readDaily(), live.day).state);
+      buzz([30, 40, 60]);
+      this.mark(`daily-done-${live.challenge.id}`, 'Daily challenge done');
+    }
+    this.hud.dailyChip(dailyChipMarkup(live.challenge, progress, false), progress.done);
+  }
+  /** The end card's challenge card, or null where the innings had none. */
+  private dailyResult(): string | null {
+    const live = this.dailyLive;
+    if (!live) return null;
+    const held = readDaily(), done = held.done.includes(live.day), streak = streakOf(held, live.day);
+    const progress = live.challenge.progress(this.score.history, this.score.limits.totalBalls);
+    const record = this.dressingRecord();
+    const owned = (key: string) => key.startsWith('kit:') ? outfitOwned(key.slice(4) as OutfitId, record) : batOwned(key.slice(4) as BatId, record);
+    return dailyResultMarkup({
+      challenge: live.challenge, progress, done, streak, week: weekOf(held, live.day),
+      reward: done ? nextReward(streak, owned) : null, left: leftOf(live.challenge, progress),
+    });
+  }
+
   /** What the next unlock takes once these are had, for under an unlock's keys on a portal. */
   private unlockTeaser(): string | undefined {
     const record = this.dressingRecord(), look = this.myLook();
@@ -3461,6 +3508,7 @@ export class Game {
     if (this.coverDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'OFF');
     // A portal's new player's first three balls (`src/game/starter.ts`).
     this.starter = this.starterDue() ? 0 : -1; this.starterTries = 0; this.starterCue?.close(); this.starterCue = null;
+    this.startDaily();
     if (this.starter === 0) this.mark('starter', 'Starter balls bowled');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
     this.input.reset(); this.scene.reset();
@@ -6088,6 +6136,7 @@ export class Game {
     if (step) this.hud.coachPlayed(step.praise, this.outcome.madeBatContact);
     else {
       this.score.record(this.outcome); this.generator.record(this.outcome);
+      this.dailyBall();
       const delivery = this.delivery!, attempt = this.attempt;
       const ball = { armBall: delivery.style === 'ARM_BALL', swung: !!attempt,
         runs: this.outcome.runs, out: this.outcome.isWicket, missed: !this.outcome.madeBatContact };
@@ -6185,6 +6234,7 @@ export class Game {
       // Written, not bowled, the ball had no run-up to say it at: its slot is marked as a bowled one's is.
       if (free) this.hud.knockoutFreeHit(this.score.balls, false, true);
       this.score.record(played); this.generator.record(played);
+      this.dailyBall();
       if (this.knockout) this.knockoutBall(this.delivery, played);
       this.chaseBall(played);
       // Super10's next man walks out, as he would off a real ball.
@@ -7411,7 +7461,7 @@ export class Game {
     // own last word on the career and it is what the card would have drawn.
     const was = this.myCareer[mode]?.career ?? heldCareer(mode);
     let climbed = false;
-    if (ON_PORTAL) { this.hud.portalCareer(null); this.hud.portalUnlock(null); this.portalBefore = { innings, record: this.dressingRecord() }; }
+    if (ON_PORTAL) { this.hud.portalCareer(null); this.hud.portalUnlock(null); this.hud.portalDaily(null); this.hud.againTarget(null); this.portalBefore = { innings, record: this.dressingRecord() }; }
     const send = () => (ON_PORTAL ? Promise.resolve(countLocally<AnyCareer>(mode, tally, readPlayer()))
       : countInnings<AnyCareer>(this.player!, mode, tally, readPlayer(), nonce, look, this.scene.cameraId)).then(mine => {
       if (this.disposed) return true;
@@ -7434,7 +7484,11 @@ export class Game {
         // The road gives its place to the next unlock while there is one (Figma U1, P3); it stays on My profile.
         const look = this.myLook();
         const next = nextUnlock(this.portalBefore?.record ?? this.dressingRecord(), this.dressingRecord(), { outfit: look.outfit.id, bat: look.bat.id });
-        this.hud.portalCareer(cardMarkup(facts, null) + (next ? '' : roadToHitman(mode, facts.ladder)));
+        // In the Blast the daily challenge takes the career card's place (Figma v14, C5 to C7); it stays on My profile.
+        const daily = this.dailyResult();
+        this.hud.portalDaily(daily);
+        this.hud.portalCareer(daily ? null : cardMarkup(facts, null) + (next ? '' : roadToHitman(mode, facts.ladder)));
+        if (mode === 'classic') { const best = Math.max(this.best, this.score.runs); this.hud.againTarget(targetTabMarkup(targetOf(best), best)); }
         this.drawNextUnlock();
       }
       // The boards held from before this innings no longer have it on them, so
@@ -8424,6 +8478,7 @@ export class Game {
       // Super10 arrived after the room, from nought for everybody, so its launch figure is nought.
       launch: { ...(held.launch ?? now), super10: 0 },
       welcomed: held.seen.includes(seenKey('bat', WELCOME_BAT)),
+      granted: ON_PORTAL ? readDaily().granted : undefined,
     };
     // Earned and known, never shown: won before the room arrived, waiting there
     // for its key. One not yet seen is new, and goes up at the innings' end.

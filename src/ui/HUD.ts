@@ -445,6 +445,7 @@ export class HUD {
         </div>
         <div id="nearing" class="nearing hidden" role="status" aria-live="polite"></div>
           <div id="chase-chip" class="chase-chip-slot hidden"></div>
+          <div id="daily-chip" class="daily-chip-slot hidden" aria-live="polite"></div>
         </div>
         <div id="hit-burst" class="hit-burst" aria-hidden="true"><em id="hit-where"></em></div>
         <div id="result" class="result hidden" aria-live="polite"><strong id="result-text"></strong><span id="timing"></span></div>
@@ -582,6 +583,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
                 </form>
               </div>
               <div id="card-portal" class="ec-portal hidden" role="button" tabindex="0" aria-label="My profile"></div>
+              <div id="card-daily" class="ec-daily hidden"></div>
               <div id="card-unlock" class="ec-unlock hidden"></div>
               <div class="k-actions ec-doors">
                 <button id="claim" class="k-action is-board claim-key" type="button">REGISTER SCORE ON LEADERBOARD</button>
@@ -1715,6 +1717,34 @@ ${knockoutRulesMarkup()}
    * has no board to be placed on, so this is where the innings took them; a
    * tap opens My profile. Null takes it off.
    */
+  /**
+   * The portal's daily challenge (`src/ui/Daily.ts`): what the cover shows,
+   * asked for whenever the cover is shown; the chip under the scoreboard; the
+   * card on the end card; and the target on PLAY AGAIN. Null takes each off.
+   */
+  coverDailyView: (() => string | null) | null = null;
+  drawCoverDaily() {
+    const slot = document.getElementById('cover-daily');
+    if (!slot || !this.coverDailyView) return;
+    const markup = this.coverDailyView();
+    slot.innerHTML = markup ?? ''; slot.classList.toggle('hidden', !markup);
+  }
+  dailyChip(markup: string | null, pop = false) {
+    const slot = this.$('daily-chip');
+    slot.innerHTML = markup ?? ''; slot.classList.toggle('hidden', !markup);
+    if (pop) replayClass(slot, 'is-pop');
+  }
+  portalDaily(markup: string | null) {
+    const slot = this.$('card-daily');
+    slot.innerHTML = markup ?? ''; slot.classList.toggle('hidden', !markup);
+  }
+  againTarget(markup: string | null) {
+    const again = this.$('again');
+    again.querySelector('.tg-tab')?.remove();
+    again.classList.toggle('has-target', !!markup);
+    if (markup) again.insertAdjacentHTML('afterbegin', markup);
+  }
+
   /** The portal's Next unlock card under it (`nextUnlockMarkup`); null takes it off. */
   portalUnlock(markup: string | null) {
     const slot = this.$('card-unlock');
@@ -6232,6 +6262,7 @@ ${knockoutRulesMarkup()}
   coverPlayer: (() => Player | null) | null = null;
   showCover() {
     this.$('intro').classList.remove('hidden');
+    this.drawCoverDaily();
     if (this.coverPlayer) this.coverProfile(this.coverPlayer());
   }
 
