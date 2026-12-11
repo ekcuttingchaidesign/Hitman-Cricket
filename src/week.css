@@ -131,3 +131,93 @@
 .wk-crown.is-can img{opacity:1}
 .wk-today{margin:0 calc(var(--u) * 4);font:500 calc(var(--u) * 12)/1.4 var(--f-ui);color:var(--c-text-3)}
 .wk-yours #week-how{align-self:flex-start;margin:calc(var(--u) * 6) calc(var(--u) * 4) 0;font:700 calc(var(--u) * 12)/1.4 var(--f-ui);letter-spacing:.08em}
+
+/* ── In the game (Figma R) ─────────────────────────────────────────────── */
+.wk-crown{width:calc(var(--u) * 14);height:auto;flex:none}
+
+/* The live chip under the scoreboard (R4, R6), and its one pop (R5). */
+.week-chip-slot{margin-top:calc(var(--u) * 8);pointer-events:none}
+.week-chip-slot.hidden{display:none}
+.wk-chip{display:inline-flex;align-items:center;gap:calc(var(--u) * 8);height:calc(var(--u) * 26);max-width:calc(var(--u) * 300);padding:0 calc(var(--u) * 12) 0 calc(var(--u) * 10);
+  border:1px solid #f5b83d73;border-radius:999px;background:#0d1016d9;box-shadow:0 4px 12px #00000059;box-sizing:border-box;
+  font:600 calc(var(--u) * 11)/1 var(--f-ui);color:#fff;white-space:nowrap}
+.wk-chip-text{overflow:hidden;text-overflow:ellipsis}
+.wk-chip b{font-weight:800;color:var(--wk-gold)}
+.wk-chip.is-final{border-color:#ff5a68a6}
+.wk-chip.is-final b{color:#ff6b78}
+.wk-chip.is-quiet{border-color:#ffffff26;color:#ffffffa6}
+.wk-chip.is-quiet .wk-crown{opacity:.5;filter:grayscale(1)}
+.wk-chip.is-pop{border-color:#ffd36b;background:linear-gradient(180deg,#ffd76a,#f0a81f);color:var(--c-ink);animation:wk-pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.wk-chip.is-pop b{color:var(--c-ink)}
+@keyframes wk-pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.wk-chip.is-pop{animation:none}}
+
+/* The end card's widget (R7, R8). */
+.week-end-slot.hidden{display:none}
+.week-end-slot{margin:calc(var(--u) * 12) 0 0}
+.ew{position:relative;display:flex;flex-direction:column;gap:calc(var(--u) * 6);min-height:calc(var(--u) * 156);padding:calc(var(--u) * 14) calc(var(--u) * 16);box-sizing:border-box;overflow:hidden;
+  border:1.5px solid #f5b83d59;border-radius:20px;color:#fff;font-family:var(--f-ui);
+  background:radial-gradient(120% 90% at 0% 0%,#f5b83d1f,#f5b83d00 60%),linear-gradient(160deg,#1d2230,#12151b)}
+.ew.is-hot{border-color:#f5b83dcc;background:radial-gradient(120% 100% at 0% 0%,#f5b83d47,#f5b83d00 65%),linear-gradient(160deg,#2a2418,#14120d);box-shadow:0 0 26px #f5b83d33}
+.ew.is-guest{border:1.5px dashed #3ddc84a6}
+.ew-head{display:flex;align-items:center;gap:calc(var(--u) * 6);font:400 calc(var(--u) * 14)/1 var(--f-display);letter-spacing:.06em;color:var(--wk-gold);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ew-left{margin-left:auto;padding:calc(var(--u) * 5) calc(var(--u) * 10);border:1px solid #ffffff2e;border-radius:999px;background:#ffffff0f;font:800 calc(var(--u) * 10)/1 var(--f-ui);letter-spacing:.06em;color:#fff}
+.ew-mid{display:flex;align-items:center;gap:calc(var(--u) * 12)}
+.ew-big{display:flex;align-items:baseline;gap:calc(var(--u) * 6);flex:none;min-width:calc(var(--u) * 150);color:var(--wk-gold)}
+.ew-big b{font:400 calc(var(--u) * 56)/1 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ew-big small{font:400 calc(var(--u) * 18)/1 var(--f-display);opacity:.85}
+.ew.is-sending .ew-big,.ew.is-guest .ew-big{color:#fff}
+.ew-lines{display:flex;flex-direction:column;gap:calc(var(--u) * 4);flex:1;min-width:0;font:500 calc(var(--u) * 11)/1.3 var(--f-ui);color:#ffffffb3}
+.ew-line{display:flex;justify-content:space-between;gap:calc(var(--u) * 8)}
+.ew-line b{color:#fff;font-weight:800}
+.ew-line.is-gold,.ew-line.is-gold b{color:var(--wk-gold)}
+.ew-line.is-quiet b{color:#ffffff8c;font-weight:600}
+.ew-note{font-size:calc(var(--u) * 10);color:var(--wk-gold)}
+.ew-foot{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u) * 8);margin-top:auto}
+.ew-boxes{display:flex;gap:calc(var(--u) * 5)}
+.ew-box{display:grid;place-items:center;width:calc(var(--u) * 34);height:calc(var(--u) * 26);border-radius:8px;background:#ffffff14;border:1px solid #ffffff1f;font:800 calc(var(--u) * 11)/1 var(--f-ui);font-style:normal;color:#fff}
+.ew-box.is-fresh{background:#f5b83d33;border-color:var(--wk-gold);color:var(--wk-gold)}
+.ew-box.is-open{background:none;border:1px dashed #ffffff33;color:#ffffff59}
+.ew-place{display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u) * 3);text-align:right}
+.ew-place b{font:400 calc(var(--u) * 17)/1 var(--f-display);letter-spacing:.03em;font-optical-sizing:none;font-variation-settings:'opsz' 6;white-space:nowrap}
+.ew-place small{font:700 calc(var(--u) * 9)/1 var(--f-ui);letter-spacing:.06em;color:#ffffff8c;white-space:nowrap}
+.ew-place em{font-style:normal}
+.ew-place em.is-up,.ew-place em.is-new{color:#3ddc84}
+.ew-wait{display:flex;flex-direction:column;gap:calc(var(--u) * 8);padding:calc(var(--u) * 10) 0 0 calc(var(--u) * 170)}
+.ew-wait i{display:block;height:calc(var(--u) * 7);border-radius:4px;background:#ffffff14;animation:ew-shim 1.2s ease-in-out infinite alternate}
+.ew-wait i:nth-child(2){width:70%}.ew-wait i:nth-child(3){width:40%}
+@keyframes ew-shim{to{background:#ffffff26}}
+.ew-foot-say{display:flex;flex-direction:column;gap:calc(var(--u) * 3);margin-top:auto}
+.ew-foot-say b{font:400 calc(var(--u) * 16)/1 var(--f-display);letter-spacing:.04em;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ew-foot-say small{font:700 calc(var(--u) * 9)/1 var(--f-ui);letter-spacing:.08em;color:#ffffff8c}
+.ew-claim-say{font:500 calc(var(--u) * 11)/1.3 var(--f-ui);color:#ffffffb3}
+.ew-claim{flex:none;padding:calc(var(--u) * 9) calc(var(--u) * 16);border:0;border-radius:999px;background:#3ddc84;color:#0b2416;font:400 calc(var(--u) * 13)/1 var(--f-display);letter-spacing:.06em;cursor:pointer;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+
+/* The pause card's widget (R9). */
+.pause-week.hidden{display:none}
+.pw{display:flex;flex-direction:column;gap:calc(var(--u) * 10);padding:calc(var(--u) * 12);border:1px solid #ffffff1f;border-radius:16px;background:#ffffff0a;margin-bottom:calc(var(--u) * 12)}
+.pw-head{display:flex;align-items:center;gap:calc(var(--u) * 6);font:400 calc(var(--u) * 13)/1 var(--f-display);letter-spacing:.05em;color:var(--wk-gold);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.pw-head span{margin-left:auto;font:600 calc(var(--u) * 10)/1.2 var(--f-ui);letter-spacing:0;color:#ffffffb3;text-align:right}
+.pw-boxes{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u) * 8)}
+.pw-box{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u) * 8);min-width:0;padding:calc(var(--u) * 10) calc(var(--u) * 10) calc(var(--u) * 10) calc(var(--u) * 12);border-radius:12px;box-sizing:border-box}
+.pw-box small{font:800 calc(var(--u) * 9)/1.25 var(--f-ui);letter-spacing:.06em;color:#ffffffb3}
+.pw-box b{font:400 calc(var(--u) * 22)/1 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.pw-box.is-finish{border:1px solid #3ddc8480;background:#3ddc841a}
+.pw-box.is-finish b{color:#3ddc84}
+.pw-box.is-leave{border:1px solid #ff5a6873;background:#ff5a6814}
+.pw-box.is-leave b{color:#ff6b78}
+
+/* The cover's weekly line (R3): the mini podium in the trophy's place. */
+.cover-best.is-week .cover-best-trophy{background:none;box-shadow:none}
+.cw-podium{display:flex;align-items:flex-end;gap:2px;height:100%}
+.cw-step{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:calc(var(--u) * 12)}
+.cw-step img:not(.cw-crown){width:calc(var(--u) * 12);height:calc(var(--u) * 12);border-radius:50%;margin-bottom:1px;background:#2a313b}
+.cw-step i{display:block;width:100%;border-radius:2px 2px 0 0}
+.cw-step.is-1 i{height:calc(var(--u) * 16);background:var(--wk-red)}
+.cw-step.is-2 i{height:calc(var(--u) * 11);background:var(--wk-gold)}
+.cw-step.is-3 i{height:calc(var(--u) * 8);background:var(--wk-blue)}
+.cw-step:only-child{width:calc(var(--u) * 20)}
+.cw-step:only-child img:not(.cw-crown){width:calc(var(--u) * 20);height:calc(var(--u) * 20)}
+.cw-crown{position:absolute;top:calc(var(--u) * -8);left:50%;width:calc(var(--u) * 12);transform:translateX(-50%)}
+#best-label .cover-week-name{color:var(--wk-gold);font-weight:800}
+.ew[role=button]{cursor:pointer}

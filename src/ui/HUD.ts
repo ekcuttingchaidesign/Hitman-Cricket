@@ -75,8 +75,13 @@ import {
 } from './Board';
 import { battingCardMarkup, battingOf, injuryRingMarkup, injuryWord, overChartMarkup, super10ChartMarkup, wormChartMarkup } from './EndCard';
 import { modeSelectMarkup, modeSelectParts, type ModeSelectView } from './ModeSelect';
-import { weekCardParts, weekRulesMarkup, weekScreenMarkup, yourWeekMarkup } from './WeekBoard';
-import { weekRules, type WeekAgo, type WeekCardView, type WeekScreenView, type YourWeekView } from '../game/week-view';
+import {
+  coverPodiumMarkup, endWeekMarkup, pauseWeekMarkup, weekCardParts, weekChipMarkup, weekPopMarkup, weekRulesMarkup, weekScreenMarkup,
+  yourWeekMarkup,
+} from './WeekBoard';
+import {
+  weekRules, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekCardView, type WeekChip, type WeekScreenView, type YourWeekView,
+} from '../game/week-view';
 import { Super10Spark } from './Super10Card';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
@@ -446,6 +451,7 @@ export class HUD {
         </div>
         <div id="nearing" class="nearing hidden" role="status" aria-live="polite"></div>
           <div id="chase-chip" class="chase-chip-slot hidden"></div>
+          <div id="week-chip" class="week-chip-slot hidden"></div>
         </div>
         <div id="hit-burst" class="hit-burst" aria-hidden="true"><em id="hit-where"></em></div>
         <div id="result" class="result hidden" aria-live="polite"><strong id="result-text"></strong><span id="timing"></span></div>
@@ -491,6 +497,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
               <button id="pause-sound" class="pause-sound" type="button" aria-label="Sound">${icon('sound')}</button>
             </div>
             <div class="pause-body">
+              <div id="pause-week" class="pause-week hidden"></div>
               <p class="pause-label" id="pause-settings">Sound &amp; feel</p>
               <div class="pause-tiles" role="group" aria-labelledby="pause-settings">
                 <button id="crowd-switch" class="pause-tile" type="button" role="switch" aria-checked="true" title="Cheers and groans">${icon('crowd')}<b>Crowd</b><span class="pause-switch" aria-hidden="true"></span></button>
@@ -553,6 +560,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
             </section>
             <div id="mcard-score" class="mcard-score"></div>
             <div id="chase-strip" class="chase-strip-slot hidden"></div>
+            <div id="week-end" class="week-end-slot hidden"></div>
             <div id="card-password" class="card-password hidden"></div>
             <section class="ec-player">
               <div id="card-hero" class="card-hero hidden"></div>
@@ -1625,6 +1633,54 @@ ${knockoutRulesMarkup()}
   }
   /** The chase's word on the pause sheet, beside the score. */
   private pauseChase: string | null = null;
+
+  /**
+   * The Weekly Slogger's live chip under the scoreboard (Figma R4, R6), or
+   * nothing. Under a chase's chip where one is up, in the slot after it. A
+   * band crossed (R5) fills it gold once with what it added, then it settles
+   * back to the line it was showing.
+   */
+  weekChip(chip: WeekChip | null) {
+    const slot = this.$('week-chip');
+    this.weekChipNow = chip;
+    if (!chip) { window.clearTimeout(this.weekPopTimer); this.weekPopTimer = 0; slot.innerHTML = ''; slot.classList.add('hidden'); return; }
+    slot.classList.remove('hidden');
+    if (!this.weekPopTimer) slot.innerHTML = weekChipMarkup(chip);
+  }
+  weekPop(text: string, ms = 2200) {
+    const slot = this.$('week-chip');
+    if (!this.weekChipNow) return;
+    window.clearTimeout(this.weekPopTimer);
+    slot.innerHTML = weekPopMarkup(text);
+    this.weekPopTimer = window.setTimeout(() => {
+      this.weekPopTimer = 0;
+      if (this.weekChipNow) slot.innerHTML = weekChipMarkup(this.weekChipNow);
+    }, ms);
+  }
+  private weekChipNow: WeekChip | null = null;
+  private weekPopTimer = 0;
+  /** The end card's widget (Figma R7, R8): what the innings did to the week, or nothing. */
+  onWeekEndClaim: (() => void) | null = null;
+  /** The widget tapped: the weekly board. */
+  onWeekEndOpen: (() => void) | null = null;
+  weekEnd(view: EndWeekView | null) {
+    const slot = this.$('week-end');
+    if (!view) { slot.innerHTML = ''; slot.classList.add('hidden'); return; }
+    slot.innerHTML = endWeekMarkup(view);
+    slot.classList.remove('hidden');
+    slot.querySelector('#week-end-claim')?.addEventListener('click', () => this.onWeekEndClaim?.());
+    const card = slot.querySelector<HTMLElement>('.ew:not(.is-guest):not(.is-sending)');
+    if (card) {
+      card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-label', 'Weekly Slogger leaderboard');
+      card.addEventListener('click', () => this.onWeekEndOpen?.());
+    }
+  }
+  /** The pause card's widget (Figma R9): what finishing banks against walking out, or nothing. */
+  pauseWeek(view: PauseWeekView | null) {
+    const slot = this.$('pause-week');
+    slot.innerHTML = view ? pauseWeekMarkup(view) : '';
+    slot.classList.toggle('hidden', !view);
+  }
 
   /**
    * The card before the first ball of a chase (B1): it rises with an
@@ -2846,6 +2902,8 @@ ${knockoutRulesMarkup()}
    * the first line and nothing else.
    */
   private coverLines: CoverBoard[] = [];
+  /** Whether the line in front of the cover's widget is of this kind. */
+  coverLineIs(kind: CoverBoard['kind']) { return this.coverLines[this.coverLine]?.kind === kind; }
   private coverLine = 0;
   private coverTurning = 0;
   private coverHeld = false;
@@ -2865,7 +2923,16 @@ ${knockoutRulesMarkup()}
     const text = this.viewport.querySelector<HTMLElement>('.cover-best-text');
     const line = this.coverLines[this.coverLine];
     if (!text || !line) return;
-    this.viewport.querySelector('#cover-board')?.classList.toggle('is-challenge', line.kind === 'challenge');
+    const widget = this.viewport.querySelector('#cover-board');
+    widget?.classList.toggle('is-challenge', line.kind === 'challenge');
+    // The weekly line wears the race's mini podium where the trophy stands (Figma R3).
+    const week = line.kind === 'week';
+    if (widget && widget.classList.contains('is-week') !== week) {
+      widget.classList.toggle('is-week', week);
+      const badge = widget.querySelector('.cover-best-trophy');
+      if (badge) badge.innerHTML = week ? coverPodiumMarkup(line.week) : icon('trophy');
+    }
+    if (widget) (widget as HTMLElement).dataset.line = line.kind;
     if (!fade) { text.innerHTML = coverBoardLines(line); return; }
     text.classList.add('is-turning');
     window.setTimeout(() => {

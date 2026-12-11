@@ -1,6 +1,7 @@
 import type { BlastCareer, CareerMode, MarathonCareer, MarathonTally, Super10Career, Super10Tally, SurviveCareer, SurviveTally } from './career';
 import { emptyBlast, emptyMarathon, emptySuper10, emptySurvive } from './career';
 import type { Innings } from './leaderboard';
+import type { WeekPost } from '../server/week-store';
 
 /**
  * Careers, fetched and sent.
@@ -49,6 +50,8 @@ export interface MyCareer<C> {
   avatar: number;
   /** A tier held whatever the figures say — see `foundingGrant` in `tier.ts`. */
   granted?: { key: string; reason: string } | null;
+  /** What the innings did to the Weekly Slogger race, when the store counted it in one (`week-store.ts`). */
+  week?: WeekPost | null;
 }
 
 type AnyCareer = BlastCareer | SurviveCareer | MarathonCareer | Super10Career;
@@ -91,7 +94,7 @@ export async function countInnings<C extends AnyCareer>(
 ): Promise<MyCareer<C> | null> {
   const answer = await ask<{
     career: C; name: string; avatar: number; counted?: boolean;
-    granted?: { key: string; reason: string } | null; error?: string;
+    granted?: { key: string; reason: string } | null; error?: string; week?: WeekPost | null;
   }>(`${API}/api/innings`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -103,6 +106,7 @@ export async function countInnings<C extends AnyCareer>(
   if (!answer || answer.error) return null;
   const mine = {
     career: answer.career, name: answer.name, avatar: answer.avatar, granted: answer.granted ?? null,
+    week: answer.week && typeof answer.week === 'object' && answer.week.gain ? answer.week : null,
   };
   mirror(mode, answer.career);
   // The boards held from before this innings no longer have it on them, so the

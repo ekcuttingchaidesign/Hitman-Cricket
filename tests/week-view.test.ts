@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { PlayerWeek, WeekAnswer, WeekRow } from '../src/server/week-store';
+import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../src/server/week-store';
 import { DAY_MS, weekBefore, weekEnd, weekStart, type WeekResult } from '../src/game/week-race';
-import { ordinal, timeLeft, topGain, weekCardView, weekRules, weekScreenView, yourWeekView } from '../src/game/week-view';
+import {
+  chipPop, coverWeekLine, endWeekView, ordinal, pauseWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, wouldGain,
+  yourWeekView,
+} from '../src/game/week-view';
 
 const WEEK = '2026-12-14';
 /** Wednesday of that week, 6 PM in India. */
@@ -20,7 +23,7 @@ const answer = (rows: WeekRow[], extra: Partial<WeekAnswer> = {}, week = WEEK, n
 });
 const standing = (extra: Partial<PlayerWeek> = {}): PlayerWeek => ({
   week: WEEK, endsAt: weekEnd(WEEK), points: 251, innings: 210, finish: 16, best: 25, finished: 8,
-  counted: [], days: 3, place: 3, of: 9, behind: 14, crown: { named: true, days: 3, career: true, can: true }, crowns: 2, top3: 4, ...extra,
+  counted: [], today: [], days: 3, place: 3, of: 9, behind: 14, crown: { named: true, days: 3, career: true, can: true }, crowns: 2, top3: 4, ...extra,
 });
 const BOARD = [row(1, 'Kabir', 300), row(2, 'Riya', 265), row(3, 'You', 251), row(4, 'Dev', 200)];
 
@@ -114,7 +117,7 @@ describe('the board', () => {
     expect(view.dock?.detail).toContain('ends 11:59 PM');
   });
   it('a full week: a 100-point innings only adds what it beats', () => {
-    const counted = [100, 85, 70, 55, 40].map(points => ({ mode: 'classic' as const, total: 0, points, day: '2026-12-14' }));
+    const counted = [100, 85, 70, 55, 40].map(points => ({ mode: 'classic' as const, total: 0, points, day: '2026-12-14', at: points }));
     expect(topGain(standing({ counted }))).toBe(60);
     expect(topGain(standing({ counted: counted.slice(0, 3) }))).toBe(100);
     const view = screen({ standing: standing({ counted, behind: 70 }) });
@@ -156,8 +159,8 @@ describe('the player’s week (S6)', () => {
   it('the five that count, best first, then empty slots', () => {
     const view = yourWeekView(standing({
       counted: [
-        { mode: 'classic', total: 124, points: 70, day: '2026-12-14' },
-        { mode: 'super10', total: 205, points: 100, day: '2026-12-16' },
+        { mode: 'classic', total: 124, points: 70, day: '2026-12-14', at: 1 },
+        { mode: 'super10', total: 205, points: 100, day: '2026-12-16', at: 1 },
       ],
     }), NOW);
     expect(view.slots.slice(0, 2)).toEqual([
@@ -175,9 +178,90 @@ describe('the player’s week (S6)', () => {
   it('today’s two', () => {
     const today = '2026-12-16';
     const two = yourWeekView(standing({ counted: [
-      { mode: 'classic', total: 124, points: 70, day: today }, { mode: 'classic', total: 100, points: 55, day: today },
+      { mode: 'classic', total: 124, points: 70, day: today, at: 1 }, { mode: 'classic', total: 100, points: 55, day: today, at: 1 },
     ] }), NOW);
     expect(two.today).toBe('Today: 2 of 2 counted. Beat 55 pts to add more.');
     expect(yourWeekView(standing(), NOW).today).toBe('Today: 0 of 2 counted.');
+  });
+});
+
+describe('in the game (Figma R)', () => {
+  const TODAY = '2026-12-16';
+  const k = (points: number, total: number, at: number, day = TODAY) => ({ mode: 'classic' as const, total, points, day, at });
+  const fresh = standing({ points: 0, innings: 0, finish: 0, best: 0, finished: 0, counted: [], today: [], days: 0, place: null, behind: null });
+  it('the chip, every state (R6)', () => {
+    expect(weekChip({ standing: fresh, mode: 'classic', runs: 12, now: NOW })).toMatchObject({ lead: '', rest: '40 runs = your first points' });
+    const s = standing({ counted: [k(40, 80, 1, '2026-12-14')] });
+    expect(weekChip({ standing: s, mode: 'classic', runs: 86, now: NOW })).toMatchObject({ lead: '40 PTS', rest: '14 more → 55', tone: 'live', points: 40, counts: true });
+    expect(weekChip({ standing: s, mode: 'classic', runs: 20, now: NOW })).toMatchObject({ lead: '', rest: '20 more → 10' });
+    expect(weekChip({ standing: s, mode: 'classic', runs: 170, now: NOW })).toMatchObject({ lead: '100 PTS', rest: 'the most an innings gets' });
+    const day = standing({ counted: [k(85, 142, 1), k(55, 104, 2)], today: [k(85, 142, 1), k(55, 104, 2)] });
+    expect(weekChip({ standing: day, mode: 'classic', runs: 60, now: NOW })).toMatchObject({ lead: 'Today: 85 & 55', rest: '120+ runs adds pts', counts: false });
+    const full = standing({ counted: [100, 85, 85, 70, 70].map((p, i) => k(p, 0, i, '2026-12-14')) });
+    expect(weekChip({ standing: full, mode: 'classic', runs: 90, now: NOW })).toMatchObject({ lead: 'Your 5 are full', rest: '140+ beats your weakest' });
+    expect(weekChip({ standing: null, mode: 'classic', runs: 90, now: NOW, practice: true })).toMatchObject({ rest: 'Practice · no points', tone: 'quiet' });
+    expect(weekChip({ standing: null, mode: 'classic', runs: 90, now: NOW })).toBeNull();
+    expect(chipPop(40, 55)).toBe('+15 · NOW 55 PTS');
+  });
+  it('the chip turns red in the final hours', () => {
+    const sunday = weekEnd(WEEK) - 5 * 3_600_000;
+    expect(weekChip({ standing: standing({ place: 3, behind: 9 }), mode: 'classic', runs: 30, now: sunday })).toMatchObject({ lead: '9 pts to #2', rest: '5h left', tone: 'final' });
+    expect(weekChip({ standing: standing({ place: 1, behind: null }), mode: 'classic', runs: 30, now: sunday })).toMatchObject({ lead: 'You lead', tone: 'final' });
+    expect(weekChip({ standing: standing({ place: 3, behind: 9 }), mode: 'classic', runs: 30, now: weekEnd(WEEK) - 7 * 3_600_000 })?.tone).toBe('live');
+  });
+  it('finishing now, measured against the week', () => {
+    const full = standing({ finished: 4, counted: [100, 85, 85, 70, 55].map((p, i) => k(p, 0, i, '2026-12-14')) });
+    expect(wouldGain(full, 'classic', 128, NOW)).toMatchObject({ points: 70, replaced: 55, gained: 17 });
+  });
+  const post = (extra: Partial<WeekPost> = {}, gain: Partial<WeekPost['gain']> = {}): WeekPost => ({
+    week: WEEK, endsAt: weekEnd(WEEK), mode: 'classic', runs: 181, points: 100, kept: true, newBest: true, total: 353, gained: 127, days: 3,
+    place: 2, of: 9, was: 5, crown: { named: true, days: 3, career: true, can: true },
+    gain: { points: 100, kept: true, replaced: null, finish: 2, best: 25, gained: 127, five: [100, 85, 70, 55], fresh: 0, reason: null, beat: null, ...gain },
+    ...extra,
+  });
+  it('the end card’s widget, every state (R8)', () => {
+    const best = endWeekView({ post: post(), sending: false, guest: false, now: NOW })!;
+    expect(best).toMatchObject({ state: 'named', big: '+127', place: '#2 THIS WEEK', total: '353 PTS', hot: true, note: null });
+    expect(best.lines).toEqual([
+      { label: '181 runs', value: '+100' }, { label: 'Finished', value: '+2' }, { label: 'New best', value: '+25', gold: true },
+    ]);
+    expect(best.move).toEqual({ text: '▲ UP 3', tone: 'up' });
+    expect(best.boxes.map(b => b.points)).toEqual([100, 85, 70, 55, null]);
+    expect(best.boxes[0].fresh).toBe(true);
+    const net = endWeekView({ post: post({ runs: 142, was: 1, place: 1 }, { points: 85, replaced: 55, best: 0, gained: 32, five: [100, 85, 85, 70, 70], fresh: 1 }), sending: false, guest: false, now: NOW })!;
+    expect(net.lines[1]).toEqual({ label: 'Replaces a 55', value: '−55' });
+    expect(net.move?.tone).toBe('still');
+    const first = endWeekView({ post: post({ runs: 82, was: null, place: 6 }, { points: 40, best: 0, gained: 42, five: [40] }), sending: false, guest: false, now: NOW })!;
+    expect(first.move).toEqual({ text: 'ON THE BOARD', tone: 'new' });
+    const day = endWeekView({ post: post({ runs: 64, was: 4, place: 4 }, { points: 25, kept: false, best: 0, gained: 2, fresh: -1, reason: 'day', beat: 100 }), sending: false, guest: false, now: NOW })!;
+    expect(day.big).toBe('+2');
+    expect(day.lines[0]).toEqual({ label: '64 runs = 25', value: 'not counted', quiet: true });
+    expect(day.note).toBe('A 100+ today would count');
+    expect(endWeekView({ post: post({}, { kept: false, reason: 'week', beat: 120, fresh: -1 }), sending: false, guest: false, now: NOW })?.note).toBe('120+ beats your weakest five');
+    expect(endWeekView({ post: null, sending: true, guest: false, now: NOW })?.state).toBe('sending');
+    expect(endWeekView({ post: null, sending: false, guest: false, now: NOW })).toBeNull();
+    const guest = endWeekView({ post: post({ runs: 128, place: null, was: null }, { points: 70, best: 0 }), sending: false, guest: true, now: NOW })!;
+    expect(guest).toMatchObject({ state: 'guest', big: '72', place: null });
+    expect(guest.lines).toEqual([{ label: '128 runs', value: '70' }, { label: 'Finished', value: '2' }]);
+  });
+  it('the pause card: only once the innings is worth points (R9)', () => {
+    expect(pauseWeekView(standing(), 'classic', 30, NOW)).toBeNull();
+    expect(pauseWeekView(standing(), 'classic', 128, NOW)).toEqual({ line: '128 runs so far = 70 pts', finish: '+72' });
+    expect(pauseWeekView(null, 'classic', 128, NOW)).toBeNull();
+  });
+  it('the cover’s weekly line (R3)', () => {
+    const line = coverWeekLine(answer(BOARD), standing(), NOW)!;
+    expect(line.line).toBe('Kabir leads with 300 pts · you’re #3');
+    expect(line.label).toBe('WEEKLY SLOGGER · 4D 6H LEFT');
+    expect(line.first).toBe(false);
+    expect(line.podium).toHaveLength(3);
+    const sunday = weekEnd(WEEK) - 5 * 3_600_000;
+    const final = coverWeekLine(answer(BOARD, {}, WEEK, sunday), standing({ behind: 9 }), sunday)!;
+    expect(final).toMatchObject({ line: 'Final hours · 9 pts to #2', first: true });
+    const monday = weekStart(WEEK) + 3_600_000;
+    const won = coverWeekLine(answer([], {}, WEEK, monday), null, monday)!;
+    expect(won).toMatchObject({ label: 'SLOGGER OF THE WEEK', line: 'Riya won last week with 454 pts', first: true });
+    expect(coverWeekLine(answer([], { last: null }), null, NOW)).toBeNull();
+    expect(coverWeekLine(null, null, NOW)).toBeNull();
   });
 });

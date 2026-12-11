@@ -219,6 +219,68 @@ export function foldWeek(held: WeekRecord, entry: WeekEntry): WeekRecord {
   return next;
 }
 
+/** What one innings did to a week, part by part: the end card's widget and the in-game chip (Figma R6, R8). */
+export interface WeekGain {
+  /** What the innings is worth off its table. */
+  points: number;
+  /** Among the five that count once it is in. */
+  kept: boolean;
+  /** The points of the counted innings it pushed out of the five, or null. */
+  replaced: number | null;
+  /** The finish's +2, or 0 once the +100 cap is reached. */
+  finish: number;
+  /** The new best's +25, or 0. */
+  best: number;
+  /** What the week went up by: every part above added up. */
+  gained: number;
+  /** The five that count after it, best first, as points. */
+  five: number[];
+  /** Where this innings stands in the five; -1 when it is not among them. */
+  fresh: number;
+  /** Why it does not count: it is not one of the day's best two, or not one of the week's best five. */
+  reason: 'day' | 'week' | null;
+  /** The runs that would have counted, in its mode; null when nothing would have. */
+  beat: number | null;
+}
+
+/** The fewest runs in a mode worth more than `bar` points: ties go to the innings batted first, so it has to be more. */
+export function runsOver(mode: WeekMode, bar: number): number | null {
+  const band = [...POINTS_TABLES[mode]].reverse().find(([, points]) => points > bar);
+  return band ? band[0] : null;
+}
+
+/** One innings folded into a week, and what each part of that came to. */
+export function gainOf(before: WeekRecord, entry: WeekEntry): { after: WeekRecord; gain: WeekGain } {
+  const after = foldWeek(before, entry);
+  const same = (k: WeekInnings) => k.at === entry.at && k.mode === entry.mode && k.total === entry.total;
+  const was = countedOf(before), now = countedOf(after);
+  const fresh = now.findIndex(same);
+  const out = was.find(k => !now.some(n => n.at === k.at && n.mode === k.mode && n.total === k.total));
+  const s0 = scoreOf(before), s1 = scoreOf(after);
+  const points = pointsFor(entry.mode, entry.total);
+  let reason: WeekGain['reason'] = null;
+  let beat: number | null = null;
+  if (fresh < 0) {
+    const day = dayOf(entry.at);
+    const today = after.kept.filter(k => k.day === day && !same(k));
+    if (!after.kept.some(same)) {
+      reason = 'day';
+      beat = runsOver(entry.mode, Math.min(...today.map(k => k.points)));
+    } else {
+      reason = 'week';
+      beat = runsOver(entry.mode, Math.min(...now.map(k => k.points)));
+    }
+  }
+  return {
+    after,
+    gain: {
+      points, kept: fresh >= 0, replaced: fresh >= 0 && out ? out.points : null,
+      finish: s1.finish - s0.finish, best: s1.best - s0.best, gained: s1.points - s0.points,
+      five: now.map(k => k.points), fresh, reason, beat,
+    },
+  };
+}
+
 /**
  * The number a week is ranked on, higher first: points, then days batted,
  * then 100-point innings, then whoever got there first. Well inside a double:

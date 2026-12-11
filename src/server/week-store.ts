@@ -2,9 +2,9 @@ import { isPlayerId } from './board-store.js';
 import { handleOf } from '../game/handle.js';
 import { weekOf } from '../game/knockout-points.js';
 import {
-  CROWN_FROM, cleanMeta, cleanWeek, countedAt, countedOf, crownCheck, foldWeek, isWeekMode, noteBest, packWeek, pointsFor,
+  CROWN_FROM, cleanMeta, cleanWeek, countedAt, countedOf, crownCheck, dayOf, gainOf, isWeekMode, noteBest, packWeek, pointsFor,
   pointsOfPacked, scoreOf, settle, settles, weekBefore, weekEnd,
-  type CrownCheck, type WeekMeta, type WeekMode, type WeekRecord, type WeekResult, type WeekStanding,
+  type CrownCheck, type WeekGain, type WeekMeta, type WeekMode, type WeekRecord, type WeekResult, type WeekStanding,
 } from '../game/week-race.js';
 
 /**
@@ -55,6 +55,8 @@ export interface WeekPost {
   week: string;
   endsAt: number;
   mode: WeekMode;
+  /** The innings' runs, as the week took them. */
+  runs: number;
   /** What this innings was worth off its table, and whether it is among the five that count. */
   points: number;
   kept: boolean;
@@ -66,6 +68,10 @@ export interface WeekPost {
   /** The place on the week's board, out of how many; null for a player with no name. */
   place: number | null;
   of: number | null;
+  /** The place before this innings, null when the player was not on the board. */
+  was: number | null;
+  /** What the innings did to the week, part by part. */
+  gain: WeekGain;
   crown: CrownCheck;
 }
 
@@ -89,15 +95,18 @@ export async function recordWeekInnings(store: WeekStore, input: {
   const total = Math.max(0, Math.floor(Number(input.total) || 0));
   const at = countedAt(input.now, input.endedAt);
   const week = weekOf(at);
-  const [rawRecord, rawMeta] = await Promise.all([store.read(week, input.playerId), store.meta(input.playerId)]);
+  const ranked = input.name.length > 0 && !input.leftOut?.has(input.playerId);
+  const [rawRecord, rawMeta, was] = await Promise.all([
+    store.read(week, input.playerId), store.meta(input.playerId), ranked ? store.place(week, input.playerId) : Promise.resolve(null),
+  ]);
   const noted = noteBest(cleanMeta(rawMeta, at), mode, total, input.career);
   const before = cleanWeek(rawRecord, week);
+  const { after, gain } = gainOf(before, { mode, total, at, newBest: noted.newBest });
   const record: WeekRecord = {
-    ...foldWeek(before, { mode, total, at, newBest: noted.newBest }),
+    ...after,
     name: input.name,
     avatar: Number.isFinite(input.avatar) ? input.avatar : 0,
   };
-  const ranked = input.name.length > 0 && !input.leftOut?.has(input.playerId);
   await store.write(week, input.playerId, record, noted.meta, ranked ? packWeek(record) : null);
   const [place, of] = ranked ? await Promise.all([store.place(week, input.playerId), store.count(week)]) : [null, null];
   const now = scoreOf(record);
@@ -105,6 +114,7 @@ export async function recordWeekInnings(store: WeekStore, input: {
     week,
     endsAt: weekEnd(week),
     mode,
+    runs: total,
     points: pointsFor(mode, total),
     kept: countedOf(record).some(k => k.at === at && k.mode === mode && k.total === total),
     newBest: noted.newBest,
@@ -113,6 +123,8 @@ export async function recordWeekInnings(store: WeekStore, input: {
     days: now.days,
     place,
     of,
+    was,
+    gain,
     crown: crownCheck(record, noted.meta),
   };
 }
@@ -168,7 +180,9 @@ export interface PlayerWeek {
   finish: number;
   best: number;
   finished: number;
-  counted: { mode: WeekMode; total: number; points: number; day: string }[];
+  counted: { mode: WeekMode; total: number; points: number; day: string; at: number }[];
+  /** Today's best two in India, counted among the five or not: the chip says when they are in. */
+  today: { mode: WeekMode; total: number; points: number; day: string; at: number }[];
   days: number;
   place: number | null;
   of: number;
@@ -196,7 +210,8 @@ export async function readWeekStanding(store: WeekStore, week: string, playerId:
   return {
     week, endsAt: weekEnd(week),
     points: s.points, innings: s.innings, finish: s.finish, best: s.best, finished: record.finished,
-    counted: s.counted.map(k => ({ mode: k.mode, total: k.total, points: k.points, day: k.day })),
+    counted: s.counted.map(k => ({ mode: k.mode, total: k.total, points: k.points, day: k.day, at: k.at })),
+    today: record.kept.filter(k => k.day === dayOf(now)).map(k => ({ mode: k.mode, total: k.total, points: k.points, day: k.day, at: k.at })),
     days: s.days, place, of, behind,
     crown: crownCheck(record, meta),
     crowns: meta?.crowns ?? 0,

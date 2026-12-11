@@ -12,7 +12,7 @@
  */
 
 import { avatarSrc } from '../config/board';
-import type { WeekCardView, WeekScreenView, YourWeekView } from '../game/week-view';
+import type { CoverWeekLine, EndWeekView, PauseWeekView, WeekCardView, WeekChip, WeekScreenView, YourWeekView } from '../game/week-view';
 import { boardScreenMarkup, type BoardEntry, type BoardScreen } from './Board';
 import { icon } from './Kit';
 import { escape } from './Leaderboard';
@@ -136,4 +136,58 @@ export function yourWeekMarkup(view: YourWeekView): string {
       <p class="wk-today">${escape(view.today)}</p>
       <button id="week-how" type="button" class="lb-link">HOW POINTS WORK</button>
     </div>`;
+}
+
+// ── In the game (Figma R) ───────────────────────────────────────────────────
+
+/** The crown the race wears everywhere small. */
+const crown = (cls = 'wk-crown') => `<img class="${cls}" src="${CROWN}" alt="">`;
+
+/** The live chip under the scoreboard (R4, R6): what the innings is worth so far, then the next thing that pays. */
+export function weekChipMarkup(chip: WeekChip): string {
+  return `<span class="wk-chip is-${chip.tone}" role="status">${crown()}<span class="wk-chip-text">${chip.lead ? `<b>${escape(chip.lead)}</b>${chip.rest ? ' · ' : ''}` : ''}${escape(chip.rest)}</span></span>`;
+}
+
+/** The chip's one pop as a band is crossed (R5). */
+export function weekPopMarkup(text: string): string {
+  return `<span class="wk-chip is-pop" role="status">${crown()}<span class="wk-chip-text"><b>${escape(text)}</b></span></span>`;
+}
+
+/** The end card's widget (R7, R8): what the innings did to the week. */
+export function endWeekMarkup(view: EndWeekView): string {
+  const head = `<span class="ew-head">${crown()}<b>WEEKLY SLOGGER</b>${view.left ? `<span class="ew-left">${escape(view.left)}</span>` : ''}</span>`;
+  if (view.state === 'sending') {
+    return `<div class="ew is-sending">${head}<span class="ew-wait" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="ew-foot-say"><b>ADDING TO YOUR WEEK…</b><small>WAITING FOR THE BOARD</small></span></div>`;
+  }
+  const lines = view.lines.map(l => `<span class="ew-line${l.gold ? ' is-gold' : ''}${l.quiet ? ' is-quiet' : ''}"><span>${escape(l.label)}</span><b>${escape(l.value)}</b></span>`).join('');
+  const note = view.note ? `<span class="ew-note">${escape(view.note)}</span>` : '';
+  const big = `<span class="ew-big"><b>${escape(view.big)}</b><small>PTS</small></span>`;
+  if (view.state === 'guest') {
+    return `<div class="ew is-guest">${head}<span class="ew-mid">${big}<span class="ew-lines">${lines}</span></span>
+      <span class="ew-foot"><span class="ew-claim-say">A name puts this innings in the race</span><button id="week-end-claim" class="ew-claim" type="button">CLAIM A NAME</button></span></div>`;
+  }
+  const boxes = view.boxes.map(b => b.points === null ? '<i class="ew-box is-open">+</i>' : `<i class="ew-box${b.fresh ? ' is-fresh' : ''}">${b.points}</i>`).join('');
+  const place = view.place ? `<span class="ew-place"><b>${escape(view.place)}</b><small>${view.move ? `<em class="is-${view.move.tone}">${escape(view.move.text)}</em> · ` : ''}${escape(view.total)}</small></span>`
+    : `<span class="ew-place"><small>${escape(view.total)} THIS WEEK</small></span>`;
+  return `<div class="ew${view.hot ? ' is-hot' : ''}">${head}<span class="ew-mid">${big}<span class="ew-lines">${lines}${note}</span></span>
+    <span class="ew-foot"><span class="ew-boxes" aria-label="Your best five">${boxes}</span>${place}</span></div>`;
+}
+
+/** The pause card's widget (R9): two boxes, what finishing banks and what walking out does. */
+export function pauseWeekMarkup(view: PauseWeekView): string {
+  return `<div class="pw">
+    <span class="pw-head">${crown()}<b>WEEKLY SLOGGER</b><span>${escape(view.line)}</span></span>
+    <span class="pw-boxes"><span class="pw-box is-finish"><small>FINISH THE INNINGS</small><b>${escape(view.finish)}</b></span><span class="pw-box is-leave"><small>RESTART OR LEAVE</small><b>0</b></span></span>
+  </div>`;
+}
+
+/** The cover's mini podium for the weekly line (R3): three bars in the plinths' colours with the top three's faces on top. */
+export function coverPodiumMarkup(line: CoverWeekLine): string {
+  const order = line.podium.length === 1 ? [0] : [1, 0, 2];
+  return `<span class="cw-podium">${order.map(i => {
+    const one = line.podium[i];
+    const place = line.podium.length === 1 ? 1 : i + 1;
+    return `<span class="cw-step is-${place}">${one ? `<img src="${avatarSrc(one.avatar)}" alt="">${one.crowned ? crown('cw-crown') : ''}` : ''}<i></i></span>`;
+  }).join('')}</span>`;
 }

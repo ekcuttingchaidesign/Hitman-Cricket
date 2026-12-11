@@ -9,11 +9,11 @@
  * handle hashes from this browser's id, which the caller says (`you`).
  */
 
-import type { PlayerWeek, WeekAnswer, WeekRow } from '../server/week-store';
+import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../server/week-store';
 import { ordinal as placeWord, weekOf } from './knockout-points';
 import {
-  BEST_BONUS, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, weekEnd,
-  type WeekMode, type WeekResult,
+  BEST_BONUS, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, gainOf,
+  nextBand, weekEnd, type WeekGain, type WeekInnings, type WeekMode, type WeekRecord, type WeekResult,
 } from './week-race';
 
 /** How long last week's Slogger stands as a banner over the new week. */
@@ -301,7 +301,7 @@ export function yourWeekView(standing: PlayerWeek, now: number): YourWeekView {
     : !c.named ? { can: false, line: 'A NAME IS NEEDED TO BE CROWNED' }
     : c.days < DAYS_TO_CROWN ? { can: false, line: `${c.days} OF ${DAYS_TO_CROWN} DAYS · BAT ${plural(DAYS_TO_CROWN - c.days, 'MORE DAY', 'MORE DAYS')} TO BE CROWNED` }
     : { can: false, line: 'CROWNS NEED A CAREER A WEEK OLD OR 10 INNINGS DEEP' };
-  const todays = standing.counted.filter(k => k.day === dayOf(now));
+  const todays = (standing.today?.length ? standing.today : standing.counted).filter(k => k.day === dayOf(now));
   const today = todays.length >= PER_DAY
     ? `Today: ${PER_DAY} of ${PER_DAY} counted. Beat ${Math.min(...todays.map(k => k.points))} pts to add more.`
     : `Today: ${todays.length} of ${PER_DAY} counted.`;
@@ -318,4 +318,199 @@ export function weekRules(): string[] {
     `The week ends Sunday 11:59 PM, India time. The top batter who has batted on ${DAYS_TO_CROWN} days is crowned Slogger of the Week.`,
     'Level on points: more days batted, then more 100-point innings, then whoever got there first.',
   ];
+}
+
+// ── In the game: the chip, the end card's widget, the pause card, the cover (Figma R) ──
+
+/** From Sunday 6 PM in India the week is in its final hours: the chip turns red and the cover leads with the race. */
+export const FINAL_HOURS_MS = 6 * 3_600_000;
+
+/** A week as the store keeps it, rebuilt from the player's standing: enough to say what an innings would do to it. */
+function heldRecord(standing: PlayerWeek): WeekRecord {
+  const seen = new Set<string>();
+  const kept: WeekInnings[] = [];
+  for (const k of [...standing.counted, ...(standing.today ?? [])]) {
+    const key = `${k.at}|${k.mode}|${k.total}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    kept.push({ mode: k.mode, total: k.total, points: k.points, day: k.day, at: k.at ?? 0 });
+  }
+  return {
+    week: standing.week, kept, days: [], finished: standing.finished, bests: [],
+    reachedAt: 0, name: '', avatar: 0,
+  };
+}
+
+/** What finishing now would do to the week: an innings still being batted, measured against the standing. Never a new best's +25, which only the store can say. */
+export function wouldGain(standing: PlayerWeek, mode: WeekMode, runs: number, now: number): WeekGain {
+  return gainOf(heldRecord(standing), { mode, total: Math.max(0, Math.floor(runs)), at: Math.max(now, 1), newBest: false }).gain;
+}
+
+/** Hours and minutes left, small: 5h left, 40m left. */
+function hoursLeft(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}h left` : `${minutes}m left`;
+}
+
+/** The live chip under the scoreboard: what the innings is worth so far in gold, then the next thing that pays. */
+export interface WeekChip {
+  lead: string;
+  rest: string;
+  /** Red only in the final hours; quiet for practice. */
+  tone: 'live' | 'final' | 'quiet';
+  /** What the innings is worth now, kept so a band crossed can pop. */
+  points: number;
+  /** Among the five as it stands: a band crossed only pops when it adds to the week. */
+  counts: boolean;
+}
+
+export interface WeekChipInput {
+  standing: PlayerWeek | null;
+  mode: WeekMode;
+  runs: number;
+  now: number;
+  /** An innings from a link that changes the game: it counts for nothing. */
+  practice?: boolean;
+}
+
+export function weekChip({ standing, mode, runs, now, practice }: WeekChipInput): WeekChip | null {
+  if (practice) return { lead: '', rest: 'Practice · no points', tone: 'quiet', points: 0, counts: false };
+  if (!standing) return null;
+  const gain = wouldGain(standing, mode, runs, now);
+  const points = gain.points;
+  const chip = (lead: string, rest: string, tone: WeekChip['tone'] = 'live'): WeekChip => ({ lead, rest, tone, points, counts: gain.kept });
+  const left = standing.endsAt - now;
+  if (left > 0 && left <= FINAL_HOURS_MS && standing.place !== null) {
+    if (standing.place === 1) return chip('You lead', hoursLeft(left), 'final');
+    if (standing.behind !== null) return chip(`${pts(standing.behind)} to #${standing.place - 1}`, hoursLeft(left), 'final');
+  }
+  if (points >= TOP_POINTS) return chip(`${TOP_POINTS} PTS`, 'the most an innings gets');
+  if (gain.reason === 'day') {
+    const today = (standing.today ?? []).map(k => k.points).sort((a, b) => b - a).slice(0, PER_DAY);
+    return chip(`Today: ${today.join(' & ')}`, gain.beat === null ? 'your 2 for today are in' : `${gain.beat}+ runs adds pts`);
+  }
+  if (gain.reason === 'week') return chip('Your 5 are full', gain.beat === null ? 'they can’t be beaten' : `${gain.beat}+ beats your weakest`);
+  const next = nextBand(mode, runs);
+  if (points === 0 && standing.points === 0 && next) return chip('', `${next.from} runs = your first points`);
+  if (!next) return chip(`${points} PTS`, 'the most an innings gets');
+  return chip(points > 0 ? `${points} PTS` : '', `${next.more} more → ${next.points}`);
+}
+
+/** The chip's one pop as a band is crossed (R5): +15 · NOW 55 PTS. */
+export function chipPop(from: number, to: number): string {
+  return `+${to - from} · NOW ${to} PTS`;
+}
+
+/** The end card's widget (R7, R8): what the innings did to the week. */
+export interface EndWeekView {
+  state: 'sending' | 'guest' | 'named';
+  /** The chip top right: 2D 4H LEFT. */
+  left: string;
+  /** The big figure: what the week went up by, +127; a guest's without the plus. */
+  big: string;
+  /** Each part on its own line: a label, its figure, and gold for the new best. */
+  lines: { label: string; value: string; gold?: boolean; quiet?: boolean }[];
+  /** Under the lines: why it did not count and what would have. */
+  note: string | null;
+  /** The best five as points, the new one gold; null is room for one more. */
+  boxes: { points: number | null; fresh: boolean }[];
+  /** #2 THIS WEEK, and how far it moved with the week's points. */
+  place: string | null;
+  move: { text: string; tone: 'up' | 'new' | 'still' } | null;
+  total: string;
+  /** A new best: the widget glows hotter. */
+  hot: boolean;
+}
+
+export interface EndWeekInput {
+  post: WeekPost | null;
+  /** The store has not answered yet. */
+  sending: boolean;
+  /** A player with no name: the innings is kept, but not on the board. */
+  guest: boolean;
+  now: number;
+}
+
+export function endWeekView({ post, sending, guest, now }: EndWeekInput): EndWeekView | null {
+  if (!post) {
+    return sending ? {
+      state: 'sending', left: '', big: '', lines: [], note: null, boxes: [], place: null, move: null, total: '', hot: false,
+    } : null;
+  }
+  const g = post.gain;
+  const plus = (n: number) => `+${n}`;
+  const left = timeLeft(post.endsAt, now).text;
+  if (guest) {
+    const lines = [{ label: `${post.runs} runs`, value: String(g.points) }];
+    if (g.finish) lines.push({ label: 'Finished', value: String(g.finish) });
+    return {
+      state: 'guest', left, big: String(g.points + g.finish), lines, note: null, boxes: [], place: null, move: null,
+      total: '', hot: false,
+    };
+  }
+  const lines: EndWeekView['lines'] = [];
+  if (g.kept) lines.push({ label: `${post.runs} runs`, value: plus(g.points) });
+  else lines.push({ label: `${post.runs} runs = ${g.points}`, value: 'not counted', quiet: true });
+  if (g.replaced !== null) lines.push({ label: `Replaces a ${g.replaced}`, value: `−${g.replaced}` });
+  if (g.finish) lines.push({ label: 'Finished', value: plus(g.finish) });
+  if (g.best) lines.push({ label: 'New best', value: plus(g.best), gold: true });
+  const note = g.kept || g.beat === null ? null
+    : g.reason === 'day' ? `A ${g.beat}+ today would count` : `${g.beat}+ beats your weakest five`;
+  const boxes: EndWeekView['boxes'] = g.five.map((points, i) => ({ points, fresh: i === g.fresh }));
+  while (boxes.length < PER_WEEK) boxes.push({ points: null, fresh: false });
+  const move: EndWeekView['move'] = post.place === null ? null
+    : post.was === null ? { text: 'ON THE BOARD', tone: 'new' }
+    : post.was > post.place ? { text: `▲ UP ${post.was - post.place}`, tone: 'up' }
+    : { text: 'NO CHANGE', tone: 'still' };
+  return {
+    state: 'named', left, big: plus(g.gained), lines, note, boxes,
+    place: post.place === null ? null : `#${post.place} THIS WEEK`, move, total: `${post.total} PTS`, hot: g.best > 0,
+  };
+}
+
+/** The pause card's widget (R9): what finishing banks against walking out. */
+export interface PauseWeekView {
+  line: string;
+  finish: string;
+}
+
+export function pauseWeekView(standing: PlayerWeek | null, mode: WeekMode, runs: number, now: number): PauseWeekView | null {
+  if (!standing) return null;
+  const gain = wouldGain(standing, mode, runs, now);
+  if (gain.points < 10) return null;
+  return { line: `${runs} runs so far = ${pts(gain.points)}`, finish: `+${gain.gained}` };
+}
+
+/** The cover's weekly line (R3): who leads and where you are; the race first in its final hours, Monday's Slogger by name. */
+export interface CoverWeekLine {
+  label: string;
+  line: string;
+  /** The top three's faces, for the mini podium; second, first, third. */
+  podium: { avatar: number; crowned: boolean }[];
+  /** Goes first among the cover's lines. */
+  first: boolean;
+}
+
+export function coverWeekLine(answer: WeekAnswer | null, standing: PlayerWeek | null, now: number): CoverWeekLine | null {
+  if (!answer) return null;
+  const rows = answer.board.rows;
+  const last = answer.last;
+  const sinceStart = now - (answer.board.endsAt - 7 * DAY_MS);
+  const top = rows.slice(0, 3).map(row => ({ avatar: row.avatar, crowned: false }));
+  if (last?.winner && sinceStart >= 0 && sinceStart < SLOGGER_BANNER_MS) {
+    return {
+      label: 'SLOGGER OF THE WEEK', line: `${last.name} won last week with ${pts(last.points)}`,
+      podium: [{ avatar: last.avatar, crowned: true }], first: sinceStart < DAY_MS / 2,
+    };
+  }
+  if (!rows.length) return null;
+  const left = answer.board.endsAt - now;
+  const final = left > 0 && left <= FINAL_HOURS_MS;
+  if (final && standing?.place && standing.place > 1 && standing.behind !== null) {
+    return { label: `WEEKLY SLOGGER · ${hoursLeft(left).toUpperCase()}`, line: `Final hours · ${pts(standing.behind)} to #${standing.place - 1}`, podium: top, first: true };
+  }
+  const leader = rows[0];
+  const you = standing?.place ? ` · you’re #${standing.place}` : '';
+  const line = standing?.place === 1 ? `You lead with ${pts(leader.points)}` : `${leader.name} leads with ${pts(leader.points)}${you}`;
+  return { label: `WEEKLY SLOGGER · ${timeLeft(answer.board.endsAt, now).text}`, line, podium: top, first: final };
 }

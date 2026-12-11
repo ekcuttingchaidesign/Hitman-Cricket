@@ -128,10 +128,12 @@ import { gloveOf, type GloveDesign, type GuardId } from './entities/gloves';
 import { fetchSaved, sendSaved } from './game/dressing-api';
 import { mergeDressing, sameDressing, type SavedDressing } from './game/dressing-sync';
 import type { ModeSelectView } from './ui/ModeSelect';
-import { fetchMyWeek, fetchWeek } from './game/week-api';
-import { weekCardView, weekScreenView, yourWeekView, type WeekAgo } from './game/week-view';
-import type { PlayerWeek, WeekAnswer } from './server/week-store';
-import type { WeekResult } from './game/week-race';
+import { fetchMyWeek, fetchWeek, forgetWeek } from './game/week-api';
+import {
+  chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekScreenView, yourWeekView, type WeekAgo,
+} from './game/week-view';
+import type { PlayerWeek, WeekAnswer, WeekPost } from './server/week-store';
+import { isWeekMode, type WeekMode, type WeekResult } from './game/week-race';
 import { RECENT_MS, coverParallax, type CoverBoard } from './ui/Cover';
 import { HEADLINE_MS, answeredBy, noteAnswered, readAnswered } from './game/answered';
 import { surviveLine as surviveResult } from './ui/SurviveBoard';
@@ -1073,6 +1075,8 @@ export class Game {
         this.choose(this.weekMode());
       };
       this.hud.onWeekClaim = () => this.askProfile(false);
+      this.hud.onWeekEndClaim = () => this.askProfile(false);
+      this.hud.onWeekEndOpen = () => void this.openWeek(0, 'card');
       this.hud.on('modes-board', () => {
         this.mark('modes-board', 'The boards opened from the mode screen');
         this.showBoard();
@@ -1270,6 +1274,8 @@ export class Game {
       const waiting = this.waitingOnMe();
       if (waiting.length === 1) this.answerInvite(waiting[0].code);
       else if (waiting.length > 1) void this.showChallenges();
+      // The weekly line in front opens the weekly board (Figma R3).
+      else if (this.hud.coverLineIs('week')) void this.openWeek(0, 'cover');
       else this.showBoard();
     });
     // The chip on the cover is always the way to My Stats. Delegated, because
@@ -3469,6 +3475,7 @@ export class Game {
     this.hud.score(this.score); this.showConfidence();
     if (this.surviving) this.hud.target(this.chasing, this.score.runs, this.score.balls, this.score.wickets);
     this.setPhase('READY');
+    this.startWeek();
     (document.activeElement as HTMLElement | null)?.blur();
     // The coachmarks and the chase's card wait for the walk-on, where there is one.
     // A challenge's card goes first, and the coachmarks follow it on LET'S BAT (`afterCard`).
@@ -4431,6 +4438,9 @@ export class Game {
       // nowhere else, so it is never pressed by accident mid-ball. Before
       // that the key is there but shut, saying when it opens.
       this.hud.declareKey(!this.marathon ? 'hidden' : this.marathon.canDeclare ? 'open' : 'locked');
+      // What finishing banks for the week against walking out (Figma R9).
+      const weekMode = this.raceMode();
+      this.hud.pauseWeek(weekMode && this.weekHeld && !this.practising ? pauseWeekView(this.weekHeld, weekMode, this.score.runs, Date.now()) : null);
       // A paused innings is the one moment in the game where nothing is waiting
       // on the player, which is the only kind of moment worth asking in.
       this.hud.offerFeedback({ pause: true });
@@ -4479,6 +4489,13 @@ export class Game {
     }
   }
 
+  /** The week's line for the cover, or null: none from a build with no board, and none when the store does not answer. */
+  private async coverWeek(now: number) {
+    if (NO_BOARD) return null;
+    const [answer, standing] = await Promise.all([fetchWeek(0), readPlayer() ? fetchMyWeek(this.player) : Promise.resolve(null)]);
+    return coverWeekLine(answer, standing, now);
+  }
+
   private async quoteOnCover(rows: readonly BoardRow[]) {
     const top = rows[0];
     const lines: CoverBoard[] = [];
@@ -4501,6 +4518,14 @@ export class Game {
     const recent = rows.filter(row => row.at && now - row.at < RECENT_MS && !ownsHandle(row.handle, this.player))
       .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))[0];
     if (recent) lines.push({ kind: 'recent', runs: recent.runs, name: recent.name, ago: now - (recent.at ?? now) });
+    // The Weekly Slogger's line (Figma R3): one more line the widget turns
+    // over, first in the week's final hours and on the morning a Slogger is crowned.
+    const week = await this.coverWeek(now);
+    if (this.disposed) return;
+    if (week) {
+      if (week.first) lines.unshift({ kind: 'week', week });
+      else lines.splice(Math.min(lines.length, taken ? 2 : 1), 0, { kind: 'week', week });
+    }
     if (lines.length && !this.coverChallenge) this.hud.coverBoard(lines);
   }
 
@@ -4763,6 +4788,77 @@ export class Game {
     return last === 'MARATHON' ? 'MARATHON' : last === 'SUPER10' ? 'SUPER10' : 'CLASSIC';
   }
 
+  // ── The week in the game (Figma "Weekly Leaderboard", section R) ──────────
+
+  /** The player's week as the store said it when this innings began: what the chip and the pause card measure against. */
+  private weekHeld: PlayerWeek | null = null;
+  /** What the innings was worth at the last ball, and the pop a band crossed owes the dead ball. */
+  private weekPoints = 0;
+  private weekPopDue: string | null = null;
+  /** The innings the end card's widget is waiting on, and its patience. */
+  private weekPostFor: number | null = null;
+  private weekWaitTimer = 0;
+
+  /**
+   * The mode in the Weekly Slogger race this innings is batted in, or null:
+   * the Blast, the Test Marathon and Super10, never a Rival Match, the
+   * tutorial, a demo or a Super Knockout room.
+   */
+  private raceMode(): WeekMode | null {
+    const mode = this.careerMode;
+    if (NO_BOARD || !isWeekMode(mode) || this.challenge.playing || this.lesson >= 0 || this.demoing || this.knockout || this.matchPlay) return null;
+    return mode;
+  }
+
+  /**
+   * An innings starting: the chip under the scoreboard (R4), for a named
+   * player in a mode in the race, drawn once the store has said where their
+   * week stands. Practice says it earns nothing; a guest sees none.
+   */
+  private startWeek() {
+    this.weekPoints = 0; this.weekPopDue = null;
+    const mode = this.raceMode();
+    if (!mode || !readPlayer() || !this.canRegister) { this.weekHeld = null; this.hud.weekChip(null); return; }
+    if (this.practising) { this.weekHeld = null; this.hud.weekChip(weekChip({ standing: null, mode, runs: 0, now: Date.now(), practice: true })); return; }
+    this.hud.weekChip(null);
+    const innings = this.innings;
+    void fetchMyWeek(this.player, 0, true).then(standing => {
+      if (this.disposed || this.innings !== innings || this.phase === 'INNINGS_END' || this.phase === 'START') return;
+      this.weekHeld = standing;
+      const chip = weekChip({ standing, mode, runs: this.score.runs, now: Date.now() });
+      this.weekPoints = chip?.points ?? 0;
+      this.hud.weekChip(chip);
+    });
+  }
+
+  /** After each ball: the chip moved on, and a band crossed that adds to the week owed its pop at the dead ball (R5). */
+  private weekBall() {
+    const mode = this.raceMode();
+    if (!mode || !this.weekHeld || this.practising) return;
+    const chip = weekChip({ standing: this.weekHeld, mode, runs: this.score.runs, now: Date.now() });
+    if (chip && chip.counts && chip.points > this.weekPoints) this.weekPopDue = chipPop(this.weekPoints, chip.points);
+    this.weekPoints = chip?.points ?? 0;
+    this.hud.weekChip(chip);
+  }
+
+  /** The pop, once the ball is dead and any fifty or hundred has had the screen: gold once, one tick in the hand. */
+  private weekPopNow() {
+    const pop = this.weekPopDue;
+    this.weekPopDue = null;
+    if (!pop || this.phase === 'INNINGS_END') return;
+    this.hud.weekPop(pop);
+    buzz(12);
+  }
+
+  /** The store's answer for the innings on the end card: the widget drawn from it (R7, R8), or put away when there is none. */
+  private weekPosted(post: WeekPost | null) {
+    window.clearTimeout(this.weekWaitTimer);
+    if (this.phase !== 'INNINGS_END') return;
+    this.weekPostFor = this.innings;
+    this.hud.weekEnd(post && this.raceMode() ? endWeekView({ post, sending: false, guest: !readPlayer(), now: Date.now() }) : null);
+    if (post) forgetWeek();
+  }
+
   /** The week's card on Choose a mode: drawn as fetching, then from the store's answers. */
   private async askWeek() {
     if (NO_BOARD || !document.getElementById('modes-week')) return;
@@ -4780,8 +4876,9 @@ export class Game {
   }
 
   /** The Weekly Slogger Leaderboard, on the week `ago` weeks back: drawn at once from what is held, then from the store. */
-  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab') {
-    this.mark(from === 'modes' ? 'week-open' : `week-tab-${ago}`, from === 'modes' ? 'The weekly board opened' : 'A week’s tab on the weekly board');
+  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card') {
+    if (from === 'tab') this.mark(`week-tab-${ago}`, 'A week’s tab on the weekly board');
+    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : 'the end card'}`);
     this.weekAgo = ago;
     const handle = this.weekHandle();
     const you = handle ? { handle, avatar: readPlayer()?.avatar ?? 0 } : null;
@@ -6150,6 +6247,7 @@ export class Game {
         }
       }
       this.celebrating = 0; this.afterBallUntil = -Infinity;
+      this.weekPopNow();
       if (this.lesson >= 0) {
         this.lesson++;
         if (this.lesson >= TUTORIAL.length) { this.lesson = -1; noteHowTo(false); track('tutorial-complete', 'Tutorial completed'); this.setPhase('START'); this.hud.tutorialComplete(); }
@@ -6297,6 +6395,7 @@ export class Game {
       this.score.record(played); this.generator.record(played);
       if (this.knockout) this.knockoutBall(this.delivery, played);
       this.chaseBall(played);
+      this.weekBall();
       // Super10's next man walks out, as he would off a real ball.
       if (this.super10 && outcome.isWicket && !this.score.ended) { this.changed = 'OUT'; this.nextBatter(); }
     }
@@ -6906,7 +7005,7 @@ export class Game {
   private presentResult() {
     this.resultPresented = true;
     const outcome = this.outcome!;
-    if (this.lesson < 0) { this.hud.score(this.score); this.showNearing(this.batterHistory); this.chaseBall(outcome); this.inviteBall(); }
+    if (this.lesson < 0) { this.hud.score(this.score); this.showNearing(this.batterHistory); this.chaseBall(outcome); this.inviteBall(); this.weekBall(); }
     this.hud.result(outcome, this.chargeMiss);
     // A boundary rider out of the picture: the side label it went past says who.
     const away = outcome.fielder && offScreen(outcome.fielder.angle);
@@ -7551,6 +7650,7 @@ export class Game {
       this.myCareer[mode] = {
         career: mine.career, name: mine.name, avatar: mine.avatar, granted: mine.granted ?? null,
       };
+      if (this.innings === innings) this.weekPosted(mine.week ?? null);
       // The boards held from before this innings no longer have it on them, so
       // the next open asks again rather than drawing a career one innings old.
       delete this.careerBoards[mode];
@@ -7806,6 +7906,14 @@ export class Game {
     this.hud.rankHero(null, null);
     this.chaseCard();
     this.hud.cardAround(null);
+    this.hud.weekChip(null); this.weekPopDue = null;
+    this.weekPostFor = null;
+    this.hud.weekEnd(this.raceMode() && this.player && this.canRegister && !this.practising
+      ? endWeekView({ post: null, sending: true, guest: !readPlayer(), now: Date.now() }) : null);
+    window.clearTimeout(this.weekWaitTimer);
+    const ending = this.innings;
+    // Never left saying it is sending: an answer that does not come in twenty seconds is no answer.
+    this.weekWaitTimer = window.setTimeout(() => { if (this.innings === ending && this.weekPostFor !== ending) this.hud.weekEnd(null); }, 20_000);
     this.countThisInnings();
     // Toward the end of a newcomer's help, by the same rule as the career: only
     // an innings finished counts, so walking out on one does not keep it going.

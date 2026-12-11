@@ -19,6 +19,7 @@
 
 import { avatarSrc } from '../config/board';
 import type { Player } from '../game/player';
+import type { CoverWeekLine } from '../game/week-view';
 import { escape } from './Leaderboard';
 import { cta, icon } from './Kit';
 
@@ -52,6 +53,8 @@ export type CoverBoard =
   | { kind: 'beaten'; name: string; target: number; place: number | null; ago: number }
   /** A challenge waiting on the player (Figma 23, C1, C7): it takes the line's place, and the line stops turning. */
   | { kind: 'challenge'; name: string; total: number; mode: string; left: string; nudged: boolean; count: number }
+  /** The Weekly Slogger's line (Figma R3): who leads and where you are, and its mini podium in the trophy's place. */
+  | { kind: 'week'; week: CoverWeekLine }
   | { kind: 'none' };
 
 /** Within this long a score is "just now"; within a day, "today". */
@@ -74,6 +77,10 @@ export function coverBoardLines(view: CoverBoard): string {
   if (view.kind === 'challenge') {
     if (view.count > 1) return `<span id="best-label">${view.count} CHALLENGES WAITING</span><strong id="best">First ends in ${view.left}${view.nudged ? ' · nudged' : ''}</strong>`;
     return `<span id="best-label">${view.nudged ? 'NUDGED · ' : ''}${escape(view.name.toUpperCase())} CHALLENGED YOU</span><strong id="best">Chase <big>${view.total}</big> · ${escape(view.mode)} · ${view.left} left</strong>`;
+  }
+  if (view.kind === 'week') {
+    const label = view.week.label.replace(/^(WEEKLY SLOGGER|SLOGGER OF THE WEEK)/, '<b class="cover-week-name">$1</b>');
+    return `<span id="best-label">${label}</span><strong id="best">${escape(view.week.line)}</strong>`;
   }
   if (view.kind === 'beaten') {
     const hours = Math.floor(view.ago / 3_600_000);

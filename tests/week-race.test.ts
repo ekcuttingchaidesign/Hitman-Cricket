@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { handleOf } from '../src/game/handle';
 import { weekOf } from '../src/game/knockout-points';
 import {
-  BEST_BONUS, DAY_MS, FINISH_CAP, GRACE_MS, POINTS_TABLES, WEEK_MODES, countedAt, crownCheck, emptyMeta, emptyWeek, foldWeek, nextBand,
+  BEST_BONUS, DAY_MS, FINISH_CAP, GRACE_MS, gainOf, runsOver, POINTS_TABLES, WEEK_MODES, countedAt, crownCheck, emptyMeta, emptyWeek, foldWeek, nextBand,
   noteBest, packWeek, pointsFor, scoreOf, settle, settles, weekBefore, weekCounted, weekEnd, weekStart,
   type WeekEntry, type WeekMeta, type WeekRecord,
 } from '../src/game/week-race';
@@ -274,5 +274,63 @@ describe('the store', () => {
     expect(back.board.week).toBe(WEEK);
     expect(back.board.closed).toBe(true);
     expect(back.result).toEqual(now.last);
+  });
+});
+
+describe('what one innings did to a week (the end card, R8)', () => {
+  it('a first innings: its points and the finish, the four other places empty', () => {
+    const { gain } = gainOf(emptyWeek(WEEK), entry(82, on(0)));
+    expect(gain).toMatchObject({ points: 40, kept: true, replaced: null, finish: 2, best: 0, gained: 42, five: [40], fresh: 0, reason: null, beat: null });
+  });
+  it('a new best adds its +25 once', () => {
+    const { gain } = gainOf(emptyWeek(WEEK), entry(181, on(0), 'classic', true));
+    expect(gain.best).toBe(BEST_BONUS);
+    expect(gain.gained).toBe(100 + 2 + 25);
+  });
+  it('a full five: a better innings takes the weakest one’s place, and the figure is the net', () => {
+    const held = fold([entry(160, on(0)), entry(140, on(1)), entry(140, on(2)), entry(120, on(3)), entry(100, on(4))]);
+    const { gain } = gainOf(held, entry(142, on(5)));
+    expect(gain.kept).toBe(true);
+    expect(gain.replaced).toBe(55);
+    expect(gain.gained).toBe(85 - 55 + 2);
+    expect(gain.five).toEqual([100, 85, 85, 85, 70]);
+    expect(gain.fresh).toBe(3);
+  });
+  it('not one of the day’s best two: +2 alone, and the runs that would have counted', () => {
+    const held = fold([entry(140, on(2, 1)), entry(100, on(2, 2))]);
+    const { gain } = gainOf(held, entry(110, on(2, 3)));
+    expect(gain).toMatchObject({ kept: false, reason: 'day', gained: 2, beat: 120 });
+  });
+  it('a better third innings of the day pushes the day’s weaker one out', () => {
+    const held = fold([entry(140, on(2, 1)), entry(100, on(2, 2))]);
+    const { gain } = gainOf(held, entry(125, on(2, 3)));
+    expect(gain).toMatchObject({ kept: true, replaced: 55, gained: 70 - 55 + 2 });
+  });
+  it('not one of the week’s best five', () => {
+    const held = fold([160, 160, 160, 140, 140].map((t, i) => entry(t, on(i))));
+    const { gain } = gainOf(held, entry(96, on(5)));
+    expect(gain).toMatchObject({ kept: false, reason: 'week', gained: 2, beat: 160 });
+    expect(gain.fresh).toBe(-1);
+  });
+  it('nothing beats a full hundred: no runs are named', () => {
+    const held = fold([0, 1, 2, 3, 4].map(i => entry(170, on(i))));
+    expect(gainOf(held, entry(170, on(5))).gain.beat).toBeNull();
+  });
+  it('the fewest runs worth more than a bar, ties going to the innings first', () => {
+    expect(runsOver('classic', 55)).toBe(120);
+    expect(runsOver('marathon', 0)).toBe(100);
+    expect(runsOver('super10', 100)).toBeNull();
+  });
+  it('the store answers the parts with the place before', async () => {
+    const store = memoryWeek();
+    const a = await recordWeekInnings(store, { playerId: ids[0], mode: 'classic', total: 120, career: { innings: 20, highest: 200 }, name: 'Kabir', avatar: 1, now: on(0) });
+    const b = await recordWeekInnings(store, { playerId: ids[1], mode: 'classic', total: 82, career: { innings: 20, highest: 200 }, name: 'Riya', avatar: 2, now: on(0, 1) });
+    expect(a?.was).toBeNull();
+    expect(b?.place).toBe(2);
+    const c = await recordWeekInnings(store, { playerId: ids[1], mode: 'classic', total: 160, career: { innings: 21, highest: 200 }, name: 'Riya', avatar: 2, now: on(1) });
+    expect(c).toMatchObject({ was: 2, place: 1, runs: 160 });
+    expect(c?.gain.gained).toBe(102);
+    const standing = await readWeekStanding(store, WEEK, ids[1], on(1, 1));
+    expect(standing?.today.map(k => k.total)).toEqual([160]);
   });
 });
