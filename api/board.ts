@@ -9,7 +9,9 @@ import {
   CLASSIC_LADDER, MARATHON_SOLO_LADDER, MARATHON_TEAM_LADDER, SUPER10_LADDER, SUPER10_SOLO_LADDER, SURVIVE_LADDER, isPlayerId,
   readBoard, readMarathon, readMarathonStanding, readStanding, readSuper10Boards, readSuper10Standing,
 } from '../src/server/board-store.js';
-import { NoDatabase, redisFromEnv, upstashStore } from '../src/server/upstash.js';
+import { NoDatabase, redisFromEnv, upstashStore, upstashWeek } from '../src/server/upstash.js';
+import { leftOutOf, readWeek, readWeekStanding } from '../src/server/week-store.js';
+import { weekOf } from '../src/game/knockout-points.js';
 import { cors, failed, type ApiRequest, type ApiResponse } from '../src/server/http.js';
 import { modeAsked } from '../src/server/mode.js';
 
@@ -45,11 +47,19 @@ import { modeAsked } from '../src/server/mode.js';
  * and their row — for the cover and the board to say "you are seventy-third"
  * to somebody who has not just batted. It is about who is asking, so it is
  * never cached anywhere, and the fifty above stay the same for everybody.
+ *
+ * `?week=1` asks for the Weekly Slogger Leaderboard instead (`week-store.ts`):
+ * this week's top fifty, or `&ago=1` or `2` weeks back, with the results of
+ * that week and the one before it. A closed week with no result yet is settled
+ * here, on the first read after it closes, with the token that can write; every
+ * other read of it is the read-only one. `&player=<id>` is that player's own
+ * week, uncached.
  */
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (cors(req, res)) return;
   if (req.method !== 'GET') return failed(res, 405, 'Use GET.');
   try {
+    if (req.query?.week !== undefined) return await weekly(req, res);
     const mode = modeAsked(req.query?.mode);
     const read = redisFromEnv(true);
     const player = req.query?.player;
@@ -93,4 +103,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     // plainly and the game carries on without it.
     failed(res, 503, 'The board could not be reached.', error);
   }
+}
+
+/** The Weekly Slogger Leaderboard's reads. */
+async function weekly(req: ApiRequest, res: ApiResponse) {
+  const now = Date.now();
+  const read = upstashWeek(redisFromEnv(true));
+  const player = req.query?.player;
+  if (player !== undefined) {
+    if (!isPlayerId(player)) return failed(res, 400, 'That is not a player.');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.status(200).json(await readWeekStanding(read, weekOf(now), player, now));
+  }
+  const answer = await readWeek(read, () => upstashWeek(redisFromEnv()), Number(req.query?.ago ?? 0), now, leftOutOf(process.env.WEEK_LEFT_OUT));
+  res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=59');
+  res.status(200).json(answer);
 }

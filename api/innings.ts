@@ -2,7 +2,8 @@
 // note at the top of `api/board.ts`, and `scripts/function-check.mjs`, which is
 // what keeps it honest.
 import { countInnings, refusedCareer } from '../src/server/career-store.js';
-import { NoDatabase, redisFromEnv, upstashCareer, upstashPlayers, upstashRecap } from '../src/server/upstash.js';
+import { NoDatabase, redisFromEnv, upstashCareer, upstashPlayers, upstashRecap, upstashWeek } from '../src/server/upstash.js';
+import { leftOutOf, recordWeekInnings, type WeekPost } from '../src/server/week-store.js';
 import { rememberHandle } from '../src/server/player-store.js';
 import { recordInnings } from '../src/server/recap-store.js';
 import { cameraOf, inningsLookOf } from '../src/game/recap.js';
@@ -89,11 +90,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         playerId: who.playerId, mode, tally, look: inningsLookOf(body.look, mode), at: Date.now(), camera: cameraOf(body.camera),
       }).catch(error => console.error('The year recap could not take an innings.', error));
     }
+    // The Weekly Slogger Leaderboard takes the same innings, once, in the
+    // modes in its race (`week-race.ts`). Never the reason an innings fails.
+    let week: WeekPost | null = null;
+    if (outcome.counted && tally) {
+      const career = outcome.career as { innings: number; highest: number };
+      week = await recordWeekInnings(upstashWeek(redisFromEnv()), {
+        playerId: who.playerId, mode, total: tally.runs, career, name: outcome.name, avatar: outcome.avatar,
+        now: Date.now(), endedAt: body.endedAt, leftOut: leftOutOf(process.env.WEEK_LEFT_OUT),
+      }).catch(error => { console.error('The week could not take an innings.', error); return null; });
+    }
     // The handle a named career's rows go by, so they open its profile.
     if (outcome.name) await rememberHandle(upstashPlayers(redisFromEnv()), who.playerId);
     // A career is one player's own figures. Nobody else's cache may hold it.
     res.setHeader('Cache-Control', 'no-store');
-    res.status(200).json(outcome);
+    res.status(200).json(week ? { ...outcome, week } : outcome);
   } catch (error) {
     if (error instanceof NoDatabase) return failed(res, 503, 'The board is not set up yet.', error);
     failed(res, 503, 'The board could not be reached.', error);

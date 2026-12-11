@@ -338,6 +338,26 @@ waiting in the room, a tap to skip), then an innings under them (the hero, no Ne
 makes 180, the most a Blast can, so a board that already has one leaves
 nobody to take the top from.
 
+## The Weekly Slogger Leaderboard (being built)
+
+The plan is `reports/Weekly leaderboard engagement strategy.md` and the Figma
+page "Weekly Leaderboard" (`1356:4879`; Choose a mode is W7, the owner's pick).
+Slice 1, the store, is in: what an innings is worth and how a week adds up is
+`src/game/week-race.ts` (each mode's table, best two a day, best five a week,
++2 a finished innings to +100, +25 for a new best once a mode, ties on days
+batted, then 100-point innings, then who got there first; every case in
+`tests/week-race.test.ts`), kept by `src/server/week-store.ts`. Written in
+`api/innings.ts` only when the career counts the innings, never failing it,
+and answered back as `week` on the post; read at `/api/board?week=1`
+(`&ago=1` or `2`, `&player=` uncached), which settles a closed week on its
+first read after Monday 00:02 in India with the token that can write. The
+Blast, the Marathon and Super10 only; declared innings and a newcomer's first
+three count. Only a name the registry confirms is ranked, and the race's first
+innings in a mode sets the best to beat rather than earning the +25.
+`WEEK_LEFT_OUT` in Vercel is a comma list of player ids kept off the ranking
+(the owner's own). Nothing on screen reads it yet; a player who claims a name
+mid-week is ranked from their next innings.
+
 ## Scripts that write are opt-in
 
 `scripts/career-seed.ts` and `scripts/board-fill.mjs` both refuse to write

@@ -11,6 +11,8 @@ import type { RecoveryStore } from './recovery-store.js';
 import type { DressingStore } from './dressing-save.js';
 import type { SavedDressing } from '../game/dressing-sync.js';
 import type { RecapStore } from './recap-store.js';
+import { WEEK_TTL_SECONDS, type WeekStore } from './week-store.js';
+import type { WeekResult } from '../game/week-race.js';
 import type { YearRecap } from '../game/recap.js';
 import { tallyFields, type Tally } from './tally.js';
 import { FEEDBACK_KEPT, type FeedbackStore, type StoredFeedback } from './feedback-store.js';
@@ -628,6 +630,57 @@ export function upstashRecap(redis: Redis): RecapStore {
       for (const [field, by] of raised) pipe.hincrby(`${key(year)}:all`, field, by);
       await pipe.exec();
     },
+  };
+}
+
+/**
+ * The Weekly Slogger Leaderboard (`week-store.ts`): a hash of records and a
+ * sorted set of the named a week, both let go five weeks on; one hash of what
+ * the race keeps across weeks; and a week's result, written only if absent. An
+ * innings is two reads, one pipeline and two more reads for its place.
+ */
+export function upstashWeek(redis: Redis): WeekStore {
+  const records = (week: string) => `${SCOPE}week:${week}`;
+  const ranking = (week: string) => `${SCOPE}weekrank:${week}`;
+  const meta = `${SCOPE}weekmeta`;
+  const result = (week: string) => `${SCOPE}weekresult:${week}`;
+  const many = async (key: string, ids: readonly string[]) => {
+    if (!ids.length) return [];
+    const found = await redis.hmget<Record<string, unknown>>(key, ...ids);
+    return ids.map(id => found?.[id] ?? null);
+  };
+  return {
+    async read(week, id) { return (await redis.hget(records(week), id)) ?? null; },
+    many: (week, ids) => many(records(week), ids),
+    async meta(id) { return (await redis.hget(meta, id)) ?? null; },
+    metas: ids => many(meta, ids),
+    async write(week, id, record, kept, score) {
+      const pipe = redis.pipeline();
+      pipe.hset(records(week), { [id]: record });
+      pipe.expire(records(week), WEEK_TTL_SECONDS);
+      pipe.hset(meta, { [id]: kept });
+      if (score === null) pipe.zrem(ranking(week), id);
+      else {
+        pipe.zadd(ranking(week), { score, member: id });
+        pipe.expire(ranking(week), WEEK_TTL_SECONDS);
+      }
+      await pipe.exec();
+    },
+    async writeMetas(written) { if (Object.keys(written).length) await redis.hset(meta, written); },
+    async slice(week, from, count) {
+      if (count <= 0) return [];
+      const flat = await redis.zrange<(string | number)[]>(ranking(week), from, from + count - 1, { rev: true, withScores: true });
+      const ranked: { id: string; score: number }[] = [];
+      for (let i = 0; i + 1 < flat.length; i += 2) ranked.push({ id: String(flat[i]), score: Number(flat[i + 1]) });
+      return ranked;
+    },
+    async place(week, id) {
+      const rank = await redis.zrevrank(ranking(week), id);
+      return rank === null || rank === undefined ? null : Number(rank) + 1;
+    },
+    async count(week) { return Number(await redis.zcard(ranking(week))) || 0; },
+    async result(week) { return (await redis.get<WeekResult>(result(week))) ?? null; },
+    async keep(week, kept) { return (await redis.set(result(week), kept, { nx: true })) === 'OK'; },
   };
 }
 

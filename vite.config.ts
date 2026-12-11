@@ -20,6 +20,8 @@ import {
 import { memoryCareer } from './src/server/memory-career';
 import { memoryDressing, readSaved, saveDressing } from './src/server/dressing-save';
 import { memoryRecap, recordInnings, recordUnlocks } from './src/server/recap-store';
+import { memoryWeek, readWeek, readWeekStanding, recordWeekInnings, type WeekPost } from './src/server/week-store';
+import { weekOf } from './src/game/knockout-points';
 import { cameraOf, inningsLookOf } from './src/game/recap';
 import { memoryRecovery } from './src/server/memory-recovery';
 import { foldName } from './src/server/board-store';
@@ -95,6 +97,8 @@ function boardEndpoints(): Plugin {
   const ledger = memoryLedger(folded => names.get(folded) ?? null);
   const dressing = memoryDressing();
   const recap = memoryRecap();
+  // The Weekly Slogger Leaderboard, over memory: nobody is left out of it here.
+  const weekly = memoryWeek();
   // Who is around, checked against the same name registry.
   const live = memoryLive(folded => names.get(folded) ?? null);
   // The profiles, over the same boards and careers the endpoints above write.
@@ -282,8 +286,17 @@ function boardEndpoints(): Plugin {
             if (counted.counted && tally) {
               await recordInnings(recap, { playerId: counting.playerId, mode: countingMode, tally, look: inningsLookOf(sent.look, countingMode), at: Date.now(), camera: cameraOf(sent.camera) });
             }
+            // What `api/innings.ts` does for the week, over memory.
+            let week: WeekPost | null = null;
+            if (counted.counted && tally) {
+              week = await recordWeekInnings(weekly, {
+                playerId: counting.playerId, mode: countingMode, total: tally.runs,
+                career: counted.career as { innings: number; highest: number }, name: counted.name, avatar: counted.avatar,
+                now: Date.now(), endedAt: sent.endedAt,
+              });
+            }
             if (counted.name) await rememberHandle(profiles.players, counting.playerId);
-            return send(200, counted);
+            return send(200, week ? { ...counted, week } : counted);
           }
           if (path === '/api/restore') {
             if (req.method !== 'POST') return send(405, { error: 'Use POST.' });
@@ -369,6 +382,17 @@ function boardEndpoints(): Plugin {
           }
           if (path === '/api/board') {
             if (req.method !== 'GET') return send(405, { error: 'Use GET.' });
+            // The Weekly Slogger Leaderboard, as the deployed endpoint answers it.
+            if (query.get('week') !== null) {
+              const now = Date.now();
+              const weekPlayer = query.get('player');
+              if (weekPlayer !== null) {
+                if (!isPlayerId(weekPlayer)) return send(400, { error: 'That is not a player.' });
+                return send(200, await readWeekStanding(weekly, weekOf(now), weekPlayer, now), 'private, no-store');
+              }
+              return send(200, await readWeek(weekly, () => weekly, Number(query.get('ago') ?? 0), now),
+                'public, s-maxage=10, stale-while-revalidate=59');
+            }
             // One player's place on the whole board, as the deployed endpoint answers it.
             const player = query.get('player');
             if (player !== null) {
