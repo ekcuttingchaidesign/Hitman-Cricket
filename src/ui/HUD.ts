@@ -75,6 +75,8 @@ import {
 } from './Board';
 import { battingCardMarkup, battingOf, injuryRingMarkup, injuryWord, overChartMarkup, super10ChartMarkup, wormChartMarkup } from './EndCard';
 import { modeSelectMarkup, modeSelectParts, type ModeSelectView } from './ModeSelect';
+import { weekCardParts, weekRulesMarkup, weekScreenMarkup, yourWeekMarkup } from './WeekBoard';
+import { weekRules, type WeekAgo, type WeekCardView, type WeekScreenView, type YourWeekView } from '../game/week-view';
 import { Super10Spark } from './Super10Card';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
@@ -786,6 +788,133 @@ ${knockoutRulesMarkup()}
     this.drawBoard(view.mode, view.board.key, ctx => careerBody(view.board, view.rows, view.youId ?? null, ctx, view.size), view.state ?? 'ready', !!view.actions);
   }
 
+  /** A menu or sheet laid over a board's screen, put away by its scrim or Escape. */
+  private boardPopup(shell: HTMLElement, markup: string, pill: HTMLElement | null) {
+    shell.querySelector('.lb-pop')?.remove();
+    const layer = document.createElement('div');
+    layer.className = 'lb-pop';
+    layer.innerHTML = markup;
+    shell.append(layer);
+    pill?.setAttribute('aria-expanded', 'true');
+    pill?.classList.add('is-open');
+    // Escape puts the menu away and not the board, wherever the focus is:
+    // caught on the way down, before the game's own keys hear it.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      event.preventDefault();
+      shut();
+    };
+    const shut = () => {
+      document.removeEventListener('keydown', escape, true);
+      layer.remove();
+      pill?.setAttribute('aria-expanded', 'false');
+      pill?.classList.remove('is-open');
+      pill?.focus({ preventScroll: true });
+    };
+    document.addEventListener('keydown', escape, true);
+    layer.querySelector<HTMLElement>('[data-close]')!.onclick = shut;
+    (layer.querySelector<HTMLElement>('.is-on') ?? layer.querySelector<HTMLElement>('button') ?? layer.querySelector<HTMLElement>('[tabindex]'))?.focus({ preventScroll: true });
+    return { layer, shut };
+  }
+
+  /** The Weekly Slogger Leaderboard's keys: a week's tab, PLAY, CLAIM A NAME, and the player's own week. */
+  onWeekTab: ((ago: WeekAgo) => void) | null = null;
+  onWeekPlay: (() => void) | null = null;
+  onWeekClaim: (() => void) | null = null;
+  onWeekYours: (() => YourWeekView | null) | null = null;
+  /** Which week is on screen, while the board's overlay holds the weekly board. */
+  private weekShown: WeekAgo | null = null;
+  get weekOpen() { return this.weekShown !== null && this.boardOpen; }
+
+  /**
+   * The Weekly Slogger Leaderboard (`WeekBoard.ts`), in the boards' own
+   * overlay, so a profile rises over a row of it as over any board's.
+   */
+  weekBoard(view: WeekScreenView) {
+    const overlay = this.$('board-overlay');
+    const same = this.weekShown === view.ago && this.boardOpen;
+    const kept = same ? document.getElementById('board-body')?.scrollTop ?? 0 : null;
+    overlay.className = 'modal-overlay lb-overlay';
+    overlay.innerHTML = weekScreenMarkup(view);
+    if (this.playerOpen) overlay.querySelector('.lb-screen')!.append(this.playerOpen.layer);
+    this.viewport.classList.add('modal-open');
+    this.boardShown = null;
+    this.weekShown = view.ago;
+    this.wireWeek(view);
+    if (kept !== null) this.$('board-body').scrollTop = kept;
+    this.foldBoard();
+    if (!same) document.getElementById('board-close')?.focus({ preventScroll: true });
+  }
+
+  private wireWeek(view: WeekScreenView) {
+    const overlay = this.$('board-overlay');
+    const shell = overlay.querySelector<HTMLElement>('.lb-screen')!;
+    const close = () => this.closeBoard();
+    this.$('board-close').onclick = close;
+    overlay.onclick = event => { if (event.target === overlay) close(); };
+    const sound = this.$('board-sound');
+    const mirror = () => {
+      sound.innerHTML = this.$('sound').innerHTML;
+      sound.setAttribute('aria-label', this.$('sound').getAttribute('aria-label') ?? 'Sound');
+    };
+    mirror();
+    sound.onclick = () => { this.$('sound').click(); mirror(); };
+    const info = this.$('board-info');
+    info.setAttribute('aria-label', 'How points work');
+    const rules = () => this.boardPopup(shell, weekRulesMarkup(weekRules()), info);
+    info.onclick = () => { track('week-rules', 'How the week’s points work, opened'); rules(); };
+    const yours = () => {
+      const mine = this.onWeekYours?.();
+      if (!mine) return;
+      track('week-yours', 'The player’s own week opened');
+      const { layer, shut } = this.boardPopup(shell, yourWeekMarkup(mine), null);
+      layer.querySelector<HTMLElement>('#week-how')!.onclick = () => { shut(); rules(); };
+    };
+    for (const tab of shell.querySelectorAll<HTMLElement>('[data-ago]')) {
+      tab.onclick = () => { const ago = Number(tab.dataset.ago) as WeekAgo; if (ago !== view.ago) this.onWeekTab?.(ago); };
+    }
+    document.getElementById('week-play')?.addEventListener('click', () => this.onWeekPlay?.());
+    document.getElementById('week-claim')?.addEventListener('click', () => { close(); this.onWeekClaim?.(); });
+    this.$('board-body').onscroll = () => this.foldBoard();
+    // A row opens that player's profile, the player's own row and card their week.
+    const open = (from: HTMLElement) => {
+      if (from.dataset.mine || from.id === 'board-you') { yours(); return; }
+      const row = view.rows.find(one => one.handle === from.dataset.handle);
+      if (!row) return;
+      track('profile-open-week', 'A player’s profile opened off the weekly board');
+      this.openPlayer({ handle: row.handle, name: row.name, avatar: row.avatar, mode: 'classic', place: null, best: null }, from);
+    };
+    const opener = (target: EventTarget | null) => (target as HTMLElement | null)?.closest<HTMLElement>('[data-handle],[data-mine],#board-you.is-open') ?? null;
+    shell.onclick = event => {
+      const from = opener(event.target);
+      if (!from || shell.querySelector('.lb-pop')) return;
+      open(from);
+    };
+    shell.onkeydown = event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const from = opener(event.target);
+      if (!from || event.target !== from || shell.querySelector('.lb-pop')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      open(from);
+    };
+  }
+
+  /** The week's card on Choose a mode, drawn into its ids (`weekCardParts`). */
+  modesWeek(view: WeekCardView, avatar: number | null) {
+    const card = document.getElementById('modes-week');
+    if (!card) return;
+    const { parts, cls, fill } = weekCardParts(view, avatar);
+    for (const [id, html] of Object.entries(parts)) {
+      const at = document.getElementById(id);
+      if (at) at.innerHTML = html;
+    }
+    card.className = cls;
+    card.style.setProperty('--fill', fill.toFixed(3));
+    this.$('modes-week-new').classList.toggle('hidden', !view.fresh);
+  }
+
   /** The Test Marathon's board, on its Team or Batters ladder. */
   marathonBoard(view: MarathonBoardView & { actions?: boolean }) {
     const ladder = view.ladder === 'solo' ? 'solo' : 'team';
@@ -852,6 +981,7 @@ ${knockoutRulesMarkup()}
     const kept = same ? document.getElementById('board-body')?.scrollTop ?? 0 : null;
     overlay.className = 'modal-overlay lb-overlay';
     overlay.innerHTML = boardScreenMarkup(screen);
+    this.weekShown = null;
     // A profile open over the board stays open over it: the board redraws
     // under it (its place, the store's answer) and the sheet is put back on top.
     if (this.playerOpen) overlay.querySelector('.lb-screen')!.append(this.playerOpen.layer);
@@ -883,34 +1013,7 @@ ${knockoutRulesMarkup()}
     };
     mirror();
     sound.onclick = () => { this.$('sound').click(); mirror(); };
-    const popup = (markup: string, pill: HTMLElement | null) => {
-      shell.querySelector('.lb-pop')?.remove();
-      const layer = document.createElement('div');
-      layer.className = 'lb-pop';
-      layer.innerHTML = markup;
-      shell.append(layer);
-      pill?.setAttribute('aria-expanded', 'true');
-      pill?.classList.add('is-open');
-      // Escape puts the menu away and not the board, wherever the focus is:
-      // caught on the way down, before the game's own keys hear it.
-      const escape = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape') return;
-        event.stopPropagation();
-        event.preventDefault();
-        shut();
-      };
-      const shut = () => {
-        document.removeEventListener('keydown', escape, true);
-        layer.remove();
-        pill?.setAttribute('aria-expanded', 'false');
-        pill?.classList.remove('is-open');
-        pill?.focus({ preventScroll: true });
-      };
-      document.addEventListener('keydown', escape, true);
-      layer.querySelector<HTMLElement>('[data-close]')!.onclick = shut;
-      (layer.querySelector<HTMLElement>('.is-on') ?? layer.querySelector<HTMLElement>('button') ?? layer.querySelector<HTMLElement>('[tabindex]'))?.focus({ preventScroll: true });
-      return { layer, shut };
-    };
+    const popup = (markup: string, pill: HTMLElement | null) => this.boardPopup(shell, markup, pill);
     const modePill = this.$('board-mode');
     modePill.onclick = () => {
       const { layer, shut } = popup(modeMenuMarkup(screen.mode, screen.modes, this.boardAlso), modePill);
@@ -2781,6 +2884,7 @@ ${knockoutRulesMarkup()}
     this.$('board-overlay').innerHTML = '';
     this.$('board-overlay').className = 'modal-overlay hidden';
     this.boardShown = null;
+    this.weekShown = null;
     // The first key is laid over the board and belongs to it. Left behind it
     // would stand on the cover with nothing underneath it to explain it.
     this.keyToast(null);
@@ -6228,8 +6332,6 @@ ${knockoutRulesMarkup()}
     this.$('modes-dressing').classList.toggle('is-visited', view.dressing.visited);
     this.$('modes-dressing').classList.toggle('has-diwali', !!view.dressing.diwali);
     this.$('modes-dressing').setAttribute('aria-label', view.dressing.diwali ? 'Dressing Room, new Diwali kits' : 'Dressing Room');
-    const stats = this.$('modes-stats');
-    stats.className = stats.className.replace(/tier-\S+/g, '').trim() + ` tier-${view.stats.tier.key}`;
   }
 
   /** Puts one of the challenge sheets up, and the overlay state with it. */

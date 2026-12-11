@@ -127,8 +127,8 @@ const words = (page, selector) => page.locator(selector).innerText().then(t => t
   check(/^not played$/i.test(await words(page, '#mode-marathon-stat')), 'the Marathon poster says not played', await words(page, '#mode-marathon-stat'));
   check(await page.locator('#mode-marathon .ms-tag').count() === 0, 'and carries no NEW tag: the mode is not new any more');
   check(/60 balls, one wicket/.test(await words(page, '#mode-survive-line')), 'Survival gives its rules', await words(page, '#mode-survive-line'));
-  check(await words(page, '#modes-stats-tier') === 'DEBUTANT' && await page.locator('#modes-stats.tier-debutant').count() === 1,
-    "My Stats is a Debutant's card", await words(page, '#modes-stats-tier'));
+  check(await page.locator('#modes-stats').count() === 0, 'with no My profile tile: the avatar top right is the way there (W7)');
+  check(await page.locator('#modes-week').isVisible(), 'and the Weekly Slogger card under the rail');
   check(/Same balls/.test(await words(page, '#modes-rivals-line')), 'and Rivals invites', await words(page, '#modes-rivals-line'));
   await page.screenshot({ path: 'test-results/entry/modes-new.png' });
   // Super10's PLAY card: NEW for a new player, its motion drawn on its canvas, and a tap on it plays Super10.
@@ -161,8 +161,6 @@ const words = (page, selector) => page.locator(selector).innerText().then(t => t
   check(/^best 158/i.test(await words(page, '#mode-classic-stat')), 'the Blast poster carries their best', await words(page, '#mode-classic-stat'));
   check(/^best 194/i.test(await words(page, '#mode-marathon-stat')), "and the Marathon's", await words(page, '#mode-marathon-stat'));
   check(/Survived all 60/.test(await words(page, '#mode-survive-line')), 'Survival their best result', await words(page, '#mode-survive-line'));
-  check(await words(page, '#modes-stats-runs') === '2,140' && await page.locator('#modes-stats.tier-emerging').count() === 1,
-    'My Stats is the Emerging card with their runs', await words(page, '#modes-stats-runs'));
   check(await page.locator('#modes-profile img').count() === 1, 'and the avatar at the top is their kit');
   await page.screenshot({ path: 'test-results/entry/modes-returning.png' });
   await page.locator('#modes-profile').click();

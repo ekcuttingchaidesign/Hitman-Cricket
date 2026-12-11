@@ -10,8 +10,7 @@ import {
   readBoard, readMarathon, readMarathonStanding, readStanding, readSuper10Boards, readSuper10Standing,
 } from '../src/server/board-store.js';
 import { NoDatabase, redisFromEnv, upstashStore, upstashWeek } from '../src/server/upstash.js';
-import { leftOutOf, readWeek, readWeekStanding } from '../src/server/week-store.js';
-import { weekOf } from '../src/game/knockout-points.js';
+import { leftOutOf, readWeek, readWeekStanding, weekAgo } from '../src/server/week-store.js';
 import { cors, failed, type ApiRequest, type ApiResponse } from '../src/server/http.js';
 import { modeAsked } from '../src/server/mode.js';
 
@@ -113,7 +112,7 @@ async function weekly(req: ApiRequest, res: ApiResponse) {
   if (player !== undefined) {
     if (!isPlayerId(player)) return failed(res, 400, 'That is not a player.');
     res.setHeader('Cache-Control', 'private, no-store');
-    return res.status(200).json(await readWeekStanding(read, weekOf(now), player, now));
+    return res.status(200).json(await readWeekStanding(read, weekAgo(now, req.query?.ago), player, now));
   }
   const answer = await readWeek(read, () => upstashWeek(redisFromEnv()), Number(req.query?.ago ?? 0), now, leftOutOf(process.env.WEEK_LEFT_OUT));
   res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=59');

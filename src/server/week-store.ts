@@ -128,6 +128,8 @@ export interface WeekRow {
   hundreds: number;
   /** Whether this player can be crowned as things stand. */
   crownable: boolean;
+  /** Weeks this player has won, for the crown on their face. */
+  crowns: number;
 }
 
 export interface WeekBoard {
@@ -146,10 +148,11 @@ export async function readWeekBoard(store: WeekStore, week: string, now: number,
   const rows = ranked.map((r, i) => {
     const record = cleanWeek(records[i], week);
     const s = scoreOf(record);
+    const meta = metas[i] == null ? null : cleanMeta(metas[i], now);
     return {
       place: i + 1, handle: handleOf(r.id), name: record.name, avatar: record.avatar,
       points: s.points, days: s.days, hundreds: s.hundreds,
-      crownable: crownCheck(record, metas[i] == null ? null : cleanMeta(metas[i], now)).can,
+      crownable: crownCheck(record, meta).can, crowns: meta?.crowns ?? 0,
     };
   });
   return { week, endsAt: weekEnd(week), closed: now >= weekEnd(week), rows, of };
@@ -263,8 +266,13 @@ export interface WeekAnswer {
  * the results of it and the week before. `settler` is the store that may
  * write, asked for only when a closed week has no result yet.
  */
+/** The week `ago` weeks back from now, held to the weeks that are kept. */
+export function weekAgo(now: number, ago: unknown): string {
+  return weekBefore(weekOf(now), Math.max(0, Math.min(WEEKS_KEPT_BACK, Math.floor(Number(ago)) || 0)));
+}
+
 export async function readWeek(read: WeekStore, settler: () => WeekStore, ago: number, now: number, leftOut?: ReadonlySet<string>): Promise<WeekAnswer> {
-  const week = weekBefore(weekOf(now), Math.max(0, Math.min(WEEKS_KEPT_BACK, Math.floor(ago) || 0)));
+  const week = weekAgo(now, ago);
   const resultOf = async (w: string) => (await read.result(w)) ?? (settles(w, now) ? settleWeek(settler(), w, now, leftOut) : null);
   const [board, result, last] = await Promise.all([readWeekBoard(read, week, now), resultOf(week), resultOf(weekBefore(week))]);
   return { board, result, last };

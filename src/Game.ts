@@ -128,6 +128,10 @@ import { gloveOf, type GloveDesign, type GuardId } from './entities/gloves';
 import { fetchSaved, sendSaved } from './game/dressing-api';
 import { mergeDressing, sameDressing, type SavedDressing } from './game/dressing-sync';
 import type { ModeSelectView } from './ui/ModeSelect';
+import { fetchMyWeek, fetchWeek } from './game/week-api';
+import { weekCardView, weekScreenView, yourWeekView, type WeekAgo } from './game/week-view';
+import type { PlayerWeek, WeekAnswer } from './server/week-store';
+import type { WeekResult } from './game/week-race';
 import { RECENT_MS, coverParallax, type CoverBoard } from './ui/Cover';
 import { HEADLINE_MS, answeredBy, noteAnswered, readAnswered } from './game/answered';
 import { surviveLine as surviveResult } from './ui/SurviveBoard';
@@ -1042,7 +1046,6 @@ export class Game {
     this.hud.onNoticeKey = notice => this.noticeKey(notice);
     this.hud.onNoticeRow = notice => this.noticeRow(notice);
     this.hud.onNoticesBoard = () => { track('notices-board', 'The boards opened from an empty Notifications'); this.showBoard(); };
-    this.hud.on('modes-stats', this.showStats);
     // In December the year recap's card stands under the rail, above Super
     // Knockout's, where the first screen of Choose a mode shows it (`recap-door.ts`).
     // The card goes up once the store has answered with the player's year (`askYear`), or at once for `?recapdoor=`:
@@ -1051,8 +1054,25 @@ export class Game {
     this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
-    if (NO_BOARD) document.getElementById('modes-board')?.remove();
+    if (NO_BOARD) { document.getElementById('modes-board')?.remove(); document.getElementById('modes-week')?.remove(); }
     else {
+      // The Weekly Slogger Leaderboard: the card opens this week's board, ALL BOARDS the boards there always were.
+      this.hud.on('modes-week-open', () => void this.openWeek(0, 'modes'));
+      this.hud.on('modes-week-all', () => {
+        this.mark('modes-week-all', 'All the boards opened from the week card');
+        this.showBoard();
+      });
+      this.hud.onWeekTab = ago => void this.openWeek(ago, 'tab');
+      this.hud.onWeekYours = () => {
+        const mine = this.weekMine[this.weekAgo];
+        return mine ? yourWeekView(mine, Date.now()) : null;
+      };
+      this.hud.onWeekPlay = () => {
+        this.hud.closeBoard();
+        this.hud.closeModes();
+        this.choose(this.weekMode());
+      };
+      this.hud.onWeekClaim = () => this.askProfile(false);
       this.hud.on('modes-board', () => {
         this.mark('modes-board', 'The boards opened from the mode screen');
         this.showBoard();
@@ -1464,6 +1484,7 @@ export class Game {
     const view = this.modeSelectView();
     this.hud.modesFill(view);
     void this.placeOnModes(view);
+    void this.askWeek();
     // What the Rivals widget wears is the last sync's word, and a sync is asked
     // for behind it so the next look is fresher.
     if (this.rooms) this.hud.challengesOpen(this.rooms.yourMove.length, this.rooms.waitingOnThem.length);
@@ -1483,11 +1504,9 @@ export class Game {
    * from the last sync. Places come after, from the store.
    */
   private modeSelectView(): ModeSelectView {
-    const blast = heldCareer('classic') as BlastCareer;
     const marathon = heldCareer('marathon') as MarathonCareer;
     const survive = heldCareer('survive') as SurviveCareer;
     const at = this.board.findIndex(row => ownsHandle(row.handle, this.player));
-    const tier = standingOf('classic', blast).tier;
     // Survival's best is a result, not a score: the best the career has had.
     const surviveBest = survive.wins > 0 ? 'Won a chase' : survive.draws > 0 ? SURVIVED : survive.innings > 0 ? 'Bowled out' : null;
     return {
@@ -1499,7 +1518,6 @@ export class Game {
       super10: { best: this.super10Best > 0 ? String(this.super10Best) : null, rank: null },
       podium: this.board.slice(0, 3).map(row => row.avatar),
       blastRank: at >= 0 ? at + 1 : null,
-      stats: { runs: blast.runs, tier: { key: tier.key, name: tier.name } },
       rivals: this.rooms?.record ?? null,
       dressing: this.dressingCount(),
     };
@@ -4718,6 +4736,76 @@ export class Game {
     this.mark(`whatsnew-${where}`, 'What\'s new opened');
     this.hud.onStoriesDone = then;
     this.hud.stories(where, where === 'intro' && this.locked);
+  }
+
+  /** The Weekly Slogger Leaderboard as last answered, by weeks back, and the player's own week on each. */
+  private weekAnswers: Partial<Record<WeekAgo, WeekAnswer>> = {};
+  private weekMine: Partial<Record<WeekAgo, PlayerWeek>> = {};
+  private weekResults: Partial<Record<WeekAgo, WeekResult | null>> = {};
+  /** The week on the board's screen. */
+  private weekAgo: WeekAgo = 0;
+
+  /** The handle the week's rows are matched against: a named player's alone. */
+  private weekHandle(): string | null {
+    return readPlayer() && this.player ? handleOf(this.player) : null;
+  }
+
+  /** What the race's results say about the tabs: a week's own result, and the one before it. */
+  private noteWeek(ago: WeekAgo, answer: WeekAnswer) {
+    this.weekAnswers[ago] = answer;
+    if (ago > 0) this.weekResults[ago] = answer.result;
+    if (ago < 2) this.weekResults[(ago + 1) as WeekAgo] = answer.last;
+  }
+
+  /** The mode PLAY on the week's board walks out to: the race mode played last, the Blast otherwise. */
+  private weekMode(): GameMode {
+    const last = lastMode();
+    return last === 'MARATHON' ? 'MARATHON' : last === 'SUPER10' ? 'SUPER10' : 'CLASSIC';
+  }
+
+  /** The week's card on Choose a mode: drawn as fetching, then from the store's answers. */
+  private async askWeek() {
+    if (NO_BOARD || !document.getElementById('modes-week')) return;
+    const you = this.weekHandle();
+    const avatar = readPlayer()?.avatar ?? null;
+    const draw = (state: 'ready' | 'loading' | 'offline') => this.hud.modesWeek(weekCardView({
+      answer: this.weekAnswers[0] ?? null, standing: you ? this.weekMine[0] ?? null : null, you, state, now: Date.now(),
+    }), avatar);
+    draw('loading');
+    const [answer, mine] = await Promise.all([fetchWeek(0), you ? fetchMyWeek(this.player, 0) : Promise.resolve(null)]);
+    if (this.disposed) return;
+    if (answer) this.noteWeek(0, answer);
+    if (mine) this.weekMine[0] = mine;
+    draw(answer ? 'ready' : 'offline');
+  }
+
+  /** The Weekly Slogger Leaderboard, on the week `ago` weeks back: drawn at once from what is held, then from the store. */
+  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab') {
+    this.mark(from === 'modes' ? 'week-open' : `week-tab-${ago}`, from === 'modes' ? 'The weekly board opened' : 'A week’s tab on the weekly board');
+    this.weekAgo = ago;
+    const handle = this.weekHandle();
+    const you = handle ? { handle, avatar: readPlayer()?.avatar ?? 0 } : null;
+    const idle = ['START', 'INNINGS_END'].includes(this.phase);
+    const play = idle ? { CLASSIC: 'PLAY THE BLAST', MARATHON: 'PLAY TEST MARATHON', SUPER10: 'PLAY SUPER10' }[this.weekMode() as 'CLASSIC' | 'MARATHON' | 'SUPER10'] : null;
+    const draw = (state: 'ready' | 'loading' | 'offline') => {
+      if (this.disposed || this.weekAgo !== ago) return;
+      if (from === 'tab' && !this.hud.weekOpen) return;
+      this.hud.weekBoard(weekScreenView({
+        ago, answer: this.weekAnswers[ago] ?? null, state, standing: you ? this.weekMine[ago] ?? null : null, you,
+        results: this.weekResults, play, now: Date.now(),
+      }));
+    };
+    draw(this.weekAnswers[ago] ? 'ready' : 'loading');
+    from = 'tab';
+    const [answer, mine] = await Promise.all([fetchWeek(ago), you ? fetchMyWeek(this.player, ago) : Promise.resolve(null)]);
+    if (answer) this.noteWeek(ago, answer);
+    if (mine) this.weekMine[ago] = mine;
+    draw(answer ? 'ready' : this.weekAnswers[ago] ? 'ready' : 'offline');
+    // The tabs' lines want the weeks behind this one: one ask, after the board is up.
+    if (ago === 0 && this.weekResults[2] === undefined) {
+      const behind = await fetchWeek(1);
+      if (behind) { this.noteWeek(1, behind); draw('ready'); }
+    }
   }
 
   private showBoard = () => {

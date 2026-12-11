@@ -20,8 +20,7 @@ import {
 import { memoryCareer } from './src/server/memory-career';
 import { memoryDressing, readSaved, saveDressing } from './src/server/dressing-save';
 import { memoryRecap, recordInnings, recordUnlocks } from './src/server/recap-store';
-import { memoryWeek, readWeek, readWeekStanding, recordWeekInnings, type WeekPost } from './src/server/week-store';
-import { weekOf } from './src/game/knockout-points';
+import { memoryWeek, readWeek, readWeekStanding, recordWeekInnings, weekAgo, type WeekPost } from './src/server/week-store';
 import { cameraOf, inningsLookOf } from './src/game/recap';
 import { memoryRecovery } from './src/server/memory-recovery';
 import { foldName } from './src/server/board-store';
@@ -388,7 +387,7 @@ function boardEndpoints(): Plugin {
               const weekPlayer = query.get('player');
               if (weekPlayer !== null) {
                 if (!isPlayerId(weekPlayer)) return send(400, { error: 'That is not a player.' });
-                return send(200, await readWeekStanding(weekly, weekOf(now), weekPlayer, now), 'private, no-store');
+                return send(200, await readWeekStanding(weekly, weekAgo(now, query.get('ago')), weekPlayer, now), 'private, no-store');
               }
               return send(200, await readWeek(weekly, () => weekly, Number(query.get('ago') ?? 0), now),
                 'public, s-maxage=10, stale-while-revalidate=59');

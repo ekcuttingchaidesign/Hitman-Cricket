@@ -1,0 +1,133 @@
+/* The Weekly Slogger Leaderboard (Figma "Weekly Leaderboard"): the week card
+   on Choose a mode (W7), the two pairs under it, the board's three weeks, and
+   the player's own week (S6). Sizes in --u, the 402-wide phone's pixel. */
+
+:root{--wk-gold:#f5b83d;--wk-red:#e8394a;--wk-blue:#2f6fe0}
+
+/* ── The week card (W7) ─────────────────────────────────────────────────── */
+.ms-week{
+  position:relative;display:flex;align-items:flex-end;gap:calc(var(--u) * 12);flex-shrink:0;
+  height:calc(var(--u) * 176);padding:0 calc(var(--u) * 16) 0 calc(var(--u) * 12);overflow:hidden;isolation:isolate;
+  border:1.5px solid #0000;border-radius:24px;color:var(--c-text);font-family:var(--f-ui);
+  background:linear-gradient(160deg,#1d2230,#12151b 60%,#0d0f13) padding-box,linear-gradient(120deg,#f5b83d99,#ffffff1f 45%,#2f6fe080) border-box;
+  box-shadow:0 14px 30px #00000080
+}
+.ms-week::before{content:'';position:absolute;left:calc(var(--u) * -40);bottom:calc(var(--u) * -60);z-index:-1;width:calc(var(--u) * 230);height:calc(var(--u) * 200);
+  background:radial-gradient(closest-side,#f5b83d2e,#f5b83d00);pointer-events:none}
+.ms-week-open{position:absolute;inset:0;z-index:1;margin:0;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.mw-podium{position:relative;display:flex;align-items:flex-end;gap:calc(var(--u) * 4);flex:none;width:calc(var(--u) * 146);pointer-events:none}
+.mw-step{position:relative;display:flex;flex-direction:column;align-items:center;flex:1}
+.mw-face{display:block;width:calc(var(--u) * 38);height:calc(var(--u) * 38);margin-bottom:calc(var(--u) * 6);border-radius:50%;border:2px solid var(--ring);background:#2a313b;box-sizing:border-box}
+.mw-face.is-open{border-style:dashed;border-color:#ffffff40;background:none}
+.mw-step.is-1 .mw-face{width:calc(var(--u) * 48);height:calc(var(--u) * 48)}
+.mw-crown{position:absolute;left:50%;top:calc(var(--u) * -10);width:calc(var(--u) * 22);transform:translateX(-50%)}
+.mw-plinth{display:flex;align-items:flex-start;justify-content:center;align-self:stretch;padding-top:calc(var(--u) * 6);border-radius:10px 10px 0 0;
+  font:400 calc(var(--u) * 18)/1 var(--f-display);color:#fff;font-optical-sizing:none;font-variation-settings:'opsz' 6;
+  background:linear-gradient(180deg,var(--top),var(--foot));box-shadow:inset 0 1px 0 #ffffff59}
+.mw-step.is-1{--ring:var(--wk-red);--top:#ff5a68;--foot:#b81f30}
+.mw-step.is-2{--ring:var(--wk-gold);--top:#ffcc57;--foot:#c98a12}
+.mw-step.is-3{--ring:var(--wk-blue);--top:#4d8bff;--foot:#1f4fb3}
+.mw-step.is-1 .mw-plinth{height:calc(var(--u) * 62)}
+.mw-step.is-2 .mw-plinth{height:calc(var(--u) * 44)}
+.mw-step.is-3 .mw-plinth{height:calc(var(--u) * 32)}
+.mw-step.is-open .mw-plinth{background:none;border:1.5px dashed #ffffff33;border-bottom:0;color:#ffffff59;box-shadow:none}
+.mw-text{position:relative;display:flex;flex-direction:column;flex:1;min-width:0;align-self:stretch;justify-content:center;gap:calc(var(--u) * 4);padding:calc(var(--u) * 14) 0;pointer-events:none}
+.mw-eyebrow{display:flex;align-items:center;gap:calc(var(--u) * 6);font:800 calc(var(--u) * 11)/1.2 var(--f-ui);letter-spacing:.12em;color:var(--wk-gold);white-space:nowrap}
+.mw-new{padding:calc(var(--u) * 2) calc(var(--u) * 6);border-radius:6px;background:var(--c-accent);color:var(--c-ink);font-style:normal;font-size:calc(var(--u) * 9)}
+.mw-crowns{display:flex;align-items:center;gap:2px;margin-left:auto;color:var(--wk-gold)}
+.mw-crowns img{width:calc(var(--u) * 16)}
+.mw-title{font:400 calc(var(--u) * 28)/1.05 var(--f-display);letter-spacing:.03em;white-space:nowrap;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.mw-line{font:500 calc(var(--u) * 12)/1.3 var(--f-ui);color:var(--c-text-2)}
+.mw-bar{position:relative;display:block;height:calc(var(--u) * 6);margin:calc(var(--u) * 10) calc(var(--u) * 14) calc(var(--u) * 6) 0;border-radius:3px;background:#ffffff1a}
+.mw-bar i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--fill, 0) * 100%);border-radius:inherit;background:linear-gradient(90deg,#2f6fe0,#5aa2ff)}
+.mw-you{position:absolute;top:50%;left:calc(var(--fill, 0) * 100%);transform:translate(-50%,-50%)}
+.mw-you img{display:block;width:calc(var(--u) * 26);height:calc(var(--u) * 26);border-radius:50%;border:2px solid var(--wk-gold)}
+.ms-week.no-bar .mw-bar{display:none}
+.mw-foot{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u) * 8)}
+.mw-left{padding:calc(var(--u) * 5) calc(var(--u) * 9);border:1px solid #ffffff26;border-radius:999px;background:#0006;font:800 calc(var(--u) * 10)/1.2 var(--f-ui);letter-spacing:.08em;white-space:nowrap}
+.mw-left:empty{display:none}
+.ms-week.is-urgent .mw-left{border-color:#ff5a5a;color:#ff7a7a}
+.mw-all{position:relative;z-index:2;display:flex;white-space:nowrap;flex:none;align-items:center;gap:2px;margin:0 0 0 auto;padding:calc(var(--u) * 6) 0;border:0;background:none;pointer-events:auto;
+  color:var(--c-text-3);font:700 calc(var(--u) * 10)/1.2 var(--f-ui);letter-spacing:.1em;cursor:pointer}
+.mw-all .k-icon{width:calc(var(--u) * 12);height:calc(var(--u) * 12)}
+.ms-week.is-guest{border:1.5px dashed #5bd08f8c;background:linear-gradient(#5bd08f14,#5bd08f14),linear-gradient(160deg,#1d2230,#12151b 60%,#0d0f13)}
+.ms-week.is-guest .mw-title{color:var(--c-win)}
+.ms-week.is-loading .mw-title,.ms-week.is-offline .mw-title{color:var(--c-text-3)}
+
+/* ── Two to a row under it: Knockout beside Rivals, the boards beside the Dressing Room ── */
+.ms-pair{display:grid;gap:calc(var(--u) * 10);flex-shrink:0}
+.ms-pair.is-play{grid-template-columns:186fr 164fr;height:calc(var(--u) * 124)}
+.ms-pair.is-doors{grid-template-columns:116fr 234fr;height:calc(var(--u) * 100)}
+/* With Knockout's card away (the recap's month, or a build without it) Rivals takes the row. */
+.ms-pair.is-play:has(> .ms-knockout.hidden){grid-template-columns:1fr}
+
+.ms-pair .ms-knockout{height:100%}
+.ms-pair .ms-knockout .ms-art{left:calc(var(--u) * 64);top:calc(var(--u) * -4);width:calc(var(--u) * 150);height:calc(var(--u) * 132)}
+.ms-pair .ms-knockout::before{background:linear-gradient(90deg,#1a0508 0%,#1a0508 30%,#1a050899 52%,#1a050800 74%)}
+.ms-pair .ms-knockout-mark{left:calc(var(--u) * 10);top:calc(var(--u) * 8);width:calc(var(--u) * 100);height:calc(var(--u) * 58)}
+.ms-pair .ms-knockout .ms-beta{left:auto;right:calc(var(--u) * 42);top:calc(var(--u) * 13)}
+.ms-pair .ms-knockout-row{top:auto;left:calc(var(--u) * 12);bottom:calc(var(--u) * 12);flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 4);width:calc(var(--u) * 78)}
+.ms-pair .ms-knockout-line{white-space:normal;line-height:1.25}
+.ms-pair .ms-knockout-play{right:calc(var(--u) * 10);bottom:calc(var(--u) * 12);width:calc(var(--u) * 82);height:calc(var(--u) * 34)}
+
+.ms-pair .ms-rivals{display:block;height:100%;padding:calc(var(--u) * 12) calc(var(--u) * 12)}
+.ms-pair .ms-rivals-name{position:relative;font-size:calc(var(--u) * 16);pointer-events:none}
+.ms-pair .ms-versus{position:absolute;left:calc(var(--u) * 12);top:calc(var(--u) * 40);width:calc(var(--u) * 76);height:calc(var(--u) * 40)}
+.ms-pair .mr-face{top:0;width:calc(var(--u) * 38);height:calc(var(--u) * 38)}
+.ms-pair .mr-face.is-them{left:calc(var(--u) * 34)}
+.ms-pair .ms-vs{left:calc(var(--u) * 37);top:calc(var(--u) * 64);width:calc(var(--u) * 20);height:calc(var(--u) * 20);font-size:calc(var(--u) * 8)}
+.ms-pair .ms-rivals .ms-note{position:absolute;left:calc(var(--u) * 12);right:calc(var(--u) * 70);bottom:calc(var(--u) * 12);white-space:normal;line-height:1.25;font-size:calc(var(--u) * 11);pointer-events:none}
+.ms-pair .ms-rivals .k-cta{position:absolute;right:calc(var(--u) * 12);bottom:calc(var(--u) * 12)}
+
+.ms-pair .ms-boards{display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:0;padding:calc(var(--u) * 10) calc(var(--u) * 10) calc(var(--u) * 10) calc(var(--u) * 12);
+  border:1.5px solid #3f88f28c;background:linear-gradient(160deg,#1c3866,#12223f 60%,#0d1628)}
+.ms-pair .ms-boards .ms-card-head{font-size:calc(var(--u) * 11)}
+.ms-boards-row{display:flex;align-items:center;gap:calc(var(--u) * 6)}
+.ms-boards-rank{font:400 calc(var(--u) * 24)/1 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6;white-space:nowrap}
+.ms-boards-faces{display:flex}
+.mb-face{width:calc(var(--u) * 24);height:calc(var(--u) * 24);border-radius:50%;border:1.5px solid #0d1628;background:#2a313b}
+.mb-face+.mb-face{margin-left:calc(var(--u) * -8)}
+.mb-face.is-1{position:relative;z-index:1;border-color:var(--wk-gold)}
+.ms-boards-mode{align-self:flex-start;padding:calc(var(--u) * 3) calc(var(--u) * 8);border-radius:999px;background:#3f88f240;color:#cfe0ff;font:800 calc(var(--u) * 9)/1.2 var(--f-ui);letter-spacing:.1em;white-space:nowrap}
+.ms-pair .ms-dressing{height:100%;padding-bottom:calc(var(--u) * 14)}
+.ms-pair .ms-dressing-name{font-size:calc(var(--u) * 20)}
+
+/* ── The board's three weeks ────────────────────────────────────────────── */
+.wk-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u) * 6);margin-top:calc(var(--u) * 12)}
+.wk-tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:var(--tap);margin:0;padding:calc(var(--u) * 6) calc(var(--u) * 4);
+  border:1px solid #ffffff1f;border-radius:14px;background:#0a0c10b3;color:var(--c-text-2);font-family:var(--f-ui);cursor:pointer}
+.wk-tab b{font:800 calc(var(--u) * 10)/1.2 var(--f-ui);letter-spacing:.1em;white-space:nowrap}
+.wk-tab small{display:flex;align-items:center;gap:3px;font:500 calc(var(--u) * 11)/1.2 var(--f-ui);color:var(--c-text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.wk-tab small img{width:calc(var(--u) * 12)}
+.wk-tab.is-on{border-color:var(--wk-gold);background:#f5b83d24;color:var(--c-text)}
+.wk-tab.is-on small{color:var(--wk-gold)}
+.wk-tab.is-urgent small{color:#ff7a7a}
+.wk-clock-row{display:flex;justify-content:center;margin-top:calc(var(--u) * 8)}
+.wk-clock{padding:calc(var(--u) * 4) calc(var(--u) * 10);border-radius:999px;background:#000a;border:1px solid #ffffff26;font:800 calc(var(--u) * 10)/1.2 var(--f-ui);letter-spacing:.1em}
+.wk-clock.is-urgent{border-color:#ff5a5a;color:#ff7a7a}
+.wk-clock.is-final{border-color:var(--wk-gold);color:var(--wk-gold)}
+.lb-screen.is-week .lb-step.is-1{--place:var(--wk-red)}
+.lb-screen.is-week .lb-you-card.is-open{cursor:pointer}
+.lb-screen.is-week .lb-tag.is-best{background:#f5b83d2e;color:var(--wk-gold)}
+
+/* ── The player's own week (S6) ─────────────────────────────────────────── */
+.wk-yours{gap:calc(var(--u) * 6)}
+.wk-total{display:flex;align-items:baseline;gap:calc(var(--u) * 6);padding:calc(var(--u) * 8) calc(var(--u) * 4) 0}
+.wk-total b{font:400 calc(var(--u) * 44)/1 var(--f-display);color:var(--wk-gold);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.wk-total span{font:800 calc(var(--u) * 12)/1 var(--f-ui);letter-spacing:.12em;color:var(--c-text-2)}
+.wk-place{margin:0 calc(var(--u) * 4);font:600 calc(var(--u) * 13)/1.3 var(--f-ui);color:var(--c-text-2)}
+.wk-head{margin:calc(var(--u) * 8) calc(var(--u) * 4) 0;font:800 calc(var(--u) * 10)/1.2 var(--f-ui);letter-spacing:.12em;color:var(--c-text-3)}
+.wk-slots,.wk-bonus{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.wk-slots li,.wk-bonus li{display:flex;align-items:center;gap:calc(var(--u) * 10);padding:calc(var(--u) * 7) calc(var(--u) * 10);border-radius:10px;background:#ffffff0d;font:600 calc(var(--u) * 13)/1.2 var(--f-ui)}
+.wk-slots li.is-empty,.wk-bonus li.is-empty{background:none;border:1px dashed #ffffff26;color:var(--c-text-3)}
+.wk-day{width:calc(var(--u) * 34);color:var(--c-text-3)}
+.wk-mode{flex:1}
+.wk-runs{color:var(--c-text-2)}
+.wk-slots b,.wk-bonus b{min-width:calc(var(--u) * 40);text-align:right;color:var(--wk-gold)}
+.wk-bonus li span{flex:1}
+.wk-crown{display:flex;align-items:center;gap:calc(var(--u) * 6);margin:calc(var(--u) * 8) calc(var(--u) * 4) 0;font:800 calc(var(--u) * 11)/1.3 var(--f-ui);letter-spacing:.08em;color:var(--c-text-2)}
+.wk-crown img{width:calc(var(--u) * 18);opacity:.5}
+.wk-crown.is-can{color:var(--wk-gold)}
+.wk-crown.is-can img{opacity:1}
+.wk-today{margin:0 calc(var(--u) * 4);font:500 calc(var(--u) * 12)/1.4 var(--f-ui);color:var(--c-text-3)}
+.wk-yours #week-how{align-self:flex-start;margin:calc(var(--u) * 6) calc(var(--u) * 4) 0;font:700 calc(var(--u) * 12)/1.4 var(--f-ui);letter-spacing:.08em}

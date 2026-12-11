@@ -90,9 +90,9 @@ check(await card.isVisible(), 'carries the Dressing Room card');
 const diwaliUp = Date.now() < Date.UTC(2026, 10, 11, 18, 30);
 check(await text(page, '#modes-dressing-line') === (diwaliUp ? '22 of 36 earned' : '12 of 26 earned'), 'which says how much of the room is earned, Boom not yet among it', await text(page, '#modes-dressing-line'));
 check(await card.locator('.ms-tag').isVisible(), 'with NEW on it before the room is opened');
-const order = await page.locator('.ms-content > *').evaluateAll(all => all.map(one => one.id || one.className.split(' ')[0]));
-check(order.indexOf('mode-super10') >= 0 && order.indexOf('mode-super10') < order.indexOf('modes-dressing') && order.indexOf('modes-dressing') < order.indexOf('ms-card') && order.indexOf('ms-card') < order.indexOf('ms-bento'),
-  'under Super10, above Rivals, the boards and My stats', order.join(' · '));
+const order = await page.locator('.ms-content > *, .ms-pair > *').evaluateAll(all => all.map(one => one.id || one.className.split(' ')[0]));
+check(order.indexOf('modes-week') >= 0 && order.indexOf('modes-week') < order.indexOf('modes-board') && order.indexOf('modes-board') < order.indexOf('modes-dressing'),
+  'under the week and Rivals, beside the boards (W7)', order.join(' · '));
 await page.locator('.ms-content').evaluate(content => { content.scrollTop = content.scrollHeight; });
 await shoot(page, '1-modes');
 

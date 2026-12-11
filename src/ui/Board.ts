@@ -112,6 +112,10 @@ export interface BoardDock {
   ghost?: boolean;
   /** A link inside the detail: bring a record back. */
   restore?: boolean;
+  /** A ghost card with no Add name key on it: the screen's own key asks for the name (the weekly board's CLAIM A NAME). */
+  noAdd?: boolean;
+  /** The card opens something (the weekly board's own week): a key's role. */
+  opens?: string;
 }
 
 export interface BoardScreen {
@@ -125,7 +129,7 @@ export interface BoardScreen {
   banner: BoardBanner | null;
   dock: BoardDock | null;
   /** The key at the foot; none mid-innings, where the board is a look and nothing more. */
-  play: { id: 'board-again' | 'board-play'; label: string } | null;
+  play: { id: string; label: string } | null;
   /** Opened on the player's row rather than at the podium. */
   focus: 'top' | 'you';
   /** How the ladder ranks, for the (i) key. */
@@ -143,6 +147,11 @@ export interface BoardScreen {
    * under the modes', which opens it over this one.
    */
   also?: readonly BoardAlso[];
+  /**
+   * Markup in place of the mode and ladder pills and the pager: the weekly
+   * board's three weeks (`WeekBoard.ts`).
+   */
+  filters?: string;
 }
 export interface BoardAlso { id: string; name: string; colour: string; art: string; line: string }
 
@@ -186,14 +195,14 @@ export function boardScreenMarkup(s: BoardScreen): string {
           <button id="board-info" type="button" class="k-icon-button" aria-label="How ranking works" aria-haspopup="dialog">${icon('info')}</button>
           <button id="board-sound" type="button" class="k-icon-button" aria-label="Sound">${icon('volume')}</button>
         </div>
-        <div class="lb-filters">
+        ${s.filters ?? `<div class="lb-filters">
           <button id="board-mode" type="button" class="k-pill lb-pill is-mode" style="--dot:${meta.colour}" aria-haspopup="listbox" aria-expanded="false">
             <span class="k-pill-dot" aria-hidden="true"></span><span class="k-pill-label">${escape(meta.name)}</span>${icon('chevron-down')}</button>
           <button id="board-ladder" type="button" class="k-pill lb-pill is-ladder" aria-haspopup="dialog" aria-expanded="false">
             <span class="k-pill-label">${escape(ladder?.name ?? '')}</span>${icon('chevron-down')}</button>
         </div>
         ${s.modes.length > 1 && !offline ? `<div class="lb-pager" aria-hidden="true">${s.modes.map(one =>
-          `<i class="${one.mode === s.mode ? 'is-on' : ''}"></i>`).join('')}</div>` : ''}
+          `<i class="${one.mode === s.mode ? 'is-on' : ''}"></i>`).join('')}</div>` : ''}`}
       </header>
       <div class="lb-body" id="board-body">
         ${offline ? '' : `
@@ -273,10 +282,11 @@ export function bannerMarkup(b: BoardBanner): string {
 function dockMarkup(d: BoardDock): string {
   const face = d.avatar === null ? '<span class="board-kit is-empty" aria-hidden="true"></span>' : kitMarkup(d.avatar, '');
   const restore = d.restore ? ' <button id="board-restore-go" type="button" class="lb-link">Played before? Restore your record.</button>' : '';
-  return `<div id="board-you" class="lb-you-card${d.ghost ? ' is-ghost' : ''}">
+  const role = d.opens ? ` role="button" tabindex="0" aria-label="${escape(d.opens)}"` : '';
+  return `<div id="board-you" class="lb-you-card${d.ghost ? ' is-ghost' : ''}${d.opens ? ' is-open' : ''}"${role}>
           ${face}
           <span class="lb-you-text"><b>${d.sentence}</b><small>${escape(d.detail)}${restore}</small></span>
-          ${d.ghost ? '<button id="board-claim" type="button" class="lb-add">Add name</button>' : d.score ? `<span class="lb-figure">${escape(d.score)}</span>` : ''}
+          ${d.ghost && !d.noAdd ? '<button id="board-claim" type="button" class="lb-add">Add name</button>' : d.score ? `<span class="lb-figure">${escape(d.score)}</span>` : ''}
         </div>`;
 }
 

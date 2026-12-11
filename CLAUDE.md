@@ -355,8 +355,28 @@ Blast, the Marathon and Super10 only; declared innings and a newcomer's first
 three count. Only a name the registry confirms is ranked, and the race's first
 innings in a mode sets the best to beat rather than earning the +25.
 `WEEK_LEFT_OUT` in Vercel is a comma list of player ids kept off the ranking
-(the owner's own). Nothing on screen reads it yet; a player who claims a name
-mid-week is ranked from their next innings.
+(the owner's own). A player who claims a name mid-week is ranked from their
+next innings; `&player=` takes `&ago=` too, for a closed week's own line.
+
+Slice 2, on screen, is in. Choose a mode is W7: the week's card under the rail
+(`weekCardMarkup` in `src/ui/WeekBoard.ts`, `#modes-week`: the top three on
+plinths, YOU'RE 3RD and what it is to the name above, the bar, the time left,
+ALL BOARDS for the boards there always were), then Super Knockout beside
+Rivals and the Leaderboards tile beside the Dressing Room (`.ms-pair`, in
+`src/week.css`); My profile's tile is gone, the avatar top right being the way
+there. In the recap's month its card takes Knockout's place and Rivals takes
+the row. The card opens the weekly board (`weekBoard` in the HUD), the
+leaderboard's own screen (`boardScreenMarkup` with `filters` in place of the
+pills) so the podium's fold, rows opening profiles and live marks are the
+boards'; its tabs are THIS WEEK, LAST WEEK and 2 WEEKS AGO, a closed week read
+only with its Slogger or why there was none, last week's Slogger a banner over
+the new week's first two days, the dock the player's place and what one
+100-point innings does (`topGain`), and the player's own row or card opening
+Your week (S6). What every piece says is `src/game/week-view.ts`, every state
+in `tests/week-view.test.ts`; it is fetched by `src/game/week-api.ts`, and
+`askWeek` and `openWeek` in `src/Game.ts` draw it. Still to come: the podium's
+batters drawn in their kits (faces for now), the in-game chip, the end card's
+line and the pause card's (Figma section R), and the week's end screens.
 
 ## Scripts that write are opt-in
 

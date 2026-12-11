@@ -28,6 +28,7 @@ import { escape } from './Leaderboard';
 import { cta, icon } from './Kit';
 import { super10CardMarkup, super10CardWords } from './Super10Card';
 import { knockoutCardMarkup, knockoutCardWords, knockoutPosterMarkup, type KnockoutTally } from './KnockoutHome';
+import { weekCardMarkup } from './WeekBoard';
 
 const POSTER_MARATHON = new URL('../assets/entry/poster-marathon.webp', import.meta.url).href;
 const POSTER_BLAST = new URL('../assets/cover-drive.webp', import.meta.url).href;
@@ -53,9 +54,8 @@ export interface ModeSelectView {
   super10: PosterView;
   /** The top three of the Blast, first to third, as kits. */
   podium: number[];
-  /** The player's place on the Blast, for the boards widget. */
+  /** The player's place on the Blast, for the boards' door. */
   blastRank: number | null;
-  stats: { runs: number; tier: { key: string; name: string } };
   rivals: RivalsRecord | null;
   /** Super Knockout's practice rooms in this browser, for its poster and card (`KnockoutHome.ts`). */
   knockout: KnockoutTally;
@@ -73,11 +73,6 @@ export function posterStat(view: PosterView): string {
 export function surviveLine(view: PosterView): string {
   if (!view.best) return '60 balls, one wicket. Chase or hold out.';
   return `${view.best}${view.rank ? ` · #${view.rank}` : ''}`;
-}
-
-/** The boards widget's line. */
-export function boardNote(rank: number | null): string {
-  return rank ? `You are #${rank} in The Blast` : 'Top 50 in every mode';
 }
 
 /** Rivals' line: the record, or the invitation. */
@@ -98,7 +93,7 @@ export function modeSelectParts(view: ModeSelectView): Record<string, string> {
   const rival = ((view.player?.avatar ?? 0) + 3) % 5;
   const podium = [1, 0, 2].map(place => {
     const kit = view.podium[place];
-    return kit === undefined ? '' : `<img class="mp-face is-${place + 1}" src="${avatarSrc(kit)}" alt="">`;
+    return kit === undefined ? '' : `<img class="mb-face is-${place + 1}" src="${avatarSrc(kit)}" alt="">`;
   }).join('');
   return {
     'modes-profile': face(view.player, 'modes-profile-face'),
@@ -112,9 +107,8 @@ export function modeSelectParts(view: ModeSelectView): Record<string, string> {
     'mode-knockout-tag': escape(knockoutCardWords(view.knockout).tag),
     'mode-knockout-line': escape(knockoutCardWords(view.knockout).line),
     'modes-podium-faces': podium,
-    'modes-board-note': escape(boardNote(view.blastRank)),
-    'modes-stats-runs': view.stats.runs.toLocaleString('en-US'),
-    'modes-stats-tier': escape(view.stats.tier.name),
+    'modes-board-rank': view.blastRank ? `#${view.blastRank}` : 'TOP 50',
+    'modes-board-note': 'THE BLAST',
     'modes-rivals-faces': `${face(view.player, 'mr-face')}<img class="mr-face is-them" src="${avatarSrc(rival)}" alt="">`,
     'modes-rivals-line': escape(rivalsLine(view.rivals)),
     'modes-dressing-line': `${view.dressing.earned} of ${view.dressing.of} earned`,
@@ -180,36 +174,29 @@ export function modeSelectMarkup(): string {
             <div class="ms-pager" aria-hidden="true"><i class="is-blast"></i><i class="is-marathon"></i><i class="is-super10"></i><i class="is-knockout hidden"></i><i class="is-survival"></i></div>
             ${super10CardMarkup(SUPER10_PICTURE, SUPER10_LOGO)}
             ${recapCardMarkup()}
-            ${knockoutCardMarkup()}
-            <button id="modes-dressing" class="ms-dressing" type="button">
-              <img class="ms-art" src="${DRESSING_CARD}" alt="" decoding="async">
-              <span class="ms-tag is-new">NEW</span>
-              <span class="ms-diwali" aria-hidden="true">NEW DIWALI KITS</span>
-              <span class="ms-dressing-text"><span class="ms-dressing-name">DRESSING ROOM${icon('chevron-right')}</span><span id="modes-dressing-line" class="ms-dressing-line">3 of 13 earned</span></span>
-            </button>
-            <div class="ms-card ms-rivals">
-              <button id="modes-challenges" class="ms-rivals-open" type="button" aria-label="Rival matches"></button>
-              <span id="modes-rivals-faces" class="ms-versus" aria-hidden="true"></span>
-              <b class="ms-vs" aria-hidden="true">VS</b>
-              <span class="ms-rivals-text"><span class="ms-rivals-name">RIVALS <i id="mode-challenge-flag" class="ms-flag hidden"></i></span><span id="modes-rivals-line" class="ms-note">Same balls. Best score wins.</span></span>
-              ${cta({ kind: 'challenge', label: 'Challenge a friend', id: 'mode-challenge' })}
+            ${weekCardMarkup()}
+            <div class="ms-pair is-play">
+              ${knockoutCardMarkup()}
+              <div class="ms-card ms-rivals">
+                <button id="modes-challenges" class="ms-rivals-open" type="button" aria-label="Rival matches"></button>
+                <span class="ms-rivals-name">RIVALS <i id="mode-challenge-flag" class="ms-flag hidden"></i></span>
+                <span id="modes-rivals-faces" class="ms-versus" aria-hidden="true"></span>
+                <b class="ms-vs" aria-hidden="true">VS</b>
+                <span id="modes-rivals-line" class="ms-note">Same balls. Best score wins.</span>
+                ${cta({ kind: 'challenge', label: 'Challenge a friend', id: 'mode-challenge' })}
+              </div>
             </div>
-            <div class="ms-bento">
+            <div class="ms-pair is-doors">
               <button id="modes-board" class="ms-card ms-boards" type="button">
-                <span class="ms-card-head"><span>LEADERBOARDS</span>${icon('chevron-right')}</span>
-                <span class="ms-podium" aria-hidden="true">
-                  <img class="mp-plinth is-2" src="${art('plinth-2.svg')}" alt=""><b class="mp-n is-2">2</b>
-                  <img class="mp-plinth is-3" src="${art('plinth-3.svg')}" alt=""><b class="mp-n is-3">3</b>
-                  <img class="mp-plinth is-1" src="${art('plinth-1.svg')}" alt=""><b class="mp-n is-1">1</b>
-                  <span id="modes-podium-faces"></span>
-                  <img class="mp-crown" src="${art('crown.svg')}" alt="">
-                </span>
-                <span id="modes-board-note" class="ms-note">Top 50 in every mode</span>
+                <span class="ms-card-head"><span>LEADERBOARDS</span></span>
+                <span class="ms-boards-row"><b id="modes-board-rank" class="ms-boards-rank">TOP 50</b><span id="modes-podium-faces" class="ms-boards-faces" aria-hidden="true"></span></span>
+                <span id="modes-board-note" class="ms-boards-mode">THE BLAST</span>
               </button>
-              <button id="modes-stats" class="ms-card ms-stats tier-debutant" type="button">
-                <span class="ms-card-head"><span>MY PROFILE</span>${icon('chevron-right')}</span>
-                <span class="ms-stats-body"><b id="modes-stats-runs">0</b><span>career runs</span></span>
-                <span id="modes-stats-tier" class="ms-stats-tier">DEBUTANT</span>
+              <button id="modes-dressing" class="ms-dressing" type="button">
+                <img class="ms-art" src="${DRESSING_CARD}" alt="" decoding="async">
+                <span class="ms-tag is-new">NEW</span>
+                <span class="ms-diwali" aria-hidden="true">NEW DIWALI KITS</span>
+                <span class="ms-dressing-text"><span class="ms-dressing-name">DRESSING ROOM${icon('chevron-right')}</span><span id="modes-dressing-line" class="ms-dressing-line">3 of 13 earned</span></span>
               </button>
             </div>
             <div id="mode-key" class="key-slot hidden"></div>
