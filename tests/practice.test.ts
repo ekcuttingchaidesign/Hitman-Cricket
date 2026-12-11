@@ -50,6 +50,7 @@ describe('every switch the game reads', () => {
     stories: 'the What\'s new stories before every PLAY, counted as none of the two a player is shown: cards before the innings, nothing about it',
     levelup: 'the Level Up screen on demand, over a made-up climb, counting and remembering nothing',
     topspot: 'New #1 on demand, over a made-up board, counting and sending nothing',
+    weekend: 'the week\'s end screen on demand, over a made-up week, counting and remembering nothing',
     intro: 'the walk-on before the first ball, a camera and a pose: nothing bowled, scored or counted until it has landed',
     arrive: 'the new batter walking in after a wicket, a camera and a pose: nothing bowled, scored or counted until it has landed',
     arrivewalk: 'how the new batter carries his bat in: only the picture',

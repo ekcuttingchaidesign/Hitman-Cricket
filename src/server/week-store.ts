@@ -85,6 +85,8 @@ export async function recordWeekInnings(store: WeekStore, input: {
   /** The name the registry says is theirs, or empty. */
   name: string;
   avatar: number;
+  /** What the innings was batted in, as the recap checked it against the shelves. */
+  look?: { kit: string; bat: string } | null;
   now: number;
   /** When the browser says it ended, believed inside the grace. */
   endedAt?: unknown;
@@ -106,6 +108,7 @@ export async function recordWeekInnings(store: WeekStore, input: {
     ...after,
     name: input.name,
     avatar: Number.isFinite(input.avatar) ? input.avatar : 0,
+    look: input.look ? { kit: input.look.kit, bat: input.look.bat } : before.look ?? null,
   };
   await store.write(week, input.playerId, record, noted.meta, ranked ? packWeek(record) : null);
   const [place, of] = ranked ? await Promise.all([store.place(week, input.playerId), store.count(week)]) : [null, null];
@@ -142,6 +145,8 @@ export interface WeekRow {
   crownable: boolean;
   /** Weeks this player has won, for the crown on their face. */
   crowns: number;
+  /** What they last batted in this week: their figure on the podium. */
+  look?: { kit: string; bat: string } | null;
 }
 
 export interface WeekBoard {
@@ -164,7 +169,7 @@ export async function readWeekBoard(store: WeekStore, week: string, now: number,
     return {
       place: i + 1, handle: handleOf(r.id), name: record.name, avatar: record.avatar,
       points: s.points, days: s.days, hundreds: s.hundreds,
-      crownable: crownCheck(record, meta).can, crowns: meta?.crowns ?? 0,
+      crownable: crownCheck(record, meta).can, crowns: meta?.crowns ?? 0, look: record.look ?? null,
     };
   });
   return { week, endsAt: weekEnd(week), closed: now >= weekEnd(week), rows, of };

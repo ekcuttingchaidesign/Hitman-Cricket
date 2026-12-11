@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../src/server/week-store';
 import { DAY_MS, weekBefore, weekEnd, weekStart, type WeekResult } from '../src/game/week-race';
 import {
-  chipPop, coverWeekLine, endWeekView, ordinal, pauseWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, wouldGain,
+  chipPop, coverWeekLine, endWeekView, weekDates, weekEndView, weekNumber, ordinal, pauseWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, wouldGain,
   yourWeekView,
 } from '../src/game/week-view';
 
@@ -263,5 +263,59 @@ describe('in the game (Figma R)', () => {
     expect(won).toMatchObject({ label: 'SLOGGER OF THE WEEK', line: 'Riya won last week with 454 pts', first: true });
     expect(coverWeekLine(answer([], { last: null }), null, NOW)).toBeNull();
     expect(coverWeekLine(null, null, NOW)).toBeNull();
+  });
+});
+
+describe('the week’s end: Monday’s one screen (P2 to P6)', () => {
+  const LAST = weekBefore(WEEK);
+  const podium = [
+    { handle: 'hr', name: 'Riya', avatar: 1, points: 454, days: 3, look: { kit: 'home', bat: 'boom' } },
+    { handle: 'hk', name: 'Kabir', avatar: 2, points: 423, days: 3, look: null },
+    { handle: 'hm', name: 'Meera', avatar: 3, points: 269, days: 2, look: { kit: 'papaya', bat: 'plain' } },
+  ];
+  const settled = (extra: Partial<WeekResult> = {}): WeekResult => ({
+    week: LAST, winner: 'hr', name: 'Riya', avatar: 1, points: 454, days: 3, look: podium[0].look, reason: null, podium, ranked: 12, crownable: 4, at: 0, ...extra,
+  });
+  const mine = (place: number, points: number, extra: Partial<PlayerWeek> = {}) => standing({ week: LAST, place, points, of: 12, days: 3, ...extra });
+  const you = (handle: string) => ({ handle, name: 'You', avatar: 4, look: { kit: 'electric', bat: 'plain' } });
+  it('the week’s number and days', () => {
+    expect(weekNumber('2026-12-14')).toBe(51);
+    expect(weekNumber('2026-12-28')).toBe(53);
+    expect(weekDates('2026-12-14')).toBe('14–20 DEC');
+    expect(weekDates('2026-12-28')).toBe('28 DEC–3 JAN');
+  });
+  it('the winner’s banner, with the two beside them', () => {
+    const view = weekEndView({ result: settled(), mine: mine(1, 454), you: you('hr') })!;
+    expect(view).toMatchObject({ kind: 'winner', label: 'WEEK 50 · 7–13 DEC', stat: '454 PTS · 3 DAYS · +31 CLEAR' });
+    expect(view.sides.map(p => p.name)).toEqual(['Kabir', 'Meera']);
+  });
+  it('second and third as a monument', () => {
+    const second = weekEndView({ result: settled(), mine: mine(2, 423), you: you('hk') })!;
+    expect(second).toMatchObject({ kind: 'podium', over: 'WEEK 50 IS OVER', figure: '2', suffix: 'ND', line: '423 PTS · 3 DAYS · 31 SHORT OF RIYA' });
+    expect(second.slogger).toEqual({ name: 'Riya', avatar: 1, points: 454 });
+    const third = weekEndView({ result: settled(), mine: mine(3, 269, { days: 2 }), you: you('hm') })!;
+    expect(third).toMatchObject({ figure: '3', suffix: 'RD', line: '269 PTS · 2 DAYS · OF 12 BATTERS' });
+  });
+  it('first on points but not crowned stands on the podium screen', () => {
+    const view = weekEndView({ result: settled({ winner: 'hk', name: 'Kabir', points: 423 }), mine: mine(1, 454, { days: 2 }), you: you('hr') })!;
+    expect(view).toMatchObject({ kind: 'podium', figure: '1', suffix: 'ST', line: '454 PTS · 2 DAYS · TOP OF 12 BATTERS' });
+  });
+  it('fourth onwards, from the crease: near the podium, or how many behind', () => {
+    const near = weekEndView({ result: settled(), mine: mine(4, 248), you: you('hy') })!;
+    expect(near).toMatchObject({ kind: 'field', figure: '4', suffix: 'TH', line: 'OF 12 BATTERS · 248 PTS · 3 DAYS', pill: '21 PTS FROM THE PODIUM' });
+    expect(near.podium.map(p => p.crowned)).toEqual([true, false, false]);
+    const far = weekEndView({ result: settled({ ranked: 214 }), mine: mine(23, 96, { of: 214, days: 2 }), you: you('hy') })!;
+    expect(far).toMatchObject({ figure: '23', suffix: 'RD', pill: 'AHEAD OF 191 BATTERS' });
+  });
+  it('a week with no crown says why', () => {
+    const view = weekEndView({ result: settled({ winner: null, name: '', reason: 'few' }), mine: mine(2, 423), you: you('hk') })!;
+    expect(view.slogger).toBeNull();
+    expect(view.noCrown).toBe('NO CROWN: FEWER THAN 3 BATTED 3 DAYS');
+  });
+  it('nothing without a result, a name, or points that week', () => {
+    expect(weekEndView({ result: null, mine: mine(2, 423), you: you('hk') })).toBeNull();
+    expect(weekEndView({ result: settled(), mine: mine(2, 423), you: null })).toBeNull();
+    expect(weekEndView({ result: settled(), mine: standing({ week: LAST, points: 0, place: null }), you: you('hk') })).toBeNull();
+    expect(weekEndView({ result: settled(), mine: mine(2, 423, { week: WEEK }), you: you('hk') })).toBeNull();
   });
 });

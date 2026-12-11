@@ -12,7 +12,7 @@
 import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../server/week-store';
 import { ordinal as placeWord, weekOf } from './knockout-points';
 import {
-  BEST_BONUS, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, gainOf,
+  BEST_BONUS, CROWN_FROM, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, gainOf,
   nextBand, weekEnd, type WeekGain, type WeekInnings, type WeekMode, type WeekRecord, type WeekResult,
 } from './week-race';
 
@@ -513,4 +513,109 @@ export function coverWeekLine(answer: WeekAnswer | null, standing: PlayerWeek | 
   const you = standing?.place ? ` · you’re #${standing.place}` : '';
   const line = standing?.place === 1 ? `You lead with ${pts(leader.points)}` : `${leader.name} leads with ${pts(leader.points)}${you}`;
   return { label: `WEEKLY SLOGGER · ${timeLeft(answer.board.endsAt, now).text}`, line, podium: top, first: final };
+}
+
+// ── The week's end: Monday's one screen (Figma "Weekly Leaderboard", P2 to P6, U1 to U3) ──
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+/** The week's number as a calendar has it (ISO 8601), from its Monday: 2026-12-14 is week 51. */
+export function weekNumber(week: string): number {
+  const monday = Date.parse(`${week}T00:00:00Z`);
+  const thursday = new Date(monday + 3 * DAY_MS);
+  const jan1 = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  return Math.floor((thursday.getTime() - jan1) / DAY_MS / 7) + 1;
+}
+
+/** Its days as a header says them: 14–20 DEC, or 28 DEC–3 JAN across a month. */
+export function weekDates(week: string): string {
+  const from = new Date(`${week}T00:00:00Z`), to = new Date(from.getTime() + 6 * DAY_MS);
+  const a = `${from.getUTCDate()}`, b = `${to.getUTCDate()} ${MONTHS[to.getUTCMonth()]}`;
+  return from.getUTCMonth() === to.getUTCMonth() ? `${a}–${b}` : `${a} ${MONTHS[from.getUTCMonth()]}–${b}`;
+}
+
+/** A batter on the week's end screens: their face, and the kit and bat to draw them in where the store kept one. */
+export interface WeekEndBatter {
+  place: number;
+  name: string;
+  avatar: number;
+  points: number;
+  look: { kit: string; bat: string } | null;
+  crowned: boolean;
+}
+
+export interface WeekEndView {
+  /** The winner's banner (P2), your place as a monument for 2nd and 3rd (P3, P4), or the view from the crease (P5, P6). */
+  kind: 'winner' | 'podium' | 'field';
+  week: string;
+  /** WEEK 51 · 14–20 DEC, over the winner's banner. */
+  label: string;
+  /** WEEK 51 IS OVER. */
+  over: string;
+  place: number;
+  /** The place in two parts, the figure and its ending: 2 and ND, 23 and RD. */
+  figure: string;
+  suffix: string;
+  /** Under the figure: what the week came to. */
+  line: string;
+  /** Under the podium, from the crease: how near it was, or how many are behind. */
+  pill: string | null;
+  you: WeekEndBatter;
+  /** The board's first three, first to third. */
+  podium: WeekEndBatter[];
+  /** The Slogger of the Week, or null with why there was none. */
+  slogger: { name: string; avatar: number; points: number } | null;
+  noCrown: string | null;
+  /** The winner's own screen: 454 PTS · 3 DAYS · +31 CLEAR, and the two beside them. */
+  stat: string | null;
+  sides: WeekEndBatter[];
+  newWeek: string;
+}
+
+export interface WeekEndInput {
+  /** Last week's result, as the store settled it. */
+  result: WeekResult | null;
+  /** The player's own line for that week (`&player=…&ago=1`). */
+  mine: PlayerWeek | null;
+  you: { handle: string; name: string; avatar: number; look: { kit: string; bat: string } | null } | null;
+}
+
+/** Monday's one screen for the week just closed, or null: no result yet, no name, or no points that week. */
+export function weekEndView({ result, mine, you }: WeekEndInput): WeekEndView | null {
+  if (!result || !mine || !you || mine.week !== result.week || mine.points <= 0 || mine.place === null) return null;
+  const place = mine.place;
+  const word = ordinal(place);
+  const n = weekNumber(result.week);
+  const podium: WeekEndBatter[] = result.podium.map((p, i) => ({
+    place: i + 1, name: p.name, avatar: p.avatar, points: p.points, look: p.look ?? null, crowned: p.handle === result.winner,
+  }));
+  const me: WeekEndBatter = { place, name: you.name, avatar: you.avatar, points: mine.points, look: you.look, crowned: result.winner === you.handle };
+  const slogger = result.winner ? { name: result.name, avatar: result.avatar, points: result.points } : null;
+  const noCrown = slogger ? null : result.reason === 'few' ? `NO CROWN: FEWER THAN ${CROWN_FROM} BATTED ${DAYS_TO_CROWN} DAYS` : 'NO CROWN THIS WEEK';
+  const days = plural(mine.days, 'DAY', 'DAYS');
+  const base = {
+    week: result.week, label: `WEEK ${n} · ${weekDates(result.week)}`, over: `WEEK ${n} IS OVER`, place,
+    figure: String(place), suffix: word.slice(String(place).length), you: me, podium, slogger, noCrown,
+    newWeek: 'A NEW WEEK IS ON · EVERYONE STARTS AT 0',
+  };
+  if (me.crowned) {
+    const others = podium.filter(p => !p.crowned);
+    const clear = Math.max(0, result.points - Math.max(0, ...others.map(p => p.points)));
+    return {
+      ...base, kind: 'winner', line: '', pill: null, sides: others.slice(0, 2),
+      stat: `${result.points} PTS · ${plural(result.days ?? mine.days, 'DAY', 'DAYS')}${clear ? ` · +${clear} CLEAR` : ''}`,
+    };
+  }
+  if (place <= 3) {
+    const above = podium[place - 2];
+    const line = place === 1 ? `${mine.points} PTS · ${days} · TOP OF ${mine.of} BATTERS`
+      : place === 2 && above ? `${mine.points} PTS · ${days} · ${Math.max(0, above.points - mine.points)} SHORT OF ${above.name.toUpperCase()}`
+      : `${mine.points} PTS · ${days} · OF ${mine.of} BATTERS`;
+    return { ...base, kind: 'podium', line, pill: null, stat: null, sides: [] };
+  }
+  const third = podium[2]?.points ?? mine.points;
+  const gap = Math.max(1, third - mine.points);
+  const behind = Math.max(0, mine.of - place);
+  const pill = gap <= TOP_POINTS || behind === 0 ? `${gap} PTS FROM THE PODIUM` : `AHEAD OF ${behind} ${behind === 1 ? 'BATTER' : 'BATTERS'}`;
+  return { ...base, kind: 'field', line: `OF ${mine.of} BATTERS · ${mine.points} PTS · ${days}`, pill, stat: null, sides: [] };
 }

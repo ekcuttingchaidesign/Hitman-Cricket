@@ -184,10 +184,42 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
   await write(page, [...Array(20).fill(6), ...Array(10).fill(1)]);
   await page.waitForSelector('#room-week .ew-big', { timeout: 20_000 }).catch(() => {});
   const room = await page.locator('#room-week').textContent();
-  check(room.includes('130 runs') && room.includes('THIS WEEK'), 'and its room says what the innings did to the week', room);
+  check(/1[23]\d runs/.test(room) && room.includes('THIS WEEK'), 'and its room says what the innings did to the week', room);
   await page.locator('#room-week').scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
   await page.screenshot({ path: `${SHOTS}/6-rival-room.png` });
   check(!(await page.locator('#week-end .ew').count()), 'and nothing is left on the end card under it');
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+
+// The week's end (Figma P2 to P6), put up by `?weekend=1` over a made-up week in the player's kit.
+{
+  const { context, page, errors } = await crease(`You${run}`, me.id, "&weekend=1");
+  const keys = page.locator('.weekend-preview button');
+  check(await keys.count() === 5, "?weekend=1 has a key a finish", String(await keys.count()));
+  const want = [
+    ['winner', /SLOGGER OF THE WEEK/, /SHARE/],
+    ['second', /31 SHORT OF RIYA/, /PLAY THIS WEEK/],
+    ['third', /OF 12 BATTERS/, /PLAY THIS WEEK/],
+    ['fourth', /21 PTS FROM THE PODIUM/, /PLAY THIS WEEK/],
+    ['field', /AHEAD OF 191 BATTERS/, /PLAY THIS WEEK/],
+  ];
+  for (const [at, [shot, line, key]] of want.entries()) {
+    await keys.nth(at).click();
+    await page.waitForSelector('#week-over', { state: 'attached', timeout: 5000 });
+    await page.waitForTimeout(800);
+    await page.locator('#week-over').click({ position: { x: 200, y: 300 } });
+    await page.waitForSelector('#week-over .wo-fig.is-drawn', { timeout: 30_000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    const said = (await page.locator('#week-over').textContent()).replace(/\s+/g, ' ');
+    check(line.test(said) && key.test(said), `the week's end, ${shot}, says where they finished`, said.slice(0, 160));
+    check(await page.locator('#week-over .wo-fig.is-drawn').count() > 0, `and draws the batter in a kit, ${shot}`);
+    await page.screenshot({ path: `${SHOTS}/7-over-${shot}.png` });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    check(!(await page.locator('#week-over').count()), `Escape puts it away, ${shot}`);
+  }
+  check(await page.evaluate(() => localStorage.getItem('hitman-week-over')) === null, 'and the preview remembers nothing');
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }

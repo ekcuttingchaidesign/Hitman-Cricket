@@ -130,10 +130,11 @@ import { mergeDressing, sameDressing, type SavedDressing } from './game/dressing
 import type { ModeSelectView } from './ui/ModeSelect';
 import { fetchMyWeek, fetchWeek, forgetWeek } from './game/week-api';
 import {
-  chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekScreenView, yourWeekView, type WeekAgo,
+  chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekEndView, weekScreenView, yourWeekView, type WeekAgo,
+  type WeekEndView,
 } from './game/week-view';
 import type { PlayerWeek, WeekAnswer, WeekPost } from './server/week-store';
-import { isWeekMode, type WeekMode, type WeekResult } from './game/week-race';
+import { isWeekMode, weekEnd, type WeekMode, type WeekResult } from './game/week-race';
 import { RECENT_MS, coverParallax, type CoverBoard } from './ui/Cover';
 import { HEADLINE_MS, answeredBy, noteAnswered, readAnswered } from './game/answered';
 import { surviveLine as surviveResult } from './ui/SurviveBoard';
@@ -206,6 +207,8 @@ const RETRY_MS = 4000;
 /** This browser's storage, as the newcomer's count reads and writes it. Storage turned off reads as empty. */
 const readStored = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const writeStored = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* Then it is not kept. */ } };
+/** The week whose end screen this browser has shown (`weekOverDue`): once a week, never again for it. */
+const WEEK_OVER_KEY = 'hitman-week-over';
 /** The longest the name sheet says SAVING… before it treats the board as away. */
 const PROFILE_PATIENCE_MS = 8000;
 /**
@@ -759,6 +762,12 @@ export class Game {
    * Nothing is counted or sent.
    */
   private readonly topSpotKeys = new URLSearchParams(location.search).get('topspot') === '1';
+  /**
+   * `?weekend=1`: a row of keys, one a finish — WINNER, 2ND, 3RD, 4TH, 23RD —
+   * putting the week's end screen up over a made-up week in the player's own
+   * kit, for looking at on any day. Nothing is counted or remembered.
+   */
+  private readonly weekOverKeys = new URLSearchParams(location.search).get('weekend') === '1';
   /** The way `?welcome=1` has the welcome up, or null when it is the real one. */
   private welcomeScenario: WelcomeScenario | null = null;
   /**
@@ -959,6 +968,7 @@ export class Game {
     if (this.rateKeys) this.hud.rateKeys(RATE_KEYS, thing => this.previewRating(thing));
     if (this.levelUpKeys) this.hud.levelUpKeys(LEVEL_UP_KEYS, (tier, mode) => this.previewLevelUp(tier, mode));
     if (this.topSpotKeys) this.hud.topSpotKeys(TOP_SPOT_KEYS, mode => this.previewTopSpot(mode));
+    if (this.weekOverKeys) this.hud.weekOverKeys(WEEK_OVER_KEYS.map(one => one.label), at => this.previewWeekOver(at));
     if (this.welcomeKeys) this.hud.welcomeKeys(WELCOME_KEYS, scenario => this.previewWelcome(scenario));
     if (this.dressingKeys) this.hud.dressingKeys(DRESSING_KEYS, scenario => this.previewDressing(scenario));
     if (this.momentKeys) this.hud.momentKeys(MOMENT_KEYS, moment => this.askMoment(moment));
@@ -4875,13 +4885,70 @@ export class Game {
     if (this.disposed) return;
     if (answer) this.noteWeek(0, answer);
     if (mine) this.weekMine[0] = mine;
-    draw(answer ? 'ready' : 'offline');
+    draw(answer ? 'ready' : 'offline');    if (answer) void this.weekOverDue(answer.last);
   }
 
+  /**
+   * The week's end (P2 to P6): the first visit of a new week, once the week
+   * before has been settled, shows one screen by where the player finished
+   * it, and never again for that week. Nothing for a player with no name or
+   * no points that week: they have only the strip.
+   */
+  private async weekOverDue(result: WeekResult | null) {
+    const handle = this.weekHandle(), named = readPlayer();
+    if (!result || !handle || !named || readStored(WEEK_OVER_KEY) === result.week || this.weekOverUp) return;
+    const mine = await fetchMyWeek(this.player, 1);
+    if (this.disposed || !this.hud.modesOpen) return;
+    const worn = this.myLook();
+    const view = weekEndView({ result, mine, you: { handle, name: named.name, avatar: named.avatar, look: { kit: worn.outfit.id, bat: worn.bat.id } } });
+    if (!view) return;
+    writeStored(WEEK_OVER_KEY, result.week);
+    this.mark(`week-over-${view.kind}`, 'The week’s end screen shown');
+    this.showWeekOver(view);
+  }
+
+  /** `?weekend=1`'s keys: the week's end over a made-up week, the player's kit on them. */
+  private previewWeekOver(at: number) {
+    const ask = WEEK_OVER_KEYS[at];
+    if (!ask) return;
+    const named = readPlayer(), worn = this.myLook();
+    const result: WeekResult = {
+      week: '2026-12-14', winner: ask.place === 1 ? 'you' : 'riya', name: ask.place === 1 ? named?.name ?? 'You' : 'Riya', avatar: ask.place === 1 ? named?.avatar ?? 0 : 1,
+      points: ask.place === 1 ? 454 : 454, days: 3, look: { kit: 'crimson', bat: 'boom' }, reason: null, ranked: ask.of, crownable: 5, at: 0,
+      podium: [
+        { handle: ask.place === 1 ? 'you' : 'riya', name: ask.place === 1 ? named?.name ?? 'You' : 'Riya', avatar: 1, points: 454, days: 3, look: ask.place === 1 ? null : { kit: 'crimson', bat: 'boom' } },
+        { handle: ask.place === 2 ? 'you' : 'kabir', name: 'Kabir', avatar: 2, points: 423, days: 3, look: { kit: 'gold', bat: 'plain' } },
+        { handle: ask.place === 3 ? 'you' : 'meera', name: 'Meera', avatar: 3, points: 269, days: 2, look: { kit: 'lagoon', bat: 'venom' } },
+      ],
+    };
+    const mine = {
+      week: result.week, endsAt: weekEnd(result.week), points: ask.points, innings: ask.points, finish: 0, best: 0, finished: 6, counted: [], today: [],
+      days: 3, place: ask.place, of: ask.of, behind: null, crown: { named: true, days: 3, career: true, can: true }, crowns: 0, top3: 0,
+    };
+    const view = weekEndView({ result, mine, you: { handle: 'you', name: named?.name ?? 'You', avatar: named?.avatar ?? 0, look: { kit: worn.outfit.id, bat: worn.bat.id } } });
+    if (view) this.showWeekOver(view, true);
+  }
+
+  private weekOverUp: (() => void) | null = null;
+  private showWeekOver(view: WeekEndView, preview = false) {
+    this.weekOverUp?.();
+    const done = () => { this.weekOverUp = null; };
+    this.weekOverUp = this.hud.weekOver(view, {
+      play: () => { done(); if (preview) return; this.mark('week-over-play', 'Played on from the week’s end'); this.hud.closeModes(); this.choose(this.weekMode()); },
+      close: () => { done(); },
+      see: () => { done(); void this.openWeek(1, 'over'); },
+      share: () => {
+        if (!preview) this.mark('week-over-share', 'Shared Slogger of the Week');
+        void this.hud.shareWeek(`I'm Slogger of the Week on Hitman Cricket: ${view.stat?.toLowerCase() ?? ''}. Beat me this week: https://hitmancricket.in`);
+      },
+    });
+  }
+
+
   /** The Weekly Slogger Leaderboard, on the week `ago` weeks back: drawn at once from what is held, then from the store. */
-  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card') {
+  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over') {
     if (from === 'tab') this.mark(`week-tab-${ago}`, 'A week’s tab on the weekly board');
-    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : 'the end card'}`);
+    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : 'the end card'}`);
     this.weekAgo = ago;
     const handle = this.weekHandle();
     const you = handle ? { handle, avatar: readPlayer()?.avatar ?? 0 } : null;
@@ -9761,6 +9828,15 @@ const STAR_KEYS = new Set(['Enter', ' ', 'Escape', 'ArrowLeft', 'ArrowRight', 'A
 const CHASE_MODE_NAMES: Record<CareerMode, string> = { classic: 'The Blast', marathon: 'Test Marathon', survive: 'Test Survival', super10: 'Super10' };
 /** The board's name as the rank hero's eyebrow says it. */
 const HERO_MODE: Record<CareerMode, string> = { classic: 'THE BLAST', marathon: 'TEST MARATHON', survive: 'TEST SURVIVAL', super10: 'SUPER10' };
+/** `?weekend=1`'s keys: a finish each, on a made-up week. */
+const WEEK_OVER_KEYS = [
+  { label: 'WINNER', place: 1, points: 454, of: 12 },
+  { label: '2ND', place: 2, points: 423, of: 12 },
+  { label: '3RD', place: 3, points: 269, of: 12 },
+  { label: '4TH', place: 4, points: 248, of: 12 },
+  { label: '23RD', place: 23, points: 96, of: 214 },
+] as const;
+
 /** `?topspot=1`'s keys: New #1 in each board's colours. */
 const TOP_SPOT_KEYS: readonly { label: string; mode: CareerMode }[] = [
   { label: 'BLAST', mode: 'classic' }, { label: 'MARATHON', mode: 'marathon' }, { label: 'SURVIVAL', mode: 'survive' },

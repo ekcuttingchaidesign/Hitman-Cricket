@@ -96,7 +96,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (outcome.counted && tally) {
       const career = outcome.career as { innings: number; highest: number };
       week = await recordWeekInnings(upstashWeek(redisFromEnv()), {
-        playerId: who.playerId, mode, total: tally.runs, career, name: outcome.name, avatar: outcome.avatar,
+        playerId: who.playerId, mode, total: tally.runs, career, name: outcome.name, avatar: outcome.avatar, look: inningsLookOf(body.look, mode),
         now: Date.now(), endedAt: body.endedAt, leftOut: leftOutOf(process.env.WEEK_LEFT_OUT),
       }).catch(error => { console.error('The week could not take an innings.', error); return null; });
     }

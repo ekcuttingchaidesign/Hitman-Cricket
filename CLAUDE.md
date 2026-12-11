@@ -403,9 +403,30 @@ batted only. The
 cover's widget turns over to the week's line (R3, `coverWeekLine`, `kind:
 'week'`), its mini podium in the trophy's place, first in the final hours and
 the morning a Slogger is crowned, and a tap on it opens the weekly board.
-`scripts/week-check.mjs` walks all of it against the dev server. Still to
-come: the podium's batters drawn in their kits (faces for now), a passed
-player's name on the end card (UP 1 for now), and the week's end screens.
+`scripts/week-check.mjs` walks all of it against the dev server.
+
+Slice 4, the week's end (Figma section P, `1403:5273`, its motion section U,
+`1419:5626`), is in. The first time a named player who scored in a closed
+week reaches Choose a mode after it, one screen says where they finished
+(`weekOverDue` in `src/Game.ts`, once a week, kept in `hitman-week-over`;
+what it says `weekEndView` in `week-view.ts`, every case in the tests): the
+winner's banner (P2), their batter arms aloft on their kit's colour between
+the 2nd's and 3rd's strips, the name slammed in over SLOGGER OF THE WEEK,
+SHARE; 2nd and 3rd as a monument (P3, P4), the place a numeral in their kit's
+colour with their batter landing beside it and the Slogger under it; 4th
+onwards from the crease (P5, P6), their batter from behind with the podium at
+the far end and how far off it they were, or how many they beat. The batters
+are the game's own renders (`recap-render.ts`, cut out by `dieCut`, now
+`src/ui/die-cut.ts`, shared with the recap), in the kit and bat each played
+the week in: the store keeps the last look an innings was batted in on the
+week's record (`look`), and the settled result carries the podium's
+(`src/ui/WeekEnd.ts`, `.wo-*` in `week.css`). A tap skips to the end, Escape
+puts it away. No points last week, no screen. `?weekend=1` is a row of keys
+(WINNER, 2ND, 3RD, 4TH, 23RD) putting it up over a made-up week in the
+player's own kit, remembering nothing; `week-check` walks all five. Still to
+come: the podium's batters drawn in their kits on the weekly board (faces for
+now), a passed player's name on the end card (UP 1 for now), and the
+winner's share as a picture (section AC; SHARE sends words and the link).
 
 ## Scripts that write are opt-in
 

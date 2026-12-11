@@ -291,6 +291,7 @@ function boardEndpoints(): Plugin {
               week = await recordWeekInnings(weekly, {
                 playerId: counting.playerId, mode: countingMode, total: tally.runs,
                 career: counted.career as { innings: number; highest: number }, name: counted.name, avatar: counted.avatar,
+                look: inningsLookOf(sent.look, countingMode),
                 now: Date.now(), endedAt: sent.endedAt,
               });
             }

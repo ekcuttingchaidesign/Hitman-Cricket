@@ -4,6 +4,7 @@ import {
   type RunsPoster, type SeasonPoster, type StreakPoster, type TypeId, type TypePoster, type WhenPoster,
 } from '../game/recap-view';
 import type { StillRenderer } from '../game/recap-render';
+import { dieCut as cutOut } from './die-cut';
 import { posterFileName, posterPicture, sendPictures } from './RecapShare';
 
 /** What goes with a shared poster. */
@@ -474,19 +475,9 @@ function settle(root: HTMLElement) {
   }
 }
 
-/** The cream edge round a cut-out: the figure's silhouette stamped round a circle under it. */
+/** The cream edge round a cut-out (`die-cut.ts`), in the recap's cream. */
 export function dieCut(src: HTMLCanvasElement, edge: number, colour: string = INK.cream): HTMLCanvasElement {
-  const pad = Math.ceil(edge) + 2;
-  const out = document.createElement('canvas'); out.width = src.width + pad * 2; out.height = src.height + pad * 2;
-  const sil = document.createElement('canvas'); sil.width = src.width; sil.height = src.height;
-  const s = sil.getContext('2d')!; s.drawImage(src, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = colour; s.fillRect(0, 0, sil.width, sil.height);
-  const ctx = out.getContext('2d')!;
-  for (const r of [edge, edge * .66, edge * .33]) for (let i = 0; i < 28; i++) {
-    const a = i / 28 * Math.PI * 2;
-    ctx.drawImage(sil, pad + Math.cos(a) * r, pad + Math.sin(a) * r);
-  }
-  ctx.drawImage(src, pad, pad);
-  return out;
+  return cutOut(src, edge, colour);
 }
 
 /**

@@ -136,6 +136,17 @@ export interface WeekRecord {
   reachedAt: number;
   name: string;
   avatar: number;
+  /** The kit and bat of the player's latest innings this week, as the store checked them: their figure on the podium and the week's end screens. */
+  look?: WeekLook | null;
+}
+
+/** What a batter wore: a kit and a bat by id, a Super10 team's kit included. */
+export interface WeekLook { kit: string; bat: string }
+
+function lookIn(raw: unknown): WeekLook | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { kit, bat } = raw as Record<string, unknown>;
+  return typeof kit === 'string' && typeof bat === 'string' && kit.length < 40 && bat.length < 40 ? { kit, bat } : null;
 }
 
 export function emptyWeek(week: string): WeekRecord {
@@ -158,6 +169,7 @@ export function cleanWeek(raw: unknown, week: string): WeekRecord {
     reachedAt: num(r.reachedAt),
     name: typeof r.name === 'string' ? r.name : '',
     avatar: num(r.avatar),
+    look: lookIn(r.look),
   };
 }
 
@@ -375,8 +387,11 @@ export interface WeekResult {
   points: number;
   /** Why there was no crown. */
   reason: 'few' | 'none' | null;
-  /** The first three places, as the board had them. */
-  podium: { handle: string; name: string; avatar: number; points: number }[];
+  /** The first three places, as the board had them, with the days each batted and what they wore. */
+  podium: { handle: string; name: string; avatar: number; points: number; days?: number; look?: WeekLook | null }[];
+  /** The winner's days batted and what they wore; absent on a result settled before they were kept. */
+  days?: number;
+  look?: WeekLook | null;
   /** How many batters were ranked, and how many could be crowned. */
   ranked: number;
   crownable: number;
@@ -407,8 +422,13 @@ export function settle(week: string, standings: readonly WeekStanding[], now: nu
     name: crowned?.record.name ?? '',
     avatar: crowned?.record.avatar ?? 0,
     points: crowned ? scoreOf(crowned.record).points : 0,
+    days: crowned ? crowned.record.days.length : 0,
+    look: crowned?.record.look ?? null,
     reason: crowned ? null : field.length ? 'few' : 'none',
-    podium: field.slice(0, 3).map(s => ({ handle: s.handle, name: s.record.name, avatar: s.record.avatar, points: scoreOf(s.record).points })),
+    podium: field.slice(0, 3).map(s => ({
+      handle: s.handle, name: s.record.name, avatar: s.record.avatar, points: scoreOf(s.record).points,
+      days: s.record.days.length, look: s.record.look ?? null,
+    })),
     ranked: field.length,
     crownable: crownable.length,
     at: now,

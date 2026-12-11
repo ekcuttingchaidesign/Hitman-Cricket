@@ -222,3 +222,113 @@
 #best-label .cover-week-name{color:var(--wk-gold);font-weight:800}
 .ew[role=button]{cursor:pointer}
 .week-end-slot.is-room{align-self:stretch;width:100%;box-sizing:border-box}
+
+/* ── The week's end: Monday's one screen (P2 to P6, motion U1 to U3) ─────── */
+.wo-layer{position:absolute;inset:0;z-index:80;overflow:hidden;background:#08090c;color:#fff;font-family:var(--f-ui);animation:wo-dim .16s ease-out both}
+.wo-layer.is-leaving{opacity:0;transition:opacity .2s ease}
+.wo-layer.is-done *,.wo-layer.is-done{animation-delay:0s!important;animation-duration:.001s!important}
+.wo-layer.is-done .wo-chevrons{animation-duration:1.6s!important}
+@keyframes wo-dim{from{opacity:0}}
+@keyframes wo-up{from{opacity:0;transform:translateY(calc(var(--u) * 24))}}
+@keyframes wo-fade{from{opacity:0}}
+@keyframes wo-pop{0%{opacity:0;transform:translateY(calc(var(--u) * 120)) scale(.9)}70%{opacity:1;transform:translateY(calc(var(--u) * -6)) scale(1.03)}100%{transform:none}}
+@keyframes wo-slam{0%{opacity:0;transform:scale(1.4)}100%{opacity:1;transform:scale(1)}}
+.wo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center}
+.wo-fig{position:relative;display:flex;align-items:flex-end;justify-content:center}
+.wo-fig canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.wo-fig:not(.is-drawn) .wo-face{display:block;border-radius:50%;border:3px solid var(--k,#fff);background:#2a313b}
+.wo-fig.is-big:not(.is-drawn) .wo-face{width:calc(var(--u) * 150);height:calc(var(--u) * 150);margin-bottom:calc(var(--u) * 40)}
+.wo-fig.is-small:not(.is-drawn) .wo-face{width:calc(var(--u) * 48);height:calc(var(--u) * 48);margin-bottom:calc(var(--u) * 10)}
+.wo-fig.is-drawn .wo-face{display:none}
+.wo-keys{position:absolute;left:calc(var(--u) * 20);right:calc(var(--u) * 20);bottom:calc(var(--u) * 34);display:flex;gap:calc(var(--u) * 10);animation:wo-up .28s cubic-bezier(.16,1,.3,1) both}
+.wo-keys .k-cta{flex:1}
+.wo-new{position:absolute;bottom:calc(var(--u) * 104);left:0;right:0;margin:0;text-align:center;font:700 calc(var(--u) * 9)/1 var(--f-ui);letter-spacing:.14em;color:#ffffff8c;animation:wo-fade .28s ease both}
+
+/* The winner (P2, U1): three banners at the brand's lean in the top three's kits, the batter, the name slammed, the crown. */
+.wo.is-winner{justify-content:flex-end;background:#0b0d12}
+.wo-banners{position:absolute;inset:0;display:flex}
+/* Leant as P2's are, about seven degrees from the top corner, so the strips are thin at the top and the left one runs off the foot. */
+.wo-main,.wo-sliver{position:absolute;top:0;bottom:0;background:var(--k);transform:skewX(-7deg);transform-origin:top}
+.wo-main{left:calc(var(--u) * 70);right:calc(var(--u) * 14);overflow:hidden;clip-path:inset(0 0 0 0);animation:wo-wipe .42s cubic-bezier(.16,1,.3,1) .2s both;box-shadow:0 0 0 calc(var(--u) * 5) #0b0d12}
+.wo-main::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#00000000 55%,#000000d9 92%)}
+@keyframes wo-wipe{from{clip-path:inset(0 0 100% 0)}}
+.wo-chevrons{position:absolute;inset:-40% 0;opacity:.22;background:repeating-linear-gradient(135deg,#fff0 0 calc(var(--u) * 34),#fff calc(var(--u) * 34) calc(var(--u) * 58),#fff0 calc(var(--u) * 58) calc(var(--u) * 92)),repeating-linear-gradient(45deg,#fff0 0 calc(var(--u) * 34),#fff calc(var(--u) * 34) calc(var(--u) * 58),#fff0 calc(var(--u) * 58) calc(var(--u) * 92));
+  -webkit-mask:linear-gradient(90deg,#000 50%,#0000 50%);mask:linear-gradient(90deg,#000 50%,#0000 50%);animation:wo-travel 1.6s linear infinite}
+@keyframes wo-travel{to{transform:translateY(calc(var(--u) * -92))}}
+.wo-sliver{width:calc(var(--u) * 64);display:flex;flex-direction:column;justify-content:flex-start;padding:calc(var(--u) * 44) calc(var(--u) * 8) 0 calc(var(--u) * 16);box-sizing:border-box}
+.wo-sliver.is-left{left:0;animation:wo-wipe .42s cubic-bezier(.16,1,.3,1) .28s both}
+.wo-sliver.is-right{left:calc(var(--u) * 430);width:calc(var(--u) * 90);justify-content:flex-end;padding:0 calc(var(--u) * 8) calc(var(--u) * 300) calc(var(--u) * 12);animation:wo-wipe .42s cubic-bezier(.16,1,.3,1) .36s both}
+.wo-sliver b,.wo-sliver small{transform:skewX(7deg);transform-origin:left;color:#0b0d12}
+.wo-sliver b{font:400 calc(var(--u) * 26)/1 var(--f-display)}
+.wo-sliver small{font:800 calc(var(--u) * 8)/1.3 var(--f-ui)}
+.wo-sliver.is-right b,.wo-sliver.is-right small{margin-left:0;color:#fff}
+.wo-label{position:absolute;top:calc(var(--u) * 64);left:calc(var(--u) * 104);font:800 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.16em;color:#ffffffd9;animation:wo-fade .28s ease .5s both}
+.wo-stage{position:absolute;left:0;right:0;top:calc(var(--u) * 90);bottom:calc(var(--u) * 250);display:flex;justify-content:center;align-items:flex-end}
+.wo.is-winner .wo-fig{height:100%;animation:wo-pop .48s cubic-bezier(.34,1.56,.64,1) .7s both}
+.wo.is-winner .wo-fig canvas{height:100%;width:auto}
+.wo-foot{position:relative;z-index:1;align-self:stretch;display:flex;flex-direction:column;gap:calc(var(--u) * 8);padding:0 calc(var(--u) * 22) calc(var(--u) * 118)}
+.wo-stat{display:flex;align-items:center;gap:calc(var(--u) * 10);font:800 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.06em;animation:wo-fade .28s ease 2s both}
+.wo-stat i{padding:calc(var(--u) * 5) calc(var(--u) * 12);border-radius:6px;background:#fff;color:#0b0d12;font:400 calc(var(--u) * 13)/1 var(--f-display);font-style:normal}
+.wo-name{font:400 calc(var(--u) * 96 * var(--fit,1))/.9 var(--f-display);letter-spacing:.02em;white-space:nowrap;transform-origin:left bottom;animation:wo-slam .28s cubic-bezier(.16,1,.3,1) 1.3s both;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.wo-title{display:flex;align-items:center;gap:calc(var(--u) * 10);font:400 calc(var(--u) * 22)/1 var(--f-display);letter-spacing:.06em;color:var(--wk-gold);animation:wo-fade .28s ease 1.7s both}
+.wo-title .wo-crown{width:calc(var(--u) * 28);animation:wo-crown .5s cubic-bezier(.34,1.56,.64,1) 1.7s both}
+@keyframes wo-crown{0%{opacity:0;transform:translateY(calc(var(--u) * -60))}60%{opacity:1;transform:translateY(calc(var(--u) * 4))}100%{transform:none}}
+.wo-keys.is-pair{animation-delay:2.6s}
+.wo-share{flex:1.6;height:calc(var(--u) * 56);border:0;border-radius:16px;background:#22b05a;box-shadow:0 5px 0 #157a3c;color:#fff;font:400 calc(var(--u) * 22)/1 var(--f-display);letter-spacing:.08em;cursor:pointer}
+.wo-continue{flex:1;height:calc(var(--u) * 56);border:1px solid #ffffff26;border-radius:16px;background:#151922;color:#fff;font:800 calc(var(--u) * 12)/1 var(--f-ui);letter-spacing:.1em;cursor:pointer}
+
+/* Second and third (P3, P4, U2): the place as a monument in the player's kit colour, the batter landing on it. */
+.wo.is-podium,.wo.is-field{background:radial-gradient(120% 70% at 50% 0%,#1a2030,#08090c 70%)}
+.wo-beam{position:absolute;top:0;left:50%;width:calc(var(--u) * 280);height:80%;transform:translateX(-50%);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--k) 70%,transparent),transparent 85%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:.55;animation:wo-fade .28s ease both}
+.wo-sparks{position:absolute;inset:0;background:radial-gradient(circle,#fff 0 1.5px,#fff0 2px) 0 0/calc(var(--u) * 90) calc(var(--u) * 120);opacity:.25;animation:wo-fade .5s ease 1.6s both}
+.wo-head{position:relative;margin-top:calc(var(--u) * 64);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 10);animation:wo-fade .28s ease .1s both}
+.wo-head small{font:800 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.16em;color:#ffffffb3}
+.wo-head b{font:400 calc(var(--u) * 30)/1 var(--f-display);letter-spacing:.05em;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.wo-monument{position:relative;flex:1;align-self:stretch;max-height:calc(var(--u) * 430);margin-top:calc(var(--u) * 20)}
+.wo-numeral{position:absolute;left:calc(var(--u) * 60);bottom:calc(var(--u) * 40);font:400 calc(var(--u) * 410)/.8 var(--f-display);color:var(--k);
+  text-shadow:calc(var(--u) * 4) calc(var(--u) * 4) 0 color-mix(in srgb,var(--k) 70%,#000),calc(var(--u) * 8) calc(var(--u) * 8) 0 color-mix(in srgb,var(--k) 65%,#000),calc(var(--u) * 12) calc(var(--u) * 12) 0 color-mix(in srgb,var(--k) 60%,#000),calc(var(--u) * 16) calc(var(--u) * 16) 0 color-mix(in srgb,var(--k) 55%,#000),calc(var(--u) * 20) calc(var(--u) * 20) 0 color-mix(in srgb,var(--k) 50%,#000);
+  font-optical-sizing:none;font-variation-settings:'opsz' 6;animation:wo-rise .48s cubic-bezier(.16,1,.3,1) .3s both}
+.wo-numeral::after{content:'';position:absolute;left:28%;top:4%;bottom:8%;width:9%;background:#fdf8ee;mix-blend-mode:soft-light;opacity:.8}
+@keyframes wo-rise{from{opacity:0;transform:translateY(calc(var(--u) * 200)) scaleX(.85)}}
+.wo-suffix{position:absolute;z-index:1;left:calc(var(--u) * 262);bottom:calc(var(--u) * 316);font:400 calc(var(--u) * 64)/1 var(--f-display);color:#fff;animation:wo-slam .28s cubic-bezier(.34,1.56,.64,1) .8s both}
+.wo.is-podium .wo-fig{position:absolute;right:calc(var(--u) * 20);bottom:calc(var(--u) * 8);height:calc(var(--u) * 300);animation:wo-drop .4s cubic-bezier(.34,1.56,.64,1) 1s both}
+.wo.is-podium .wo-fig canvas{height:100%;width:auto}
+@keyframes wo-drop{0%{opacity:0;transform:translateY(calc(var(--u) * -160))}70%{opacity:1;transform:translateY(0) scaleY(.94)}100%{transform:none}}
+.wo-line{margin:calc(var(--u) * 10) 0 0;font:800 calc(var(--u) * 11)/1.3 var(--f-ui);letter-spacing:.08em;text-align:center;animation:wo-fade .28s ease 1.4s both}
+.wo-slogger{position:relative;z-index:1;display:flex;align-items:center;gap:calc(var(--u) * 12);align-self:stretch;margin:calc(var(--u) * 16) calc(var(--u) * 20) 0;padding:calc(var(--u) * 12) calc(var(--u) * 14);border:1px solid #ffffff1f;border-radius:16px;background:#12151cd9;animation:wo-up .28s cubic-bezier(.16,1,.3,1) 1.7s both}
+.wo-slogger-face{position:relative;flex:none}
+.wo-slogger-face img:first-child{display:block;width:calc(var(--u) * 42);height:calc(var(--u) * 42);border-radius:50%;border:2px solid var(--wk-red)}
+.wo-slogger-crown{position:absolute;left:50%;top:calc(var(--u) * -9);width:calc(var(--u) * 18);transform:translateX(-50%)}
+.wo-slogger-say{display:flex;flex-direction:column;gap:calc(var(--u) * 3);flex:1;min-width:0}
+.wo-slogger-say small{font:400 calc(var(--u) * 12)/1 var(--f-display);letter-spacing:.06em;color:var(--wk-gold)}
+.wo-slogger-say b{font:700 calc(var(--u) * 14)/1.2 var(--f-ui)}
+.wo-slogger.is-none b{flex:1;font:800 calc(var(--u) * 10)/1.3 var(--f-ui);letter-spacing:.06em;color:#ffffffb3}
+#week-over-see{flex:none;border:0;background:none;color:#ffffffa6;font:600 calc(var(--u) * 11)/1 var(--f-ui);cursor:pointer;padding:calc(var(--u) * 8) 0}
+.wo.is-podium .wo-new{animation-delay:1.9s}
+.wo.is-podium .wo-keys{animation-delay:2.1s}
+
+/* Fourth onwards (P5, P6, U3): the place, the podium at the far end, your batter from behind at the crease. */
+.wo-big{margin-top:calc(var(--u) * 6);font:400 calc(var(--u) * 92)/.9 var(--f-display);color:var(--k);text-shadow:0 calc(var(--u) * 5) 0 color-mix(in srgb,var(--k) 55%,#000);font-optical-sizing:none;font-variation-settings:'opsz' 6;animation:wo-slam .28s cubic-bezier(.16,1,.3,1) 1.4s both}
+.wo-big small{font-size:.75em}
+.wo.is-field .wo-line{animation-delay:1.6s}
+.wo-podium{display:flex;align-items:flex-end;gap:calc(var(--u) * 10);margin-top:calc(var(--u) * 20);animation:wo-fade .4s ease both}
+.wo-col{position:relative;display:flex;flex-direction:column;align-items:center;width:calc(var(--u) * 86);padding-top:calc(var(--u) * 8);border-radius:4px 4px 0 0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--k) 15%,transparent),color-mix(in srgb,var(--k) 45%,transparent))}
+.wo-col small{display:flex;flex-direction:column;align-items:center;font:400 calc(var(--u) * 10)/1.2 var(--f-display);letter-spacing:.06em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wo-col-crown{width:calc(var(--u) * 14);margin-bottom:2px}
+.wo.is-field .wo-fig.is-small{height:calc(var(--u) * 130)}
+.wo.is-field .wo-col.is-1 .wo-fig{height:calc(var(--u) * 160)}
+.wo.is-field .wo-fig.is-small canvas{height:100%;width:auto}
+.wo-col>b{align-self:stretch;display:block;padding:calc(var(--u) * 4) 0;text-align:center;background:var(--k);font:400 calc(var(--u) * 18)/1 var(--f-display);color:#0b0d12}
+.wo-pill{margin-top:calc(var(--u) * 14);padding:calc(var(--u) * 8) calc(var(--u) * 26);border:1.5px solid #ffffff59;border-radius:999px;background:#0b0d12;font:400 calc(var(--u) * 13)/1 var(--f-display);letter-spacing:.06em;animation:wo-up .28s cubic-bezier(.16,1,.3,1) 1.8s both}
+.wo-pitch{position:relative;flex:1;align-self:stretch;margin-top:calc(var(--u) * 10);margin-bottom:calc(var(--u) * 120);animation:wo-fade .8s ease .5s both}
+.wo-pitch::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#c9a66b00,#c9a66b33 40%,#c9a66b14);clip-path:polygon(38% 0,62% 0,92% 100%,8% 100%)}
+.wo-pitch::after{content:'';position:absolute;left:10%;right:10%;bottom:calc(var(--u) * 26);height:2px;background:#ffffff8c}
+.wo-pitch .wo-fig{position:absolute;left:50%;bottom:calc(var(--u) * 10);height:calc(var(--u) * 240);transform:translateX(-50%);animation:wo-up .48s cubic-bezier(.16,1,.3,1) .9s both}
+.wo-pitch .wo-fig canvas{height:100%;width:auto}
+.wo-you{position:absolute;left:66%;top:40%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;color:var(--wk-gold);animation:wo-fade .28s ease 1.4s both}
+.wo-you b{font:400 calc(var(--u) * 16)/1 var(--f-display)}
+.wo-you small{font:800 calc(var(--u) * 9)/1 var(--f-ui);letter-spacing:.08em}
+.wo.is-field .wo-new{animation-delay:2s}
+.wo.is-field .wo-keys{animation-delay:2.2s}

@@ -79,8 +79,9 @@ import {
   coverPodiumMarkup, endWeekMarkup, pauseWeekMarkup, weekCardParts, weekChipMarkup, weekPopMarkup, weekRulesMarkup, weekScreenMarkup,
   yourWeekMarkup,
 } from './WeekBoard';
+import { showWeekEnd, type WeekEndHandlers } from './WeekEnd';
 import {
-  weekRules, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekCardView, type WeekChip, type WeekScreenView, type YourWeekView,
+  weekRules, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekEndView, type WeekCardView, type WeekChip, type WeekScreenView, type YourWeekView,
 } from '../game/week-view';
 import { Super10Spark } from './Super10Card';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
@@ -5509,6 +5510,22 @@ ${knockoutRulesMarkup()}
     for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend'] as const) row.addEventListener(type, event => event.stopPropagation());
     this.viewport.append(row);
   }
+  /** `?weekend=1`'s keys: one a finish, in the same row as Level Up's preview. The week's end goes over them. */
+  weekOverKeys(labels: readonly string[], pick: (at: number) => void) {
+    const row = document.createElement('div');
+    row.className = 'rate-preview levelup-preview weekend-preview';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Preview the week’s end');
+    labels.forEach((label, at) => {
+      const key = document.createElement('button');
+      key.type = 'button'; key.className = 'rate-preview-key'; key.textContent = label;
+      key.setAttribute('aria-label', `Preview the week’s end, ${label.toLowerCase()}`);
+      key.addEventListener('click', () => pick(at));
+      row.append(key);
+    });
+    for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend'] as const) row.addEventListener(type, event => event.stopPropagation());
+    this.viewport.append(row);
+  }
   /** `?topspot=1`'s keys: one a board, in the same row as Level Up's preview. New #1 goes over them. */
   topSpotKeys(keys: readonly { label: string; mode: CareerMode }[], pick: (mode: CareerMode) => void) {
     const row = document.createElement('div');
@@ -5669,6 +5686,22 @@ ${knockoutRulesMarkup()}
     this.$('end-mode').innerHTML = 'SUPER<b>10</b>';
     this.$('final-balls').innerHTML = super10ChartMarkup(score.history, score.limits.totalBalls, surge);
     this.$('mcard-score').innerHTML = battingCardMarkup(battingOf(score.history, names));
+  }
+  /**
+   * The week's end (Figma "Weekly Leaderboard", P2 to P6): one screen over
+   * whatever is up, for the first visit of a new week. Hands back what takes it down.
+   */
+  weekOver(view: WeekEndView, on: WeekEndHandlers): () => void {
+    return showWeekEnd(this.viewport, view, on);
+  }
+  /** The Slogger of the Week's share: the week in a line of text, through the phone's sheet or WhatsApp. */
+  async shareWeek(text: string) {
+    if (navigator.share) {
+      try { await navigator.share({ text }); return; } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }
   /** What Test Survival's share key sends: only a win has one. */
   private surviveShare = '';
