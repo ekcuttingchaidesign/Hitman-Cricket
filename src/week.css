@@ -221,3 +221,4 @@
 .cw-crown{position:absolute;top:calc(var(--u) * -8);left:50%;width:calc(var(--u) * 12);transform:translateX(-50%)}
 #best-label .cover-week-name{color:var(--wk-gold);font-weight:800}
 .ew[role=button]{cursor:pointer}
+.week-end-slot.is-room{align-self:stretch;width:100%;box-sizing:border-box}

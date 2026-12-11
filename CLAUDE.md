@@ -385,9 +385,10 @@ store answers it on the post as `gain`, with `was`, the place before, and
 under the scoreboard (R4, R6: `weekChip`, `#week-chip`, under a chase's chip)
 measures the innings so far against the standing asked for as it starts
 (`wouldGain`, `startWeek` and `weekBall` in `src/Game.ts`), for a named player
-in the Blast, the Marathon or Super10: never Survival, a Rival Match, the
-tutorial, a demo or Super Knockout (`raceMode`), and practice says it earns
-nothing. Red only in the final six hours (`FINAL_HOURS_MS`). A band crossed
+in the Blast, the Marathon or Super10, a Rival Match in either included (its
+innings count toward the career, so the week takes them; the owner's call,
+11 December 2026, over leaving them out): never Survival, the tutorial, a
+demo or Super Knockout (`raceMode`), and practice says it earns nothing. Red only in the final six hours (`FINAL_HOURS_MS`). A band crossed
 that adds to the week pops gold once at the dead ball, after any fifty or
 hundred, with one tick in the hand (R5, `weekPopNow`). The pause card's two
 boxes (R9, `pauseWeekView`, `#pause-week`) come once the innings is worth 10
@@ -395,7 +396,10 @@ points. The end card's widget (R7, R8, `endWeekView`, `#week-end`, under the
 score card and above the rank hero) says ADDING TO YOUR WEEK… until the
 store answers (twenty seconds at most), then the net figure, each part, the
 best five as boxes and the place with how far it moved; a guest's is dashed
-green with CLAIM A NAME, and a tap on a named one opens the weekly board. The
+green with CLAIM A NAME, and a tap on a named one opens the weekly board. A
+Rival Match ends on its room, not the end card, so there the widget stands
+under the room's note (`#room-week`, `weekWhere`), for the innings just
+batted only. The
 cover's widget turns over to the week's line (R3, `coverWeekLine`, `kind:
 'week'`), its mini podium in the trophy's place, first in the final hours and
 the morning a Slogger is crowned, and a tap on it opens the weekly board.

@@ -626,6 +626,7 @@ ${knockoutRulesMarkup()}
               <div id="room-players" class="room-grid"></div>
               <div id="room-scoreline" class="room-results hidden"></div>
               <p id="room-note" class="room-note"></p>
+              <div id="room-week" class="week-end-slot is-room hidden"></div>
             </div>
             <div id="room-keys" class="room-keys"></div>
           </div>
@@ -1663,8 +1664,8 @@ ${knockoutRulesMarkup()}
   onWeekEndClaim: (() => void) | null = null;
   /** The widget tapped: the weekly board. */
   onWeekEndOpen: (() => void) | null = null;
-  weekEnd(view: EndWeekView | null) {
-    const slot = this.$('week-end');
+  weekEnd(view: EndWeekView | null, where: 'card' | 'room' = 'card') {
+    const slot = this.$(where === 'room' ? 'room-week' : 'week-end');
     if (!view) { slot.innerHTML = ''; slot.classList.add('hidden'); return; }
     slot.innerHTML = endWeekMarkup(view);
     slot.classList.remove('hidden');

@@ -11,7 +11,8 @@
  * boxes once the innings is worth points (R9), and at the end the end card's
  * widget (R7, R8) saying what the week went up by, the five boxes and the
  * place. Then a player with no name gets the guest's widget with CLAIM A NAME,
- * the cover turns over to the week's line (R3), and Survival shows no chip.
+ * the cover turns over to the week's line (R3), Survival shows no chip, and
+ * a Rival Match has the chip and the widget on its room.
  * Photographs go to test-results/week/.
  */
 import { chromium } from '@playwright/test';
@@ -117,8 +118,9 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
   for (let i = 0; i < 40 && (await snap()).phase !== 'INNINGS_END'; i++) await page.waitForTimeout(300);
   await page.waitForSelector('#week-end .ew-big', { timeout: 15_000 }).catch(() => {});
   const end = await page.locator('#week-end').textContent();
-  // 155 runs is 85 points, the four empty places take it whole, the 82 before it stays, and it beats the 82 for a new best.
-  check(end.includes('+112') && end.includes('155 runs') && end.includes('+85') && end.includes('New best'), 'the end card’s widget: what the week went up by, part by part', end);
+  // About 155 runs is 85 points, the four empty places take it whole, the 82 before it stays, and it beats the 82 for a new best.
+  // A real ball can slip in between two written ones, so the runs are 150 and something: 85 points whatever they are.
+  check(end.includes('+112') && /15\d runs/.test(end) && end.includes('+85') && end.includes('New best'), 'the end card’s widget: what the week went up by, part by part', end);
   check(/#\d THIS WEEK/.test(end) && end.includes('▲ UP'), 'and the place this week with how far it moved', end);
   check(await page.locator('#week-end .ew-box.is-fresh').count() === 1 && await page.locator('#week-end .ew-box.is-open').count() === 3, 'the five boxes: the new one gold, three places to fill');
   check(!(await page.locator('#week-chip').isVisible()), 'the chip goes with the innings');
@@ -164,6 +166,28 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
   await walkOut(page, snap, 'survive');
   await page.waitForTimeout(1500);
   check(!(await page.locator('#week-chip .wk-chip').count()), 'no chip in Test Survival');
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+
+// A Rival Match counts toward the week too: the chip while it is batted, and the widget on its room.
+{
+  const { context, page, errors, snap } = await crease(`Kab${run}`, rivals[0].id);
+  await page.locator('#start').click({ force: true });
+  await page.waitForSelector('#mode-challenge', { state: 'visible', timeout: 10_000 }).catch(() => {});
+  await page.locator('#mode-challenge').click({ force: true });
+  await page.waitForSelector('#challenge-room', { state: 'visible', timeout: 10_000 }).catch(() => {});
+  await page.locator('#room-keys [data-act="play"]').first().click({ force: true }).catch(() => {});
+  for (let i = 0; i < 40 && (await snap()).phase !== 'READY'; i++) await page.waitForTimeout(300);
+  await page.waitForSelector('#week-chip .wk-chip', { timeout: 8000 }).catch(() => {});
+  check((await text(page, '#week-chip')).includes('more →'), 'a Rival Match has the chip', await text(page, '#week-chip'));
+  await write(page, [...Array(20).fill(6), ...Array(10).fill(1)]);
+  await page.waitForSelector('#room-week .ew-big', { timeout: 20_000 }).catch(() => {});
+  const room = await page.locator('#room-week').textContent();
+  check(room.includes('130 runs') && room.includes('THIS WEEK'), 'and its room says what the innings did to the week', room);
+  await page.locator('#room-week').scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+  await page.screenshot({ path: `${SHOTS}/6-rival-room.png` });
+  check(!(await page.locator('#week-end .ew').count()), 'and nothing is left on the end card under it');
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }

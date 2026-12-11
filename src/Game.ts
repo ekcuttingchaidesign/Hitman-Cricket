@@ -4797,16 +4797,19 @@ export class Game {
   private weekPopDue: string | null = null;
   /** The innings the end card's widget is waiting on, and its patience. */
   private weekPostFor: number | null = null;
+  /** Where the widget stands: the end card, or a Rival Match's room. */
+  private weekWhere: 'card' | 'room' = 'card';
   private weekWaitTimer = 0;
 
   /**
    * The mode in the Weekly Slogger race this innings is batted in, or null:
-   * the Blast, the Test Marathon and Super10, never a Rival Match, the
-   * tutorial, a demo or a Super Knockout room.
+   * the Blast, the Test Marathon and Super10, a Rival Match in either of the
+   * two it is played in too (its innings count toward the career, so the week
+   * takes them), never the tutorial, a demo or a Super Knockout room.
    */
   private raceMode(): WeekMode | null {
     const mode = this.careerMode;
-    if (NO_BOARD || !isWeekMode(mode) || this.challenge.playing || this.lesson >= 0 || this.demoing || this.knockout || this.matchPlay) return null;
+    if (NO_BOARD || !isWeekMode(mode) || this.lesson >= 0 || this.demoing || this.knockout || this.matchPlay) return null;
     return mode;
   }
 
@@ -4855,7 +4858,7 @@ export class Game {
     window.clearTimeout(this.weekWaitTimer);
     if (this.phase !== 'INNINGS_END') return;
     this.weekPostFor = this.innings;
-    this.hud.weekEnd(post && this.raceMode() ? endWeekView({ post, sending: false, guest: !readPlayer(), now: Date.now() }) : null);
+    this.hud.weekEnd(post && isWeekMode(post.mode) ? endWeekView({ post, sending: false, guest: !readPlayer(), now: Date.now() }) : null, this.weekWhere);
     if (post) forgetWeek();
   }
 
@@ -7908,12 +7911,15 @@ export class Game {
     this.hud.cardAround(null);
     this.hud.weekChip(null); this.weekPopDue = null;
     this.weekPostFor = null;
+    // A Rival Match ends on its room, not the end card: the widget stands there.
+    this.weekWhere = this.challenge.playing ? 'room' : 'card';
+    this.hud.weekEnd(null, this.weekWhere === 'room' ? 'card' : 'room');
     this.hud.weekEnd(this.raceMode() && this.player && this.canRegister && !this.practising
-      ? endWeekView({ post: null, sending: true, guest: !readPlayer(), now: Date.now() }) : null);
+      ? endWeekView({ post: null, sending: true, guest: !readPlayer(), now: Date.now() }) : null, this.weekWhere);
     window.clearTimeout(this.weekWaitTimer);
     const ending = this.innings;
     // Never left saying it is sending: an answer that does not come in twenty seconds is no answer.
-    this.weekWaitTimer = window.setTimeout(() => { if (this.innings === ending && this.weekPostFor !== ending) this.hud.weekEnd(null); }, 20_000);
+    this.weekWaitTimer = window.setTimeout(() => { if (this.innings === ending && this.weekPostFor !== ending) this.hud.weekEnd(null, this.weekWhere); }, 20_000);
     this.countThisInnings();
     // Toward the end of a newcomer's help, by the same rule as the career: only
     // an innings finished counts, so walking out on one does not keep it going.
@@ -8203,6 +8209,8 @@ export class Game {
     if (!view) return;
     this.audio.music('cover');
     const card = this.matchCard !== null && this.phase === 'INNINGS_END';
+    // The week's widget belongs to the innings just batted; any other look at a room has none.
+    if (!card) this.hud.weekEnd(null, 'room');
     this.hud.room(view, { sent: this.challenge.sent, interstitial, card });
     if (this.demoing) return;
     if (view.result) this.settle(view);
