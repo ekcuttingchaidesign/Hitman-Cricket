@@ -56,7 +56,7 @@ import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Momen
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
 import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type PullVersion, type Celebration, celebrationLength, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
-import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
+import { helicopterBall, advanceShot, chargeShots, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
 import { STARTER, STARTER_SLOWMO, STARTER_SLOW_FROM, STARTER_SLOW_TO, STARTER_TRIES, starterOutcome } from './game/starter';
 import type { Delivery, Ending, GamePhase, ShotAttempt, ShotOutcome, ShotType, TimingGrade } from './game/types';
@@ -1501,6 +1501,8 @@ export class Game {
     // The picker replaces the card, and the stars were asked of the card.
     this.putRatingAway();
     this.hud.modes(at);
+    // On a portal the mode played last carries a LAST PLAYED chip; a browser that has played none has none.
+    if (ON_PORTAL) { let kept: string | null = null; try { kept = gameStore.getItem(LAST_MODE_KEY); } catch { /* None then. */ } this.hud.lastPlayed(kept); }
     // What this browser already knows goes up with the screen, and the places
     // the store keeps are asked for behind it.
     const view = this.modeSelectView();
@@ -3777,11 +3779,11 @@ export class Game {
     return this.starterAsked || (!this.debug && this.careerInnings() === 0);
   }
   /** The one stroke a starter ball asks for, drawn from the bat while the bowler runs in. */
-  private showStarterCue(lane: number) {
+  private showStarterCue(lane: number, name?: string) {
     this.starterCue?.close();
     const at = this.scene.batterOnScreen();
     const bat = at.head.y + (at.feet.y - at.head.y) * .62;
-    this.starterCue = starterCue(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, lane, readHand() === 'left');
+    this.starterCue = starterCue(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, lane, readHand() === 'left', name);
   }
   /** A starter ball's outcome: paid as the step says when its stroke was played, never a wicket (`starterOutcome`). */
   private starterBall(real: ShotOutcome): ShotOutcome {
@@ -3790,11 +3792,13 @@ export class Game {
     const grade = attempt ? this.gradeFor(delivery, attempt) : 'MISS';
     const good = (this.windows.perfect + this.windows.good) / 2;
     const { outcome, paid } = starterOutcome(step, real, attempt?.shotType, grade,
-      offset => resolveShot(delivery, attempt ? { ...attempt, inputTimeMs: delivery.idealContactTimeMs + offset } : null, this.rng, false, this.windows), good);
+      offset => resolveShot(delivery, attempt ? { ...attempt, inputTimeMs: delivery.idealContactTimeMs + offset } : null, this.rng, !!step.charge && this.charged, this.windows), good);
     this.starterTries++;
     if (paid || this.starterTries >= STARTER_TRIES) {
       this.mark(`starter-${this.starter + 1}-${paid ? 'paid' : 'skipped'}`, 'A starter ball');
       this.starter = this.starter + 1 < STARTER.length ? this.starter + 1 : -1; this.starterTries = 0;
+      // Three strokes played: the meter fills for the charge that follows, whatever came of them.
+      if (this.starter >= 0 && STARTER[this.starter].charge) { this.confidence.value = CONFIDENCE_FULL; this.showConfidence(); }
     }
     return outcome;
   }
@@ -4064,6 +4068,10 @@ export class Game {
     // `meter`: the meter alone, the ball left to the innings, for the
     // strokes that want a ball the charge does not — the scoops.
     if (this.chargeOnly === 'meter') return delivery;
+    return this.chargeShape(delivery);
+  }
+  /** A ball he can walk at: on the stumps, on a length, at a medium pacer's speed (`chargeable` in ShotResolver.ts). */
+  private chargeShape(delivery: Delivery): Delivery {
     const speedKph = Math.round((ADVANCE.minKph + ADVANCE.maxKph) / 2);
     return { ...delivery, line: 'MIDDLE', style: 'NORMAL', speedKph, baseTargetX: 0, finalTargetX: 0,
       bounceZ: GAME.bounceZ, rise: GAME.rise,
@@ -4432,6 +4440,10 @@ export class Game {
     // A scoop with nothing to spend on it, or at a bouncer, is the block: the
     // rig and the score read the same answer.
     this.attempt = playedAs(this.delivery!, { shotType: shot, inputTimeMs, swipe }, this.charged);
+    // The starter's charge (`starter.ts`): any upward swipe that finds the ball is timed for him, so the
+    // rig, the flash and the score all read the charge out of the ground.
+    if (this.starter >= 0 && STARTER[this.starter].charge && this.charged && chargeShots(this.delivery!).includes(this.attempt.shotType)
+      && this.gradeFor(this.delivery!, this.attempt) !== 'MISS') this.attempt = { ...this.attempt, inputTimeMs: this.delivery!.idealContactTimeMs };
     const shotType = this.attempt.shotType;
     // Stepping out at the spinner and mistimed is a charge too: he walks at it
     // and is beaten by the turn (`steppedOut`), so the rig takes him down the
@@ -6039,9 +6051,14 @@ export class Game {
       this.delivery = this.lesson >= 0 ? tutorialDelivery(TUTORIAL[this.lesson], this.elapsed + GAME.runupMs)
         : this.matchPlay ? this.matchBowled(this.elapsed + GAME.runupMs)
         : this.chargeable(this.generator.next(this.elapsed + GAME.runupMs));
+      // The starter's fourth ball, the charge (`starter.ts`): the meter full and a ball he can walk at.
+      if (starterStep?.charge && this.lesson < 0 && !this.matchPlay) {
+        this.confidence.value = CONFIDENCE_FULL; this.showConfidence();
+        this.delivery = this.chargeShape(this.delivery);
+      }
       // The fuller ball: a quick one pitched up to a half-volley at the shin (`FULLER`).
       if (fuller) this.delivery = { ...this.delivery, bounceZ: FULLER.bounce, rise: FULLER.rise, full: true };
-      if (starterStep) { if (this.coverDrill) this.generator.drill('NORMAL', 'OFF'); else this.generator.undrill(); this.showStarterCue(starterStep.lane); }
+      if (starterStep) { if (this.coverDrill) this.generator.drill('NORMAL', 'OFF'); else this.generator.undrill(); this.showStarterCue(starterStep.lane, starterStep.charge ? 'Charge!' : undefined); }
       this.lightDay();
       this.attempt = null; this.outcome = null; this.bounced = false; this.specials = []; this.primed = null; this.chargeBall = false; this.meetsAt = 1;
       this.kept = null; this.keptSwing = null;

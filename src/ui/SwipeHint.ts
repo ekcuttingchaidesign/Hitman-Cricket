@@ -139,7 +139,7 @@ export function howToBatMarkup(left: boolean): string {
  * keys on a keyboard. Up from the moment the bowler sets off until the ball is
  * dealt with; it takes no touch, so the swipe goes through it to the game.
  */
-export function starterCue(host: HTMLElement, at: { x: number; y: number; under: number }, lane: number, left = false): SwipeHint {
+export function starterCue(host: HTMLElement, at: { x: number; y: number; under: number }, lane: number, left = false, name?: string): SwipeHint {
   const cue = CUES.find(one => one.lane === lane) ?? CUES[2];
   const stroke = laneFor(lane, left);
   const wide = document.body.classList.contains('land');
@@ -154,7 +154,7 @@ export function starterCue(host: HTMLElement, at: { x: number; y: number; under:
   hint.innerHTML = '<svg class="sc-lines" viewBox="-600 -600 1200 1200" aria-hidden="true">'
     + `<line class="sc-line is-lit" x1="0" y1="0" x2="${dx}" y2="${dy}" style="--i:0"/><circle class="sc-contact" r="6"/></svg>`
     + `<span class="sc-chip is-lit" style="--dx:${dx};--dy:${dy};--a:${stroke.angle}deg;--i:0">`
-    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keycaps(stroke.keys)}</span></span><b>${stroke.name}</b></span>`
+    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keycaps(stroke.keys)}</span></span><b>${name ?? stroke.name}</b></span>`
     + `<span class="sc-word">${stroke.swipe.toUpperCase()}</span>`
     + `<span class="sc-also">Press ${keycaps(stroke.keys)} as the ball arrives, or point at it and click</span>`;
   host.appendChild(hint);

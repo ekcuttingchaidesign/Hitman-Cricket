@@ -5154,6 +5154,17 @@ ${knockoutRulesMarkup()}
   /** Super10's PLAY card's motion (`Super10Card.ts`), running while Choose a mode is open. */
   private super10Spark!: Super10Spark;
 
+  /** The portal's LAST PLAYED chip on the poster of the mode played last, or on none. */
+  lastPlayed(mode: string | null) {
+    this.$('modes-rail').querySelectorAll<HTMLElement>('.ms-poster[data-mode]').forEach(poster => {
+      const on = poster.dataset.mode === mode;
+      poster.classList.toggle('is-last', on);
+      let chip = poster.querySelector('.ms-last');
+      if (on && !chip) { chip = document.createElement('span'); chip.className = 'ms-last'; chip.textContent = 'LAST PLAYED'; poster.append(chip); }
+      if (!on) chip?.remove();
+    });
+  }
+
   /** The mode picker, settled on `at` (the mode played last). Skipped entirely when a link has already named the mode. */
   modes(at: 'CLASSIC' | 'MARATHON' | 'SURVIVE' | 'SUPER10' | 'KNOCKOUT' = 'CLASSIC') {
     // Whatever was over the ground goes first. The picker is a screen, and both

@@ -341,3 +341,7 @@ body.portal:not(.land) #end.ec-screen:has(#again.has-target) .ec-content{padding
 .ma-dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #ed7044,0 0 14px #ed7044}
 .ma-chip{position:absolute;left:14px;top:-34px;padding:5px 10px;border-radius:999px;background:#0b1119d9;box-shadow:inset 0 0 0 1px #ffffff29;
   font:700 12px/1 var(--f-ui);letter-spacing:.04em;color:#fff;white-space:nowrap}
+
+/* LAST PLAYED: the mode a returning player batted last, top right on its poster, where Knockout's BETA sits on its own. */
+body.portal .ms-poster .ms-last{position:absolute;z-index:2;top:calc(var(--u) * 12.5);right:calc(var(--u) * 12.5);padding:calc(var(--u) * 3) calc(var(--u) * 7);
+  border-radius:8px;background:#fff;color:#0c0809;font:800 calc(var(--u) * 9)/1.2 var(--f-ui);letter-spacing:.14em;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #0006}

@@ -1,3 +1,4 @@
+import { ADVANCE } from '../config/gameplay';
 import type { BallLine, DeliveryStyle, ShotOutcome, ShotType, TimingGrade } from './types';
 
 /**
@@ -6,7 +7,11 @@ import type { BallLine, DeliveryStyle, ShotOutcome, ShotType, TimingGrade } from
  * first ball is a stock ball on the stumps, driven straight back for six when
  * the timing is perfect and four otherwise; the second is pitched up outside
  * off, driven through the covers for four; the third is a bouncer on leg
- * stump, pulled for six. Each is told before the bowler runs in, slowed as it
+ * stump, pulled for six. Then the meter is filled, whatever came of the three,
+ * and the fourth is the charge (the owner's ask, 14 December 2026): a ball he
+ * can walk at, and any upward swipe that finds it — straight, the on drive's
+ * or the cover's, so it goes straight, over long-on or inside out over cover
+ * — is the charge out of the ground, however it was timed. Each is told before the bowler runs in, slowed as it
  * reaches him (`STARTER_SLOWMO`), and paid as long as the stroke asked for was
  * played and found the ball, whatever the timing. A ball he missed or played
  * the wrong stroke at is never a wicket, and the same ball comes again, up to
@@ -23,12 +28,15 @@ export interface StarterStep {
   lane: number;
   /** What the ball is worth, played, by how it was timed. */
   pays: (grade: TimingGrade) => 4 | 6;
+  /** The charge: bowled with the meter full, at a ball he can walk at, and the swipe timed for him (`Game.starterCharge`). */
+  charge?: true;
 }
 
 export const STARTER: readonly StarterStep[] = [
   { style: 'NORMAL', line: 'MIDDLE', shots: ['STRAIGHT', 'LONG_ON'], lane: 2, pays: grade => grade === 'PERFECT' ? 6 : 4 },
   { style: 'NORMAL', line: 'OFF', shots: ['COVER_LONG_OFF'], lane: 3, pays: () => 4 },
   { style: 'SHORT', line: 'LEG', shots: ['LEG', 'HOOK'], lane: 0, pays: () => 6 },
+  { style: 'NORMAL', line: 'MIDDLE', shots: ADVANCE.shots, lane: 2, pays: () => 6, charge: true },
 ];
 
 /** How often one ball comes again when it was not played as asked. */

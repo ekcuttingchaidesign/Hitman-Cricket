@@ -8,9 +8,13 @@ const outcome = (over: Partial<ShotOutcome> = {}): ShotOutcome => ({
 });
 
 describe('the portal starter balls', () => {
-  it('are a straight drive, a cover drive and a pull, in that order', () => {
-    expect(STARTER.map(step => step.shots[0])).toEqual(['STRAIGHT', 'COVER_LONG_OFF', 'LEG']);
+  it('are a straight drive, a cover drive, a pull and then the charge, in that order', () => {
+    expect(STARTER.map(step => step.shots[0])).toEqual(['STRAIGHT', 'COVER_LONG_OFF', 'LEG', 'STRAIGHT']);
     expect(STARTER[2].style).toBe('SHORT');
+    expect(STARTER.filter(step => step.charge)).toHaveLength(1);
+    expect(STARTER[3].charge).toBe(true);
+    expect(STARTER[3].shots).toEqual(['STRAIGHT', 'LONG_ON', 'COVER_LONG_OFF']);
+    expect(STARTER[3].pays('POOR')).toBe(6);
     expect(STARTER_TRIES).toBeGreaterThan(1);
   });
 
