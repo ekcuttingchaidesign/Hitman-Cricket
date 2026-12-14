@@ -272,3 +272,46 @@ describe('user-supplied hit sounds', () => {
     expect(outcomeSound({ runs: 0, madeBatContact: true, isWicket: true, wicketType: 'BOWLED', edged: true })).toBe('edge');
   });
 });
+
+// The portal build on a desktop: the cursor aims from the bat and a click swings (`InputManager.click`).
+describe('mouse input', () => {
+  function withMouse(mirrored = false) {
+    const keyboard = new EventTarget(); vi.stubGlobal('window', keyboard); vi.stubGlobal('Element', Surface);
+    const surface = new Surface(); let now = 100;
+    const shoot = vi.fn();
+    const input = new InputManager(() => true, () => now, shoot, surface as unknown as HTMLElement, () => 0, () => false, () => mirrored, () => false,
+      () => SWIPE_ZONES.blast, () => false, () => ({ x: 400, y: 300 }));
+    const click = (x: number, y: number, options: object = {}) => {
+      const event = new Event('pointerdown', { cancelable: true });
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, clientX: x, clientY: y, ...options });
+      surface.dispatchEvent(event);
+    };
+    return { input, shoot, click, time: (time: number) => now = time };
+  }
+
+  it('plays the stroke the cursor points at from the bat, timed at the click', () => {
+    const s = withMouse(); s.time(420); s.click(400, 120);
+    expect(s.shoot).toHaveBeenCalledExactlyOnceWith('STRAIGHT', 420, expect.closeTo(0, 5)); s.input.dispose();
+    const cover = withMouse(); cover.click(520, 180); expect(cover.shoot.mock.calls[0][0]).toBe('COVER_LONG_OFF'); cover.input.dispose();
+    const pull = withMouse(); pull.click(220, 300); expect(pull.shoot.mock.calls[0][0]).toBe('LEG'); pull.input.dispose();
+    const block = withMouse(); block.click(400, 480); expect(block.shoot.mock.calls[0][0]).toBe('DEFEND'); block.input.dispose();
+  });
+
+  it('plays the straight drive for a click on the bat itself, one stroke a ball, and nothing for the other buttons', () => {
+    const s = withMouse(); s.click(404, 296);
+    expect(s.shoot).toHaveBeenCalledExactlyOnceWith('STRAIGHT', 100, undefined);
+    s.click(520, 180); expect(s.shoot).toHaveBeenCalledTimes(1); s.input.dispose();
+    const right = withMouse(); right.click(520, 180, { button: 2 }); expect(right.shoot).not.toHaveBeenCalled(); right.input.dispose();
+  });
+
+  it('reads a left-hander\'s the other way round, as his swipes are', () => {
+    const s = withMouse(true); s.click(520, 180);
+    expect(s.shoot.mock.calls[0][0]).toBe('LONG_ON'); s.input.dispose();
+  });
+
+  it('plays nothing with the mouse where no bat is handed in: every build but the portal\'s', () => {
+    const s = setup(); s.pointer('pointerdown', 300, 100, { pointerType: 'mouse', button: 0 });
+    s.pointer('pointermove', 400, 20, { pointerType: 'mouse' });
+    expect(s.shoot).not.toHaveBeenCalled(); s.input.dispose();
+  });
+});

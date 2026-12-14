@@ -47,7 +47,8 @@ import { Sledger } from './game/Sledge';
 import { GameAudio, outcomeSound } from './game/Audio';
 import { DeliveryGenerator } from './game/DeliveryGenerator';
 import { ballPosition, effectiveLine, flightProgress } from './game/DeliveryTrajectory';
-import { InputManager } from './game/InputManager';
+import { InputManager, mapSwipe } from './game/InputManager';
+import { swipeAsPlayed } from './game/camera';
 import { ScoreManager } from './game/ScoreManager';
 import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
@@ -196,6 +197,11 @@ import { ON_PORTAL } from './game/portal';
 import { nextUnlock } from './game/next-unlock';
 import { challengeOf, dayOf, leftOf, markDone, nextReward, readDaily, streakOf, targetOf, weekOf, writeDaily, type Challenge as DailyChallenge } from './game/daily';
 import { coverDailyMarkup, dailyChipMarkup, dailyResultMarkup, targetTabMarkup } from './ui/Daily';
+/** A stroke as the mouse's aim names it, the cues' own names. */
+const AIM_NAMES: Record<ShotType, string> = {
+  LEG: 'Pull', LONG_ON: 'On drive', STRAIGHT: 'Straight drive', COVER_LONG_OFF: 'Cover drive', SQUARE_CUT: 'Cut',
+  DEFEND: 'Block', SCOOP: 'Scoop', REVERSE_SCOOP: 'Reverse scoop', HOOK: 'Hook', LATE_CUT: 'Late cut',
+};
 import { nextUnlockMarkup, unlockTeaserMarkup } from './ui/NextUnlock';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
@@ -980,7 +986,25 @@ export class Game {
       // The block narrower in the Blast, where nobody blocks: see `SWIPE_ZONES`.
       () => this.surviving || this.marathoning ? SWIPE_ZONES.test : SWIPE_ZONES.blast,
       // The broadcast camera faces him: a swipe goes the way it went on the picture.
-      () => this.scene.facing);
+      () => this.scene.facing,
+      // The portal build on a desktop is played with the mouse too: the cursor aims from the bat, a click swings.
+      ON_PORTAL ? () => {
+        const from = this.aimFrom(), box = this.hud.viewport.getBoundingClientRect();
+        return from && { x: from.x + box.left, y: from.y + box.top };
+      } : null);
+    if (ON_PORTAL) void import('./ui/MouseAim').then(({ mouseAim }) => {
+      if (this.disposed) return;
+      this.aim = mouseAim(this.hud.viewport, {
+        origin: () => this.aimFrom(),
+        showing: () => document.body.classList.contains('keys') && ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT'].includes(this.phase) && !this.attempt && !this.walking,
+        name: (dx, dy) => {
+          const { across, down } = swipeAsPlayed(dx, dy, this.scene.mirrored, this.scene.facing);
+          const zones = this.surviving || this.marathoning ? SWIPE_ZONES.test : SWIPE_ZONES.blast;
+          const shot = mapSwipe(across, down, this.isPrimed === 'CHARGE' ? ADVANCE.coverLean : 0, this.charged, !!this.delivery && hookable(this.delivery), zones) ?? 'STRAIGHT';
+          return AIM_NAMES[shot];
+        },
+      });
+    });
     // The play key opens the picker rather than an innings — unless a link has
     // already named the mode, in which case it is that mode's play key.
     this.hud.on('start', this.play);
@@ -1667,6 +1691,14 @@ export class Game {
       challenge: live.challenge, progress, done, streak, week: weekOf(held, live.day),
       reward: done ? nextReward(streak, owned) : null, left: leftOf(live.challenge, progress),
     });
+  }
+
+  /** The mouse's aim on a portal's desktop (`src/ui/MouseAim.ts`), and where it is drawn from: the bat, at his hips. */
+  private aim: { refresh(): void; close(): void } | null = null;
+  private aimFrom(): { x: number; y: number } | null {
+    if (['START', 'INNINGS_END'].includes(this.phase)) return null;
+    const at = this.scene.batterOnScreen();
+    return { x: at.feet.x, y: at.head.y + (at.feet.y - at.head.y) * .62 };
   }
 
   /** What the next unlock takes once these are had, for under an unlock's keys on a portal. */
@@ -4195,6 +4227,7 @@ export class Game {
   }
   private setPhase(phase: GamePhase) {
     this.phase = phase; this.phaseStart = this.elapsed;
+    this.aim?.refresh();
     if (phase === 'BOWLER_RUNUP') this.tellFreeHit();
     else if (phase === 'READY' || phase === 'RESULT') this.freeHitTold = false;
     this.hud.phase(phase, this.isPrimed, this.specials);
@@ -9495,7 +9528,7 @@ export class Game {
     this.presence?.stop(); this.stopLive?.();
     onPlayerWritten(null);
     this.stopDressingSends?.(); window.clearTimeout(this.dressingTimer);
-    this.disposed = true; cancelAnimationFrame(this.frameId); this.input?.dispose(); this.scene?.dispose(); this.audio.dispose();
+    this.disposed = true; cancelAnimationFrame(this.frameId); this.aim?.close(); this.input?.dispose(); this.scene?.dispose(); this.audio.dispose();
     window.removeEventListener('keydown', this.shortcuts); window.removeEventListener('beforeunload', this.leaving); window.removeEventListener('blur', this.blur); window.removeEventListener('pagehide', this.markQuit); document.removeEventListener('visibilitychange', this.visibility);
   }
 }

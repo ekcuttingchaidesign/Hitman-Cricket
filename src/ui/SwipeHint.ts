@@ -68,7 +68,7 @@ export function swipeHintMarkup(left: boolean, wide: boolean, spread = 1): strin
   return '<svg class="sc-lines" viewBox="-600 -600 1200 1200" aria-hidden="true">'
     + `${lines}<circle class="sc-contact" r="6"/></svg>${chips}`
     + '<span class="sc-word">SWIPE TO HIT</span>'
-    + `<span class="sc-also">Arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</span>`;
+    + `<span class="sc-also">Or aim with the mouse and click · arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</span>`;
 }
 
 /**
@@ -130,7 +130,7 @@ export function howToBatMarkup(left: boolean): string {
     + `<span class="ph-pair is-tl"><span class="ph-k">${keycaps('A+W')}</span><span class="ph-t">${cap('', '↖')}</span><b>${name('A+W')}</b></span>`
     + `<span class="ph-pair is-tr"><span class="ph-k">${keycaps('W+D')}</span><span class="ph-t">${cap('', '↗')}</span><b>${name('W+D')}</b></span>`
     + `</div>`
-    + `<div class="ph-foot ph-k">Arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</div>`;
+    + `<div class="ph-foot ph-k">Mouse: aim and click. Arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</div>`;
 }
 
 /**
@@ -156,7 +156,7 @@ export function starterCue(host: HTMLElement, at: { x: number; y: number; under:
     + `<span class="sc-chip is-lit" style="--dx:${dx};--dy:${dy};--a:${stroke.angle}deg;--i:0">`
     + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keycaps(stroke.keys)}</span></span><b>${stroke.name}</b></span>`
     + `<span class="sc-word">${stroke.swipe.toUpperCase()}</span>`
-    + `<span class="sc-also">Press ${keycaps(stroke.keys)} as the ball arrives</span>`;
+    + `<span class="sc-also">Press ${keycaps(stroke.keys)} as the ball arrives, or point at it and click</span>`;
   host.appendChild(hint);
   requestAnimationFrame(() => hint.classList.add('is-on'));
   let closed = false;

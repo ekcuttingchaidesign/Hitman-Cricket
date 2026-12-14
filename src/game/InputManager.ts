@@ -113,11 +113,16 @@ export class InputManager {
    */
   /** `zones` says where the swipes split in this mode: see `SWIPE_ZONES`. */
   /**
+   * `mouse` is where the bat is on the page, for aiming with the cursor
+   * (`click`); null where the mouse plays nothing, which is everywhere but
+   * the portal build.
+   */
+  /**
    * `facing` says the camera looks at the batter from in front (Broadcast):
    * the swipe is read turned half round, so the ball goes the way the thumb
    * went on the picture (`swipeAsPlayed`). The keys are left as they are.
    */
-  constructor(private active: () => boolean, private now: (at?: number) => number, private shoot: (shot: ShotType, time: number, swipe?: number) => void, private surface?: HTMLElement, private coverLean: () => number = () => 0, private scoops: () => boolean = () => false, private mirrored: () => boolean = () => false, private hooks: () => boolean = () => false, private zones: () => SwipeZones = () => SWIPE_ZONES.test, private facing: () => boolean = () => false) {
+  constructor(private active: () => boolean, private now: (at?: number) => number, private shoot: (shot: ShotType, time: number, swipe?: number) => void, private surface?: HTMLElement, private coverLean: () => number = () => 0, private scoops: () => boolean = () => false, private mirrored: () => boolean = () => false, private hooks: () => boolean = () => false, private zones: () => SwipeZones = () => SWIPE_ZONES.test, private facing: () => boolean = () => false, private mouse: (() => { x: number; y: number } | null) | null = null) {
     window.addEventListener('keydown', this.down);
     window.addEventListener('keyup', this.up);
     surface?.addEventListener('pointerdown', this.pointerDown);
@@ -126,7 +131,28 @@ export class InputManager {
     surface?.addEventListener('pointercancel', this.pointerCancel);
     surface?.addEventListener('lostpointercapture', this.pointerCancel);
   }
+  /**
+   * The mouse, where it is played with (`mouse`, the portal build on a
+   * desktop): the cursor aims and a click swings. The stroke is the one a
+   * swipe from the bat towards the cursor would play, so it goes where the
+   * cursor is, and the click is the timing, as a key's press is. A click on
+   * the bat itself is the straight drive. `mouse` answers where the bat is,
+   * in the page's pixels, or null while there is nothing to aim from.
+   */
+  private click(event: PointerEvent) {
+    if (!this.mouse || event.button !== 0) return;
+    if (!this.active() || this.used || this.pending) return;
+    if (event.target instanceof Element && event.target.closest('button, a, dialog, .modal-overlay, .intro-panel, [data-hold]')) return;
+    const from = this.mouse();
+    if (!from) return;
+    const { across, down } = swipeAsPlayed(event.clientX - from.x, event.clientY - from.y, this.mirrored(), this.facing());
+    const shot = mapSwipe(across, down, this.coverLean(), this.scoops(), this.hooks(), this.zones()) ?? 'STRAIGHT';
+    const near = Math.hypot(across, down) < GAME.swipeDistance;
+    this.used = true; this.pending = null;
+    this.shoot(shot, this.now(event.timeStamp), near ? undefined : Math.atan2(across, -down) * 180 / Math.PI);
+  }
   private pointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') { this.click(event); return; }
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     if (!event.isPrimary) { this.cancelGesture(); return; }
     if (!this.active() || this.used || this.pending) return;
