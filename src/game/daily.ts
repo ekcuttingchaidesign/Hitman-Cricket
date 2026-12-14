@@ -28,6 +28,8 @@ export interface Challenge {
   id: string;
   /** As the cover and the end card say it. */
   title: string;
+  /** As the tile on Choose a mode says it: a few words, one line. */
+  short: string;
   /** As the chip under the scoreboard says it, in capitals. */
   chip: string;
   /** What `now` counts up to. */
@@ -57,27 +59,27 @@ function bestOver(balls: readonly DailyBall[]) {
 }
 
 export const CHALLENGES: readonly Challenge[] = [
-  { id: 'sixes3', title: 'Hit 3 sixes in one innings', chip: '3 SIXES', of: 3, unit: SIXES, progress: b => reach(count(b, 6), 3) },
-  { id: 'runs40', title: 'Score 40 in one innings', chip: '40 RUNS', of: 40, unit: RUNS, progress: b => reach(sum(b), 40) },
-  { id: 'fours5', title: 'Hit 5 fours in one innings', chip: '5 FOURS', of: 5, unit: FOURS, progress: b => reach(count(b, 4), 5) },
+  { id: 'sixes3', short: 'Hit 3 sixes', title: 'Hit 3 sixes in one innings', chip: '3 SIXES', of: 3, unit: SIXES, progress: b => reach(count(b, 6), 3) },
+  { id: 'runs40', short: 'Score 40', title: 'Score 40 in one innings', chip: '40 RUNS', of: 40, unit: RUNS, progress: b => reach(sum(b), 40) },
+  { id: 'fours5', short: 'Hit 5 fours', title: 'Hit 5 fours in one innings', chip: '5 FOURS', of: 5, unit: FOURS, progress: b => reach(count(b, 4), 5) },
   {
-    id: 'firstOverSix', title: 'Hit a six in the first over', chip: 'SIX IN OVER 1', of: 1, unit: SIXES,
+    id: 'firstOverSix', short: 'Six in over 1', title: 'Hit a six in the first over', chip: 'SIX IN OVER 1', of: 1, unit: SIXES,
     progress: b => { const first = b.slice(0, 6), hit = first.some(x => x.runs === 6); return { now: hit ? 1 : 0, done: hit, gone: !hit && b.length >= 6 }; },
   },
   {
-    id: 'noWicket', title: 'Bat all 5 overs without losing a wicket', chip: 'NO WICKET', of: 30, unit: BALLS,
+    id: 'noWicket', short: 'Lose no wicket', title: 'Bat all 5 overs without losing a wicket', chip: 'NO WICKET', of: 30, unit: BALLS,
     progress: (b, total) => {
       const out = b.some(x => x.isWicket);
       return { now: out ? 0 : b.length, done: !out && b.length >= total, gone: out };
     },
   },
-  { id: 'sixesInARow', title: 'Hit 2 sixes in a row', chip: '2 SIXES IN A ROW', of: 2, unit: SIXES, progress: b => reach(longestRun(b, 6), 2) },
-  { id: 'over15', title: 'Score 15 off one over', chip: '15 IN AN OVER', of: 15, unit: RUNS, progress: b => reach(bestOver(b), 15) },
+  { id: 'sixesInARow', short: '2 sixes in a row', title: 'Hit 2 sixes in a row', chip: '2 SIXES IN A ROW', of: 2, unit: SIXES, progress: b => reach(longestRun(b, 6), 2) },
+  { id: 'over15', short: '15 off one over', title: 'Score 15 off one over', chip: '15 IN AN OVER', of: 15, unit: RUNS, progress: b => reach(bestOver(b), 15) },
   // The weekend's, a step harder.
-  { id: 'runs60', title: 'Score 60 in one innings', chip: '60 RUNS', of: 60, unit: RUNS, progress: b => reach(sum(b), 60) },
-  { id: 'sixes5', title: 'Hit 5 sixes in one innings', chip: '5 SIXES', of: 5, unit: SIXES, progress: b => reach(count(b, 6), 5) },
+  { id: 'runs60', short: 'Score 60', title: 'Score 60 in one innings', chip: '60 RUNS', of: 60, unit: RUNS, progress: b => reach(sum(b), 60) },
+  { id: 'sixes5', short: 'Hit 5 sixes', title: 'Hit 5 sixes in one innings', chip: '5 SIXES', of: 5, unit: SIXES, progress: b => reach(count(b, 6), 5) },
   {
-    id: 'lastTwo25', title: 'Score 25 off the last 2 overs', chip: '25 OFF THE LAST 2', of: 25, unit: RUNS,
+    id: 'lastTwo25', short: '25 off the last 2', title: 'Score 25 off the last 2 overs', chip: '25 OFF THE LAST 2', of: 25, unit: RUNS,
     progress: (b, total) => {
       const from = Math.max(0, total - 12), late = sum(b.slice(from));
       return { now: Math.min(late, 25), done: late >= 25, gone: b.length >= total && late < 25 };

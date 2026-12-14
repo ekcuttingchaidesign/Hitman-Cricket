@@ -78,6 +78,8 @@ import {
 } from './Board';
 import { battingCardMarkup, battingOf, injuryRingMarkup, injuryWord, overChartMarkup, super10ChartMarkup, wormChartMarkup } from './EndCard';
 import { modeSelectMarkup, modeSelectParts, type ModeSelectView } from './ModeSelect';
+import { portalModesScreen } from './portal-modes-slot';
+import type { PmMode, PortalModesView } from './PortalModes';
 import { Super10Spark } from './Super10Card';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
@@ -756,6 +758,7 @@ ${knockoutRulesMarkup()}
       <dialog id="help-dialog"><button class="close-help hud-button" aria-label="Close instructions">×</button><p class="eyebrow">WELCOME TO HITMAN OVAL</p><h2>Make every ball count.</h2><p>Face 30 balls, with three wickets to spare. Read the ball's position as it approaches the crease and press a shot key just as it reaches your bat.</p><div class="touch-only"><p>Swipe directly on the field when the ball reaches your bat. A short, decisive swipe is enough.</p><ul><li>← Left: leg-side shot</li><li>↖ Up-left: long-on drive</li><li>↑ Up: straight drive</li><li>↗ Up-right: cover drive</li><li>→ Right: square cut, behind point</li><li>↓ Down: forward defensive</li><li>↙ Down-left: the scoop, over the keeper (meter full)</li><li>↘ Down-right: the reverse scoop, over the slips (meter full)</li></ul><p>One swipe per ball. A tap plays no shot. The same timing and wicket rules apply.</p></div><ul class="keyboard-only"><li><kbd>A</kbd> plays left to leg; <kbd>D</kbd> cuts it square off the back foot.</li><li><kbd>W</kbd> drives straight back toward the bowler.</li><li>Press <kbd>A</kbd> + <kbd>W</kbd> or <kbd>W</kbd> + <kbd>D</kbd> within 100 ms for a diagonal drive.</li><li><kbd>S</kbd> blocks it: bat down, no runs, and nothing can be caught off it. With the meter full, <kbd>S</kbd> + <kbd>A</kbd> scoops it over the keeper and <kbd>S</kbd> + <kbd>D</kbd> reverse-scoops it over the slips.</li><li>The arrow keys play the same shots: <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd>, and pair up the same way.</li><li>One swing per ball. Wait for the ball to come to you.</li><li>Perfect timing can score four or six. Mistimed contact can be caught; missing the stumps' line can mean Bowled or LBW.</li></ul><p class="help-note"><b>The square cut.</b> Swipe out to the off (or press <kbd>D</kbd>) and he rocks onto the back foot and cuts square of the wicket, behind point. It wants width: the further outside off the ball is, the better it plays, and there is nothing in it against a ball at the stumps. It is also the one stroke that answers a bouncer outside off — the ball sits up with room to free the arms at it. Middled, it goes behind point for six or four. Anything else feathers the edge through to the keeper, and a bouncer outside off is exactly where that happens.</p><p class="help-note"><b>Defending.</b> Swipe down (or press <kbd>S</kbd>) and the batter blocks it: the ball dies at his feet for a dot, and a dead bat cannot be caught. Leave it too late, though, and the ball goes past — on the stumps, that bowls you. Blocking costs your confidence nothing, but go three balls without scoring and you will hear about it from the field.</p><p class="help-note"><b>The confidence meter.</b> Boundaries, twos and threes fill it; a ball that beats the bat drains it, a single or a block leaves it where it stands, and a wicket empties it. Full, it pulses — and when a ball you can walk at is coming, the whole field lights up gold from the bowler's run-up. Drive that one — straight, or either diagonal — and time it well, and you charge down the pitch and hit it out of the ground. Miss it and the call tells you which half you got wrong, with the meter still charged.</p><p class="help-note"><b>The scoops.</b> With the meter full, swipe down and to the left (or press <kbd>S</kbd> + <kbd>A</kbd>) at a ball on middle or leg and he crouches, gets the face under it and ramps it over the keeper's shoulder; swipe down and to the right (<kbd>S</kbd> + <kbd>D</kbd>) at one on or outside off and he kneels and reverses it over the slips. Timed perfectly it is six, a shade under is four, held back is ones and twos. Poor timing is a top edge to the keeper, and a ball missed altogether has only your pads between it and the stumps. Neither works on a bouncer, and playing one at the wrong line is playing at air. Either way the meter is spent.</p><p class="help-note">Play with swipes on a phone, or A, W, D, S — or the arrow keys — on a keyboard. Use Pause to take a break or restart.</p><button id="help-done" class="primary-button">GOT IT ${icon('arrow')}</button></dialog>`;
     this.viewport = this.$('viewport'); this.score(new ScoreManager());
     this.wireRail();
+    this.wirePortalModes();
     this.super10Spark = new Super10Spark(this.$('mode-super10'));
     if (!document.fullscreenEnabled) this.$('fullscreen').classList.add('hidden');
     this.$('card-career').addEventListener('click', () => this.onStatsOpen?.());
@@ -5153,6 +5156,111 @@ ${knockoutRulesMarkup()}
 
   /** Super10's PLAY card's motion (`Super10Card.ts`), running while Choose a mode is open. */
   private super10Spark!: Super10Spark;
+
+  // ── The portal's Choose a mode (`PortalModes.ts`) ───────────────────────
+  private pmView: PortalModesView | null = null;
+  private pmPicked: PmMode = 'CLASSIC';
+  /** The board's tile was pressed. */
+  onPortalBoard: (() => void) | null = null;
+  /** The modes the portal's screen offers, in its order. */
+  private pmModes(): PmMode[] {
+    const order = portalModesScreen()?.PM_ORDER ?? [];
+    return order.filter(mode => mode !== 'SUPER10' || !!this.pmView?.super10);
+  }
+  private wirePortalModes() {
+    const pm = document.getElementById('pm');
+    if (!pm) return;
+    pm.addEventListener('click', event => {
+      const at = event.target as Element;
+      const pick = at.closest<HTMLElement>('.pm-pick');
+      if (pick) { this.pmPick(pick.dataset.mode as PmMode); return; }
+      if (at.closest('#pm-board')) { this.onPortalBoard?.(); return; }
+      // Every other key here presses the game's own, which is in the page and out of sight.
+      const go = at.closest<HTMLElement>('[data-go]')?.dataset.go;
+      if (go) document.getElementById(go)?.click();
+    });
+  }
+  /** The stage's mode, picked: its hero drawn, its key lit. */
+  private pmPick(mode: PmMode) {
+    const screen = portalModesScreen(), pm = document.getElementById('pm'), view = this.pmView;
+    if (!screen || !pm || !view) return;
+    this.pmPicked = this.pmModes().includes(mode) ? mode : 'CLASSIC';
+    const look = screen.PM_MODES[this.pmPicked];
+    const stage = pm.querySelector<HTMLElement>('.pm-stage')!;
+    stage.className = `pm-stage is-${look.key}`;
+    this.$('pm-hero').innerHTML = screen.portalHeroMarkup(this.pmPicked, view);
+    pm.querySelectorAll<HTMLElement>('.pm-pick').forEach(key => {
+      const on = key.dataset.mode === this.pmPicked;
+      key.classList.toggle('is-on', on); key.setAttribute('aria-selected', String(on));
+    });
+  }
+  /**
+   * The portal's Choose a mode, for this player. `fresh` is the screen
+   * opening, which settles the stage on the mode played last; a redraw behind
+   * it (the board answering) leaves the pick where the player put it.
+   */
+  portalModes(view: PortalModesView, fresh = false) {
+    const screen = portalModesScreen(), pm = document.getElementById('pm');
+    if (!screen || !pm) return;
+    this.pmView = view;
+    pm.classList.toggle('no-super10', !view.super10);
+    this.$('pm-streak').innerHTML = screen.portalStreakMarkup(view);
+    this.$('pm-card').innerHTML = screen.portalCardMarkup(view);
+    this.$('pm-runs').textContent = view.profile.runs.toLocaleString('en-US');
+    this.$('pm-tier').textContent = view.profile.tier.name.toUpperCase();
+    this.$('pm-dressing-line').textContent = `${view.dressing.earned} of ${view.dressing.of} earned`;
+    this.$('pm-dressing-fill').style.width = `${view.dressing.of ? Math.round(view.dressing.earned / view.dressing.of * 100) : 0}%`;
+    pm.querySelectorAll<HTMLElement>('.pm-tile').forEach(tile => tile.classList.toggle('is-last', tile.dataset.mode === view.last));
+    this.pmPick(fresh ? view.last ?? 'CLASSIC' : this.pmPicked);
+  }
+  /** A key on the portal's stage: 1 to 4 and the arrows pick a mode, Enter plays it. True when it was the stage's. */
+  portalModesKey(key: string): boolean {
+    if (!this.pmView || !document.body.classList.contains('land')) return false;
+    const modes = this.pmModes(), at = modes.indexOf(this.pmPicked);
+    if (key === 'ENTER') { document.getElementById(portalModesScreen()!.PM_MODES[this.pmPicked].go)?.click(); return true; }
+    if (key === 'ARROWLEFT' || key === 'ARROWRIGHT') { this.pmPick(modes[(at + (key === 'ARROWRIGHT' ? 1 : modes.length - 1)) % modes.length]); return true; }
+    const n = Number(key);
+    if (Number.isInteger(n) && n >= 1 && n <= modes.length) { this.pmPick(modes[n - 1]); return true; }
+    return false;
+  }
+
+  /**
+   * The portal's board, opened from its tile: the week's rows or all time's,
+   * as the platform's leaderboard gives them, the player's own row marked.
+   * `rows` null is still loading.
+   */
+  portalBoard(view: { tab: 'weekly' | 'permanent'; rows: readonly { rank: number; name: string; photo: string; score: number; you: boolean }[] | null; note: string } | null, onTab?: (tab: 'weekly' | 'permanent') => void) {
+    let sheet = document.getElementById('pb');
+    if (!view) { sheet?.classList.add('hidden'); return; }
+    if (!sheet) {
+      sheet = document.createElement('div');
+      sheet.id = 'pb'; sheet.className = 'pb hidden';
+      sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'pb-title');
+      sheet.innerHTML = `<div class="pb-sheet"><div class="pb-top"><h3 id="pb-title">THE BLAST · LEADERBOARD</h3>`
+        + `<button type="button" id="pb-close" class="k-icon-button" aria-label="Close">${kitIcon('close')}</button></div>`
+        + `<div class="pb-tabs"><button type="button" class="pb-tab" data-tab="weekly">This week</button><button type="button" class="pb-tab" data-tab="permanent">All time</button></div>`
+        + `<p id="pb-note" class="pb-note"></p><ul id="pb-list" class="pb-list"></ul></div>`;
+      this.viewport.appendChild(sheet);
+      sheet.addEventListener('click', event => {
+        const at = event.target as Element;
+        const tab = at.closest<HTMLElement>('.pb-tab')?.dataset.tab as 'weekly' | 'permanent' | undefined;
+        if (tab) { this.pbTab?.(tab); return; }
+        if (at === sheet || at.closest('#pb-close')) this.portalBoard(null);
+      });
+    }
+    this.pbTab = onTab ?? this.pbTab;
+    sheet.classList.remove('hidden');
+    sheet.querySelectorAll<HTMLElement>('.pb-tab').forEach(tab => tab.classList.toggle('is-on', tab.dataset.tab === view.tab));
+    this.$('pb-note').textContent = view.note;
+    const initial = (name: string) => escape((name.trim()[0] ?? '?').toUpperCase());
+    this.$('pb-list').innerHTML = view.rows === null ? '<li class="pb-empty">Loading the board…</li>'
+      : view.rows.length === 0 ? '<li class="pb-empty">Nobody is on it yet. Bat a Blast and be the first.</li>'
+      : view.rows.map(row => `<li class="pb-row${row.you ? ' is-you' : ''}"><b class="pb-rank">#${row.rank}</b>`
+        + `<span class="pb-face">${row.photo ? `<img src="${escape(row.photo)}" alt="" referrerpolicy="no-referrer">` : initial(row.name)}</span>`
+        + `<span class="pb-name">${escape(row.name)}</span><b class="pb-score">${row.score}</b></li>`).join('');
+  }
+  private pbTab: ((tab: 'weekly' | 'permanent') => void) | null = null;
+  get portalBoardOpen() { const sheet = document.getElementById('pb'); return !!sheet && !sheet.classList.contains('hidden'); }
 
   /** The portal's LAST PLAYED chip on the poster of the mode played last, or on none. */
   lastPlayed(mode: string | null) {

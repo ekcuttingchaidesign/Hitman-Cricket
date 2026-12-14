@@ -8,8 +8,10 @@
  * challenges and matches with friends are not reached), the player is a guest
  * of the portal, and what an innings earns (the career, its rungs, the Dressing
  * Room's unlocks) is counted on the device instead (`countLocally` in
- * `career-api.ts`). It plays three modes, the Blast, the Test Marathon and
- * Test Survival (`SUPER10_OPEN` and `KNOCKOUT_OPEN` in `src/Game.ts`). The
+ * `career-api.ts`). It plays four modes, the Blast, Super10, the Test Marathon
+ * and Test Survival; Super Knockout, which needs the store, it does not
+ * (`SUPER10_OPEN` and `KNOCKOUT_OPEN` in `src/Game.ts`). Its one board is the
+ * platform's own, through the Bridge (`portal-board.ts`). The
  * value says which portal, for what differs between them; any value turns
  * the build on.
  */

@@ -28,6 +28,7 @@ import { escape } from './Leaderboard';
 import { cta, icon } from './Kit';
 import { super10CardMarkup, super10CardWords } from './Super10Card';
 import { knockoutCardMarkup, knockoutCardWords, knockoutPosterMarkup, type KnockoutTally } from './KnockoutHome';
+import { portalModesScreen } from './portal-modes-slot';
 
 const POSTER_MARATHON = new URL('../assets/entry/poster-marathon.webp', import.meta.url).href;
 const POSTER_BLAST = new URL('../assets/cover-drive.webp', import.meta.url).href;
@@ -146,10 +147,11 @@ export function modeSelectMarkup(): string {
           <div class="ms-content">
             <div class="ms-top">
               <button id="modes-cancel" class="k-icon-button" aria-label="Back" title="Back">${icon('arrow-left')}</button>
-              <h2 id="modes-title" class="ms-title">CHOOSE A MODE</h2>
+              <h2 id="modes-title" class="ms-title">${portalModesScreen() ? '<span class="pm-tall">TAP A MODE TO PLAY</span><span class="pm-wide">CHOOSE YOUR MATCH</span>' : 'CHOOSE A MODE'}</h2>
               <button id="modes-bell" class="ms-bell hidden" type="button" aria-label="Notifications">${icon('bell')}<i id="modes-bell-count" class="ms-bell-count hidden"></i></button>
               <button id="modes-profile" class="ms-profile" type="button" aria-label="My profile"></button>
             </div>
+            ${portalModesScreen()?.portalModesMarkup(DRESSING_CARD) ?? ''}
             <div id="modes-rail" class="ms-rail" aria-label="Modes">
               <button id="mode-classic" class="ms-poster is-blast" type="button" data-mode="CLASSIC">
                 <img class="ms-art" src="${POSTER_BLAST}" alt="" decoding="async">

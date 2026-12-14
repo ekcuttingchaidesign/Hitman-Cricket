@@ -135,3 +135,50 @@ export function bridgeMessage(message: 'level_started' | 'level_completed' | 'le
   if (!live) return;
   try { sdk()?.platform.sendMessage(message); } catch { /* Analytics only. */ }
 }
+
+/**
+ * The portal's leaderboard (`portal-board.ts`), through the Bridge's own
+ * module (Playgama 1.1.3). A platform either hands the game its rows to draw
+ * (`in_game`, which the SaaS board is on Playgama), draws them itself
+ * (`native`, `native_popup`), or has none: the game shows its own board only
+ * for the first, and no board key at all for the last.
+ */
+export type BoardKind = 'in_game' | 'native' | 'native_popup' | 'none';
+export function boardKind(): BoardKind {
+  if (preview()) return 'in_game';
+  const type = live ? sdk()?.leaderboards.type : undefined;
+  return type === 'in_game' || type === 'native' || type === 'native_popup' ? type : 'none';
+}
+
+/** A finished innings' score, for the platform's board. Never rejects: a board out of reach costs the innings nothing. */
+export async function postScore(id: string, score: number): Promise<boolean> {
+  if (!live || boardKind() === 'none' || preview()) return false;
+  try { await sdk()!.leaderboards.setScore(id, Math.max(0, Math.floor(score))); return true; } catch { return false; }
+}
+
+export interface BridgeEntry { id: string; name: string; photo: string; score: number; rank: number }
+/** The board's rows for a period, or null where the game is not given them. */
+export async function readBoard(id: string, period: 'weekly' | 'permanent'): Promise<BridgeEntry[] | null> {
+  const shown = preview();
+  if (shown) return shown[period] ?? shown.weekly ?? [];
+  if (!live || boardKind() !== 'in_game') return null;
+  try {
+    const entries = await sdk()!.leaderboards.getEntries(id, period === 'permanent' ? undefined : { period });
+    return (entries ?? []).map(entry => ({ id: String(entry.id ?? ''), name: String(entry.name ?? ''), photo: entry.photo ?? '', score: Number(entry.score) || 0, rank: Number(entry.rank) || 0 }));
+  } catch { return null; }
+}
+
+/** Who the platform says the player is: their id, and a name and photo where they have signed in to it. */
+export function platformPlayer(): { id: string | null; name: string | null; photo: string | null } {
+  const player = live ? sdk()?.player : undefined;
+  return { id: player?.id ?? null, name: player?.name || null, photo: player?.photos?.[0] ?? null };
+}
+
+/**
+ * Rows a check puts up in the board's place (`window.__ssBoard`, set before the
+ * page loads): the local mock platform has no leaderboard, so nothing of the
+ * board could be looked at off Playgama otherwise. Never set by the game.
+ */
+function preview(): Partial<Record<'weekly' | 'permanent', BridgeEntry[]>> | null {
+  return ON_PORTAL ? (globalThis as { __ssBoard?: Partial<Record<'weekly' | 'permanent', BridgeEntry[]>> }).__ssBoard ?? null : null;
+}

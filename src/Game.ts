@@ -194,7 +194,7 @@ import { AWAY_MS, STALL_MS } from './server/knockout-store';
 import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
 import { ON_PORTAL } from './game/portal';
-import { breakAd, bridgeMessage, onPlatformAudio, onPlatformPause, platformAudio, platformPaused } from './game/bridge';
+import { boardKind, breakAd, bridgeMessage, onPlatformAudio, onPlatformPause, platformAudio, platformPaused, platformPlayer, postScore, readBoard, type BridgeEntry } from './game/bridge';
 import { nextUnlock } from './game/next-unlock';
 import { challengeOf, dayOf, leftOf, markDone, nextReward, readDaily, streakOf, targetOf, weekOf, writeDaily, type Challenge as DailyChallenge } from './game/daily';
 import { coverDailyMarkup, dailyChipMarkup, dailyResultMarkup, targetTabMarkup } from './ui/Daily';
@@ -204,7 +204,9 @@ const AIM_NAMES: Record<ShotType, string> = {
   LEG: 'Pull', LONG_ON: 'On drive', STRAIGHT: 'Straight drive', COVER_LONG_OFF: 'Cover drive', SQUARE_CUT: 'Cut',
   DEFEND: 'Block', SCOOP: 'Scoop', REVERSE_SCOOP: 'Reverse scoop', HOOK: 'Hook', LATE_CUT: 'Late cut',
 };
-import { nextUnlockMarkup, unlockTeaserMarkup } from './ui/NextUnlock';
+import { nextUnlockMarkup, pictureOf, unlockTeaserMarkup } from './ui/NextUnlock';
+import type { PmMode, PortalBoardView, PortalModesView } from './ui/PortalModes';
+import { BLAST_BOARD, daysLeft, noteScore, noteShown, readBoardHeld, standingOf as boardStandingOf } from './game/portal-board';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
@@ -347,8 +349,8 @@ const MARATHON_OPEN = SHOW_MARATHON || (!SURVIVE_ONLY
 const SURGE_WAIT_MS = 1600;
 /** The overs a Super10 crowd sends a Mexican wave round the arena at the top of: the third, sixth and eighth. */
 const WAVE_OVERS = [2, 5, 7];
-// The portal build plays the three modes the owner chose for it: the Blast, the Test Marathon and Test Survival.
-const SUPER10_OPEN = SUPER10_ONLY || (!SURVIVE_ONLY && !ON_PORTAL);
+// The portal build plays it too, from the Playgama build on: the Blast, Super10, the Test Marathon and Test Survival.
+const SUPER10_OPEN = SUPER10_ONLY || !SURVIVE_ONLY;
 /**
  * Super Knockout, stage one: `?knockout=1` walks out into a practice room of
  * the player and eleven subs, the Blast's ball with one wicket, the lowest
@@ -1214,6 +1216,7 @@ export class Game {
     };
     this.hud.drawCoverDaily();
     this.hud.onNextUnlock = this.nextUnlockTapped;
+    this.hud.onPortalBoard = () => this.openPortalBoard();
     this.hud.onStatsPlay = mode => {
       this.hud.closeStats();
       this.choose(this.inningsOf(mode));
@@ -1501,8 +1504,8 @@ export class Game {
     // The picker replaces the card, and the stars were asked of the card.
     this.putRatingAway();
     this.hud.modes(at);
-    // On a portal the mode played last carries a LAST PLAYED chip; a browser that has played none has none.
-    if (ON_PORTAL) { let kept: string | null = null; try { kept = gameStore.getItem(LAST_MODE_KEY); } catch { /* None then. */ } this.hud.lastPlayed(kept); }
+    // The portal's own screen (`PortalModes.ts`), drawn from what the device holds, and its board asked for behind it.
+    if (ON_PORTAL) { this.portalStanding = null; this.hud.portalModes(this.portalModesView(), true); void this.refreshPortalBoard(); }
     // What this browser already knows goes up with the screen, and the places
     // the store keeps are asked for behind it.
     const view = this.modeSelectView();
@@ -1526,6 +1529,83 @@ export class Game {
    * board last fetched, the tier the Blast career is on, and the Rivals record
    * from the last sync. Places come after, from the store.
    */
+  /** The week's Blast board as the platform last gave it, and where the player stood on it at this look. */
+  private portalRows: BridgeEntry[] | null = null;
+  private portalStanding: PortalBoardView | null = null;
+  /** The portal's board tile: null where the platform gives the game no rows to draw. */
+  private portalBoardView(): PortalBoardView | null {
+    if (boardKind() !== 'in_game') return null;
+    if (this.portalStanding) return this.portalStanding;
+    // Before the board has answered: the place the tile last showed, without a move.
+    const held = readBoardHeld();
+    return { rank: held.shown, moved: 0, line: held.shown ? 'This week on the Blast' : held.best > 0 ? 'Finding your place' : 'Bat a Blast to get on' };
+  }
+  /** Asks the platform for the week's rows and redraws the tile; the place it shows is kept for the next look to measure from. */
+  private async refreshPortalBoard() {
+    if (!ON_PORTAL || boardKind() !== 'in_game') return;
+    const rows = await readBoard(BLAST_BOARD, 'weekly');
+    if (!rows || this.disposed) return;
+    this.portalRows = rows;
+    if (!this.portalStanding) {
+      const held = readBoardHeld();
+      this.portalStanding = boardStandingOf(rows, held.best, held.shown);
+      noteShown(this.portalStanding.rank);
+    }
+    if (this.hud.modesOpen) this.hud.portalModes(this.portalModesView());
+  }
+  /** The board, opened from its tile: the week first, all time on its tab. */
+  private openPortalBoard = (tab: 'weekly' | 'permanent' = 'weekly') => {
+    const me = platformPlayer().id, held = readBoardHeld();
+    const note = tab === 'weekly' ? `Best Blast innings this week. Resets in ${daysLeft(new Date())} ${daysLeft(new Date()) === 1 ? 'day' : 'days'}.` : 'Best Blast innings of all time.';
+    const draw = (rows: BridgeEntry[] | null) => {
+      // The player's own row: the platform's id where it has one, else the first row at their week's best.
+      let mine = rows?.findIndex(row => !!me && row.id === me) ?? -1;
+      if (mine < 0 && tab === 'weekly' && held.best > 0) mine = rows?.findIndex(row => row.score === held.best) ?? -1;
+      this.hud.portalBoard({ tab, note, rows: rows && [...rows].sort((a, b) => b.score - a.score).map((row, at) => ({ rank: row.rank || at + 1, name: row.name || 'Player', photo: row.photo, score: row.score, you: rows.indexOf(row) === mine })) }, this.openPortalBoard);
+    };
+    draw(tab === 'weekly' ? this.portalRows : null);
+    void readBoard(BLAST_BOARD, tab).then(rows => { if (this.hud.portalBoardOpen && rows) { if (tab === 'weekly') this.portalRows = rows; draw(rows); } });
+  };
+  /** Everything the portal's Choose a mode says about this player (`PortalModes.ts`). */
+  private portalModesView(): PortalModesView {
+    const blast = heldCareer('classic') as BlastCareer, marathon = heldCareer('marathon') as MarathonCareer, survive = heldCareer('survive') as SurviveCareer;
+    const now = new Date(), today = dayOf(now), held = readDaily(), done = held.done.includes(today), streak = streakOf(held, today);
+    const record = this.dressingRecord(), look = this.myLook(), challenge = challengeOf(today);
+    const owned = (key: string) => key.startsWith('kit:') ? outfitOwned(key.slice(4) as OutfitId, record) : batOwned(key.slice(4) as BatId, record);
+    // What today's challenge brings, when it is the day a streak earns something.
+    const reward = done ? null : nextReward(streak, owned);
+    const [shelf, id] = (reward?.key ?? ':').split(':') as ['kit' | 'bat', string];
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+    const clock = midnight >= 3_600_000 ? `${Math.ceil(midnight / 3_600_000)}h` : `${Math.max(1, Math.ceil(midnight / 60_000))}m`;
+    const next = nextUnlock(record, record, { outfit: look.outfit.id, bat: look.bat.id });
+    let kept: string | null = null;
+    try { kept = gameStore.getItem(LAST_MODE_KEY); } catch { /* Then no mode is marked. */ }
+    const last = kept === 'CLASSIC' || kept === 'MARATHON' || kept === 'SURVIVE' || (kept === 'SUPER10' && SUPER10_OPEN) ? kept as PmMode : null;
+    const tier = standingOf('classic', blast).tier;
+    const count = this.dressingCount();
+    return {
+      best: {
+        CLASSIC: this.best > 0 ? `Best ${this.best}` : null,
+        SUPER10: this.super10Best > 0 ? `Best ${this.super10Best}` : null,
+        MARATHON: marathon.innings > 0 && marathon.highest > 0 ? `Best ${marathon.highest}` : null,
+        SURVIVE: survive.wins > 0 ? 'Won a chase' : survive.draws > 0 ? SURVIVED : survive.innings > 0 ? 'Bowled out' : null,
+      },
+      last, super10: SUPER10_OPEN, streak, week: weekOf(held, today),
+      challenge: {
+        short: challenge.short, done, left: `${clock} left`,
+        line: done ? `Next in ${clock}` : reward ? `Wins the ${reward.name} ${shelf}` : 'In one Blast innings',
+        picture: reward ? pictureOf(shelf, id) : '',
+      },
+      board: this.portalBoardView(),
+      unlock: next && {
+        name: `${next.name} ${next.shelf}`, picture: pictureOf(next.shelf, next.id), share: next.to, count: next.count.replace(/\s/g, ''),
+        line: next.state === 'ready' ? (next.shelf === 'bat' ? 'Unlocked: tap to equip it' : 'Unlocked: tap to wear it')
+          : /more/.test(next.toGo) ? `${next.toGo.replace(/!$/, '')} to unlock` : next.toGo,
+      },
+      profile: { runs: blast.runs, tier: { key: tier.key, name: tier.name } },
+      dressing: { earned: count.earned, of: count.of },
+    };
+  }
   private modeSelectView(): ModeSelectView {
     const blast = heldCareer('classic') as BlastCareer;
     const marathon = heldCareer('marathon') as MarathonCareer;
@@ -5864,6 +5944,9 @@ export class Game {
     // The picker is the thing on top while it is open, so it answers first —
     // otherwise Enter starts an innings underneath a sheet nobody closed.
     if (this.hud.modesOpen) {
+      // The portal's board over it answers nothing but its own keys; its stage takes 1 to 4, the arrows and Enter.
+      if (ON_PORTAL && this.hud.portalBoardOpen) return;
+      if (ON_PORTAL && !this.dressing && this.hud.portalModesKey(key)) { event.preventDefault(); return; }
       if (key === 'ESCAPE') { event.preventDefault(); this.closePicker(); }
       // On a desktop the arrow keys move the rail of posters, as a swipe does.
       else if (key === 'ARROWLEFT' || key === 'ARROWRIGHT') { event.preventDefault(); this.hud.stepRail(key === 'ARROWRIGHT' ? 1 : -1); }
@@ -7817,6 +7900,11 @@ export class Game {
     // interstitial (Playgama 2.1.2, 2.1.3). The Bridge decides whether one is due. Not over a
     // Level Up or New #1, which have the screen for themselves.
     if (ON_PORTAL && !this.practising) {
+      // The Blast's innings goes on the platform's board, which keeps each player's best (`portal-board.ts`).
+      if (this.mode === 'CLASSIC' && !this.super10 && !this.knockout && !this.challenge.playing && boardKind() !== 'none') {
+        noteScore(this.score.runs);
+        void postScore(BLAST_BOARD, this.score.runs);
+      }
       bridgeMessage('level_completed');
       setTimeout(() => { if (this.phase === 'INNINGS_END' && !this.levelUp && !this.disposed) breakAd('innings_end'); }, 1500);
     }

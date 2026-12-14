@@ -55,6 +55,48 @@ anywhere is a portal build moderation sends back. The Bridge keeps its own
 copy in `localStorage`, which is why the global is not swapped out.
 `scripts/playgama-check.mjs` walks all of it against the built folder.
 
+### The portal's Choose a mode, and its board
+
+The portal build has its own Choose a mode (`src/ui/PortalModes.ts`,
+`src/portal-modes.css`; Figma page "Crazygames Build", section M12: the phone
+`1612:10327`, the desktop `1612:10747`, the six states of its card), drawn
+inside the game's `#modes`, whose own picker is still in the page and out of
+sight: every tile presses the mode's own key (`data-go`), so nothing the game
+hangs on those keys changed. `main.ts` loads the module only in a portal
+build and leaves it in `portal-modes-slot.ts` for the picker to draw, so the
+site's build carries neither the screen nor its pictures
+(`src/assets/portal/modes/`, exported from that Figma page). Upright: the four
+modes as tiles by format (the Blast, Super10, the Test Marathon, Test
+Survival, the owner's order for every screen), then MY PROGRESS with the
+streak and one card (`#pm-card`): today's challenge and the week's place on
+the board as tiles, the next unlock as a row under them. Wide: the picked
+mode's hero with PLAY and four keys under it (1 to 4 and the arrows pick,
+Enter plays, `portalModesKey`), MY PROGRESS down the right. The mode batted
+last carries LAST PLAYED. What it says is `portalModesView` in `src/Game.ts`.
+The owner's rules for it, from the review that chose it: one surface for
+every widget, three text levels at most, colour only where it says something
+(orange today, gold the board, ice the unlock, green a place gained), a
+picture only of the thing won, and no bar on the board tile: a place is a
+state, not a meter.
+
+Super10 is played on the portal from this build on (`SUPER10_OPEN`), counted
+on the device as the other modes are.
+
+The board is Playgama's SaaS leaderboard `blast_best` (best Blast innings,
+made in the developer console; the id cannot be changed and a leaderboard
+cannot be deleted), read and written only through the Bridge
+(`boardKind`, `postScore`, `readBoard` in `bridge.ts`; Playgama 1.1.3). Every
+finished Blast innings is posted. The tile shows the week (Monday 00:00 UTC,
+the Bridge's own): the place is counted from the scores above the player's
+week's best, kept on the device, never looked up by id, since a portal's
+guest has none (`standingOf` in `src/game/portal-board.ts`, in
+`tests/portal-board.test.ts`), with how far it moved since the last look and
+the score that takes the next place. Where the platform gives the game no
+rows (`boardKind` not `in_game`) the tile is gone and the challenge takes the
+row. The tile opens the rows (`#pb`, `portalBoard` in the HUD): This week and
+All time. The local mock platform has no leaderboard, so a check puts rows up
+with `window.__ssBoard = { weekly: [...] }` before the page loads.
+
 ## Going live
 
 `docs/LAUNCH.md` is the running order for shipping the career update: seed the

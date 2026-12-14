@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
@@ -724,6 +725,10 @@ export const BRIDGE_CONFIG = {
       placements: [{ id: 'innings_end' }, { id: 'to_menu' }],
     },
   },
+  // The Blast's board is Playgama's own SaaS leaderboard, made in its console (Bridge SaaS, Leaderboards);
+  // the token is the game's public one, shown on that page, and names nothing secret.
+  saas: { publicToken: 'cmxn7052903pnjx0h5jt5ck0f', leaderboards: { platforms: ['playgama', 'qa_tool'] } },
+  leaderboards: [{ id: 'blast_best', isMain: true }],
 };
 function bridgeConfig(): Plugin {
   return {
@@ -750,6 +755,8 @@ const PORTAL_PUBLIC = [
   /^playgama-bridge-config\.json$/,
   /^avatars\/avatar_\d+\.webp$/,
   /^lotties\/fireworks\.json$/,
+  // Super10's stings on the ground's screen (`STINGS` in arena.ts).
+  /^lotties\/super10-(bowled|duck|four|out|six)\.json$/,
   /^cover_slogger\.mp3$/,
   /^test_survival_glory\.aac$/,
   // Rival Matches' sheet, never opened on a portal, is in the page from the start and its picture with it.
@@ -779,6 +786,22 @@ function portalPrune(): Plugin {
   };
 }
 
+/**
+ * The portal's Choose a mode stays out of the site's build: `main.ts` imports it only in a portal
+ * build, but the bundler loads a dynamic import before it drops a dead branch, and the screen's
+ * pictures would be written out beside the site as files nothing asks for.
+ */
+function notOnTheSite(): Plugin {
+  return {
+    name: 'hitman-portal-modes-off-site',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (process.env.VITE_PORTAL || source !== './ui/PortalModes' || !importer?.replace(/\\/g, '/').endsWith('/src/main.ts')) return null;
+      return fileURLToPath(new URL('./src/ui/portal-modes-none.ts', import.meta.url));
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   // Which Vercel environment built this bundle, for the one thing the page
@@ -786,7 +809,7 @@ export default defineConfig({
   // Unset anywhere off Vercel, which the page reads as not production, as the
   // functions read their key prefix.
   define: { 'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? '') },
-  plugins: [boardEndpoints(), noCounter(), ...(process.env.VITE_PORTAL ? [playgamaBridge({ mode: 'local' }), bridgeConfig()] : []), portalPage(), portalBoot(), portalPrune()],
+  plugins: [notOnTheSite(), boardEndpoints(), noCounter(), ...(process.env.VITE_PORTAL ? [playgamaBridge({ mode: 'local' }), bridgeConfig()] : []), portalPage(), portalBoot(), portalPrune()],
   // Git worktrees get made inside `.claude/`, and a worktree is a whole second
   // copy of this repository — tests included. Left to its default globs vitest
   // collects those copies too, so one checkout's run reports another checkout's
