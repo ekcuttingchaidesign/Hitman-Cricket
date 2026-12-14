@@ -9037,6 +9037,9 @@ video.whatsnew-film.is-fit{height:auto;object-fit:contain;
    fanned from the bat to a chip a stroke, the straight drive lit, taking no touch. Sizes in --u. */
 .swipe-hint{position:absolute;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .25s ease}
 .swipe-hint.is-on{opacity:1}
+/* Under the pause sheet, not over it: the cues stand above everything on the ground (z 30), and a
+   starter ball's cue stays up until its ball is dealt with, so pausing then drew it across the sheet. */
+.stage.pause-open .swipe-hint{visibility:hidden}
 .sc-probe{position:absolute;width:calc(var(--u) * 100)}
 .sc-lines{position:absolute;left:calc(var(--x) - var(--u) * 600);top:calc(var(--y) - var(--u) * 600);width:calc(var(--u) * 1200);height:calc(var(--u) * 1200);overflow:visible}
 .sc-line{stroke:#ffffffa6;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420;animation:sc-draw .5s calc(var(--i) * 70ms) ease-out forwards}
