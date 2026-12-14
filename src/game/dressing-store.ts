@@ -1,5 +1,6 @@
 import { FREE_BAT, FREE_GUARD, FREE_OUTFIT } from './dressing';
 import { cleanDressing, type SavedDressing } from './dressing-sync';
+import { gameStore } from './store.js';
 
 /**
  * What this browser remembers of the Dressing Room: what the player wears and
@@ -22,7 +23,7 @@ const fresh = (): Dressing => ({ outfit: FREE_OUTFIT, bat: FREE_BAT, guard: FREE
 
 export function readDressing(): Dressing {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = gameStore.getItem(KEY);
     if (!raw) return fresh();
     // A pick that is no longer on the shelves (or never was) goes back to the free ones, keeping the rest.
     const held = JSON.parse(raw) as Partial<Dressing>;
@@ -46,7 +47,7 @@ export function writeDressing(dressing: Dressing, { quiet = false } = {}) {
   const before = readDressing();
   const next = (dressing.outfit !== before.outfit || dressing.bat !== before.bat || dressing.guard !== before.guard || dressing.super10 !== before.super10) && dressing.pickedAt === before.pickedAt
     ? { ...dressing, pickedAt: Date.now() } : dressing;
-  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* Worn for this visit only. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(next)); } catch { /* Worn for this visit only. */ }
   if (!quiet) for (const listener of listeners) listener(next);
 }
 

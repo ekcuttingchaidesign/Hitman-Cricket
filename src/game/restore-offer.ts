@@ -1,3 +1,4 @@
+import { gameStore } from './store.js';
 /**
  * Whether to offer a returning player the way back at the end of an innings.
  *
@@ -32,7 +33,7 @@ interface Offer {
 
 function read(): Offer {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = gameStore.getItem(KEY);
     if (!raw) return { shown: 0, done: false };
     const held = JSON.parse(raw) as Partial<Offer>;
     const shown = Number(held.shown);
@@ -45,7 +46,7 @@ function read(): Offer {
 }
 
 function write(offer: Offer) {
-  try { localStorage.setItem(KEY, JSON.stringify(offer)); } catch { /* Then it asks again. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(offer)); } catch { /* Then it asks again. */ }
 }
 
 /** Whether the end of this innings should carry the offer. */
@@ -73,5 +74,5 @@ export function restoreOfferDone() {
 
 /** For the checks, which need a browser that has not been asked yet. */
 export function forgetRestoreOffer() {
-  try { localStorage.removeItem(KEY); } catch { /* Nothing to forget. */ }
+  try { gameStore.removeItem(KEY); } catch { /* Nothing to forget. */ }
 }

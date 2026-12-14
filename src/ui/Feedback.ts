@@ -8,6 +8,7 @@ import {
 import type { Rating } from '../game/rating';
 import { gameLink } from '../game/Share';
 import { cta } from './Kit';
+import { tabStore } from '../game/store.js';
 
 const TITLE = BRAND_TITLE;
 /** The cross on the close key (Figma 133:12750). */
@@ -377,7 +378,7 @@ function toggled(picked: readonly string[], id: string, limit: number): string[]
 
 function readDraft(): Draft {
   try {
-    const held = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') as Partial<Draft>;
+    const held = JSON.parse(tabStore.getItem(DRAFT_KEY) ?? '{}') as Partial<Draft>;
     return {
       answers: held.answers && typeof held.answers === 'object' ? held.answers as FeedbackAnswers : {},
       suggestion: typeof held.suggestion === 'string' ? held.suggestion : '',
@@ -386,9 +387,9 @@ function readDraft(): Draft {
 }
 
 function saveDraft(draft: Draft) {
-  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* Then it is not kept. */ }
+  try { tabStore.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* Then it is not kept. */ }
 }
 
 function clearDraft() {
-  try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* Nothing to clear, then. */ }
+  try { tabStore.removeItem(DRAFT_KEY); } catch { /* Nothing to clear, then. */ }
 }

@@ -1,5 +1,7 @@
 import { DB_NAME, PLAYER_KEY } from './identity';
 import { forgetTicket } from './return-ticket';
+import { gameStore, tabStore, type KeyStore } from './store.js';
+import { ON_PORTAL } from './portal.js';
 
 /**
  * Starting again as somebody this browser has never met.
@@ -52,8 +54,10 @@ export function forgetFreshFlag() {
  * half an old one and make every test after it a lie.
  */
 export async function clearThisDevice(): Promise<void> {
-  wipe(() => localStorage);
-  wipe(() => sessionStorage);
+  wipe(() => gameStore);
+  wipe(() => tabStore);
+  // A portal keeps nothing but its Bridge's storage, which the two above are.
+  if (ON_PORTAL) return;
   // The cookie is host-only and set without a domain, so this is the same one.
   try {
     const secure = location.protocol === 'https:' ? ';Secure' : '';
@@ -65,7 +69,7 @@ export async function clearThisDevice(): Promise<void> {
   await dropDatabase();
 }
 
-function wipe(open: () => Storage) {
+function wipe(open: () => KeyStore) {
   try {
     const store = open();
     // Collected before anything is removed: taking a key out from under an

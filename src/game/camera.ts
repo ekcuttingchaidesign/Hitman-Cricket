@@ -1,3 +1,4 @@
+import { gameStore } from './store.js';
 /**
  * The camera the innings is watched through (`?cam=`, the pause sheet's
  * Camera row, kept in `hitman-camera`).
@@ -46,12 +47,12 @@ export function readCamera(search = typeof location === 'undefined' ? '' : locat
   const asked = cameraAsked(search);
   if (asked) return asked;
   // Only one on the row is kept: Broadcast picked while it was there would otherwise be stuck on with no key to leave it.
-  try { const kept = localStorage.getItem(CAMERA_KEY); if (CAMERAS.some(c => c.id === kept)) return kept as CameraId; } catch { /* Nothing kept. */ }
+  try { const kept = gameStore.getItem(CAMERA_KEY); if (CAMERAS.some(c => c.id === kept)) return kept as CameraId; } catch { /* Nothing kept. */ }
   return 'classic';
 }
 
 export function saveCamera(id: CameraId) {
-  try { localStorage.setItem(CAMERA_KEY, id); } catch { /* For this visit, then. */ }
+  try { gameStore.setItem(CAMERA_KEY, id); } catch { /* For this visit, then. */ }
 }
 
 /** The camera looks at the batter from in front of him, so the screen is the field turned half round. */

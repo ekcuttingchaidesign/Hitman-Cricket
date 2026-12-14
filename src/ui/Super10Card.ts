@@ -1,3 +1,4 @@
+import { gameStore } from '../game/store.js';
 /**
  * Super10's card on Choose a mode, on release day: the coming-soon card made
  * the mode's PLAY card (Figma section 20, 616:5495; the claude.ai artifact
@@ -110,7 +111,7 @@ export class Super10Spark {
     this.measure();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { this.rest(); return; }
     let seen = true;
-    try { seen = !!localStorage.getItem(SEEN_KEY); localStorage.setItem(SEEN_KEY, '1'); } catch { /* Then no entrance. */ }
+    try { seen = !!gameStore.getItem(SEEN_KEY); gameStore.setItem(SEEN_KEY, '1'); } catch { /* Then no entrance. */ }
     const started = performance.now();
     // The loop's clock starts once the entrance, if there is one, is over.
     const loopFrom = seen ? started : started + INTRO_MS;

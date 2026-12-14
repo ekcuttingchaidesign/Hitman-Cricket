@@ -3,6 +3,7 @@ import { ownsHandle } from './handle';
 import { DECLINE_WAIT_MS, left, totalOf } from './invite';
 import type { OwnActivity } from './profile-api';
 import { ordinal } from './knockout-points';
+import { gameStore } from './store.js';
 
 /**
  * The Notifications screen (Figma section 23, lane E): the latest of what
@@ -221,8 +222,8 @@ export function noticeGroups(notices: readonly Notice[], filter: NoticeFilter, n
 }
 
 export function readSeen(): number {
-  try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; }
+  try { return Number(gameStore.getItem(SEEN_KEY)) || 0; } catch { return 0; }
 }
 export function writeSeen(at: number) {
-  try { localStorage.setItem(SEEN_KEY, String(at)); } catch { /* Then the bell counts them again next visit. */ }
+  try { gameStore.setItem(SEEN_KEY, String(at)); } catch { /* Then the bell counts them again next visit. */ }
 }

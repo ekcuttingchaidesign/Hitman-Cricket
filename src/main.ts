@@ -9,6 +9,8 @@ import { comeBack } from './game/return-ticket';
 import { privateNotice } from './ui/PrivateNotice';
 import { freshNotice } from './ui/FreshNotice';
 const root = document.querySelector<HTMLDivElement>('#app')!;
+/** The portal's Bridge, once it is up; null on hitmancricket.in, which never loads it. */
+let portal: typeof import('./game/bridge') | null = null;
 /**
  * Nothing is built until it is known whether this is a private window: a game
  * that started and was then covered over would have loaded the ground, opened
@@ -17,6 +19,14 @@ const root = document.querySelector<HTMLDivElement>('#app')!;
  * to letting the player through, so an ordinary tab waits on it once and barely.
  */
 void (async () => {
+  // A portal's Bridge comes first, before anything of the game is loaded or read
+  // (Playgama's required steps 1, 2 and 4): it is initialised, and the save read out
+  // of its storage, before the line below reads who is playing.
+  if (import.meta.env.VITE_PORTAL) {
+    portal = await import('./game/bridge');
+    await portal.startBridge();
+    document.getElementById('boot')?.classList.add('is-up');
+  }
   // The old address hands everything over to the new one and starts nothing;
   // the new one unpacks it before anything below reads who is playing.
   if (await moveHouse()) return;
@@ -74,6 +84,9 @@ void (async () => {
       return fetched(input, init);
     };
     document.body.classList.add('portal', 'no-board');
+    // Esc is the browser's, for leaving full screen (Playgama 1.5.2): on a portal it reaches
+    // none of the game's own keys. Caught on the window before anything else hears it.
+    window.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopImmediatePropagation(); }, true);
     // The portal's frame is the game's: landscape on a desktop or a tablet, the phone's layout on a phone.
     await import('./portal-land.css');
     (await import('./ui/PortalLayout')).watchLayout(root);
@@ -93,7 +106,16 @@ void (async () => {
   // loading screen says READY and lets it through.
   const art = root.querySelector<HTMLImageElement>('.cover-art');
   const pictured = art && !art.complete ? Promise.race([art.decode().catch(() => undefined), new Promise(done => setTimeout(done, 2500))]) : Promise.resolve();
-  void pictured.then(() => requestAnimationFrame(() => bootAt(100)));
+  void pictured.then(() => requestAnimationFrame(() => {
+    bootAt(100);
+    // The loading screen fades over the next ~700ms (`__boot` in vite.config.ts); once it has
+    // left the page the cover is the first playable frame, and the portal is told (required step 6).
+    if (portal) {
+      const tell = portal.bridgeReady, since = performance.now();
+      const gone = () => { if (!document.getElementById('boot') || performance.now() - since > 4000) tell(); else setTimeout(gone, 50); };
+      gone();
+    }
+  }));
   window.addEventListener('pagehide', () => game.dispose(), { once: true });
 })().catch(error => {
   // A part of the game that would not load (a phone's connection dropping mid-download is
@@ -104,6 +126,9 @@ void (async () => {
   fail();
 });
 /** How far the portal page's loading screen is to say the load has got (`portalBoot` in vite.config.ts); nothing elsewhere. */
-function bootAt(part: number) { (window as { __boot?: (part: number) => void }).__boot?.(part); }
+function bootAt(part: number) {
+  (window as { __boot?: (part: number) => void }).__boot?.(part);
+  portal?.bridgeProgress(part);
+}
 // A back/forward-cache restore must not reuse a disposed WebGL renderer.
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

@@ -194,9 +194,11 @@ import { AWAY_MS, STALL_MS } from './server/knockout-store';
 import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
 import { ON_PORTAL } from './game/portal';
+import { breakAd, bridgeMessage, onPlatformAudio, onPlatformPause, platformAudio, platformPaused } from './game/bridge';
 import { nextUnlock } from './game/next-unlock';
 import { challengeOf, dayOf, leftOf, markDone, nextReward, readDaily, streakOf, targetOf, weekOf, writeDaily, type Challenge as DailyChallenge } from './game/daily';
 import { coverDailyMarkup, dailyChipMarkup, dailyResultMarkup, targetTabMarkup } from './ui/Daily';
+import { gameStore } from './game/store.js';
 /** A stroke as the mouse's aim names it, the cues' own names. */
 const AIM_NAMES: Record<ShotType, string> = {
   LEG: 'Pull', LONG_ON: 'On drive', STRAIGHT: 'Straight drive', COVER_LONG_OFF: 'Cover drive', SQUARE_CUT: 'Cut',
@@ -210,8 +212,8 @@ const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESO
 /** How long a counted innings waits before its second and final attempt. */
 const RETRY_MS = 4000;
 /** This browser's storage, as the newcomer's count reads and writes it. Storage turned off reads as empty. */
-const readStored = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
-const writeStored = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* Then it is not kept. */ } };
+const readStored = (key: string) => { try { return gameStore.getItem(key); } catch { return null; } };
+const writeStored = (key: string, value: string) => { try { gameStore.setItem(key, value); } catch { /* Then it is not kept. */ } };
 /** The longest the name sheet says SAVING… before it treats the board as away. */
 const PROFILE_PATIENCE_MS = 8000;
 /**
@@ -406,7 +408,7 @@ interface Kept {
 }
 function lastMode(): 'CLASSIC' | 'MARATHON' | 'SURVIVE' | 'SUPER10' | 'KNOCKOUT' {
   try {
-    const kept = localStorage.getItem(LAST_MODE_KEY);
+    const kept = gameStore.getItem(LAST_MODE_KEY);
     return kept === 'MARATHON' || kept === 'SURVIVE' || (kept === 'SUPER10' && SUPER10_OPEN && !SUPER10_ONLY) || (kept === 'KNOCKOUT' && KNOCKOUT_OPEN) ? kept : 'CLASSIC';
   } catch { return 'CLASSIC'; }
 }
@@ -908,8 +910,8 @@ export class Game {
     // real one is a good way to look at a screen and a very bad way to read a
     // number, so while it is on, the board says so above the tabs.
     if (this.demo) document.documentElement.setAttribute('data-demo', '1');
-    try { this.best = Math.max(0, Math.min(180, Number(localStorage.getItem('hitman-best')) || 0)); } catch { /* Storage may be disabled. */ }
-    try { this.super10Best = Math.max(0, Math.min(360, Number(localStorage.getItem('hitman-best-super10')) || 0)); } catch { /* Storage may be disabled. */ }
+    try { this.best = Math.max(0, Math.min(180, Number(gameStore.getItem('hitman-best')) || 0)); } catch { /* Storage may be disabled. */ }
+    try { this.super10Best = Math.max(0, Math.min(360, Number(gameStore.getItem('hitman-best-super10')) || 0)); } catch { /* Storage may be disabled. */ }
     this.hud = new HUD(root, this.best, { player: readPlayer() });
     // Super10's field on the screen, in the version this link asks for.
     this.fieldUi = new FieldUi(this.hud.viewport, { surge: () => this.armSurge() });
@@ -1149,7 +1151,7 @@ export class Game {
     // rather than a card, so it covers the pause card rather than replacing
     // it: pick a mode and the innings is walked out on, back out of it and the
     // card is exactly where it was.
-    this.hud.on('change-mode', () => { if (this.phase === 'PAUSED') this.guardLeave(() => { this.markQuit(); this.modes(); }); });
+    this.hud.on('change-mode', () => { if (this.phase === 'PAUSED') this.guardLeave(() => { this.markQuit(); this.modes(); breakAd('to_menu'); }); });
     // Day or night, from the pause card, between balls. Remembered for the next Blast innings.
     for (const time of ['day', 'night'] as const) this.hud.on(`lights-${time}`, () => {
       if (this.phase !== 'PAUSED' || this.test) return;
@@ -1299,9 +1301,19 @@ export class Game {
     // The pause sheet's Camera row (`camera.ts`), kept across visits; taken at once, mid-innings too.
     for (const { id } of CAMERAS) this.hud.on(`camera-${id}`, () => this.useCamera(id));
     this.hud.on('haptics-switch', () => { setHaptics(!hapticsWanted()); this.hud.hapticsSwitch(hapticsWanted()); });
-    this.hud.on('replay-switch', () => { this.replaysOn = !this.replaysOn; try { localStorage.setItem(REPLAYS_KEY, this.replaysOn ? 'on' : 'off'); } catch { /* For this visit, then. */ } this.hud.replaySwitch(this.replaysOn); });
+    this.hud.on('replay-switch', () => { this.replaysOn = !this.replaysOn; try { gameStore.setItem(REPLAYS_KEY, this.replaysOn ? 'on' : 'off'); } catch { /* For this visit, then. */ } this.hud.replaySwitch(this.replaysOn); });
     window.addEventListener('keydown', this.shortcuts); window.addEventListener('beforeunload', this.leaving); document.addEventListener('visibilitychange', this.visibility);
     window.addEventListener('blur', this.blur); window.addEventListener('pagehide', this.markQuit);
+    // The portal's Bridge (src/game/bridge.ts): its mute and its pause hold the sound, and its
+    // pause stops an innings on the pause sheet, as a hidden tab does (Playgama's required step 5).
+    // Off a portal neither is ever told anything.
+    const platformHold = () => this.audio.hold(!platformAudio() || platformPaused());
+    platformHold();
+    onPlatformAudio(platformHold);
+    onPlatformPause(paused => {
+      platformHold();
+      if (paused && !['START', 'INNINGS_END', 'PAUSED'].includes(this.phase)) this.togglePause();
+    });
     // A bundle built survive-only plays one innings and offers no way out of
     // it — that is the whole of what makes it publishable somewhere with no
     // board behind it. A `?mode=` link does the same thing at runtime.
@@ -2655,7 +2667,7 @@ export class Game {
     this.mode = mode;
     this.knockoutPicked = false;
     // The mode played last, where Choose a mode's rail opens next time.
-    try { if (mode === 'CLASSIC' || mode === 'MARATHON' || mode === 'SURVIVE' || mode === 'SUPER10') localStorage.setItem(LAST_MODE_KEY, mode); } catch { /* Then it opens on the Blast. */ }
+    try { if (mode === 'CLASSIC' || mode === 'MARATHON' || mode === 'SURVIVE' || mode === 'SUPER10') gameStore.setItem(LAST_MODE_KEY, mode); } catch { /* Then it opens on the Blast. */ }
     this.walkOut();
   };
   /**
@@ -2669,7 +2681,7 @@ export class Game {
     this.hud.knockoutRules(false); this.hud.knockoutHome(null); this.hud.closeModes();
     this.mode = 'CLASSIC';
     this.knockoutPicked = true;
-    try { localStorage.setItem(LAST_MODE_KEY, 'KNOCKOUT'); } catch { /* Then it opens on the Blast. */ }
+    try { gameStore.setItem(LAST_MODE_KEY, 'KNOCKOUT'); } catch { /* Then it opens on the Blast. */ }
     track('knockout-quick-match', 'Quick match in Super Knockout (practice room)');
     this.walkOut();
   };
@@ -3609,9 +3621,9 @@ export class Game {
   private introPin: number | null = null;
   private walkOn(then: () => void) {
     let last: Film | null = null;
-    try { const kept = localStorage.getItem(WALK_ON_KEY); last = kept === 'bat' || kept === 'duel' ? kept : null; } catch { /* Then a coin. */ }
+    try { const kept = gameStore.getItem(WALK_ON_KEY); last = kept === 'bat' || kept === 'duel' ? kept : null; } catch { /* Then a coin. */ }
     const film = this.introAsked === true ? nextFilm(last, Math.random()) : this.introAsked!;
-    try { localStorage.setItem(WALK_ON_KEY, film); } catch { /* Then the same one may come round again. */ }
+    try { gameStore.setItem(WALK_ON_KEY, film); } catch { /* Then the same one may come round again. */ }
     this.walkedIn.add(this.mode);
     // Who is batting, as this browser last saw their career in this mode.
     const who = readPlayer();
@@ -6582,7 +6594,7 @@ export class Game {
   /** `?replayangle=midoff` and the like: every replay from that camera, for looking at it. */
   private readonly angleAsked = new URLSearchParams(location.search).get('replayangle');
   /** The pause sheet's switch: off, nothing is ever replayed. */
-  private replaysOn = (() => { try { return localStorage.getItem(REPLAYS_KEY) !== 'off'; } catch { return true; } })();
+  private replaysOn = (() => { try { return gameStore.getItem(REPLAYS_KEY) !== 'off'; } catch { return true; } })();
   /**
    * `?replay=1` replays every ball that qualifies, under `?debug=1` too, for
    * looking at it; `?replay=due` as a player would get them, under `?debug=1`
@@ -7784,6 +7796,13 @@ export class Game {
     // an innings finished counts, so walking out on one does not keep it going.
     if (!this.practising) notePlayed(this.careerMode, readStored, writeStored);
     this.rateThisInnings();
+    // A portal's break: the innings is over and its card is up, the natural pause for an
+    // interstitial (Playgama 2.1.2, 2.1.3). The Bridge decides whether one is due. Not over a
+    // Level Up or New #1, which have the screen for themselves.
+    if (ON_PORTAL && !this.practising) {
+      bridgeMessage('level_completed');
+      setTimeout(() => { if (this.phase === 'INNINGS_END' && !this.levelUp && !this.disposed) breakAd('innings_end'); }, 1500);
+    }
     // Both cards get it, and it is asked for before the modes part company
     // below: the innings that just ended is a different innings in each of
     // them, but the screen it ends on is the same screen. Knocked out, the glass is heard in silence and its
@@ -7858,10 +7877,10 @@ export class Game {
     const record = !this.practising && this.score.runs > best;
     if (!this.practising && this.super10) {
       this.super10Best = Math.max(this.super10Best, this.score.runs);
-      try { localStorage.setItem('hitman-best-super10', String(this.super10Best)); } catch { /* A session remains playable without persistence. */ }
+      try { gameStore.setItem('hitman-best-super10', String(this.super10Best)); } catch { /* A session remains playable without persistence. */ }
     } else if (!this.practising) {
       this.best = Math.max(this.best, this.score.runs);
-      try { localStorage.setItem('hitman-best', String(this.best)); } catch { /* A session remains playable without persistence. */ }
+      try { gameStore.setItem('hitman-best', String(this.best)); } catch { /* A session remains playable without persistence. */ }
     }
     this.mark('innings-end', 'Innings completed');
     this.mark(inningsBand(this.playedMs - this.inningsFrom), 'How long the innings took');
@@ -8540,7 +8559,7 @@ export class Game {
     const held = readDressing();
     if (held.launch) return;
     let mirrored = false;
-    try { mirrored = localStorage.getItem('hitman-career') !== null; } catch { /* No storage: nothing is kept anyway. */ }
+    try { mirrored = gameStore.getItem('hitman-career') !== null; } catch { /* No storage: nothing is kept anyway. */ }
     if (!mirrored && profileDone()) return;
     const record = this.dressingRecord(), careers = record.careers, got = earned(record);
     writeDressing({

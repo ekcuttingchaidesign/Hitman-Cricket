@@ -1,4 +1,5 @@
 import type { SkyTime } from '../scene/sky';
+import { gameStore } from './store.js';
 
 /**
  * Day or night, for the Blast — by the player's own clock.
@@ -50,7 +51,7 @@ export function nextTurn(now = new Date()): Date {
 /** The player's own choice, while it still stands; null once the clock has turned since it was made. */
 function kept(now: Date): SkyTime | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = gameStore.getItem(KEY);
     if (!raw) return null;
     // An earlier build kept the choice as a bare word with no end to it. It
     // cannot say when it was made, so the clock decides instead.
@@ -70,5 +71,5 @@ export function blastLights(search = location.search, now = new Date()): SkyTime
 
 /** The player has chosen, from the pause card: kept until the clock next turns. */
 export function keepLights(time: SkyTime, now = new Date()) {
-  try { localStorage.setItem(KEY, JSON.stringify({ time, until: nextTurn(now).getTime() })); } catch { /* Then it lasts this innings. */ }
+  try { gameStore.setItem(KEY, JSON.stringify({ time, until: nextTurn(now).getTime() })); } catch { /* Then it lasts this innings. */ }
 }

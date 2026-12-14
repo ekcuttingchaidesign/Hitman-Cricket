@@ -1,3 +1,5 @@
+import { gameStore } from './store.js';
+import { ON_PORTAL } from './portal.js';
 /**
  * Who the board thinks you are.
  *
@@ -115,14 +117,16 @@ export async function adoptPlayerId(id: string, stores: readonly IdStore[] = bro
 }
 
 export function browserStores(): IdStore[] {
+  // A portal allows its Bridge's storage alone (Playgama 3.2.1): no cookie, no IndexedDB.
+  if (ON_PORTAL) return [localStore()];
   return [localStore(), cookieStore(), indexedDbStore()];
 }
 
 export function localStore(key = PLAYER_KEY): IdStore {
   return {
     instant: true,
-    read: () => localStorage.getItem(key),
-    write: id => localStorage.setItem(key, id),
+    read: () => gameStore.getItem(key),
+    write: id => gameStore.setItem(key, id),
   };
 }
 

@@ -1,6 +1,7 @@
 import type { BlastCareer, CareerMode, MarathonCareer, MarathonTally, Super10Career, Super10Tally, SurviveCareer, SurviveTally } from './career';
 import { BLAST_CAREER, MARATHON_CAREER, SUPER10_CAREER, SURVIVE_CAREER, emptyBlast, emptyMarathon, emptySuper10, emptySurvive } from './career';
 import type { Innings } from './leaderboard';
+import { gameStore } from './store.js';
 
 /**
  * Careers, fetched and sent.
@@ -178,7 +179,7 @@ export function forgetCareer() { delete cached.classic; delete cached.survive; d
 export function heldCareer(mode: CareerMode): AnyCareer {
   const blank = mode === 'survive' ? emptySurvive() : mode === 'marathon' ? emptyMarathon() : mode === 'super10' ? emptySuper10() : emptyBlast();
   try {
-    const raw = localStorage.getItem(MIRROR_KEY);
+    const raw = gameStore.getItem(MIRROR_KEY);
     if (!raw) return blank;
     const held = (JSON.parse(raw) as Partial<Record<CareerMode, AnyCareer>>)[mode];
     if (!held || typeof held !== 'object') return blank;
@@ -196,9 +197,9 @@ export function heldCareer(mode: CareerMode): AnyCareer {
 /** Keeps this browser's copy in step with whatever the store just said. */
 function mirror(mode: CareerMode, career: AnyCareer) {
   try {
-    const raw = localStorage.getItem(MIRROR_KEY);
+    const raw = gameStore.getItem(MIRROR_KEY);
     const held = raw ? JSON.parse(raw) as Record<string, unknown> : {};
-    localStorage.setItem(MIRROR_KEY, JSON.stringify({ ...held, [mode]: career }));
+    gameStore.setItem(MIRROR_KEY, JSON.stringify({ ...held, [mode]: career }));
   } catch { /* A session remains playable without it. */ }
 }
 

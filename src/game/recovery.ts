@@ -1,4 +1,5 @@
 import type { KeyView } from '../ui/CareerKey';
+import { gameStore } from './store.js';
 
 /**
  * The career key, as this browser holds it.
@@ -27,7 +28,7 @@ interface Held {
 
 function read(): Held | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = gameStore.getItem(KEY);
     if (!raw) return null;
     const held = JSON.parse(raw) as Partial<Held>;
     const code = typeof held.code === 'string' ? held.code.trim() : '';
@@ -40,7 +41,7 @@ function read(): Held | null {
 }
 
 function write(held: Held) {
-  try { localStorage.setItem(KEY, JSON.stringify(held)); } catch { /* Then it is lost. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(held)); } catch { /* Then it is lost. */ }
 }
 
 /** A key just issued, kept so the player can be shown it more than once. */
@@ -59,7 +60,7 @@ export function markKeySaved() {
 
 /** A key replaced, or a record brought back that this browser has no key for. */
 export function forgetKey() {
-  try { localStorage.removeItem(KEY); } catch { /* Nothing to forget. */ }
+  try { gameStore.removeItem(KEY); } catch { /* Nothing to forget. */ }
 }
 
 /**

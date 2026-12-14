@@ -1,4 +1,5 @@
 import { today } from './visits';
+import { gameStore, tabStore } from './store.js';
 
 /**
  * Whether the game is being played in a private window.
@@ -118,7 +119,7 @@ export async function readSignals(): Promise<Signals> {
     heapLimit: read(() => memory?.jsHeapSizeLimit ?? null, null),
     serviceWorker: read(() => 'serviceWorker' in navigator, true),
     secure: read(() => window.isSecureContext, true),
-    remembered: read(() => rememberedBefore(localStorage.getItem(SEEN_KEY), today()), false),
+    remembered: read(() => rememberedBefore(gameStore.getItem(SEEN_KEY), today()), false),
   };
 }
 
@@ -133,12 +134,12 @@ export function rememberedBefore(held: string | null, day: string): boolean {
 
 /** Leaves today's mark, which is what a later visit reads to clear this browser. */
 export function markSeen() {
-  try { localStorage.setItem(SEEN_KEY, today()); } catch { /* Nothing to prove, then. */ }
+  try { gameStore.setItem(SEEN_KEY, today()); } catch { /* Nothing to prove, then. */ }
 }
 
 /** Whether the notice has already been read and waved past in this session. */
 export function noticeSeen(): boolean {
-  try { return sessionStorage.getItem(NOTICE_KEY) === '1'; } catch { return false; }
+  try { return tabStore.getItem(NOTICE_KEY) === '1'; } catch { return false; }
 }
 
 /**
@@ -147,7 +148,7 @@ export function noticeSeen(): boolean {
  * game asking twice.
  */
 export function markNoticeSeen() {
-  try { sessionStorage.setItem(NOTICE_KEY, '1'); } catch { /* Then it asks again. */ }
+  try { tabStore.setItem(NOTICE_KEY, '1'); } catch { /* Then it asks again. */ }
 }
 
 /**
@@ -195,9 +196,9 @@ function read<T>(act: () => T, fallback: T): T {
  * failure — the alternative is a player who never sees it at all.
  */
 export function hurtNoteSeen(): boolean {
-  try { return localStorage.getItem(HURT_NOTE_KEY) === '1'; } catch { return false; }
+  try { return gameStore.getItem(HURT_NOTE_KEY) === '1'; } catch { return false; }
 }
 export function markHurtNoteSeen() {
-  try { localStorage.setItem(HURT_NOTE_KEY, '1'); } catch { /* Told again next time, then. */ }
+  try { gameStore.setItem(HURT_NOTE_KEY, '1'); } catch { /* Told again next time, then. */ }
 }
 

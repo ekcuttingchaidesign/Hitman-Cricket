@@ -1,3 +1,4 @@
+import { gameStore } from './store.js';
 /**
  * When a player without a password is asked for one (the design: Figma
  * section 13, journeys A and B).
@@ -55,9 +56,9 @@ const KEY = 'hitman-password-nudge';
 
 /** End cards that carried the nudge and were not answered, in this browser. */
 export function readIgnored(): number {
-  try { const n = Number(localStorage.getItem(KEY)); return Number.isInteger(n) && n > 0 ? n : 0; } catch { return 0; }
+  try { const n = Number(gameStore.getItem(KEY)); return Number.isInteger(n) && n > 0 ? n : 0; } catch { return 0; }
 }
 
 export function writeIgnored(n: number) {
-  try { if (n > 0) localStorage.setItem(KEY, String(n)); else localStorage.removeItem(KEY); } catch { /* Counted again from nothing. */ }
+  try { if (n > 0) gameStore.setItem(KEY, String(n)); else gameStore.removeItem(KEY); } catch { /* Counted again from nothing. */ }
 }

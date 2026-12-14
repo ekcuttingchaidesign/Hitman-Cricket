@@ -1,4 +1,5 @@
 import { ON_PORTAL, PORTAL_TITLE } from './portal.js';
+import { gameStore } from './store.js';
 /**
  * The star rating, and when it is asked for.
  *
@@ -177,7 +178,7 @@ export function tierOf(stars: number): 'low' | 'mid' | 'high' | 'top' {
 
 export function readMemory(): RatingMemory {
   try {
-    const held = JSON.parse(localStorage.getItem(RATING_KEY) ?? 'null') as Partial<RatingMemory> | null;
+    const held = JSON.parse(gameStore.getItem(RATING_KEY) ?? 'null') as Partial<RatingMemory> | null;
     if (!held || typeof held !== 'object') return emptyMemory();
     return {
       rated: held.rated && typeof held.rated === 'object' ? held.rated : {},
@@ -190,5 +191,5 @@ export function readMemory(): RatingMemory {
 }
 
 export function writeMemory(memory: RatingMemory) {
-  try { localStorage.setItem(RATING_KEY, JSON.stringify(memory)); } catch { /* Then it may ask again one day. */ }
+  try { gameStore.setItem(RATING_KEY, JSON.stringify(memory)); } catch { /* Then it may ask again one day. */ }
 }

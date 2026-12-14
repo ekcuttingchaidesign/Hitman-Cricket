@@ -23,6 +23,7 @@
 
 import { SHOTS_STEP, shotsCompass } from './ShotsIntro';
 import { cta } from './Kit';
+import { gameStore } from '../game/store.js';
 
 export interface IntroStep {
   title: string;
@@ -135,7 +136,7 @@ const KEY = 'hitman-marathon-intro';
 export const INTRO_SHOWINGS = 2;
 
 /** Whether this browser should be shown the rules, by what it remembers. */
-export function introDue(read: () => string | null = () => localStorage.getItem(KEY)): boolean {
+export function introDue(read: () => string | null = () => gameStore.getItem(KEY)): boolean {
   try {
     const held = read();
     return held !== 'done' && (Number(held) || 0) < INTRO_SHOWINGS;
@@ -145,7 +146,7 @@ export function introDue(read: () => string | null = () => localStorage.getItem(
 /** One more showing, or done for good. A browser that cannot remember is not asked again this visit. */
 export function noteIntro(how: 'shown' | 'skipped') {
   try {
-    if (how === 'skipped') { localStorage.setItem(KEY, 'done'); return; }
-    localStorage.setItem(KEY, String((Number(localStorage.getItem(KEY)) || 0) + 1));
+    if (how === 'skipped') { gameStore.setItem(KEY, 'done'); return; }
+    gameStore.setItem(KEY, String((Number(gameStore.getItem(KEY)) || 0) + 1));
   } catch { /* Nothing to remember it in. */ }
 }

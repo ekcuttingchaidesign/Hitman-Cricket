@@ -1,3 +1,4 @@
+import { gameStore } from './store.js';
 /**
  * How often somebody comes back.
  *
@@ -89,11 +90,11 @@ export function daysBand(days: number): string {
  */
 export function readVisits(): { held: Visits | null; storable: boolean } {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = gameStore.getItem(KEY);
     // A write is attempted rather than assumed: Safari in a private window has
     // the API and throws on use, which is the case this is here to catch.
-    localStorage.setItem(KEY, raw ?? '');
-    if (!raw) { localStorage.removeItem(KEY); return { held: null, storable: true }; }
+    gameStore.setItem(KEY, raw ?? '');
+    if (!raw) { gameStore.removeItem(KEY); return { held: null, storable: true }; }
     return { held: JSON.parse(raw) as Visits, storable: true };
   } catch {
     return { held: null, storable: false };
@@ -101,5 +102,5 @@ export function readVisits(): { held: Visits | null; storable: boolean } {
 }
 
 export function writeVisits(visits: Visits) {
-  try { localStorage.setItem(KEY, JSON.stringify(visits)); } catch { /* A session remains playable without it. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(visits)); } catch { /* A session remains playable without it. */ }
 }

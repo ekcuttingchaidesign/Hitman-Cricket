@@ -1,3 +1,4 @@
+import { gameStore } from './store.js';
 /**
  * A buzz in the hand, where the phone will give one.
  *
@@ -47,11 +48,11 @@ function tick() {
  * game buzzes, the bat meeting the ball, Level Up, New #1 or a verdict.
  */
 export const HAPTICS_KEY = 'hitman-haptics';
-let hapticsOn = (() => { try { return localStorage.getItem(HAPTICS_KEY) !== 'off'; } catch { return true; } })();
+let hapticsOn = (() => { try { return gameStore.getItem(HAPTICS_KEY) !== 'off'; } catch { return true; } })();
 export const hapticsWanted = () => hapticsOn;
 export function setHaptics(on: boolean) {
   hapticsOn = on;
-  try { localStorage.setItem(HAPTICS_KEY, on ? 'on' : 'off'); } catch { /* For this visit, then. */ }
+  try { gameStore.setItem(HAPTICS_KEY, on ? 'on' : 'off'); } catch { /* For this visit, then. */ }
   if (!on) stopBuzz();
 }
 

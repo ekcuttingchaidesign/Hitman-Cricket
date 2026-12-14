@@ -1,4 +1,5 @@
 import type { Rating, RatedThing } from './rating';
+import { gameStore } from './store.js';
 
 /**
  * The questionnaire, as data.
@@ -531,11 +532,11 @@ export const FEEDBACK_KEY = 'hitman-feedback';
  * answered, because the alternative is silently never asking at all.
  */
 export function feedbackGiven(): boolean {
-  try { return localStorage.getItem(FEEDBACK_KEY) === '1'; } catch { return false; }
+  try { return gameStore.getItem(FEEDBACK_KEY) === '1'; } catch { return false; }
 }
 
 export function markFeedbackGiven() {
-  try { localStorage.setItem(FEEDBACK_KEY, '1'); } catch { /* Then it asks again one day. */ }
+  try { gameStore.setItem(FEEDBACK_KEY, '1'); } catch { /* Then it asks again one day. */ }
 }
 
 /**

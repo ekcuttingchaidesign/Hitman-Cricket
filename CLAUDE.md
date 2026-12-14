@@ -29,6 +29,32 @@ the rule is the check: it gives `…-claude-keen-ha-570be4-…` for
 `claude/keen-hamilton-81xri8`, which Vercel's own comment on that branch's
 pull request named.
 
+## The portal build: Playgama's Bridge
+
+`npm run build:portal` (`VITE_PORTAL=playgama`, into `dist-portal`) is Super
+Slogger Cricket for the game portals, published first on Playgama. Playgama
+takes a game only through its Bridge SDK (`@playgama/bridge`, shipped inside
+the build by its Vite plugin in local mode, with `playgama-bridge-config.json`
+beside index.html), and its rules have numbers (the developer console's
+checklist): the Bridge is initialised before the game is imported
+(`startBridge` in `src/game/bridge.ts`, first thing in `main.ts`), the loading
+progress is reported and `game_ready` sent once the loading screen has left
+the page, an interstitial is asked for at an innings' end and on CHANGE MODE
+(`breakAd`), the platform's pause and mute hold the sound (`GameAudio.hold`)
+and stop an innings on the pause sheet, Esc reaches nothing (caught on the
+window in `main.ts`), touch or keys go by the platform's device type
+(`touchScheme`), and no sound is made in code there (the synthesized knock and
+fallback are off).
+
+**Nothing saves to `localStorage`, `sessionStorage`, a cookie or IndexedDB
+directly.** Everything goes through `gameStore` and `tabStore`
+(`src/game/store.ts`): the browser's own on hitmancricket.in, and on a portal
+one record read from the Bridge's storage before the game loads and written
+back a moment after a change (Playgama 3.2.1). A new `localStorage.setItem`
+anywhere is a portal build moderation sends back. The Bridge keeps its own
+copy in `localStorage`, which is why the global is not swapped out.
+`scripts/playgama-check.mjs` walks all of it against the built folder.
+
 ## Going live
 
 `docs/LAUNCH.md` is the running order for shipping the career update: seed the

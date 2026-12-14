@@ -1,3 +1,4 @@
+import { touchScheme } from '../game/bridge';
 import { TITLE as BRAND_TITLE } from '../game/brand';
 import { KnockoutMoment, type MomentView, type MomentSound } from './KnockoutMoment';
 import { WatchView, type MatchOverView, type RingView, type WatchHeader } from './KnockoutWatch';
@@ -360,7 +361,7 @@ export class HUD {
   private onBoard = false;
   private $ = (id: string) => document.getElementById(id)!;
   constructor(root: HTMLElement, best: number, cover: { player?: Player | null } = {}) {
-    document.documentElement.classList.toggle('touch-device', matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+    document.documentElement.classList.toggle('touch-device', touchScheme() ?? (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0));
     // The cover fills the screen — on a desktop too, where the screen is the
     // phone-shaped column — so the scoreboard, the meter, the field labels and
     // the button row all wait until there is an innings to describe.
@@ -509,7 +510,7 @@ ${coverMarkup({ player: cover.player ?? null, board: coverBoardOf(best) })}
               <div id="camera-row" class="camera-picks" role="radiogroup" aria-labelledby="camera-label">${CAMERAS.map(c => `<button id="camera-${c.id}" class="camera-pick" type="button" role="radio" aria-checked="${c.id === 'classic'}"><img src="${CAMERA_PICTURES[c.id]}" alt="" loading="lazy" decoding="async"><span>${c.name}</span></button>`).join('')}</div>
               <p class="pause-counts">Only finished innings count toward your career.</p>
               <button id="feedback-pause" class="ghost-link hidden" type="button">Tell me what you think</button>
-              <span class="start-hint keyboard-only"><kbd>Esc</kbd> to resume · <kbd>R</kbd> to restart</span>
+              <span class="start-hint keyboard-only">${import.meta.env.VITE_PORTAL ? '' : '<kbd>Esc</kbd> to resume · '}<kbd>R</kbd> to restart</span>
               <p class="pause-credit">${import.meta.env.VITE_PORTAL
                 // The credit the licence asks for, as words: portals allow no links out of a game.
                 ? 'Music: Smiling Faces by Infraction. Crowd sounds by Gregor Quendel, CC BY 4.0'

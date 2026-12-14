@@ -1,4 +1,5 @@
 import { AVATARS } from '../config/board';
+import { gameStore } from './store.js';
 
 /**
  * The name and kit a player bats under.
@@ -20,7 +21,7 @@ export interface Player {
 /** What this browser last batted under, if it has batted under anything. */
 export function readPlayer(): Player | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = gameStore.getItem(KEY);
     if (!raw) return null;
     const held = JSON.parse(raw) as Partial<Player>;
     const name = typeof held.name === 'string' ? held.name.trim() : '';
@@ -35,7 +36,7 @@ export function readPlayer(): Player | null {
 
 /** Remembers the pair, so the next innings is one key rather than a form. */
 export function writePlayer(player: Player) {
-  try { localStorage.setItem(KEY, JSON.stringify(player)); } catch { /* A session remains playable without it. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(player)); } catch { /* A session remains playable without it. */ }
   written?.(player);
 }
 
@@ -62,11 +63,11 @@ const HAND = 'hitman-hand';
  * the question was asked.
  */
 export function readHand(): Hand {
-  try { return localStorage.getItem(HAND) === 'left' ? 'left' : 'right'; } catch { return 'right'; }
+  try { return gameStore.getItem(HAND) === 'left' ? 'left' : 'right'; } catch { return 'right'; }
 }
 
 export function writeHand(hand: Hand) {
-  try { localStorage.setItem(HAND, hand); } catch { /* Right-handed next time, which still plays. */ }
+  try { gameStore.setItem(HAND, hand); } catch { /* Right-handed next time, which still plays. */ }
 }
 
 const PROFILE = 'hitman-profile';
@@ -77,11 +78,11 @@ const PROFILE = 'hitman-profile';
  * who already had one is still shown the form once, to see it and carry on.
  */
 export function profileDone(): boolean {
-  try { return localStorage.getItem(PROFILE) === '1'; } catch { return false; }
+  try { return gameStore.getItem(PROFILE) === '1'; } catch { return false; }
 }
 
 export function markProfileDone() {
-  try { localStorage.setItem(PROFILE, '1'); } catch { /* Then it asks again, and is answered again. */ }
+  try { gameStore.setItem(PROFILE, '1'); } catch { /* Then it asks again, and is answered again. */ }
 }
 
 const PASSWORD = 'hitman-password';
@@ -91,13 +92,13 @@ const PASSWORD = 'hitman-password';
  * asked of the store again on the next load, since another phone can set one.
  */
 export function passwordKnown(): boolean {
-  try { return localStorage.getItem(PASSWORD) === '1'; } catch { return false; }
+  try { return gameStore.getItem(PASSWORD) === '1'; } catch { return false; }
 }
 
 export function markPasswordKnown() {
-  try { localStorage.setItem(PASSWORD, '1'); } catch { /* Then the store is asked again next time. */ }
+  try { gameStore.setItem(PASSWORD, '1'); } catch { /* Then the store is asked again next time. */ }
 }
 
 export function forgetPasswordKnown() {
-  try { localStorage.removeItem(PASSWORD); } catch { /* Nothing kept, nothing to forget. */ }
+  try { gameStore.removeItem(PASSWORD); } catch { /* Nothing kept, nothing to forget. */ }
 }

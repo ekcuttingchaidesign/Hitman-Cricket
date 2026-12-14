@@ -1,6 +1,7 @@
 import type { ShotOutcome } from './types';
 import { GROAN_SHAPE, type Cheer, type CheerSize, type Groan } from './crowd';
 import { ON_PORTAL } from './portal';
+import { gameStore } from './store.js';
 type Sound = 'hit' | 'boundary' | 'bounce' | 'wicket' | 'sledge' | 'edge' | 'stumps' | 'defeat' | KnockoutSound;
 /** Super Knockout's glass break (the owner's clips): three cracks spreading, then the shatter. */
 export type KnockoutSound = 'crack1' | 'crack2' | 'crack3' | 'shatter';
@@ -108,7 +109,7 @@ const SETTINGS: readonly SoundSetting[] = ['on', 'effects', 'off'];
  */
 const SOUND_KEY = 'hitman-sound';
 function settingBefore(): SoundSetting {
-  try { const held = localStorage.getItem(SOUND_KEY); return held === 'effects' || held === 'off' ? held : 'on'; } catch { return 'on'; }
+  try { const held = gameStore.getItem(SOUND_KEY); return held === 'effects' || held === 'off' ? held : 'on'; } catch { return 'on'; }
 }
 /**
  * The crowd's clips (see `assets/crowd/CREDITS.txt`): a murmur that loops, the
@@ -162,8 +163,8 @@ export const breaksStumps = (wicketType: ShotOutcome['wicketType'] | undefined) 
  * which still silences everything.
  */
 const CROWD_KEY = 'hitman-crowd', AMBIENCE_KEY = 'hitman-ambience';
-function switchedOn(key: string) { try { return localStorage.getItem(key) !== 'off'; } catch { return true; } }
-function keepSwitch(key: string, on: boolean) { try { if (on) localStorage.removeItem(key); else localStorage.setItem(key, 'off'); } catch { /* Not kept: on again next visit. */ } }
+function switchedOn(key: string) { try { return gameStore.getItem(key) !== 'off'; } catch { return true; } }
+function keepSwitch(key: string, on: boolean) { try { if (on) gameStore.removeItem(key); else gameStore.setItem(key, 'off'); } catch { /* Not kept: on again next visit. */ } }
 export class GameAudio {
   private context: AudioContext | null = null;
   /** The crowd's cheers and groans: see `setCrowd`. */
@@ -237,7 +238,7 @@ export class GameAudio {
     // Nothing is opened while the sound is off. An audio context holds an
     // output stream whether or not it is making a noise, and that is enough for
     // some phones to count the page as something playing.
-    if (this.disposed || this.muted || !this.open()) return;
+    if (this.disposed || this.muted || this.held || !this.open()) return;
     try {
       if (this.context!.state !== 'running') void this.context!.resume().catch(() => {});
       const silent = this.context!.createBufferSource();
@@ -277,7 +278,7 @@ export class GameAudio {
   step() { this.set(SETTINGS[(SETTINGS.indexOf(this.setting) + 1) % SETTINGS.length]); }
   set(setting: SoundSetting) {
     this.setting = setting;
-    try { if (setting === 'on') localStorage.removeItem(SOUND_KEY); else localStorage.setItem(SOUND_KEY, setting); } catch { /* Asked again next visit, then. */ }
+    try { if (setting === 'on') gameStore.removeItem(SOUND_KEY); else gameStore.setItem(SOUND_KEY, setting); } catch { /* Asked again next visit, then. */ }
     this.share();
     // Switching the music off stops it where it stands rather than rewinding
     // it: a player who muted to take a call and unmuted afterwards has not
@@ -347,6 +348,26 @@ export class GameAudio {
     return pending;
   }
   /** A tab that goes away takes the music with it, and gives it back. */
+  /** The portal's own hold on the sound (`hold`): an ad up, or the platform's mute. */
+  private held = false;
+  /**
+   * The portal holds the sound (Playgama's required step 5): while an ad is up,
+   * while its own sound switch is off, while the tab is away. Everything stops
+   * and the context lets go of the speaker; nothing plays until it is let go,
+   * and then the screen's music and the murmur pick up as `background` does.
+   */
+  hold(held: boolean) {
+    if (this.disposed || held === this.held) return;
+    this.held = held;
+    if (held) {
+      this.stop(); this.hush(false); this.silenceCrowd();
+      try { void this.context?.suspend().catch(() => {}); } catch { /* Closed. */ }
+      this.elements.forEach(element => { try { element.pause(); } catch { /* Gone. */ } });
+      return;
+    }
+    if (!this.muted) { try { void this.context?.resume().catch(() => {}); } catch { /* Closed. */ } }
+    if (!this.backgrounded) { this.resume(); this.startMurmur(); }
+  }
   background(hidden: boolean) {
     if (this.disposed || hidden === this.backgrounded) return;
     this.backgrounded = hidden;
@@ -365,7 +386,7 @@ export class GameAudio {
    */
   private resume(afterGesture = false) {
     const track = this.wanted;
-    if (!track || this.musicOff || this.backgrounded || this.disposed || this.broken.has(track)) return;
+    if (!track || this.musicOff || this.backgrounded || this.held || this.disposed || this.broken.has(track)) return;
     if (this.playing?.track === track) return;
     const context = this.plain.has(track) ? null : this.open();
     if (!context) { this.plain.add(track); this.resumeElement(track, afterGesture); return; }
@@ -550,7 +571,7 @@ export class GameAudio {
   }
   private startMurmur() {
     const ctx = this.context, buffer = this.crowdClips.get(MURMUR_CLIP);
-    if (this.murmur || !ctx || !buffer || this.muted || !this.ambienceOn || this.disposed || this.backgrounded || this.murmurLevel <= 0) return;
+    if (this.murmur || !ctx || !buffer || this.muted || !this.ambienceOn || this.disposed || this.backgrounded || this.held || this.murmurLevel <= 0) return;
     const source = ctx.createBufferSource(), gain = ctx.createGain(), now = ctx.currentTime;
     // The file is its own loop, its tail crossfaded into its head. The ends are
     // trimmed a touch inside it anyway, for a decoder that leaves the encoder's
@@ -673,7 +694,7 @@ export class GameAudio {
    * and a low knock under a middled one.
    */
   play(kind: Sound, voice?: { rate: readonly [number, number]; gain: number; thock: number }) {
-    if (!this.context || this.muted || this.disposed) return;
+    if (!this.context || this.muted || this.disposed || this.held) return;
     const ctx = this.context, buffer = this.buffers.get(kind);
     this.struck++; this.lastStrike = `${kind}@${ctx.state}`;
     // Safari holds a page's sound when another app takes the speaker — music
@@ -689,13 +710,16 @@ export class GameAudio {
       if (voice) source.playbackRate.value = voice.rate[0] + Math.random() * (voice.rate[1] - voice.rate[0]);
       const gain = ctx.createGain(); gain.gain.value = .85 * (voice?.gain ?? 1);
       source.connect(gain); gain.connect(ctx.destination); this.sources.add(source); source.start();
-      if (voice?.thock) this.thock(voice.thock);
+      // Not on a portal: Playgama refuses sound made in code (rule 3.3.2), and the clip is the stroke.
+      if (voice?.thock && !ON_PORTAL) this.thock(voice.thock);
       source.onended = () => { this.sources.delete(source); source.disconnect(); gain.disconnect(); };
       return;
     }
     // The synthesized fallback is an impact, not a voice: there is nothing
     // sensible to make of a sledge or a defeat without its clip, so they stay silent.
     if (kind === 'sledge' || kind === 'defeat') return;
+    // A portal plays its clips or nothing (Playgama 3.3.2: no sound made in code).
+    if (ON_PORTAL) return;
     const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = kind === 'hit' || kind === 'edge' ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(kind === 'edge' ? 1550 : kind === 'hit' ? 720 : kind === 'wicket' || kind === 'stumps' ? 170 : kind === 'boundary' ? 540 : 240, now);
@@ -710,7 +734,7 @@ export class GameAudio {
    * without its clip; nothing is synthesized for glass.
    */
   layer(kind: KnockoutSound, gain = .85) {
-    if (!this.context || this.muted || this.disposed) return;
+    if (!this.context || this.muted || this.disposed || this.held) return;
     const ctx = this.context, buffer = this.buffers.get(kind);
     if (!buffer) return;
     if (ctx.state !== 'running') { try { void ctx.resume().catch(() => {}); } catch { /* Closed. */ } }

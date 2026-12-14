@@ -2,6 +2,7 @@ import type { Film } from '../ui/Lottie';
 import { diwaliOn } from './diwali';
 import type { ReelShot } from './ShotReel';
 import type { CamShow } from './CameraShow';
+import { gameStore } from './store.js';
 
 /**
  * What changed, told the way a story is told.
@@ -306,7 +307,7 @@ const CHECKS = 9;
 /** The counts this browser holds, by update. */
 function held(): Map<string, number> {
   const counts = new Map<string, number>();
-  const raw = localStorage.getItem(KEY);
+  const raw = gameStore.getItem(KEY);
   for (const part of raw ? raw.split(',') : []) {
     const [update, count] = part.split(':');
     const times = Number(count);
@@ -345,6 +346,6 @@ export function markWhatsNewShown() {
     counts.set(UPDATE, whatsNewShown() + 1);
     // Only the updates still told are kept; an older update's count goes.
     const kept = [...counts].filter(([update]) => KEPT_UPDATES.includes(update) || update === UPDATE);
-    localStorage.setItem(KEY, kept.map(([update, times]) => `${update}:${times}`).join(','));
+    gameStore.setItem(KEY, kept.map(([update, times]) => `${update}:${times}`).join(','));
   } catch { /* Then it asks again. */ }
 }

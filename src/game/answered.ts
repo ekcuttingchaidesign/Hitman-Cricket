@@ -5,6 +5,7 @@
  * Kept in this browser, by handle and mode, for as long as a card can stand.
  */
 import type { CareerMode } from './career';
+import { gameStore } from './store.js';
 
 const KEY = 'hitman-answered';
 
@@ -18,7 +19,7 @@ const keyOf = (handle: string, mode: CareerMode) => `${handle}:${mode}`;
 
 export function readAnswered(): Answered {
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as unknown;
+    const stored = JSON.parse(gameStore.getItem(KEY) ?? '{}') as unknown;
     return stored && typeof stored === 'object' ? stored as Answered : {};
   } catch {
     return {};
@@ -29,7 +30,7 @@ export function readAnswered(): Answered {
 export function noteAnswered(handle: string, mode: CareerMode, now = Date.now()): void {
   const kept = Object.fromEntries(Object.entries(readAnswered()).filter(([, at]) => now - at < HEADLINE_MS));
   kept[keyOf(handle, mode)] = now;
-  try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* The card stands its two days instead. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(kept)); } catch { /* The card stands its two days instead. */ }
 }
 
 /** Whether an event was answered by an innings played after it. */

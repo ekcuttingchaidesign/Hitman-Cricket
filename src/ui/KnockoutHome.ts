@@ -8,6 +8,7 @@
  */
 import { cta, icon } from './Kit';
 import { KNOCKOUT } from '../game/knockout';
+import { gameStore } from '../game/store.js';
 
 export const KNOCKOUT_MARK = new URL('../assets/knockout/mark.webp', import.meta.url).href;
 export const KNOCKOUT_HERO = new URL('../assets/knockout/hero.webp', import.meta.url).href;
@@ -24,7 +25,7 @@ export interface KnockoutHomeCareer { weekPoints: number; bestPlace: number; win
 const TALLY_KEY = 'hitman-knockout';
 export function readTally(): KnockoutTally {
   try {
-    const kept = JSON.parse(localStorage.getItem(TALLY_KEY) ?? 'null');
+    const kept = JSON.parse(gameStore.getItem(TALLY_KEY) ?? 'null');
     if (kept && typeof kept.played === 'number') {
       return { played: Math.max(0, kept.played | 0), best: typeof kept.best === 'number' ? kept.best : null, wins: Math.max(0, kept.wins | 0) };
     }
@@ -34,14 +35,14 @@ export function readTally(): KnockoutTally {
 /** One finished room added to the tally: the place it ended in. */
 export function tallyRoom(place: number, kept: KnockoutTally = readTally()): KnockoutTally {
   const next = { played: kept.played + 1, best: kept.best === null ? place : Math.min(kept.best, place), wins: kept.wins + (place === 1 ? 1 : 0) };
-  try { localStorage.setItem(TALLY_KEY, JSON.stringify(next)); } catch { /* Kept for this visit only. */ }
+  try { gameStore.setItem(TALLY_KEY, JSON.stringify(next)); } catch { /* Kept for this visit only. */ }
   return next;
 }
 
 /** Whether a browser has seen how it works: it opens by itself the first time a player chooses Super Knockout. */
 const RULES_SEEN_KEY = 'hitman-knockout-rules';
-export function rulesSeen(): boolean { try { return localStorage.getItem(RULES_SEEN_KEY) === '1'; } catch { return true; } }
-export function markRulesSeen(): void { try { localStorage.setItem(RULES_SEEN_KEY, '1'); } catch { /* Shown again next time. */ } }
+export function rulesSeen(): boolean { try { return gameStore.getItem(RULES_SEEN_KEY) === '1'; } catch { return true; } }
+export function markRulesSeen(): void { try { gameStore.setItem(RULES_SEEN_KEY, '1'); } catch { /* Shown again next time. */ } }
 
 /**
  * BETA, on the poster and on the card under the rail (the owner's word, 24 November 2026): the mode is being played

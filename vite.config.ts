@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
+import playgamaBridge from '@playgama/bridge/vite';
 import { memoryChallenges, memoryStore } from './src/server/memory-store';
 import type { SurviveInnings } from './src/game/survive-board';
 import {
@@ -583,6 +584,8 @@ function bootMarkup(poster: string, logo: string, face: string): string {
         #boot{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#0b0c0e;color:#fff;font-family:Outfit,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
           --u:clamp(.82px,calc(100vw / 402),1.2px);transition:opacity .4s ease}
         #boot.is-gone{opacity:0;pointer-events:none}
+        /* Nothing of the game shows before the portal's Bridge is up (Playgama's startup order): main.ts adds is-up. */
+        #boot:not(.is-up){visibility:hidden}
         #boot *{box-sizing:border-box}
         #boot .bt-art{position:absolute;inset:0;background:url('${poster}') 50% 30%/cover no-repeat;filter:blur(16px) saturate(1.1);transform:scale(1.12)}
         #boot .bt-dim{position:absolute;inset:0;background:linear-gradient(180deg,#05070a99 0%,#05070a40 20%,#0b0c0e33 52%,#0b0c0ee0 74%,#0b0c0e 100%)}
@@ -666,28 +669,29 @@ function bootMarkup(poster: string, logo: string, face: string): string {
             goal = Math.max(goal, part); shown = Math.max(shown, Math.min(part, 99));
             if (part < 100) { if (!asking) draw(); return; }
             done = true; shown = 100; asking = false; draw(); clearInterval(creep); clearInterval(tips); clearTimeout(slow);
-            try { sessionStorage.removeItem(RETRY); } catch (e) {}
+            forgetRetry();
             setTimeout(function () { boot.classList.add('is-gone'); setTimeout(function () { boot.remove(); }, still ? 0 : 420); }, still ? 0 : 260);
           };
           // A part of the game that would not load (the page script, a chunk of it, a preload):
           // one reload by itself, and then the bar becomes a key to try again. Without this the
           // screen stood still for good, which a portal counts as a crash in loading.
-          var RETRY = 'ss-boot-retry', asking = false;
+          // Counted in the address, never in the page's storage, which a portal does not allow (Playgama 3.2.1).
+          var RETRY = '#ss-boot-retry', asking = false;
+          var forgetRetry = function () { if (location.hash === RETRY) try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} };
           var ask = function (why) {
             asking = true; clearInterval(creep); clearInterval(tips);
-            boot.classList.add('is-failed'); fill.style.width = '100%'; label.textContent = 'TAP TO RETRY';
+            boot.classList.add('is-failed', 'is-up'); fill.style.width = '100%'; label.textContent = 'TAP TO RETRY';
             tip.classList.remove('is-out');
             tip.innerHTML = '<span class="bt-chip">' + (why === 'slow' ? 'SLOW' : 'OOPS') + '</span><span class="bt-line">'
               + (why === 'slow' ? 'This is taking longer than usual.' : 'The connection dropped while loading.') + '</span>';
             var bar = boot.querySelector('.bt-bar');
             bar.setAttribute('role', 'button'); bar.tabIndex = 0;
-            var again = function () { try { sessionStorage.removeItem(RETRY); } catch (e) {} location.reload(); };
+            var again = function () { forgetRetry(); location.reload(); };
             bar.onclick = again; bar.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') again(); };
           };
           window.__bootFail = function () {
             if (done) return;
-            var tries = 0; try { tries = Number(sessionStorage.getItem(RETRY)) || 0; } catch (e) {}
-            if (tries < 1) { try { sessionStorage.setItem(RETRY, String(tries + 1)); } catch (e) {} location.reload(); return; }
+            if (location.hash !== RETRY) { location.hash = RETRY; location.reload(); return; }
             ask('dropped');
           };
           addEventListener('error', function (e) {
@@ -707,6 +711,31 @@ function bootMarkup(poster: string, logo: string, face: string): string {
 }
 
 /**
+ * `playgama-bridge-config.json`, next to index.html in the portal build, where the
+ * Bridge reads it (Playgama's required step 1). Only the interstitials are set:
+ * the two places the game stops for one (`breakAd` in src/game/bridge.ts), and the
+ * Bridge's own interval between them, which moderation expects left alone.
+ */
+export const BRIDGE_CONFIG = {
+  advertisement: {
+    interstitial: {
+      preloadOnStart: 'innings_end',
+      placementFallback: 'innings_end',
+      placements: [{ id: 'innings_end' }, { id: 'to_menu' }],
+    },
+  },
+};
+function bridgeConfig(): Plugin {
+  return {
+    name: 'hitman-bridge-config',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'playgama-bridge-config.json', source: `${JSON.stringify(BRIDGE_CONFIG, null, 2)}\n` });
+    },
+  };
+}
+
+/**
  * What the portal build keeps of `public/`, which Vite otherwise copies whole:
  * the files its three modes ask for at run time and nothing else. The rest is
  * stories, Rival Matches, Super Knockout and Super10 (none of which it plays),
@@ -716,6 +745,9 @@ function bootMarkup(poster: string, logo: string, face: string): string {
  * A new file in `public/` that the portal build needs goes on this list.
  */
 const PORTAL_PUBLIC = [
+  // Playgama's Bridge, shipped inside the build (rule 1.2.5), and its config beside index.html (required step 1).
+  /^playgama-bridge\.js$/,
+  /^playgama-bridge-config\.json$/,
   /^avatars\/avatar_\d+\.webp$/,
   /^lotties\/fireworks\.json$/,
   /^cover_slogger\.mp3$/,
@@ -754,7 +786,7 @@ export default defineConfig({
   // Unset anywhere off Vercel, which the page reads as not production, as the
   // functions read their key prefix.
   define: { 'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? '') },
-  plugins: [boardEndpoints(), noCounter(), portalPage(), portalBoot(), portalPrune()],
+  plugins: [boardEndpoints(), noCounter(), ...(process.env.VITE_PORTAL ? [playgamaBridge({ mode: 'local' }), bridgeConfig()] : []), portalPage(), portalBoot(), portalPrune()],
   // Git worktrees get made inside `.claude/`, and a worktree is a whole second
   // copy of this repository — tests included. Left to its default globs vitest
   // collects those copies too, so one checkout's run reports another checkout's

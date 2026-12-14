@@ -1,3 +1,4 @@
+import { touchScheme } from '../game/bridge';
 /**
  * The portal build's two layouts (`src/portal-land.css`, the Figma file's
  * "For game portals" page): a portal shows the game in a frame of its own
@@ -13,7 +14,8 @@ export const LANDSCAPE = 1.2;
 export function watchLayout(app: HTMLElement): void {
   const body = document.body;
   const coarse = matchMedia('(pointer:coarse)');
-  const keys = () => body.classList.toggle('keys', !coarse.matches);
+  // The platform's device type where its Bridge says one (Playgama 1.5.4), the pointer otherwise.
+  const keys = () => body.classList.toggle('keys', !(touchScheme() ?? coarse.matches));
   const shape = () => {
     const { width, height } = app.getBoundingClientRect();
     const land = height > 0 && width / height >= LANDSCAPE;

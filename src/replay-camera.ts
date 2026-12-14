@@ -27,6 +27,7 @@ import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, 
 import type { CameraPose } from './game/ShotReel';
 import type { Delivery } from './game/types';
 import type { GroundName } from './scene/grounds';
+import { gameStore } from './game/store.js';
 
 type Vec = [number, number, number];
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -294,8 +295,8 @@ onGroup('preset', v => { setMoving(false); put(PRESETS[v].shot); });
 // start with, switched here, kept in this browser, and copied out to hand over.
 const CHOICES_KEY = 'replay-camera-choices';
 let choices: Record<ReplayStroke, string[]> = Object.fromEntries(REPLAY_STROKES.map(f => [f, [...STROKE_CAMERAS[f]]])) as unknown as Record<ReplayStroke, string[]>;
-try { const kept = JSON.parse(localStorage.getItem(CHOICES_KEY) ?? 'null'); if (kept) choices = { ...choices, ...kept }; } catch { /* The game's, then. */ }
-const keepChoices = () => { try { localStorage.setItem(CHOICES_KEY, JSON.stringify(choices)); } catch { /* For this visit. */ } };
+try { const kept = JSON.parse(gameStore.getItem(CHOICES_KEY) ?? 'null'); if (kept) choices = { ...choices, ...kept }; } catch { /* The game's, then. */ }
+const keepChoices = () => { try { gameStore.setItem(CHOICES_KEY, JSON.stringify(choices)); } catch { /* For this visit. */ } };
 const FAMILY_NAMES: Record<ReplayStroke, string> = { cover: 'Cover drive', pull: 'Pull, hook and pull off the spinner', cut: 'Square cut', spincut: 'Cut off the spinner', latecut: 'Late cut', scoop: 'Scoop', reverse: 'Reverse scoop',
   straight: 'Straight six', on: 'On drive six', flick: 'Flick', sweep: 'Sweep', slog: 'Slog sweep', charge: 'The charge', bowled: 'Bowled', punch: 'Back-foot punch', heli: 'Helicopter', mistimed: 'Mistimed for four or six' };
 function drawChoices() {
@@ -365,8 +366,8 @@ const KEY = 'replay-camera-angles';
 interface Saved { name: string; shot: Shot; start: Shot | null; end: Shot | null; version: CoverVersion; stroke?: string }
 const strokeLabel = () => stroke === 'cover' ? `cover drive v${version}` : `${BALLS[stroke].name.toLowerCase()} (${BALLS[stroke].family})`;
 let saved: Saved[] = [];
-try { saved = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { saved = []; }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* For this visit, then. */ } };
+try { saved = JSON.parse(gameStore.getItem(KEY) ?? '[]'); } catch { saved = []; }
+const keep = () => { try { gameStore.setItem(KEY, JSON.stringify(saved)); } catch { /* For this visit, then. */ } };
 function drawSaved() {
   const list = $('saved');
   list.replaceChildren(...saved.map((s, i) => {

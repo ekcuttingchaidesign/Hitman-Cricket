@@ -1,4 +1,5 @@
 import { browserStores, isPlayerId, mintedAt, PLAYER_KEY, type IdStore } from './identity';
+import { gameStore, type KeyStore } from './store.js';
 
 /**
  * Moving the game from the Vercel address to its own domain without losing
@@ -61,7 +62,7 @@ export function moving(where: { hostname: string } = location, origin = homeOrig
  * Gathers everything, without minting anything: a browser that has never been
  * here has nothing to carry, and should arrive at the new address as new.
  */
-export async function packUp(stores: readonly IdStore[] = browserStores(), storage: Storage | null = safeLocal(), waitMs = 800): Promise<Parcel> {
+export async function packUp(stores: readonly IdStore[] = browserStores(), storage: KeyStore | null = safeLocal(), waitMs = 800): Promise<Parcel> {
   const local: Record<string, string> = {};
   try {
     if (storage) {
@@ -151,8 +152,8 @@ export async function moveIn(stores: readonly IdStore[] = browserStores()): Prom
   if (parcel.id) await Promise.all(stores.map(store => within(1500, () => store.write(parcel.id!))));
 }
 
-function safeLocal(): Storage | null {
-  try { return localStorage; } catch { return null; }
+function safeLocal(): KeyStore | null {
+  try { return gameStore; } catch { return null; }
 }
 
 /** A store's answer, or null if it throws or takes longer than it is given. */

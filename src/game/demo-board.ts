@@ -9,6 +9,7 @@ import {
 } from './career';
 import type { CareerRow } from '../server/career-store';
 import type { RivalsRow } from '../server/challenge-store';
+import { tabStore } from './store.js';
 
 /**
  * A board with fifty people on it, made up on the spot.
@@ -263,10 +264,10 @@ export function demoWanted(): boolean {
     const hashed = location.hash.replace('#', '').toLowerCase() === 'demo';
     if (asked !== null || hashed) {
       const on = hashed || asked === '' || asked === '1' || asked?.toLowerCase() === 'true';
-      sessionStorage.setItem(DEMO_KEY, on ? '1' : '0');
+      tabStore.setItem(DEMO_KEY, on ? '1' : '0');
       return on;
     }
-    return sessionStorage.getItem(DEMO_KEY) === '1';
+    return tabStore.getItem(DEMO_KEY) === '1';
   } catch {
     // No storage: the flag still works, it just does not survive a link.
     const asked = new URLSearchParams(location.search).get('demo');

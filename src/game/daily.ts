@@ -1,3 +1,4 @@
+import { gameStore } from './store.js';
 /**
  * The portal build's daily challenge (Figma "For game portals", v14: the
  * daily challenge and a target to beat). One challenge a day, the same for
@@ -161,7 +162,7 @@ export const targetOf = (best: number) => Math.max(best + 1, 20);
 const KEY = 'ss-daily';
 export function readDaily(): DailyState {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<DailyState> | null;
+    const raw = JSON.parse(gameStore.getItem(KEY) ?? 'null') as Partial<DailyState> | null;
     if (!raw) return EMPTY_DAILY;
     const days = (raw.done ?? []).filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d));
     const granted = (raw.granted ?? []).filter((k): k is string => typeof k === 'string');
@@ -169,5 +170,5 @@ export function readDaily(): DailyState {
   } catch { return EMPTY_DAILY; }
 }
 export function writeDaily(state: DailyState) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* Played on, kept nowhere. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(state)); } catch { /* Played on, kept nowhere. */ }
 }

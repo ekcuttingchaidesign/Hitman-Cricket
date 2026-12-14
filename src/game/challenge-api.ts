@@ -3,6 +3,7 @@ import { handleOf, isHandle } from './handle';
 import type { ChallengeMode, ChallengeState, InviteView, PlayerStatus, RivalsRecord, RivalsRow } from '../server/challenge-store';
 import type { Look } from './dressing-ids';
 import { readDressing } from './dressing-store';
+import { gameStore } from './store.js';
 
 export type { ChallengeMode, InviteState, InviteView, RivalsRecord, RivalsRow } from '../server/challenge-store';
 
@@ -272,7 +273,7 @@ export function holdUnsent(unsent: Unsent) { write(UNSENT_KEY, unsent); }
 
 export function readUnsent(): Unsent | null {
   try {
-    const held = JSON.parse(localStorage.getItem(UNSENT_KEY) ?? 'null') as Partial<Unsent> | null;
+    const held = JSON.parse(gameStore.getItem(UNSENT_KEY) ?? 'null') as Partial<Unsent> | null;
     if (!held || typeof held.code !== 'string' || typeof held.card !== 'string') return null;
     return {
       code: held.code,
@@ -285,7 +286,7 @@ export function readUnsent(): Unsent | null {
 }
 
 export function clearUnsent() {
-  try { localStorage.removeItem(UNSENT_KEY); } catch { /* Then it is retried once more. */ }
+  try { gameStore.removeItem(UNSENT_KEY); } catch { /* Then it is retried once more. */ }
 }
 
 /**
@@ -323,7 +324,7 @@ export function recordResult(entry: RivalryEntry) {
 
 export function rivalryEntries(): RivalryEntry[] {
   try {
-    const held = JSON.parse(localStorage.getItem(RIVALRY_KEY) ?? '[]') as unknown;
+    const held = JSON.parse(gameStore.getItem(RIVALRY_KEY) ?? '[]') as unknown;
     if (!Array.isArray(held)) return [];
     return held.filter((one): one is RivalryEntry =>
       !!one && typeof one === 'object' && typeof (one as RivalryEntry).code === 'string'
@@ -344,13 +345,13 @@ export function rivalryWith(handle: string): RivalryEntry[] {
 
 function strings(key: string): string[] {
   try {
-    const held = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown;
+    const held = JSON.parse(gameStore.getItem(key) ?? '[]') as unknown;
     return Array.isArray(held) ? held.filter((one): one is string => typeof one === 'string') : [];
   } catch { return []; }
 }
 
 function write(key: string, value: unknown) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* A session remains playable without it. */ }
+  try { gameStore.setItem(key, JSON.stringify(value)); } catch { /* A session remains playable without it. */ }
 }
 
 /**

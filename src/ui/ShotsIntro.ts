@@ -1,5 +1,6 @@
 import type { IntroStep } from './MarathonIntro';
 import { today } from '../game/visits';
+import { gameStore } from '../game/store.js';
 
 /**
  * How to hit, the first time somebody bats: one coachmark over the ground
@@ -207,19 +208,19 @@ export const KEEPER_STEP: IntroStep = {
 };
 const KEEPER_KEY = 'hitman-keeper-intro';
 /** Whether the keeper's card is still to be shown in this browser. One that cannot remember is never shown it, or it would be every spinner's over. */
-export function keeperIntroDue(read: (key: string) => string | null = key => localStorage.getItem(key)) {
+export function keeperIntroDue(read: (key: string) => string | null = key => gameStore.getItem(key)) {
   try { return !read(KEEPER_KEY); } catch { return false; }
 }
 export function noteKeeperIntro() {
-  try { localStorage.setItem(KEEPER_KEY, 'done'); } catch { /* Nothing to remember it in. */ }
+  try { gameStore.setItem(KEEPER_KEY, 'done'); } catch { /* Nothing to remember it in. */ }
 }
 const FIELD_KEY = 'hitman-field-intro';
 /** Whether the field map's card is still to be shown in this browser. */
 export function fieldIntroDue() {
-  try { return !localStorage.getItem(FIELD_KEY); } catch { return false; }
+  try { return !gameStore.getItem(FIELD_KEY); } catch { return false; }
 }
 export function noteFieldIntro() {
-  try { localStorage.setItem(FIELD_KEY, 'done'); } catch { /* Nothing to remember it in. */ }
+  try { gameStore.setItem(FIELD_KEY, 'done'); } catch { /* Nothing to remember it in. */ }
 }
 
 const KEY = 'hitman-shots-intro';
@@ -251,7 +252,7 @@ export function playedBefore(read: (key: string) => string | null, day = today()
  * nothing, and one that cannot remember is shown nothing either, or it would
  * be shown them every innings.
  */
-export function howToDue(meter: boolean, read: (key: string) => string | null = key => localStorage.getItem(key), day = today()): IntroStep[] {
+export function howToDue(meter: boolean, read: (key: string) => string | null = key => gameStore.getItem(key), day = today()): IntroStep[] {
   try {
     const seen = read(KEY);
     if (seen === 'done') return [];
@@ -264,7 +265,7 @@ export function howToDue(meter: boolean, read: (key: string) => string | null = 
 /** What has now been shown, counted when it goes up, like the Marathon's. */
 export function noteHowTo(confidence: boolean) {
   try {
-    if (confidence) localStorage.setItem(KEY, 'done');
-    else if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, 'swipes');
+    if (confidence) gameStore.setItem(KEY, 'done');
+    else if (!gameStore.getItem(KEY)) gameStore.setItem(KEY, 'swipes');
   } catch { /* Nothing to remember it in. */ }
 }

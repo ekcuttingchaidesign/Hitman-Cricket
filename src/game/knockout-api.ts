@@ -1,6 +1,7 @@
 import { handleOf } from './handle';
 import type { MatchInviteView, MatchMember, MatchView } from '../server/knockout-store';
 import type { KnockoutBoards, KnockoutStanding } from '../server/knockout-ledger';
+import { tabStore } from './store.js';
 
 export type { MatchInviteView, MatchMember, MatchView } from '../server/knockout-store';
 export type { MatchResult as StoredResult, MatchResultRow } from '../server/knockout-result';
@@ -161,7 +162,7 @@ export class MatchLink {
 
 /** The match this browser is in, kept for a reload in the lobby or mid-match. */
 const MATCH_KEY = 'hitman-match';
-export function keptMatch(): string | null { try { return sessionStorage.getItem(MATCH_KEY); } catch { return null; } }
+export function keptMatch(): string | null { try { return tabStore.getItem(MATCH_KEY); } catch { return null; } }
 export function keepMatch(code: string | null) {
-  try { if (code) sessionStorage.setItem(MATCH_KEY, code); else sessionStorage.removeItem(MATCH_KEY); } catch { /* Kept for this page only. */ }
+  try { if (code) tabStore.setItem(MATCH_KEY, code); else tabStore.removeItem(MATCH_KEY); } catch { /* Kept for this page only. */ }
 }

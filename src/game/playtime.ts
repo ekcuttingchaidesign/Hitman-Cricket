@@ -1,3 +1,4 @@
+import { gameStore } from './store.js';
 /**
  * How long a player bats in a day and in a week.
  *
@@ -81,7 +82,7 @@ export function batting(held: Playtime | null, day: string, ms: number): { playt
 /** What this browser has kept, or null for nothing or nothing readable. */
 export function readPlaytime(): Playtime | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = gameStore.getItem(KEY);
     return raw ? JSON.parse(raw) as Playtime : null;
   } catch {
     return null;
@@ -89,5 +90,5 @@ export function readPlaytime(): Playtime | null {
 }
 
 export function writePlaytime(playtime: Playtime) {
-  try { localStorage.setItem(KEY, JSON.stringify(playtime)); } catch { /* A session remains playable without it. */ }
+  try { gameStore.setItem(KEY, JSON.stringify(playtime)); } catch { /* A session remains playable without it. */ }
 }
