@@ -58,8 +58,10 @@ copy in `localStorage`, which is why the global is not swapped out.
 ### The portal's Choose a mode, and its board
 
 The portal build has its own Choose a mode (`src/ui/PortalModes.ts`,
-`src/portal-modes.css`; Figma page "Crazygames Build", section M12: the phone
-`1612:10327`, the desktop `1612:10747`, the six states of its card), drawn
+`src/portal-modes.css`; Figma page "Playgama build", under APPROVED, section
+M12: the phone `1612:10327`, the desktop `1612:10747`, the six states of its
+card; only what stands under APPROVED is to be built, and the page "CrazyGames
+build · archive" is the first portal build's, kept for the record), drawn
 inside the game's `#modes`, whose own picker is still in the page and out of
 sight: every tile presses the mode's own key (`data-go`), so nothing the game
 hangs on those keys changed. `main.ts` loads the module only in a portal
