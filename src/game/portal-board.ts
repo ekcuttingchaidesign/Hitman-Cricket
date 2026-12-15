@@ -110,7 +110,7 @@ export const LIST_FULL = 10;
  * may not be among them yet (a post takes a moment), so the place is counted
  * from the scores above theirs, never looked up by id.
  */
-export function standingOf(entries: readonly BoardEntry[], best: number, shown: number | null, mode: BoardMode = 'CLASSIC'): Standing {
+export function standingOf(entries: readonly Pick<BoardEntry, 'score'>[], best: number, shown: number | null, mode: BoardMode = 'CLASSIC'): Standing {
   const scores = entries.map(entry => entry.score).filter(score => Number.isFinite(score)).sort((a, b) => b - a);
   if (best <= 0) return { rank: null, moved: 0, line: scores.length ? `Bat ${a(mode)} to get on` : 'Be the first on it' };
   const lowest = scores[scores.length - 1];
@@ -129,4 +129,28 @@ export function standingOf(entries: readonly BoardEntry[], best: number, shown: 
   }
   const above = ahead[ahead.length - 1];
   return { rank, moved, line: `Score ${above + 1} to take #${rank - 1}` };
+}
+
+/** What the boards' dock (and the wide strip) says: where the player is, or what gets them on. */
+export interface Dock { rank: number | null; line: string; detail: string; score: number | null }
+
+/**
+ * The dock's line for a board as drawn: `rows` best first (null while asked
+ * for), `mine` the player's own row among them (-1 for none), `best` their
+ * best this week as the device keeps it. A best the rows do not carry yet (a
+ * post takes a moment) is placed by the scores above it, as the tile's is.
+ */
+export function dockOf(board: Pick<BoardDef, 'mode' | 'name'>, tab: 'weekly' | 'permanent', rows: readonly { rank: number; score: number }[] | null, mine: number, best: number, reset: string): Dock {
+  const not = `Not on the ${board.name} board yet`, when = tab === 'weekly' ? 'this week' : 'all time';
+  if (!rows) return { rank: null, line: best > 0 && tab === 'weekly' ? 'Finding your place' : not, detail: tab === 'weekly' ? reset : 'All time', score: null };
+  if (mine >= 0 && rows[mine]) {
+    const row = rows[mine], above = rows[mine - 1];
+    const gap = above ? above.score - row.score : 0;
+    const next = !above ? standingOf(rows, row.score, null, board.mode).line
+      : gap > 0 ? `${gap} behind #${above.rank}` : `Level with #${above.rank}`;
+    return { rank: row.rank, line: `You are #${row.rank} on the ${board.name} board`, detail: `${row.score} runs · ${next} · ${when}`, score: row.score };
+  }
+  const standing = standingOf(rows, tab === 'weekly' ? best : 0, null, board.mode);
+  if (standing.rank !== null) return { rank: standing.rank, line: `You are #${standing.rank} on the ${board.name} board`, detail: `${best} runs · ${standing.line} · ${when}`, score: best };
+  return { rank: null, line: not, detail: tab === 'weekly' ? `${standing.line} · ${reset}` : standing.line, score: tab === 'weekly' && best > 0 ? best : null };
 }

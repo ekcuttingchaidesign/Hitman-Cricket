@@ -212,43 +212,10 @@ body.portal .pm-mouse::after{content:'';position:absolute;left:50%;top:calc(var(
 body.portal .pm-arrows{display:flex;gap:calc(var(--u) * 3)}
 body.portal .pm-arrows .pm-kbd{min-width:calc(var(--u) * 20);font-size:calc(var(--u) * 11)}
 
-/* The board, opened from its tile: the week's rows, or all time. */
-body.portal .pb{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:#04080fb8}
-body.portal .pb.hidden{display:none}
-body.portal .pb-sheet{
-  display:flex;flex-direction:column;width:min(100%,calc(var(--u) * 402));max-height:88%;padding:calc(var(--u) * 16) calc(var(--u) * 16) calc(var(--u) * 20);
-  border:1px solid #7f8fa84d;border-bottom:0;border-radius:calc(var(--u) * 20) calc(var(--u) * 20) 0 0;background:linear-gradient(#141c2b,#070f1b);
-  font-family:var(--f-ui);color:#fff
-}
-body.portal.land .pb{align-items:center}
-body.portal.land .pb-sheet{border-bottom:1px solid #7f8fa84d;border-radius:calc(var(--u) * 20);max-height:92%}
-body.portal .pb-top{display:flex;align-items:center;gap:calc(var(--u) * 10)}
-body.portal .pb-top h3{flex:1;margin:0;font:400 calc(var(--u) * 20)/1 var(--f-display);letter-spacing:.04em;font-optical-sizing:none;font-variation-settings:'opsz' 6}
-body.portal .pb-tabs{display:flex;gap:calc(var(--u) * 6);margin:calc(var(--u) * 12) 0 calc(var(--u) * 4)}
-body.portal .pb-tab{flex:1;height:var(--tap);border:1px solid var(--pm-line);border-radius:calc(var(--u) * 12);background:none;color:var(--pm-sub);font:700 calc(var(--u) * 13)/1 var(--f-ui);cursor:pointer}
-body.portal .pb-tab.is-on{background:#ffd6521f;border-color:#ffd65299;color:var(--pm-gold)}
-body.portal .pb-note{margin:calc(var(--u) * 4) 0 calc(var(--u) * 8);font:400 calc(var(--u) * 12)/calc(var(--u) * 16) var(--f-ui);color:var(--pm-sub)}
-body.portal .pb-list{flex:1;min-height:calc(var(--u) * 120);margin:0;padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain}
-body.portal .pb-row{display:flex;align-items:center;gap:calc(var(--u) * 10);height:calc(var(--u) * 50);padding:0 calc(var(--u) * 8);border-bottom:1px solid #85b0ed1f}
-body.portal .pb-row.is-you{border:1px solid #ffd65299;border-radius:calc(var(--u) * 12);background:#ffd6521a}
-body.portal .pb-rank{width:calc(var(--u) * 34);font:400 calc(var(--u) * 18)/1 var(--f-display);color:var(--pm-gold);font-optical-sizing:none;font-variation-settings:'opsz' 6}
-body.portal .pb-face{flex:none;display:flex;align-items:center;justify-content:center;width:calc(var(--u) * 32);height:calc(var(--u) * 32);border-radius:50%;background:#334f7a;overflow:hidden;font:700 calc(var(--u) * 13)/1 var(--f-ui)}
-body.portal .pb-face img{width:100%;height:100%;object-fit:cover}
-body.portal .pb-name{flex:1;min-width:0;font:600 calc(var(--u) * 14)/1.2 var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.portal .pb-score{font:400 calc(var(--u) * 20)/1 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6}
-body.portal .pb-empty{padding:calc(var(--u) * 28) 0;text-align:center;font:500 calc(var(--u) * 13)/1.4 var(--f-ui);color:var(--pm-sub)}
+/* The boards are `src/portal-board.css`. */
 
 @media (prefers-reduced-motion:reduce){body.portal .pm-art{transition:none}}
 
 /* A build with no Super10: its tile and its key are gone, and the Blast has the row. */
 body.portal .pm.no-super10 :is(.pm-tile,.pm-pick).is-super10{display:none}
 body.portal .pm.no-super10 .pm-format:first-child .pm-pair{grid-template-columns:1fr}
-
-/* The boards' modes, across the top of the list: the Blast, Super10, the Marathon. */
-body.portal .pb-modes{display:flex;gap:calc(var(--u) * 18);margin:calc(var(--u) * 10) 0 0;border-bottom:1px solid #85b0ed26}
-body.portal .pb-mode{
-  position:relative;min-height:var(--tap);padding:0 calc(var(--u) * 2);border:0;background:none;cursor:pointer;
-  font:700 calc(var(--u) * 14)/1 var(--f-ui);color:var(--pm-sub)
-}
-body.portal .pb-mode.is-on{color:#fff}
-body.portal .pb-mode.is-on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--pm-gold)}

@@ -207,7 +207,7 @@ const AIM_NAMES: Record<ShotType, string> = {
 import { nextUnlockMarkup, pictureOf, unlockTeaserMarkup } from './ui/NextUnlock';
 import type { PmMode, PortalBoardView, PortalModesView } from './ui/PortalModes';
 import { shownName } from './game/clean-name';
-import { BOARDS, boardOf, daysLeft, noteScore, noteShown, readBoardHeld, standingOf as boardStandingOf, type BoardDef, type BoardMode } from './game/portal-board';
+import { BOARDS, boardOf, daysLeft, dockOf, noteScore, noteShown, readBoardHeld, standingOf as boardStandingOf, type BoardDef, type BoardMode } from './game/portal-board';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
@@ -1565,27 +1565,39 @@ export class Game {
     }
     if (this.hud.modesOpen) this.hud.portalModes(this.portalModesView());
   }
-  /** The boards, opened from the tile on its own mode's: the week first, all time on its tab, the other modes on theirs. */
+  /** Each board's all-time rows as last given, by board id, so a tab already seen opens at once. */
+  private portalAll = new Map<string, BridgeEntry[]>();
+  /**
+   * The boards, opened from the tile on its own mode's (`PortalBoard.ts`): the
+   * week first, all time on its tab, the other boards a tap, a drag or a key
+   * away. The other boards' weeks are asked for as it opens, so moving to one
+   * draws at once.
+   */
   private openPortalBoard = (pick: { mode?: BoardMode; tab?: 'weekly' | 'permanent' } = {}) => {
     const board = boardOf(pick.mode) ?? this.portalTileBoard(), tab = pick.tab ?? 'weekly';
-    const me = platformPlayer().id, held = readBoardHeld(board.id), left = daysLeft(new Date());
-    const note = tab === 'weekly' ? `Best ${board.name} innings this week. Resets in ${left} ${left === 1 ? 'day' : 'days'}.` : `Best ${board.name} innings of all time.`;
-    const modes = BOARDS.filter(one => one.mode !== 'SUPER10' || SUPER10_OPEN).map(one => ({ mode: one.mode, name: one.name }));
+    const player = platformPlayer(), me = player.id, held = readBoardHeld(board.id), left = daysLeft(new Date());
+    const reset = `resets in ${left} ${left === 1 ? 'day' : 'days'}`;
+    const modes = BOARDS.filter(one => one.mode !== 'SUPER10' || SUPER10_OPEN).map(one => one.mode);
+    const cache = tab === 'weekly' ? this.portalRows : this.portalAll;
+    const face = player.name ? shownName(player.name) : 'You', photo = player.photo ?? '';
     const draw = (rows: BridgeEntry[] | null) => {
+      const sorted = rows && [...rows].sort((a, b) => b.score - a.score);
       // The player's own row: the platform's id where it has one, else the first row at their week's best.
-      let mine = rows?.findIndex(row => !!me && row.id === me) ?? -1;
-      if (mine < 0 && tab === 'weekly' && held.best > 0) mine = rows?.findIndex(row => row.score === held.best) ?? -1;
-      this.hud.portalBoard({
-        mode: board.mode, modes, tab, note,
-        rows: rows && [...rows].sort((a, b) => b.score - a.score).map((row, at) => ({ rank: row.rank || at + 1, name: shownName(row.name), photo: row.photo, score: row.score, you: rows.indexOf(row) === mine })),
-      }, this.openPortalBoard);
+      let mine = sorted?.findIndex(row => !!me && row.id === me) ?? -1;
+      if (mine < 0 && tab === 'weekly' && held.best > 0) mine = sorted?.findIndex(row => row.score === held.best) ?? -1;
+      const list = sorted?.map((row, at) => ({ rank: row.rank || at + 1, name: at === mine ? 'You' : shownName(row.name), photo: row.photo, score: row.score, you: at === mine })) ?? null;
+      this.hud.portalBoard({ mode: board.mode, modes, tab, rows: list, reset, you: { ...dockOf(board, tab, list, mine, held.best, reset), name: face, photo } }, this.openPortalBoard);
     };
-    draw(tab === 'weekly' ? this.portalRows.get(board.id) ?? null : null);
+    draw(cache.get(board.id) ?? null);
     void readBoard(board.id, tab).then(rows => {
-      if (!this.hud.portalBoardOpen || !rows || !this.hud.portalBoardShows(board.mode, tab)) return;
-      if (tab === 'weekly') this.portalRows.set(board.id, rows);
-      draw(rows);
+      if (!rows) return;
+      cache.set(board.id, rows);
+      if (this.hud.portalBoardOpen && this.hud.portalBoardShows(board.mode, tab)) draw(rows);
     });
+    if (pick.mode === undefined) for (const other of BOARDS) {
+      if (other.id === board.id || (other.mode === 'SUPER10' && !SUPER10_OPEN)) continue;
+      void readBoard(other.id, 'weekly').then(rows => { if (rows) this.portalRows.set(other.id, rows); });
+    }
   };
   /** Everything the portal's Choose a mode says about this player (`PortalModes.ts`). */
   private portalModesView(): PortalModesView {
@@ -5966,7 +5978,7 @@ export class Game {
     // otherwise Enter starts an innings underneath a sheet nobody closed.
     if (this.hud.modesOpen) {
       // The portal's board over it answers nothing but its own keys; its stage takes 1 to 4, the arrows and Enter.
-      if (ON_PORTAL && this.hud.portalBoardOpen) return;
+      if (ON_PORTAL && this.hud.portalBoardOpen) { if (this.hud.portalBoardKey(key)) event.preventDefault(); return; }
       if (ON_PORTAL && !this.dressing && this.hud.portalModesKey(key)) { event.preventDefault(); return; }
       if (key === 'ESCAPE') { event.preventDefault(); this.closePicker(); }
       // On a desktop the arrow keys move the rail of posters, as a swipe does.

@@ -1,8 +1,10 @@
 import { escape } from './Leaderboard';
 import { cta } from './Kit';
 
+export { PortalBoardScreen } from './PortalBoard';
+
 /**
- * The portal build's Choose a mode (Figma "Crazygames Build", section M12:
+ * The portal build's Choose a mode (Figma "Playgama build", APPROVED, section M12:
  * the phone 1612:10327, the desktop 1612:10747, and the states of its card).
  * Drawn inside the game's own `#modes`, whose keys are still there and out of
  * sight: a tile here presses the mode's own key (`data-go`), so everything

@@ -90,6 +90,7 @@ void (async () => {
     // The portal's frame is the game's: landscape on a desktop or a tablet, the phone's layout on a phone.
     await import('./portal-land.css');
     await import('./portal-modes.css');
+    await import('./portal-board.css');
     // The portal's own Choose a mode, left where the game's picker will draw it.
     (await import('./ui/portal-modes-slot')).setPortalModes(await import('./ui/PortalModes'));
     (await import('./ui/PortalLayout')).watchLayout(root);

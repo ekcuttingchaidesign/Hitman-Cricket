@@ -101,9 +101,26 @@ at a time, never looked up by id, since a portal's guest has none
 (`standingOf`, in `tests/portal-board.test.ts`), with how far it moved since
 the last look and the score that takes the next place. Where the platform
 gives the game no rows (`boardKind` not `in_game`) the tile is gone and the
-challenge takes the row. The tile opens the rows (`#pb`, `portalBoard` in the
-HUD) on its own mode, with the three modes as tabs across the top and This
-week and All time under them. A name on a row is shown as Player where it is
+challenge takes the row. The tile opens the boards on its own mode
+(`src/ui/PortalBoard.ts`, `src/portal-board.css`, `#pb`; `portalBoard` in the
+HUD hands over to it; Figma "Playgama build", APPROVED, "Leaderboard · S3 logo
+carousel"): the site's leaderboard drawn for the portal. The picked board's
+logo stands in the middle lit in its colour with a bar under it, the other two
+dimmed either side; a tap on one, a drag across the screen (the board follows
+the finger, and a short one springs back), the arrows or 1 to 3 bring another
+in, the wrapping logo leaving one side as it comes in at the other. Behind it
+the mode's portal art blurred, its glow; the top three on a podium, the rest
+in a sheet; This week and All time; a dock with where the player is
+(`dockOf` in `portal-board.ts`, in its tests) and the mode's PLAY, which puts
+the boards away and presses the mode's key (Enter does too). Upright it all
+scrolls, and past the podium the logos move into the top bar and the podium
+folds to chips (`is-scrolled`); wide it is the desktop mode screen's layout,
+the stage (carousel, podium, a strip along its foot with the line and PLAY)
+left and the list right. While the player's own row is in sight the line steps
+aside (`sees-you`: upright it goes, wide the strip keeps only the week's
+reset). A face is the platform's photo, or the name's first letter on a colour
+the name picks (`faceOf`). The other boards' weeks are asked for as it opens,
+so moving to one draws at once. A name on a row is shown as Player where it is
 empty or obscene (`shownName` in `src/game/clean-name.ts`, Playgama 4.1.12).
 The local mock platform has no leaderboard, so a check puts rows up with
 `window.__ssBoard` before the page loads: `{ weekly: [...] }` for every board,

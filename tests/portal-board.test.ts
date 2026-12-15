@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beforeEach, vi } from 'vitest';
-import { BLAST_BOARD, BOARDS, LIST_FULL, boardOf, daysLeft, noteScore, noteShown, readBoardHeld, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
+import { BLAST_BOARD, BOARDS, LIST_FULL, boardOf, daysLeft, dockOf, noteScore, noteShown, readBoardHeld, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
 import { gameStore } from '../src/game/store';
 
 const rows = (...scores: number[]): BoardEntry[] => scores.map((score, i) => ({ id: `p${i}`, name: `P${i}`, photo: '', score, rank: i + 1 }));
@@ -93,5 +93,31 @@ describe("what the device keeps of the boards", () => {
     store.set('ss-board', JSON.stringify({ week: '2026-12-14', best: 77, shown: 4 }));
     expect(readBoardHeld(BLAST_BOARD, monday)).toEqual({ week: '2026-12-14', best: 77, shown: 4 });
     expect(readBoardHeld('super10_best', monday).best).toBe(0);
+  });
+});
+
+describe("the boards' dock", () => {
+  const blast = { mode: 'CLASSIC' as const, name: 'Blast' };
+  const s10 = { mode: 'SUPER10' as const, name: 'Super10' };
+  const board = [264, 231, 219, 187, 183, 180, 178, 176, 120].map((score, at) => ({ rank: at + 1, score }));
+  it('says the place, the gap to the row above and the week', () => {
+    expect(dockOf(blast, 'weekly', board, 8, 120, 'resets in 6 days')).toEqual({ rank: 9, line: 'You are #9 on the Blast board', detail: '120 runs · 56 behind #8 · this week', score: 120 });
+  });
+  it('says level with the row above at the same score', () => {
+    const level = [{ rank: 1, score: 200 }, { rank: 2, score: 150 }, { rank: 3, score: 150 }];
+    expect(dockOf(blast, 'weekly', level, 2, 150, 'x').detail).toBe('150 runs · Level with #2 · this week');
+  });
+  it('at the top, how far clear it is', () => {
+    expect(dockOf(blast, 'weekly', board, 0, 264, 'x').detail).toBe('264 runs · 33 runs clear of #2 · this week');
+  });
+  it("places a best the rows do not carry yet by the scores above it", () => {
+    expect(dockOf(blast, 'weekly', board.slice(0, 8), -1, 200, 'x')).toMatchObject({ rank: 4, line: 'You are #4 on the Blast board', score: 200 });
+  });
+  it('with nothing batted, says how to get on and when the week turns', () => {
+    expect(dockOf(s10, 'weekly', board, -1, 0, 'resets in 6 days')).toEqual({ rank: null, line: 'Not on the Super10 board yet', detail: 'Bat a Super10 to get on · resets in 6 days', score: null });
+  });
+  it('all time knows nothing of the week, and while asked says so', () => {
+    expect(dockOf(blast, 'permanent', board, -1, 120, 'x')).toMatchObject({ rank: null, line: 'Not on the Blast board yet' });
+    expect(dockOf(blast, 'weekly', null, -1, 120, 'resets in 2 days')).toEqual({ rank: null, line: 'Finding your place', detail: 'resets in 2 days', score: null });
   });
 });
