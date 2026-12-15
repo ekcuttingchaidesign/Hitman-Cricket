@@ -136,6 +136,33 @@ body.portal .pb-step.is-none .pb-face{background:#ffffff0f;box-shadow:0 0 0 calc
 body.portal .pb-podium.is-loading .pb-face{animation:pb-wait 1.2s ease-in-out infinite alternate}
 @keyframes pb-wait{to{opacity:.4}}
 
+/* The board did not load (Figma "Playgama build", APPROVED, "Leaderboard · Board not loading · Retry"):
+   the podium stands empty in dashed rings, the sheet says so with RETRY, the line keeps no place or score. */
+body.portal .pb-podium.is-down .pb-step .pb-face.is-big{background:#f5efe60a;box-shadow:none;outline:calc(var(--u) * 1.5) dashed #f5efe638;outline-offset:calc(var(--u) * -1.5)}
+body.portal .pb-podium.is-down .pb-spot{opacity:.35}
+body.portal .pb-podium.is-down .pb-place{opacity:.3}
+body.portal .pb-down{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 10);padding:calc(var(--u) * 40) calc(var(--u) * 24)}
+body.portal .pb-down-icon{width:calc(var(--u) * 28);height:calc(var(--u) * 28);color:var(--grey)}
+body.portal .pb-down>b{font:700 calc(var(--u) * 16)/1.25 Outfit,var(--f-ui);color:var(--cream)}
+body.portal .pb-down>span{font:500 calc(var(--u) * 13)/1.4 Outfit,var(--f-ui);color:var(--grey)}
+body.portal .pb-retry{
+  display:inline-flex;align-items:center;gap:calc(var(--u) * 8);min-height:44px;margin-top:calc(var(--u) * 6);
+  padding:calc(var(--u) * 12) calc(var(--u) * 24) calc(var(--u) * 12) calc(var(--u) * 22);border-radius:999px;
+  background:#f5efe614;border:calc(var(--u) * 1.5) solid #f5efe652;color:var(--cream);cursor:pointer;
+  font:700 calc(var(--u) * 14)/1 Outfit,var(--f-ui);letter-spacing:.08em
+}
+body.portal .pb-retry svg{width:calc(var(--u) * 18);height:calc(var(--u) * 18);flex:none}
+body.portal .pb-retry:active{transform:scale(.97)}
+body.portal .pb-retry.is-trying{background:#f5efe60a;border-color:#f5efe624;cursor:default}
+body.portal .pb-retry.is-trying :is(span,svg){opacity:.75}
+body.portal .pb-spin{animation:pb-spin .8s linear infinite}
+@keyframes pb-spin{to{transform:rotate(360deg)}}
+/* R on a keyboard; touch has no keys to name. */
+body.portal .pb-retry-kbd{display:none;padding:calc(var(--u) * 1) calc(var(--u) * 5);border:calc(var(--u) * 1) solid #f5efe64d;border-radius:calc(var(--u) * 4);font:700 calc(var(--u) * 11)/1.3 Outfit,var(--f-ui);color:#f5efe68c;letter-spacing:0}
+html:not(.touch-device) body.portal .pb-retry-kbd{display:inline-block}
+body.portal .pb.is-down .pb-you-score{display:none}
+body.portal .pb.is-down .pb-foot{visibility:hidden}
+
 /* The rows from #4, in a sheet tinted to the board. */
 body.portal .pb-sheet{
   position:relative;min-height:calc(var(--u) * 440);padding-top:calc(var(--u) * 10);
@@ -183,7 +210,7 @@ body.portal .pb-strip{display:none}
 
 @media (prefers-reduced-motion:reduce){
   body.portal .pb :is(.pb-bg,.pb-logo,.pb-body,.pb-chips,.pb-mini,.pb-mini img,#pb-title){transition:none}
-  body.portal .pb :is(.pb-bar.is-in,.pb-podium.is-loading .pb-face){animation:none}
+  body.portal .pb :is(.pb-bar.is-in,.pb-podium.is-loading .pb-face,.pb-spin){animation:none}
 }
 
 /* Wide: the desktop mode screen's layout, 960 by 540, the stage on the left and the list on the right. */

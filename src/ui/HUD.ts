@@ -5232,7 +5232,7 @@ ${knockoutRulesMarkup()}
    * board or period asked for; PLAY puts the boards away and presses the
    * mode's own key.
    */
-  portalBoard(view: BoardScreenView | null, onPick?: (pick: { mode?: BoardKey; tab?: Period }) => void) {
+  portalBoard(view: BoardScreenView | null, onPick?: (pick: { mode?: BoardKey; tab?: Period; retry?: boolean }) => void) {
     if (!view) { this.pbScreen?.hide(); return; }
     const module = portalModesScreen();
     if (!module) return;
@@ -5246,7 +5246,7 @@ ${knockoutRulesMarkup()}
     this.pbScreen.show(view, this.$('sound').innerHTML);
   }
   private pbScreen: PortalBoardScreen | null = null;
-  private pbPick: ((pick: { mode?: BoardKey; tab?: Period }) => void) | null = null;
+  private pbPick: ((pick: { mode?: BoardKey; tab?: Period; retry?: boolean }) => void) | null = null;
   /** Whether the boards are on this mode and period still: an answer for another is let go. */
   portalBoardShows(mode: string, tab: Period) { return this.pbScreen?.shows(mode, tab) ?? false; }
   get portalBoardOpen() { return this.pbScreen?.open ?? false; }

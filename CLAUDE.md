@@ -137,12 +137,18 @@ seconds (`BOARD_WAIT_MS` in `bridge.ts`, the reason in the console), says so (`f
 the view, `portalBoardFailed` in `src/Game.ts`): The board is not loading
 right now on the list and Board not loading right now on the dock and the
 tile, where it waited on Loading the board and Finding your place for good.
-Its RETRY key is designed and not built yet (Figma "Playgama build", IN
-PROGRESS, "Leaderboard · Board not loading · Retry"). A mode batted and
+Down, the podium stands empty in dashed rings and the sheet says The board
+is not loading with RETRY (R on a keyboard; `downMarkup` in `PortalBoard.ts`,
+in `tests/portal-board-down.test.ts`; Figma "Playgama build", APPROVED,
+"Leaderboard · Board not loading · Retry"), which asks again (`retry` on the
+board's pick) and turns to TRYING while it does; the line keeps no place or
+score and promises nothing about a score reaching the board. A board that
+loads after all puts the tile back. A mode batted and
 never scored off says No runs yet on its tile (`NO_RUNS`), not Best 0.
 The local mock platform has no leaderboard, so a check puts rows up with
 `window.__ssBoard` before the page loads: `{ weekly: [...] }` for every board,
-or keyed by a board's id.
+or keyed by a board's id; `down: true` makes one not load and `wait` slows
+its answer, and the global can be changed afterwards to bring it back.
 
 ## Going live
 

@@ -34,15 +34,18 @@ export interface BoardScreenView {
   tab: Period;
   /** Null while the platform is asked, or when it did not answer (`failed`). */
   rows: readonly BoardScreenRow[] | null;
-  /** The platform was asked and gave no rows: the board says so, where it would wait on them for good. */
+  /** The platform was asked and gave no rows: the board says so, with RETRY, where it would wait on them for good. */
   failed?: boolean;
+  /** RETRY pressed: the board is being asked again, the key turned to TRYING. */
+  trying?: boolean;
   /** Where the player stands: a place (or none) with a line and its detail. */
   you: { rank: number | null; line: string; detail: string; score: number | null; name: string; photo: string };
   /** "resets in 6 days", for the wide strip when the player's row is in sight. */
   reset: string;
 }
 export interface BoardScreenHooks {
-  pick(pick: { mode?: BoardKey; tab?: Period }): void;
+  /** Another board or period, or the same one asked again (`retry`, RETRY or R on a board that did not load). */
+  pick(pick: { mode?: BoardKey; tab?: Period; retry?: boolean }): void;
   close(): void;
   /** Presses the game's key for a mode. */
   play(go: string): void;
@@ -66,6 +69,16 @@ export function faceOf(name: string, photo: string, extra = ''): string {
 }
 
 const CROWN = '<svg class="pb-crown" viewBox="0 0 28 14" aria-hidden="true"><path d="M1 13 3 2l6 6 5-7 5 7 6-6 2 11z" fill="#ffc83d" stroke="#1b1206" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const OFFLINE = '<svg class="pb-down-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M5.8 5.8A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.3-.2M21.5 15.5A4.5 4.5 0 0 0 17.5 10h-1.8A7 7 0 0 0 10 5.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const RETRY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SPIN = '<svg class="pb-spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="2.4"/><path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+/** The board that did not load (Figma "Playgama build", APPROVED, "Leaderboard · Board not loading · Retry"): what happened, and RETRY, which turns to TRYING while it asks. */
+export function downMarkup(trying: boolean): string {
+  const key = trying
+    ? `<button type="button" id="pb-retry" class="pb-retry is-trying" disabled>${SPIN}<span>TRYING</span></button>`
+    : `<button type="button" id="pb-retry" class="pb-retry">${RETRY}<span>RETRY</span><kbd class="pb-retry-kbd">R</kbd></button>`;
+  return `<li class="pb-empty pb-down">${OFFLINE}<b>The board is not loading</b><span>Check your connection and try again.</span>${key}</li>`;
+}
 const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW = (dir: 'L' | 'R') => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${dir === 'L' ? 'M8 2 3 6l5 4' : 'M4 2l5 4-5 4'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -121,6 +134,7 @@ export class PortalBoardScreen {
       const tab = at.closest<HTMLElement>('[data-tab]')?.dataset.tab as Period | undefined;
       if (tab && this.view && tab !== this.view.tab) { this.hooks.pick({ mode: this.view.mode, tab }); return; }
       if (at.closest('#pb-play, #pb-play-wide') && this.view) { this.hooks.play(PM_MODES[this.view.mode].go); return; }
+      if (at.closest('#pb-retry')) { this.retry(); return; }
       if (at.closest('#pb-close')) { this.hooks.close(); return; }
       if (at.closest('#pb-sound')) this.hooks.sound();
     });
@@ -188,10 +202,13 @@ export class PortalBoardScreen {
       : `<div class="pb-step is-${place} is-none"><i class="pb-spot"></i><span class="pb-face is-big"></span><i class="pb-place">${place}</i></div>`;
     root.querySelector('.pb-podium')!.innerHTML = rows === null ? `${step(undefined, 2)}${step(undefined, 1)}${step(undefined, 3)}`
       : `${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}`;
-    root.querySelector('.pb-podium')!.classList.toggle('is-loading', rows === null && !view.failed);
+    const down = rows === null && (!!view.failed || !!view.trying);
+    root.querySelector('.pb-podium')!.classList.toggle('is-loading', rows === null && !down);
+    root.querySelector('.pb-podium')!.classList.toggle('is-down', down);
+    root.classList.toggle('is-down', down);
     root.querySelector('.pb-chips')!.innerHTML = top.map((row, at) => `<span class="pb-chip is-${at + 1}">${faceOf(row.name, row.photo)}<span><i>${at + 1}&nbsp; ${escape(row.name)}</i><b>${row.score}</b></span></span>`).join('');
     const list = root.querySelector('.pb-list')!;
-    list.innerHTML = rows === null ? (view.failed ? '<li class="pb-empty">The board is not loading right now.<br>Try again in a while.</li>' : '<li class="pb-empty">Loading the board…</li>')
+    list.innerHTML = rows === null ? (down ? downMarkup(!!view.trying) : '<li class="pb-empty">Loading the board…</li>')
       : rows.length === 0 ? `<li class="pb-empty">Nobody is on it yet.<br>Bat ${view.mode === 'SUPER10' ? 'a Super10' : view.mode === 'MARATHON' ? 'a Marathon' : 'a Blast'} and be the first.</li>`
       : rows.slice(3).map(row => `<li class="pb-row${row.you ? ' is-you' : ''}"><b class="pb-rank">${row.rank}</b>${faceOf(row.name, row.photo)}<span class="pb-name">${escape(row.name)}</span><b class="pb-score">${row.score}</b></li>`).join('');
     const you = view.you;
@@ -256,12 +273,19 @@ export class PortalBoardScreen {
   }
 
   /** The keys the screen answers while it is up: the arrows and 1 to 3 pick, Enter plays. */
+  /** Asks the platform for this board again. */
+  private retry() {
+    const view = this.view;
+    if (view?.failed && !view.trying) this.hooks.pick({ mode: view.mode, tab: view.tab, retry: true });
+  }
+
   key(key: string): boolean {
     if (!this.view) return false;
     if (key === 'ARROWLEFT' || key === 'ARROWRIGHT') { this.go(key === 'ARROWRIGHT' ? 1 : -1); return true; }
     const n = Number(key);
     if (n >= 1 && n <= this.modes.length) { this.go(this.modes[n - 1]); return true; }
     if (key === 'ENTER') { this.hooks.play(PM_MODES[this.view.mode].go); return true; }
+    if (key === 'R' && this.view.failed && !this.view.trying) { this.retry(); return true; }
     if (key === 'BACKSPACE') { this.hooks.close(); return true; }
     return false;
   }

@@ -1585,29 +1585,34 @@ export class Game {
    * away. The other boards' weeks are asked for as it opens, so moving to one
    * draws at once.
    */
-  private openPortalBoard = (pick: { mode?: BoardMode; tab?: 'weekly' | 'permanent' } = {}) => {
+  private openPortalBoard = (pick: { mode?: BoardMode; tab?: 'weekly' | 'permanent'; retry?: boolean } = {}) => {
     const board = boardOf(pick.mode) ?? this.portalTileBoard(), tab = pick.tab ?? 'weekly';
     const player = platformPlayer(), me = player.id, held = readBoardHeld(board.id), left = daysLeft(new Date());
     const reset = `resets in ${left} ${left === 1 ? 'day' : 'days'}`;
     const modes = BOARDS.filter(one => one.mode !== 'SUPER10' || SUPER10_OPEN).map(one => one.mode);
     const cache = tab === 'weekly' ? this.portalRows : this.portalAll;
     const face = player.name ? shownName(player.name) : 'You', photo = player.photo ?? '';
-    const draw = (rows: BridgeEntry[] | null, failed = false) => {
+    const draw = (rows: BridgeEntry[] | null, failed = false, trying = false) => {
       const sorted = rows && [...rows].sort((a, b) => b.score - a.score);
       // The player's own row: the platform's id where it has one, else the first row at their week's best.
       let mine = sorted?.findIndex(row => !!me && row.id === me) ?? -1;
       if (mine < 0 && tab === 'weekly' && held.best > 0) mine = sorted?.findIndex(row => row.score === held.best) ?? -1;
       const list = sorted?.map((row, at) => ({ rank: row.rank || at + 1, name: at === mine ? 'You' : shownName(row.name), photo: row.photo, score: row.score, you: at === mine })) ?? null;
       const dock = dockOf(board, tab, list, mine, held.best, reset);
-      const you = failed ? { ...dock, line: 'Board not loading right now' } : dock;
-      this.hud.portalBoard({ mode: board.mode, modes, tab, rows: list, failed, reset, you: { ...you, name: face, photo } }, this.openPortalBoard);
+      // Down, the line says so and promises nothing about the board; no place, no score.
+      const you = trying ? { ...dock, rank: null, score: null, line: 'Loading the board', detail: 'Asking again' }
+        : failed ? { ...dock, rank: null, score: null, line: 'Board not loading right now', detail: 'Your innings still count in your career' } : dock;
+      this.hud.portalBoard({ mode: board.mode, modes, tab, rows: list, failed: failed || trying, trying, reset, you: { ...you, name: face, photo } }, this.openPortalBoard);
     };
-    draw(cache.get(board.id) ?? null);
+    draw(cache.get(board.id) ?? null, false, !!pick.retry && !cache.has(board.id));
     void readBoard(board.id, tab).then(rows => {
       if (!rows) {
+        if (tab === 'weekly') this.portalBoardFailed.add(board.id);
         if (!cache.has(board.id) && this.hud.portalBoardOpen && this.hud.portalBoardShows(board.mode, tab)) draw(null, true);
         return;
       }
+      // Loaded after all: the mode screen's tile goes back to the board's place.
+      if (tab === 'weekly' && this.portalBoardFailed.delete(board.id) && this.hud.modesOpen) void this.refreshPortalBoard();
       cache.set(board.id, rows);
       if (this.hud.portalBoardOpen && this.hud.portalBoardShows(board.mode, tab)) draw(rows);
     });
