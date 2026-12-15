@@ -27,8 +27,13 @@ export interface KeyStore {
 
 /** The one key the whole save goes under in the Bridge's storage. */
 export const SAVE_KEY = 'super-slogger-save';
-/** How long after the last change the save is written, so a burst of changes is one write. */
-export const SAVE_AFTER_MS = 1500;
+/**
+ * How long after the last change the save is written, so a burst of changes is
+ * one write. Short: the write on leaving (`pagehide`) is the Bridge's, which
+ * answers later, and a page reloaded within a second and a half of WEAR IT lost
+ * the pick (Playgama QA of v23).
+ */
+export const SAVE_AFTER_MS = 300;
 
 /** What the portal's save is sent to: the Bridge's storage, or a stand-in in the tests. */
 export interface SaveSink { save(value: string): Promise<unknown> }

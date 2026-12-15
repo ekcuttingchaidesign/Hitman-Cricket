@@ -55,6 +55,14 @@ anywhere is a portal build moderation sends back. The Bridge keeps its own
 copy in `localStorage`, which is why the global is not swapped out.
 `scripts/playgama-check.mjs` walks all of it against the built folder.
 
+A portal build has no store of its own, so `main.ts` turns away the game's
+`/api` before it is sent (`ownStore` in `src/game/own-store.ts`, in
+`tests/own-store.test.ts`): only on the page's own host. The Bridge's SaaS
+boards are `https://api.playgama.com/api/bridge/v1/…`, and while the fence
+looked at the path alone it refused every board read and every score, which
+v23's QA found as `No store in the portal build` in the console; v24 lets
+them through.
+
 ### The portal's Choose a mode, and its board
 
 The portal build has its own Choose a mode (`src/ui/PortalModes.ts`,

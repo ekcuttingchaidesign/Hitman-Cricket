@@ -6,6 +6,7 @@ import { keyView } from './game/recovery';
 import { readPlayer } from './game/player';
 import { moveHouse, moveIn } from './game/move-house';
 import { comeBack } from './game/return-ticket';
+import { ownStore } from './game/own-store';
 import { privateNotice } from './ui/PrivateNotice';
 import { freshNotice } from './ui/FreshNotice';
 const root = document.querySelector<HTMLDivElement>('#app')!;
@@ -78,9 +79,9 @@ void (async () => {
     const fetched = window.fetch.bind(window);
     window.fetch = (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      if (/^(?:\.?\/)?api\//.test(url) || new URL(url, location.href).pathname.startsWith('/api/')) {
-        return Promise.reject(new TypeError('No store in the portal build'));
-      }
+      // Only the game's own `/api`, on the page's own host: the Bridge's SaaS boards are on
+      // Playgama's, under an `/api/` of their own, and turned away here every read and score failed.
+      if (ownStore(url, location.href)) return Promise.reject(new TypeError('No store in the portal build'));
       return fetched(input, init);
     };
     document.body.classList.add('portal', 'no-board');
