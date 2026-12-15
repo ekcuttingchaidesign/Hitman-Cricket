@@ -206,6 +206,7 @@ const AIM_NAMES: Record<ShotType, string> = {
 };
 import { nextUnlockMarkup, pictureOf, unlockTeaserMarkup } from './ui/NextUnlock';
 import type { PmMode, PortalBoardView, PortalModesView } from './ui/PortalModes';
+import { shownName } from './game/clean-name';
 import { BLAST_BOARD, daysLeft, noteScore, noteShown, readBoardHeld, standingOf as boardStandingOf } from './game/portal-board';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
@@ -1561,7 +1562,7 @@ export class Game {
       // The player's own row: the platform's id where it has one, else the first row at their week's best.
       let mine = rows?.findIndex(row => !!me && row.id === me) ?? -1;
       if (mine < 0 && tab === 'weekly' && held.best > 0) mine = rows?.findIndex(row => row.score === held.best) ?? -1;
-      this.hud.portalBoard({ tab, note, rows: rows && [...rows].sort((a, b) => b.score - a.score).map((row, at) => ({ rank: row.rank || at + 1, name: row.name || 'Player', photo: row.photo, score: row.score, you: rows.indexOf(row) === mine })) }, this.openPortalBoard);
+      this.hud.portalBoard({ tab, note, rows: rows && [...rows].sort((a, b) => b.score - a.score).map((row, at) => ({ rank: row.rank || at + 1, name: shownName(row.name), photo: row.photo, score: row.score, you: rows.indexOf(row) === mine })) }, this.openPortalBoard);
     };
     draw(tab === 'weekly' ? this.portalRows : null);
     void readBoard(BLAST_BOARD, tab).then(rows => { if (this.hud.portalBoardOpen && rows) { if (tab === 'weekly') this.portalRows = rows; draw(rows); } });
