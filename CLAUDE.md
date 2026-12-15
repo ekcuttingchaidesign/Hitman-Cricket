@@ -132,10 +132,14 @@ reset). A face is the platform's photo, or the name's first letter on a colour
 the name picks (`faceOf`). The other boards' weeks are asked for as it opens,
 so moving to one draws at once. A name on a row is shown as Player where it is
 empty or obscene (`shownName` in `src/game/clean-name.ts`, Playgama 4.1.12).
-A board the platform was asked for and gave no rows says so (`failed` on
+A board the platform was asked for and gave no rows, or no answer in ten
+seconds (`BOARD_WAIT_MS` in `bridge.ts`, the reason in the console), says so (`failed` on
 the view, `portalBoardFailed` in `src/Game.ts`): The board is not loading
 right now on the list and Board not loading right now on the dock and the
 tile, where it waited on Loading the board and Finding your place for good.
+Its RETRY key is designed and not built yet (Figma "Playgama build", IN
+PROGRESS, "Leaderboard · Board not loading · Retry"). A mode batted and
+never scored off says No runs yet on its tile (`NO_RUNS`), not Best 0.
 The local mock platform has no leaderboard, so a check puts rows up with
 `window.__ssBoard` before the page loads: `{ weekly: [...] }` for every board,
 or keyed by a board's id.

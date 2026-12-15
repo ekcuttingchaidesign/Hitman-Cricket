@@ -214,6 +214,8 @@ const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESO
 
 /** How long a counted innings waits before its second and final attempt. */
 const RETRY_MS = 4000;
+/** A mode's best on the portal's Choose a mode where it was batted and made nothing. */
+const NO_RUNS = 'No runs yet';
 /** This browser's storage, as the newcomer's count reads and writes it. Storage turned off reads as empty. */
 const readStored = (key: string) => { try { return gameStore.getItem(key); } catch { return null; } };
 const writeStored = (key: string, value: string) => { try { gameStore.setItem(key, value); } catch { /* Then it is not kept. */ } };
@@ -1632,11 +1634,11 @@ export class Game {
     const tier = standingOf('classic', blast).tier;
     const count = this.dressingCount();
     return {
-      // A mode batted at all is played, its best 0 or not: a Blast of no runs said Not played yet.
+      // A mode batted at all is played, its best 0 or not (a Blast of no runs said Not played yet), and a best of 0 reads No runs yet.
       best: {
-        CLASSIC: this.best > 0 || blast.innings > 0 ? `Best ${this.best}` : null,
-        SUPER10: this.super10Best > 0 || (heldCareer('super10') as Super10Career).innings > 0 ? `Best ${this.super10Best}` : null,
-        MARATHON: marathon.innings > 0 ? `Best ${marathon.highest}` : null,
+        CLASSIC: this.best > 0 ? `Best ${this.best}` : blast.innings > 0 ? NO_RUNS : null,
+        SUPER10: this.super10Best > 0 ? `Best ${this.super10Best}` : (heldCareer('super10') as Super10Career).innings > 0 ? NO_RUNS : null,
+        MARATHON: marathon.highest > 0 ? `Best ${marathon.highest}` : marathon.innings > 0 ? NO_RUNS : null,
         SURVIVE: survive.wins > 0 ? 'Won a chase' : survive.draws > 0 ? SURVIVED : survive.innings > 0 ? 'Bowled out' : null,
       },
       last, super10: SUPER10_OPEN, streak, week: weekOf(held, today),

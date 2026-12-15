@@ -156,6 +156,9 @@ export async function postScore(id: string, score: number): Promise<boolean> {
   try { await sdk()!.leaderboards.setScore(id, Math.max(0, Math.floor(score))); return true; } catch { return false; }
 }
 
+/** How long a board's rows are waited for before the board says it is not loading. */
+const BOARD_WAIT_MS = 10_000;
+
 export interface BridgeEntry { id: string; name: string; photo: string; score: number; rank: number }
 /** The board's rows for a period, or null where the game is not given them. */
 export async function readBoard(id: string, period: 'weekly' | 'permanent'): Promise<BridgeEntry[] | null> {
@@ -163,9 +166,15 @@ export async function readBoard(id: string, period: 'weekly' | 'permanent'): Pro
   if (shown) { const one = (shown as Record<string, Preview>)[id] ?? shown; return one[period] ?? one.weekly ?? []; }
   if (!live || boardKind() !== 'in_game') return null;
   try {
-    const entries = await sdk()!.leaderboards.getEntries(id, period === 'permanent' ? undefined : { period });
+    // An answer that never comes is a board not loading too, not Loading for good.
+    const asked = sdk()!.leaderboards.getEntries(id, period === 'permanent' ? undefined : { period });
+    const entries = await Promise.race([asked, new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${BOARD_WAIT_MS}ms`)), BOARD_WAIT_MS))]);
     return (entries ?? []).map(entry => ({ id: String(entry.id ?? ''), name: String(entry.name ?? ''), photo: entry.photo ?? '', score: Number(entry.score) || 0, rank: Number(entry.rank) || 0 }));
-  } catch { return null; }
+  } catch (error) {
+    // Said in the console, so a test on the QA tool can say why the board did not load.
+    console.warn(`Board ${id} (${period}) not loading:`, error);
+    return null;
+  }
 }
 
 /** Who the platform says the player is: their id, and a name and photo where they have signed in to it. */
