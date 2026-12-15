@@ -4270,8 +4270,11 @@ export class Game {
     if (this.debug && new URLSearchParams(location.search).get('newcomer') !== '1') return 1;
     const mode = this.careerMode;
     const career = this.myCareer[mode]?.career ?? heldCareer(mode);
-    this.newcomerPlayed = playedIn(mode, readStored, career.innings);
-    return easeFor(this.newcomerPlayed);
+    const played = playedIn(mode, readStored, career.innings);
+    // The first innings' bowling and the spared edge are the portal's alone:
+    // hitmancricket.in keeps the help it had.
+    this.newcomerPlayed = ON_PORTAL ? played : Infinity;
+    return easeFor(played);
   }
   /**
    * The finished innings before this one in its mode, for a newcomer being

@@ -4473,7 +4473,7 @@ bowler's is a full, fast ball in its place — and every other ball as before:
 the pace stays. Nothing on screen says so, and the innings count on the boards
 and the career as any other.
 
-The first finished innings in a mode is bowled no short ball either
+On a portal, the first finished innings in a mode is bowled no short ball either
 (`withoutShortBalls`: the bouncer, rolled or planned, the express and death
 bowlers' bouncers, the spinner's ball dropped short and the back-of-a-length
 ball, whose share goes to the stock ball, Super10's swing bowler's own table
