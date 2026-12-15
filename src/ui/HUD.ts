@@ -399,7 +399,7 @@ export class HUD {
               answers a click exactly the way a visible one does.
             -->
             <button id="board" class="hud-button is-playing" aria-label="Top 50 board" title="Top 50 (B)">${icon('trophy')}</button>
-            <button id="pause" class="hud-button is-playing" aria-label="Pause innings" title="Pause (Esc)" disabled>${icon('pause')}</button>
+            <button id="pause" class="hud-button is-playing" aria-label="Pause innings" title="${import.meta.env.VITE_PORTAL ? 'Pause' : 'Pause (Esc)'}" disabled>${icon('pause')}</button>
             <button id="help" class="hud-button is-retired" aria-label="How to play" title="How to play" tabindex="-1" aria-hidden="true">${icon('help')}</button>
             <button id="share" class="hud-button is-retired" aria-label="Share game" title="Share game" tabindex="-1" aria-hidden="true">${icon('share')}</button>
             <button id="fullscreen" class="hud-button is-retired" aria-label="Enter fullscreen" title="Fullscreen" tabindex="-1" aria-hidden="true">${icon('expand')}</button>
@@ -3708,7 +3708,7 @@ ${knockoutRulesMarkup()}
     // lasted, and where it stands against the last one. A best is only worth
     // quoting back when there is one, since "your best stands at 0" is a
     // sentence about nobody, and a first score is worth saying so outright.
-    const faced = `${score.balls} balls faced`;
+    const faced = `${score.balls} ${score.balls === 1 ? 'ball' : 'balls'} faced`;
     this.$('end-message').textContent = isRecord
       ? best > 0 ? `${faced}, past your old best of ${best}.` : `${faced}. First score on the board.`
       : best > 0 ? `${faced}. Your best stands at ${best}.` : `${faced}.`;

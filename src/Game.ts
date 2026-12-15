@@ -1541,13 +1541,16 @@ export class Game {
     return board && (board.mode !== 'SUPER10' || SUPER10_OPEN) ? board : boardOf('CLASSIC')!;
   }
   /** The portal's board tile: null where the platform gives the game no rows to draw. */
+  /** The boards whose rows the platform was asked for and did not give, this visit. */
+  private portalBoardFailed = new Set<string>();
   private portalBoardView(): PortalBoardView | null {
     if (boardKind() !== 'in_game') return null;
     const board = this.portalTileBoard(), standing = this.portalStanding.get(board.id);
     if (standing) return { ...standing, mode: board.mode, name: board.name };
     // Before the board has answered: the place the tile last showed, without a move.
     const held = readBoardHeld(board.id);
-    const line = held.shown ? `This week on the ${board.name}` : held.best > 0 ? 'Finding your place' : `Bat a ${board.name} to get on`;
+    const line = this.portalBoardFailed.has(board.id) ? 'Board not loading right now'
+      : held.shown ? `This week on the ${board.name}` : held.best > 0 ? 'Finding your place' : `Bat a ${board.name} to get on`;
     return { rank: held.shown, moved: 0, line, mode: board.mode, name: board.name };
   }
   /** Asks the platform for the tile's board's week and redraws the tile; the place it shows is kept for the next look to measure from. */
@@ -1555,7 +1558,14 @@ export class Game {
     if (!ON_PORTAL || boardKind() !== 'in_game') return;
     const board = this.portalTileBoard();
     const rows = await readBoard(board.id, 'weekly');
-    if (!rows || this.disposed) return;
+    if (this.disposed) return;
+    if (!rows) {
+      // Asked and not answered: the tile says so, where it went on Finding your place for good.
+      this.portalBoardFailed.add(board.id);
+      if (this.hud.modesOpen) this.hud.portalModes(this.portalModesView());
+      return;
+    }
+    this.portalBoardFailed.delete(board.id);
     this.portalRows.set(board.id, rows);
     if (!this.portalStanding.has(board.id)) {
       const held = readBoardHeld(board.id);
@@ -1580,17 +1590,22 @@ export class Game {
     const modes = BOARDS.filter(one => one.mode !== 'SUPER10' || SUPER10_OPEN).map(one => one.mode);
     const cache = tab === 'weekly' ? this.portalRows : this.portalAll;
     const face = player.name ? shownName(player.name) : 'You', photo = player.photo ?? '';
-    const draw = (rows: BridgeEntry[] | null) => {
+    const draw = (rows: BridgeEntry[] | null, failed = false) => {
       const sorted = rows && [...rows].sort((a, b) => b.score - a.score);
       // The player's own row: the platform's id where it has one, else the first row at their week's best.
       let mine = sorted?.findIndex(row => !!me && row.id === me) ?? -1;
       if (mine < 0 && tab === 'weekly' && held.best > 0) mine = sorted?.findIndex(row => row.score === held.best) ?? -1;
       const list = sorted?.map((row, at) => ({ rank: row.rank || at + 1, name: at === mine ? 'You' : shownName(row.name), photo: row.photo, score: row.score, you: at === mine })) ?? null;
-      this.hud.portalBoard({ mode: board.mode, modes, tab, rows: list, reset, you: { ...dockOf(board, tab, list, mine, held.best, reset), name: face, photo } }, this.openPortalBoard);
+      const dock = dockOf(board, tab, list, mine, held.best, reset);
+      const you = failed ? { ...dock, line: 'Board not loading right now' } : dock;
+      this.hud.portalBoard({ mode: board.mode, modes, tab, rows: list, failed, reset, you: { ...you, name: face, photo } }, this.openPortalBoard);
     };
     draw(cache.get(board.id) ?? null);
     void readBoard(board.id, tab).then(rows => {
-      if (!rows) return;
+      if (!rows) {
+        if (!cache.has(board.id) && this.hud.portalBoardOpen && this.hud.portalBoardShows(board.mode, tab)) draw(null, true);
+        return;
+      }
       cache.set(board.id, rows);
       if (this.hud.portalBoardOpen && this.hud.portalBoardShows(board.mode, tab)) draw(rows);
     });
@@ -1617,10 +1632,11 @@ export class Game {
     const tier = standingOf('classic', blast).tier;
     const count = this.dressingCount();
     return {
+      // A mode batted at all is played, its best 0 or not: a Blast of no runs said Not played yet.
       best: {
-        CLASSIC: this.best > 0 ? `Best ${this.best}` : null,
-        SUPER10: this.super10Best > 0 ? `Best ${this.super10Best}` : null,
-        MARATHON: marathon.innings > 0 && marathon.highest > 0 ? `Best ${marathon.highest}` : null,
+        CLASSIC: this.best > 0 || blast.innings > 0 ? `Best ${this.best}` : null,
+        SUPER10: this.super10Best > 0 || (heldCareer('super10') as Super10Career).innings > 0 ? `Best ${this.super10Best}` : null,
+        MARATHON: marathon.innings > 0 ? `Best ${marathon.highest}` : null,
         SURVIVE: survive.wins > 0 ? 'Won a chase' : survive.draws > 0 ? SURVIVED : survive.innings > 0 ? 'Bowled out' : null,
       },
       last, super10: SUPER10_OPEN, streak, week: weekOf(held, today),

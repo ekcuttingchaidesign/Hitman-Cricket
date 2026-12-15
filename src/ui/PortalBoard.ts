@@ -32,8 +32,10 @@ export interface BoardScreenView {
   /** The boards there are, in the owner's order. */
   modes: readonly BoardKey[];
   tab: Period;
-  /** Null while the platform is asked. */
+  /** Null while the platform is asked, or when it did not answer (`failed`). */
   rows: readonly BoardScreenRow[] | null;
+  /** The platform was asked and gave no rows: the board says so, where it would wait on them for good. */
+  failed?: boolean;
   /** Where the player stands: a place (or none) with a line and its detail. */
   you: { rank: number | null; line: string; detail: string; score: number | null; name: string; photo: string };
   /** "resets in 6 days", for the wide strip when the player's row is in sight. */
@@ -186,10 +188,10 @@ export class PortalBoardScreen {
       : `<div class="pb-step is-${place} is-none"><i class="pb-spot"></i><span class="pb-face is-big"></span><i class="pb-place">${place}</i></div>`;
     root.querySelector('.pb-podium')!.innerHTML = rows === null ? `${step(undefined, 2)}${step(undefined, 1)}${step(undefined, 3)}`
       : `${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}`;
-    root.querySelector('.pb-podium')!.classList.toggle('is-loading', rows === null);
+    root.querySelector('.pb-podium')!.classList.toggle('is-loading', rows === null && !view.failed);
     root.querySelector('.pb-chips')!.innerHTML = top.map((row, at) => `<span class="pb-chip is-${at + 1}">${faceOf(row.name, row.photo)}<span><i>${at + 1}&nbsp; ${escape(row.name)}</i><b>${row.score}</b></span></span>`).join('');
     const list = root.querySelector('.pb-list')!;
-    list.innerHTML = rows === null ? '<li class="pb-empty">Loading the board…</li>'
+    list.innerHTML = rows === null ? (view.failed ? '<li class="pb-empty">The board is not loading right now.<br>Try again in a while.</li>' : '<li class="pb-empty">Loading the board…</li>')
       : rows.length === 0 ? `<li class="pb-empty">Nobody is on it yet.<br>Bat ${view.mode === 'SUPER10' ? 'a Super10' : view.mode === 'MARATHON' ? 'a Marathon' : 'a Blast'} and be the first.</li>`
       : rows.slice(3).map(row => `<li class="pb-row${row.you ? ' is-you' : ''}"><b class="pb-rank">${row.rank}</b>${faceOf(row.name, row.photo)}<span class="pb-name">${escape(row.name)}</span><b class="pb-score">${row.score}</b></li>`).join('');
     const you = view.you;

@@ -178,6 +178,12 @@ body:not(.keys) .pause-howto .ph-head span.ph-t{display:inline}
 
 /* A starter ball's cue (`starterCue`) says what to do under the batter; the line the game says there steps aside for it. */
 body.portal .stage:has(.swipe-hint.is-starter.is-on) .phase-label{visibility:hidden}
+/* Its chip, letters and arrows and the stroke's name, is about 260 wide: held inside the screen,
+   where a small frame (Playgama's QA tool at about 500 wide) cut the cover drive's off at the right. */
+.swipe-hint.is-starter .sc-chip{left:clamp(calc(var(--u) * 132), calc(var(--x) + var(--u) * var(--dx)), calc(100% - var(--u) * 132))}
+/* The line under him, with its keys, centred on the screen and broken in two where it is narrow:
+   on one line, under him, it ran off both sides of the QA tool's small frame. */
+.swipe-hint.is-starter .sc-also{left:50%;max-width:calc(100% - var(--u) * 24);white-space:normal;flex-wrap:wrap;justify-content:center;text-align:center}
 
 /* ── v13, the unlocks (Figma "For game portals", v13 · Unlocks) ─────────────
    The Next unlock card on the end card (`nextUnlockMarkup`, `#card-unlock`):
