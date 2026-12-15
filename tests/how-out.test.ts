@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHOP_ON, RETURN_CATCH } from '../src/config/gameplay';
-import { howOut } from '../src/game/ShotResolver';
+import { howOut, playedOnSpared, sparePlayedOn } from '../src/game/ShotResolver';
 import { flightOf } from '../src/scene/flight';
 import { catchShotOf } from '../src/game/catch-cam';
 import type { ShotOutcome } from '../src/game/types';
@@ -16,6 +16,14 @@ describe('the two dismissals laid over a wicket', () => {
     expect(on).toMatchObject({ isWicket: true, wicketType: 'BOWLED', madeBatContact: true, edged: false, feedback: CHOP_ON.feedback });
     expect(howOut(edged, { shotType: 'SQUARE_CUT' }, dice(1 - CHOP_ON.share - .01))).toBe(edged);
     expect(howOut(edged, { shotType: 'LATE_CUT' }, dice(.99))).toBe(edged);
+  });
+  it('drags no cut onto the stumps while a newcomer is spared it', () => {
+    const edged = out({ edged: true });
+    sparePlayedOn(true);
+    try { expect(howOut(edged, { shotType: 'SQUARE_CUT' }, dice(.999))).toBe(edged); }
+    finally { sparePlayedOn(false); }
+    expect(playedOnSpared()).toBe(false);
+    expect(howOut(edged, { shotType: 'SQUARE_CUT' }, dice(.999)).wicketType).toBe('BOWLED');
   });
   it('has the bowler hold a share of the straight drives skied and caught', () => {
     const skied = out({ aerial: true });

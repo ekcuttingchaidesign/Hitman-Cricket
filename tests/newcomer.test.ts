@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GAME } from '../src/config/gameplay';
 import { BANDS, SURVIVE } from '../src/config/survive';
 import { BATTERS } from '../src/config/marathon';
-import { CLASSIC_PLAN, DeliveryGenerator, MARATHON_PLAN, SURVIVE_PLAN, marathonOnly, withoutYorkers } from '../src/game/DeliveryGenerator';
+import { CLASSIC_PLAN, DeliveryGenerator, MARATHON_PLAN, SUPER10_PLAN, SURVIVE_PLAN, marathonOnly, withoutShortBalls, withoutYorkers } from '../src/game/DeliveryGenerator';
 import { SeededRandom } from '../src/game/SeededRandom';
 import { gradeOf, resolveShot } from '../src/game/ShotResolver';
 import { TAILENDER, contactOf } from '../src/game/Survive';
@@ -134,6 +134,35 @@ describe('a newcomer\'s bowling', () => {
     expect(withoutYorkers(MARATHON_PLAN).travelScale).toBe(MARATHON_PLAN.travelScale);
     expect(withoutYorkers(MARATHON_PLAN).blocks?.express.min).toBe(MARATHON_PLAN.blocks?.express.min);
     expect(withoutYorkers(CLASSIC_PLAN).blocks).toBeUndefined();
+  });
+});
+
+describe('a newcomer\'s first innings', () => {
+  const unsuited = (d: { style: string; dragged?: boolean; label?: string }) =>
+    d.style === 'SHORT' || d.style === 'RIB' || d.style === 'YORKER' || d.dragged === true;
+  const bowled = (plan: Parameters<typeof withoutShortBalls>[0], seed: number) => {
+    const generator = new DeliveryGenerator(new SeededRandom(seed), plan);
+    return Array.from({ length: 300 }, (_, ball) => {
+      generator.record({ runs: 6 } as ShotOutcome);
+      return generator.next(ball * 3000);
+    });
+  };
+
+  it('is bowled no yorker and no short ball of any kind, in any mode', () => {
+    const plans = [CLASSIC_PLAN, SURVIVE_PLAN, MARATHON_PLAN, SUPER10_PLAN, marathonOnly({ express: true })];
+    for (const plan of plans) {
+      for (const seed of [1, 2, 3]) {
+        expect(bowled(plan, seed).some(unsuited)).toBe(true);
+        expect(bowled(withoutShortBalls(withoutYorkers(plan)), seed).filter(unsuited)).toEqual([]);
+      }
+    }
+  });
+
+  it('keeps everything else about the plan', () => {
+    const plain = withoutShortBalls(SURVIVE_PLAN);
+    expect(plain.travelScale).toBe(SURVIVE_PLAN.travelScale);
+    expect(plain.styles.NORMAL).toEqual(SURVIVE_PLAN.styles.NORMAL);
+    expect(withoutShortBalls(CLASSIC_PLAN).blocks).toBeUndefined();
   });
 });
 

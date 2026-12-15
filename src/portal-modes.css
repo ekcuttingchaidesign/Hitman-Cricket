@@ -148,10 +148,12 @@ body.portal .pm-dressing-bar{top:calc(var(--u) * 60);width:calc(var(--u) * 105);
 body.portal .pm-dressing-bar i{display:block;height:100%;border-radius:inherit;background:#ffd040}
 
 /* ── Wide: the stage, and MY PROGRESS down the right ───────────────────── */
-body.portal.land .ms-content{display:flex;gap:calc(var(--u) * 20);padding:calc(var(--u) * 20)}
+/* Centred top to bottom: a window wider than 960 x 540 (Playgama's QA frame
+   is about 1000 x 705) is sized by its width and leaves room above and below. */
+body.portal.land .ms-content{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 20);padding:calc(var(--u) * 20)}
 body.portal.land .ms-top{gap:calc(var(--u) * 14)}
 body.portal.land .ms-title{font-size:calc(var(--u) * 24)}
-body.portal.land .pm{display:grid;grid-template-columns:572fr 332fr;gap:calc(var(--u) * 16);flex:1;min-height:0}
+body.portal.land .pm{display:grid;grid-template-columns:572fr 332fr;gap:calc(var(--u) * 16);flex:0 0 auto;min-height:0}
 body.portal.land .pm-formats{display:none}
 body.portal.land .pm-stage{
   display:block;position:relative;height:calc(var(--u) * 416);border:1px solid #c9dbff40;border-radius:calc(var(--u) * 18);overflow:hidden;

@@ -78,10 +78,10 @@ const format = (name: string, red: boolean, modes: readonly PmMode[]) => `<div c
   + `<h3 class="pm-format-head"><i class="pm-rule"></i>${BALL(red)}<span>${name}</span><i class="pm-rule is-right"></i></h3>`
   + `<div class="pm-pair">${modes.map(tile).join('')}</div></div>`;
 
-const pick = (mode: PmMode, at: number) => {
+const pick = (mode: PmMode) => {
   const look = PM_MODES[mode];
   return `<button class="pm-pick is-${look.key}" type="button" role="tab" data-mode="${mode}" aria-label="${look.name}">`
-    + `<img src="${look.art}" alt="" decoding="async"><i class="pm-pick-shade"></i><b class="pm-kbd">${at + 1}</b>`
+    + `<img src="${look.art}" alt="" decoding="async"><i class="pm-pick-shade"></i>`
     + `<span>${look.name.replace('Test ', 'Test<br>')}</span>${mode === 'SUPER10' ? '<i class="pm-new">NEW</i>' : ''}</button>`;
 };
 
@@ -116,7 +116,7 @@ export function portalHeroMarkup(mode: PmMode, view: PortalModesView): string {
   return `<img class="pm-hero-art is-${look.key}" src="${look.art}" alt="" decoding="async"><i class="pm-hero-shade"></i>`
     + `<img class="pm-hero-mark" src="${look.mark}" alt="${look.name}" decoding="async">`
     + `<span class="pm-hero-rules">${look.rules}</span><span class="pm-hero-history${best ? '' : ' is-unplayed'}"><i></i>${escape(history)}</span>`
-    + `<span class="pm-hero-play" data-go="${look.go}">${cta({ kind: 'primary', label: 'PLAY', id: 'pm-play', moving: true })}<b class="pm-kbd pm-enter">ENTER</b></span>`;
+    + `<span class="pm-hero-play" data-go="${look.go}">${cta({ kind: 'primary', label: 'PLAY', id: 'pm-play', moving: true })}</span>`;
 }
 
 /** The streak beside MY PROGRESS: its length, and the week's days as dots. */

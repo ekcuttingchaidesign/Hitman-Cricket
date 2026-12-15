@@ -9058,6 +9058,7 @@ video.whatsnew-film.is-fit{height:auto;object-fit:contain;
 .swipe-hint kbd{display:grid;place-items:center;min-width:calc(var(--u) * 24);height:calc(var(--u) * 24);padding:0 calc(var(--u) * 5);border:0;
   border-radius:calc(var(--u) * 6);background:#fff;color:#0b0f14;box-shadow:0 calc(var(--u) * 2) 0 #9aa7b3;font:800 calc(var(--u) * 12)/1 var(--f-ui)}
 .swipe-hint i{font-style:normal;font-size:calc(var(--u) * 11);color:#ffffffb3}
+.swipe-hint .sc-or{margin:0 calc(var(--u) * 3)}
 body.keys .sc-arrow{display:none}
 body.keys .sc-keys{display:flex}
 .sc-word,.sc-also{position:absolute;left:var(--x);top:calc(var(--under) + var(--u) * 18);transform:translateX(-50%);white-space:nowrap}

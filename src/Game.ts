@@ -42,7 +42,7 @@ import { Health } from './game/Health';
 import { TAILENDER, endingOf, resolveSurvive, resultOf, sledgeDue, teamScore } from './game/Survive';
 import { EASE, easeFor, easedSkill, easedWindows, notePlayed, playedIn, seedPlayed } from './game/newcomer';
 import { CLASSIC_LIMITS, type InningsLimits } from './game/ScoreManager';
-import { CLASSIC_PLAN, MARATHON_PLAN, NETS_BOWLERS, SUPER10_PLAN, SURVIVE_PLAN, knockoutPlan, bouncersEvery, lateCutsEvery, spinCutsEvery, spinPullsEvery, flightsEvery, flightAt, flightLengthOf, marathonFastWear, marathonOnly, roundEvery, spun, withoutYorkers, type NetsBowler } from './game/DeliveryGenerator';
+import { CLASSIC_PLAN, MARATHON_PLAN, NETS_BOWLERS, SUPER10_PLAN, SURVIVE_PLAN, knockoutPlan, bouncersEvery, lateCutsEvery, spinCutsEvery, spinPullsEvery, flightsEvery, flightAt, flightLengthOf, marathonFastWear, marathonOnly, roundEvery, spun, withoutYorkers, withoutShortBalls, type NetsBowler } from './game/DeliveryGenerator';
 import { Sledger } from './game/Sledge';
 import { GameAudio, outcomeSound } from './game/Audio';
 import { DeliveryGenerator } from './game/DeliveryGenerator';
@@ -56,7 +56,7 @@ import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Momen
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
 import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type PullVersion, type Celebration, celebrationLength, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
-import { helicopterBall, advanceShot, chargeShots, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
+import { helicopterBall, advanceShot, chargeShots, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut, sparePlayedOn } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
 import { STARTER, STARTER_SLOWMO, STARTER_SLOW_FROM, STARTER_SLOW_TO, STARTER_TRIES, starterOutcome } from './game/starter';
 import type { Delivery, Ending, GamePhase, ShotAttempt, ShotOutcome, ShotType, TimingGrade } from './game/types';
@@ -3657,6 +3657,7 @@ export class Game {
     this.hud.knockoutTrack(this.knockout ? trackOf(this.knockout) : null, this.knockout?.you.face);
     this.hud.knockoutEnd(null);
     this.ease = this.newcomerEase();
+    sparePlayedOn(this.newcomerPlayed < 3);
     // Which of the helped innings this is, so the dashboard can set the
     // newcomers who come back against the ones who do not.
     if (this.ease > 1) this.mark(`newcomer-${EASE.indexOf(this.ease) + 1}`, 'Innings batted with a newcomer\'s help');
@@ -3666,7 +3667,7 @@ export class Game {
     // and over. Practice, so it counts for nothing; and not in a Rival Match.
     if (this.coverDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'OFF');
     // A portal's new player's first three balls (`src/game/starter.ts`).
-    this.starter = this.starterDue() ? 0 : -1; this.starterTries = 0; this.starterCue?.close(); this.starterCue = null;
+    this.starter = this.starterDue() ? 0 : -1; this.starterTries = 0; this.starterSpent = false; this.starterCue?.close(); this.starterCue = null;
     this.startDaily();
     if (this.starter === 0) this.mark('starter', 'Starter balls bowled');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
@@ -3884,6 +3885,8 @@ export class Game {
   private starter = -1;
   private starterTries = 0;
   private starterCue: { close(): void } | null = null;
+  /** The starter's charge has been bowled: the meter is emptied once the ball is counted. */
+  private starterSpent = false;
   /** `?starter=1` bowls the starter balls in any portal Blast, debug or not, for looking at them. */
   private readonly starterAsked = new URLSearchParams(location.search).get('starter') === '1';
   /** A portal's new player, in a Blast of their own: nothing counted in any mode yet. */
@@ -3908,6 +3911,9 @@ export class Game {
       offset => resolveShot(delivery, attempt ? { ...attempt, inputTimeMs: delivery.idealContactTimeMs + offset } : null, this.rng, !!step.charge && this.charged, this.windows), good);
     this.starterTries++;
     if (paid || this.starterTries >= STARTER_TRIES) {
+      // The charge done with, the meter it was handed goes: left full, every ball after
+      // it drew a special stroke's cue that the ball did not suit (the owner, 15 Dec 2026).
+      if (step.charge) this.starterSpent = true;
       this.mark(`starter-${this.starter + 1}-${paid ? 'paid' : 'skipped'}`, 'A starter ball');
       this.starter = this.starter + 1 < STARTER.length ? this.starter + 1 : -1; this.starterTries = 0;
       // Three strokes played: the meter fills for the charge that follows, whatever came of them.
@@ -3976,7 +3982,7 @@ export class Game {
     this.fieldUi.show(false);
     this.audio.stop(); this.audio.music(null); this.audio.crowd(null); this.audio.unlock(); this.score = new ScoreManager();
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.lesson = 0; this.primed = null; this.confidence = new Confidence(); this.sledger = new Sledger(); this.sledgeDue = false;
-    this.ease = 1; this.input.reset(); this.scene.reset(); this.hud.startTutorial(); this.showConfidence(); this.setPhase('READY');
+    this.ease = 1; this.newcomerPlayed = Infinity; sparePlayedOn(false); this.input.reset(); this.scene.reset(); this.hud.startTutorial(); this.showConfidence(); this.setPhase('READY');
     this.hud.coach(TUTORIAL[0], 1, TUTORIAL.length);
     (document.activeElement as HTMLElement | null)?.blur();
   };
@@ -4245,7 +4251,8 @@ export class Game {
     if (this.matchPlay) return matchPlan(this.seed);
     // A Rival Match is bowled as its room's mode is, whatever the link asks for.
     if (this.challenge.playing) return this.challenge.room?.mode === 'super10' ? SUPER10_PLAN : CLASSIC_PLAN;
-    const plain = this.ease > 1 ? withoutYorkers(this.basePlan) : this.basePlan;
+    const eased = this.ease > 1 ? withoutYorkers(this.basePlan) : this.basePlan;
+    const plain = this.newcomerPlayed === 0 ? withoutShortBalls(withoutYorkers(eased)) : eased;
     const base = this.flightLength ? flightAt(plain, this.flightLength) : plain;
     return this.marathoning && (this.roundOnly || this.netsKeys) ? roundEvery(base) : base;
   }
@@ -4258,12 +4265,21 @@ export class Game {
    * wants the help. It can only ever give a newcomer the help they are owed.
    */
   private newcomerEase(): number {
-    if (this.challenge.playing || this.practising) return 1;
+    this.newcomerPlayed = Infinity;
+    if (this.challenge.playing || this.practising || this.matchPlay) return 1;
     if (this.debug && new URLSearchParams(location.search).get('newcomer') !== '1') return 1;
     const mode = this.careerMode;
     const career = this.myCareer[mode]?.career ?? heldCareer(mode);
-    return easeFor(playedIn(mode, readStored, career.innings));
+    this.newcomerPlayed = playedIn(mode, readStored, career.innings);
+    return easeFor(this.newcomerPlayed);
   }
+  /**
+   * The finished innings before this one in its mode, for a newcomer being
+   * helped (Infinity for anybody else). The first is bowled with no yorker
+   * or short ball (`withoutShortBalls`), and the first three never have an
+   * edge dragged onto the stumps (`sparePlayedOn`): the owner's, 15 Dec 2026.
+   */
+  private newcomerPlayed = Infinity;
   /**
    * The Blast's windows for this innings, a newcomer's if it is helped. In
    * Super10, whoever is in, and narrower at the death.
@@ -6353,6 +6369,7 @@ export class Game {
         }
       } else {
         this.confidence.record(this.outcome);
+        if (this.starterSpent) { this.confidence.value = 0; this.starterSpent = false; }
         // Super10's next man walks out once this ball is dead, as the
         // Marathon's does: the score says who, by the wickets down.
         if (this.super10 && this.outcome.isWicket && !this.score.ended) this.changed = 'OUT';

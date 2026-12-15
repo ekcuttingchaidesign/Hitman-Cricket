@@ -4,7 +4,7 @@ import {
 } from '../config/survive.js';
 import { ballPosition, stumpIntersection } from './DeliveryTrajectory.js';
 import { spun } from './DeliveryGenerator.js';
-import { howOut, cramped, crampedCut, droveFlighted, droveShort, fitOf, flicked, gradeTiming, hookable, lateCut, lateCutMeets, punch, spinPull, squareDrive, sweeps } from './ShotResolver.js';
+import { howOut, playedOnSpared, cramped, crampedCut, droveFlighted, droveShort, fitOf, flicked, gradeTiming, hookable, lateCut, lateCutMeets, punch, spinPull, squareDrive, sweeps } from './ShotResolver.js';
 
 export { spun };
 import type { BodyPart, Delivery, Ending, ShotAttempt, ShotOutcome, TimingSide } from './types.js';
@@ -250,7 +250,7 @@ function leadingEdge(base: ShotOutcome, rng: { next(): number }): ShotOutcome {
  * in the game and is rare enough to be worth having.
  */
 function insideEdge(base: ShotOutcome, delivery: Delivery, rng: { next(): number }): ShotOutcome {
-  if (stumpIntersection(delivery) && rng.next() < RISK.playedOn) {
+  if (stumpIntersection(delivery) && rng.next() < RISK.playedOn && !playedOnSpared()) {
     return { ...base, madeBatContact: true, isWicket: true, wicketType: 'BOWLED', feedback: 'PLAYED ON — BOWLED!' };
   }
   return { ...base, madeBatContact: true, feedback: 'INSIDE EDGE' };

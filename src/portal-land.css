@@ -7,10 +7,12 @@
    phone's. Wide (`land`), it is the landscape one, drawn on a 960 x 540 frame:
    one design pixel is a 540th of the height (`--u`), so CrazyGames' smallest
    window, 907 x 510, lays it out a shade smaller and a full-screen desktop a
-   good deal bigger. */
+   good deal bigger. A frame squarer than 16:9 (Playgama's QA tool is about
+   1000 x 705) is held to a 960th of its width instead, or the right of every
+   screen ran off its edge. */
 body.portal #app{left:0;right:0;width:auto;transform:none;box-shadow:none}
 body.portal .desk-note{display:none!important}
-body.portal.land #app{--u:clamp(.7px,calc(100cqh / 540),1.9px)}
+body.portal.land #app{--u:clamp(.7px,min(calc(100cqh / 540),calc(100cqw / 960)),1.9px)}
 /* The keys drawn in plain pixels grow with the rest on a big screen. */
 body.portal.land #app{--tap:calc(var(--u) * 44)}
 body.portal.land .k-icon-button .k-icon{width:calc(var(--u) * 18);height:calc(var(--u) * 18)}

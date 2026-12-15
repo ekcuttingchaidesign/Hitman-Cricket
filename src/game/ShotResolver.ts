@@ -568,10 +568,18 @@ export function resolveShot(
 let always = false;
 /** `?howout=1`: every wicket that can be one of the two is, for looking at them. Practice. */
 export function alwaysHowOut(on: boolean) { always = on; }
+/**
+ * A newcomer's first innings (the owner, 15 Dec 2026): an edge is never
+ * dragged onto his own stumps, the chop-on here and the Tests' played-on
+ * (`insideEdge` in `Survive.ts`). The game sets it as an innings starts.
+ */
+let spareStumps = false;
+export function sparePlayedOn(on: boolean) { spareStumps = on; }
+export function playedOnSpared() { return spareStumps; }
 export function howOut(outcome: ShotOutcome, attempt: Pick<ShotAttempt, 'shotType'> | null, rng: { next(): number }): ShotOutcome {
   // Not the helicopter's skier, which goes up to the leg side, never back to the bowler.
   if (!outcome.isWicket || outcome.wicketType !== 'CAUGHT' || !attempt || outcome.fielder || outcome.steppedOut || outcome.helicopter) return outcome;
-  if (attempt.shotType === 'SQUARE_CUT' && outcome.edged && (always || rng.next() >= 1 - CHOP_ON.share))
+  if (attempt.shotType === 'SQUARE_CUT' && outcome.edged && !spareStumps && (always || rng.next() >= 1 - CHOP_ON.share))
     return { ...outcome, edged: false, aerial: false, wicketType: 'BOWLED', madeBatContact: true, feedback: CHOP_ON.feedback };
   if (attempt.shotType === 'STRAIGHT' && outcome.aerial && !outcome.edged && (always || rng.next() >= 1 - RETURN_CATCH.share))
     return { ...outcome, returned: true, hangMs: undefined, feedback: RETURN_CATCH.feedback };

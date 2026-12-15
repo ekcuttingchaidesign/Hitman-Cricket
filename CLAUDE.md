@@ -4473,6 +4473,17 @@ bowler's is a full, fast ball in its place — and every other ball as before:
 the pace stays. Nothing on screen says so, and the innings count on the boards
 and the career as any other.
 
+The first finished innings in a mode is bowled no short ball either
+(`withoutShortBalls`: the bouncer, rolled or planned, the express and death
+bowlers' bouncers, the spinner's ball dropped short and the back-of-a-length
+ball, whose share goes to the stock ball, Super10's swing bowler's own table
+too), and the first three never have an edge dragged onto the stumps
+(`sparePlayedOn`: no CHOPPED ON, no PLAYED ON), the owner's ask of 15
+December 2026 (`newcomerPlayed` in `src/Game.ts`). The portal's starter
+still bowls its one bouncer for the pull it teaches. After the starter's
+charge the meter is emptied (`starterSpent`), or a full meter went on cueing
+the scoops at balls they did not suit.
+
 A mode is new on its own. The count is this browser's (`hitman-newcomer`),
 added to in `end` beside the career's count — only a finished innings, so a
 restart does not keep the help going — or the career's where that is further

@@ -13,9 +13,9 @@ import type { BallLine, Delivery, DeliveryStyle, ShotOutcome } from './types.js'
 /** What a gentle over (`OverRules.gentle`) is bowled off: the seamer's stock ball and his swing. */
 const GENTLE: readonly DeliveryStyle[] = ['NORMAL', 'SWING_IN', 'SWING_OUT'];
 /** The express bowler's over, with how many yorkers it holds left open: a newcomer is bowled none. */
-type ExpressOver = Omit<typeof EXPRESS_OVER, 'yorkers'> & { yorkers: number };
+type ExpressOver = Omit<typeof EXPRESS_OVER, 'yorkers' | 'bouncers' | 'secondBouncerChance'> & { yorkers: number; bouncers: number; secondBouncerChance: number };
 /** And Super10's death bowler's, the same way. */
-type DeathOver = Omit<typeof DEATH_OVER, 'yorkers'> & { yorkers: number };
+type DeathOver = Omit<typeof DEATH_OVER, 'yorkers' | 'slowBouncerChance'> & { yorkers: number; slowBouncerChance: number };
 /** What an over is bowled off: the table rolled on, the padding of the flight, and whether it is aimed. */
 export interface Bowled { styles: typeof STYLES; travelScale: number; aimed: boolean }
 /** One ball of the death bowler's plan: what it is, and its own line and pace where they are not the stock ball's. */
@@ -372,6 +372,29 @@ export function withoutYorkers(plan: BowlingPlan): BowlingPlan {
     specials: { ...plan.specials, sixesForYorker: Infinity },
     blocks: plan.blocks && { ...plan.blocks, express: { ...plan.blocks.express, yorkers: 0 },
       ...(plan.blocks.death ? { death: { ...plan.blocks.death, yorkers: 0 } } : {}) },
+  };
+}
+
+/**
+ * A newcomer's first innings in a mode (the owner, 15 Dec 2026): no short
+ * ball of any kind, as `withoutYorkers` is no yorker. The pace bowler's
+ * bouncer, rolled or planned; the express and death bowlers' bouncers; the
+ * spinner's ball dropped short; and the back-of-a-length ball in the table,
+ * whose share goes to the stock ball. Never in a seeded match or challenge,
+ * so it moves no ball another player faces.
+ */
+export function withoutShortBalls(plan: BowlingPlan): BowlingPlan {
+  const full = (table: typeof STYLES): typeof STYLES => ({ ...table, SHORT: { ...table.SHORT, weight: 0 }, RIB: { ...table.RIB, weight: 0 } });
+  const as = plan.blocks?.bowledAs;
+  return {
+    ...plan, styles: full(plan.styles), short: undefined,
+    specials: { ...plan.specials, shortChance: 0 },
+    spin: plan.spin && { ...plan.spin, draggedPerOver: 0 },
+    blocks: plan.blocks && { ...plan.blocks, express: { ...plan.blocks.express, bouncers: 0, secondBouncerChance: 0 },
+      ...(plan.blocks.death ? { death: { ...plan.blocks.death, slowBouncerChance: 0 } } : {}),
+      // Super10's swing bowler, and a knockout's, bowls off a table of his own.
+      ...(as ? { bowledAs: (over: number) => { const off = as(over); return off && { ...off, styles: full(off.styles) }; } } : {}) },
+    overRules: over => ({ ...(plan.overRules?.(over) ?? {}), short: false, yorker: false }),
   };
 }
 
