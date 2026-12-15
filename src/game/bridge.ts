@@ -160,7 +160,7 @@ export interface BridgeEntry { id: string; name: string; photo: string; score: n
 /** The board's rows for a period, or null where the game is not given them. */
 export async function readBoard(id: string, period: 'weekly' | 'permanent'): Promise<BridgeEntry[] | null> {
   const shown = preview();
-  if (shown) return shown[period] ?? shown.weekly ?? [];
+  if (shown) { const one = (shown as Record<string, Preview>)[id] ?? shown; return one[period] ?? one.weekly ?? []; }
   if (!live || boardKind() !== 'in_game') return null;
   try {
     const entries = await sdk()!.leaderboards.getEntries(id, period === 'permanent' ? undefined : { period });
@@ -175,10 +175,11 @@ export function platformPlayer(): { id: string | null; name: string | null; phot
 }
 
 /**
- * Rows a check puts up in the board's place (`window.__ssBoard`, set before the
- * page loads): the local mock platform has no leaderboard, so nothing of the
+ * Rows a check puts up in the boards' place (`window.__ssBoard`, set before the
+ * page loads, `{ weekly, permanent }` for every board or keyed by a board's id): the local mock platform has no leaderboard, so nothing of the
  * board could be looked at off Playgama otherwise. Never set by the game.
  */
-function preview(): Partial<Record<'weekly' | 'permanent', BridgeEntry[]>> | null {
-  return ON_PORTAL ? (globalThis as { __ssBoard?: Partial<Record<'weekly' | 'permanent', BridgeEntry[]>> }).__ssBoard ?? null : null;
+type Preview = Partial<Record<'weekly' | 'permanent', BridgeEntry[]>>;
+function preview(): Preview | null {
+  return ON_PORTAL ? (globalThis as { __ssBoard?: Preview }).__ssBoard ?? null : null;
 }

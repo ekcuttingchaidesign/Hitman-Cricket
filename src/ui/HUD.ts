@@ -5225,41 +5225,54 @@ ${knockoutRulesMarkup()}
   }
 
   /**
-   * The portal's board, opened from its tile: the week's rows or all time's,
-   * as the platform's leaderboard gives them, the player's own row marked.
-   * `rows` null is still loading.
+   * The portal's boards, opened from the tile: a mode's week or all time, as
+   * the platform's leaderboard gives them, the player's own row marked. The
+   * modes with a board are tabs across the top, the period under them. `rows`
+   * null is still loading.
    */
-  portalBoard(view: { tab: 'weekly' | 'permanent'; rows: readonly { rank: number; name: string; photo: string; score: number; you: boolean }[] | null; note: string } | null, onTab?: (tab: 'weekly' | 'permanent') => void) {
+  portalBoard(view: {
+    mode: string; modes: readonly { mode: string; name: string }[]; tab: 'weekly' | 'permanent'; note: string;
+    rows: readonly { rank: number; name: string; photo: string; score: number; you: boolean }[] | null;
+  } | null, onPick?: (pick: { mode?: 'CLASSIC' | 'SUPER10' | 'MARATHON'; tab?: 'weekly' | 'permanent' }) => void) {
     let sheet = document.getElementById('pb');
     if (!view) { sheet?.classList.add('hidden'); return; }
     if (!sheet) {
       sheet = document.createElement('div');
       sheet.id = 'pb'; sheet.className = 'pb hidden';
       sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'pb-title');
-      sheet.innerHTML = `<div class="pb-sheet"><div class="pb-top"><h3 id="pb-title">THE BLAST · LEADERBOARD</h3>`
+      sheet.innerHTML = `<div class="pb-sheet"><div class="pb-top"><h3 id="pb-title">LEADERBOARD</h3>`
         + `<button type="button" id="pb-close" class="k-icon-button" aria-label="Close">${kitIcon('close')}</button></div>`
-        + `<div class="pb-tabs"><button type="button" class="pb-tab" data-tab="weekly">This week</button><button type="button" class="pb-tab" data-tab="permanent">All time</button></div>`
+        + `<div id="pb-modes" class="pb-modes" role="tablist" aria-label="Mode"></div>`
+        + `<div class="pb-tabs" role="tablist" aria-label="Period"><button type="button" class="pb-tab" data-tab="weekly">This week</button><button type="button" class="pb-tab" data-tab="permanent">All time</button></div>`
         + `<p id="pb-note" class="pb-note"></p><ul id="pb-list" class="pb-list"></ul></div>`;
       this.viewport.appendChild(sheet);
       sheet.addEventListener('click', event => {
         const at = event.target as Element;
+        const mode = at.closest<HTMLElement>('.pb-mode')?.dataset.mode as 'CLASSIC' | 'SUPER10' | 'MARATHON' | undefined;
+        if (mode) { this.pbPick?.({ mode, tab: this.pbShown.tab }); return; }
         const tab = at.closest<HTMLElement>('.pb-tab')?.dataset.tab as 'weekly' | 'permanent' | undefined;
-        if (tab) { this.pbTab?.(tab); return; }
+        if (tab) { this.pbPick?.({ mode: this.pbShown.mode as 'CLASSIC' | 'SUPER10' | 'MARATHON', tab }); return; }
         if (at === sheet || at.closest('#pb-close')) this.portalBoard(null);
       });
     }
-    this.pbTab = onTab ?? this.pbTab;
+    this.pbPick = onPick ?? this.pbPick;
+    this.pbShown = { mode: view.mode, tab: view.tab };
     sheet.classList.remove('hidden');
-    sheet.querySelectorAll<HTMLElement>('.pb-tab').forEach(tab => tab.classList.toggle('is-on', tab.dataset.tab === view.tab));
+    this.$('pb-modes').innerHTML = view.modes.map(one => `<button type="button" role="tab" class="pb-mode${one.mode === view.mode ? ' is-on' : ''}" data-mode="${one.mode}" aria-selected="${one.mode === view.mode}">${escape(one.name)}</button>`).join('');
+    sheet.querySelectorAll<HTMLElement>('.pb-tab').forEach(tab => { const on = tab.dataset.tab === view.tab; tab.classList.toggle('is-on', on); tab.setAttribute('aria-selected', String(on)); });
     this.$('pb-note').textContent = view.note;
     const initial = (name: string) => escape((name.trim()[0] ?? '?').toUpperCase());
+    const name = view.modes.find(one => one.mode === view.mode)?.name ?? 'Blast';
     this.$('pb-list').innerHTML = view.rows === null ? '<li class="pb-empty">Loading the board…</li>'
-      : view.rows.length === 0 ? '<li class="pb-empty">Nobody is on it yet. Bat a Blast and be the first.</li>'
+      : view.rows.length === 0 ? `<li class="pb-empty">Nobody is on it yet. Bat a ${escape(name)} and be the first.</li>`
       : view.rows.map(row => `<li class="pb-row${row.you ? ' is-you' : ''}"><b class="pb-rank">#${row.rank}</b>`
         + `<span class="pb-face">${row.photo ? `<img src="${escape(row.photo)}" alt="" referrerpolicy="no-referrer">` : initial(row.name)}</span>`
         + `<span class="pb-name">${escape(row.name)}</span><b class="pb-score">${row.score}</b></li>`).join('');
   }
-  private pbTab: ((tab: 'weekly' | 'permanent') => void) | null = null;
+  private pbPick: ((pick: { mode?: 'CLASSIC' | 'SUPER10' | 'MARATHON'; tab?: 'weekly' | 'permanent' }) => void) | null = null;
+  private pbShown: { mode: string; tab: 'weekly' | 'permanent' } = { mode: 'CLASSIC', tab: 'weekly' };
+  /** Whether the boards are on this mode and period still: an answer for another is let go. */
+  portalBoardShows(mode: string, tab: 'weekly' | 'permanent') { return this.pbShown.mode === mode && this.pbShown.tab === tab; }
   get portalBoardOpen() { const sheet = document.getElementById('pb'); return !!sheet && !sheet.classList.contains('hidden'); }
 
   /** The portal's LAST PLAYED chip on the poster of the mode played last, or on none. */

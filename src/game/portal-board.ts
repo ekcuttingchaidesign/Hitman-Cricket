@@ -1,16 +1,31 @@
 import { gameStore } from './store.js';
 
 /**
- * The portal's leaderboard: the Blast's best innings of the week, kept by
- * Playgama's Bridge (its SaaS leaderboard `blast_best`, read through
- * `readBoard` in `bridge.ts`). The week is the Bridge's own, Monday 00:00 UTC.
+ * The portal's leaderboards: a mode's best innings of the week, kept by
+ * Playgama's Bridge (its SaaS leaderboards, read through `readBoard` in
+ * `bridge.ts`). Three modes have one, each its own (`BOARDS`): the Blast's
+ * total, Super10's team total and the Test Marathon's team total; Test
+ * Survival is a solo challenge, with no board (the owner's call, 15 Dec 2026).
+ * The week is the Bridge's own, Monday 00:00 UTC.
  *
- * What the game keeps of it is small and on the device: the player's best
- * this week, so a place can be worked out without asking who the player is
- * (a portal's guest has no name), and the place last shown, so the tile can
- * say how far it moved.
+ * What the game keeps of them is small and on the device, a board at a time:
+ * the player's best this week, so a place can be worked out without asking
+ * who the player is (a portal's guest has no name), and the place last shown,
+ * so the tile can say how far it moved.
  */
+export type BoardMode = 'CLASSIC' | 'SUPER10' | 'MARATHON';
+export interface BoardDef { mode: BoardMode; id: string; name: string }
+/** The boards, in the owner's order of the modes. Their ids are the console's and never change. */
+export const BOARDS: readonly BoardDef[] = [
+  { mode: 'CLASSIC', id: 'blast_best', name: 'Blast' },
+  { mode: 'SUPER10', id: 'super10_best', name: 'Super10' },
+  { mode: 'MARATHON', id: 'marathon_best', name: 'Marathon' },
+];
 export const BLAST_BOARD = 'blast_best';
+/** A mode's board, or null for a mode with none (Test Survival). */
+export function boardOf(mode: string | null | undefined): BoardDef | null {
+  return BOARDS.find(board => board.mode === mode) ?? null;
+}
 
 export interface BoardEntry { id: string; name: string; photo: string; score: number; rank: number }
 
@@ -29,32 +44,54 @@ export function daysLeft(now: Date): number {
 
 export interface BoardHeld {
   week: string;
-  /** The player's best Blast innings this week, nought before the first. */
+  /** The player's best innings on this board this week, nought before the first. */
   best: number;
   /** The place the tile last showed, null when it showed none. */
   shown: number | null;
 }
 
 const KEY = 'ss-board';
-export function readBoardHeld(now = new Date()): BoardHeld {
-  const week = weekOf(now), fresh: BoardHeld = { week, best: 0, shown: null };
+type Kept = { week: string; boards: Record<string, { best: number; shown: number | null }> };
+function readAll(week: string): Kept {
+  const fresh: Kept = { week, boards: {} };
   try {
-    const raw = JSON.parse(gameStore.getItem(KEY) ?? 'null') as Partial<BoardHeld> | null;
+    const raw = JSON.parse(gameStore.getItem(KEY) ?? 'null') as (Partial<Kept> & { best?: number; shown?: number | null }) | null;
     if (!raw || raw.week !== week) return fresh;
-    return { week, best: Number.isFinite(raw.best) ? Math.max(0, Math.floor(raw.best!)) : 0, shown: typeof raw.shown === 'number' && raw.shown > 0 ? Math.floor(raw.shown) : null };
+    // Kept before there was more than one board: that was the Blast's.
+    const boards = raw.boards ?? { [BLAST_BOARD]: { best: raw.best ?? 0, shown: raw.shown ?? null } };
+    const clean: Kept['boards'] = {};
+    for (const [id, one] of Object.entries(boards)) {
+      clean[id] = {
+        best: Number.isFinite(one?.best) ? Math.max(0, Math.floor(one.best)) : 0,
+        shown: typeof one?.shown === 'number' && one.shown > 0 ? Math.floor(one.shown) : null,
+      };
+    }
+    return { week, boards: clean };
   } catch { return fresh; }
 }
-function write(held: BoardHeld) { try { gameStore.setItem(KEY, JSON.stringify(held)); } catch { /* Played on, kept nowhere. */ } }
+function write(kept: Kept) { try { gameStore.setItem(KEY, JSON.stringify(kept)); } catch { /* Played on, kept nowhere. */ } }
 
-/** A finished Blast innings: the week's best moves if it beat it. Returns what is held now. */
-export function noteScore(score: number, now = new Date()): BoardHeld {
-  const held = readBoardHeld(now);
-  const next = { ...held, best: Math.max(held.best, Math.max(0, Math.floor(score))) };
-  write(next);
-  return next;
+export function readBoardHeld(board: string, now = new Date()): BoardHeld {
+  const week = weekOf(now), one = readAll(week).boards[board];
+  return { week, best: one?.best ?? 0, shown: one?.shown ?? null };
 }
-/** The place the tile has now shown, for the next look to measure from. */
-export function noteShown(rank: number | null, now = new Date()) { write({ ...readBoardHeld(now), shown: rank }); }
+
+/** A finished innings on a board's mode: the week's best moves if it beat it. Returns what is held now. */
+export function noteScore(board: string, score: number, now = new Date()): BoardHeld {
+  const week = weekOf(now), kept = readAll(week), was = kept.boards[board] ?? { best: 0, shown: null };
+  kept.boards[board] = { ...was, best: Math.max(was.best, Math.max(0, Math.floor(score))) };
+  write(kept);
+  return { week, ...kept.boards[board] };
+}
+/** The place the tile has now shown for a board, for the next look to measure from. */
+export function noteShown(board: string, rank: number | null, now = new Date()) {
+  const week = weekOf(now), kept = readAll(week);
+  kept.boards[board] = { best: kept.boards[board]?.best ?? 0, shown: rank };
+  write(kept);
+}
+
+/** "a Blast", "a Super10", "a Marathon": what the way onto a board says to bat. */
+const a = (mode: BoardMode) => `a ${boardOf(mode)!.name}`;
 
 export interface Standing {
   /** The place, or null: no score this week, or below the list the board gives. */
@@ -73,9 +110,9 @@ export const LIST_FULL = 10;
  * may not be among them yet (a post takes a moment), so the place is counted
  * from the scores above theirs, never looked up by id.
  */
-export function standingOf(entries: readonly BoardEntry[], best: number, shown: number | null): Standing {
+export function standingOf(entries: readonly BoardEntry[], best: number, shown: number | null, mode: BoardMode = 'CLASSIC'): Standing {
   const scores = entries.map(entry => entry.score).filter(score => Number.isFinite(score)).sort((a, b) => b - a);
-  if (best <= 0) return { rank: null, moved: 0, line: scores.length ? 'Bat a Blast to get on' : 'Be the first on it' };
+  if (best <= 0) return { rank: null, moved: 0, line: scores.length ? `Bat ${a(mode)} to get on` : 'Be the first on it' };
   const lowest = scores[scores.length - 1];
   if (scores.length >= LIST_FULL && best < lowest) return { rank: null, moved: 0, line: `Score ${lowest + 1} to get on` };
   const ahead = scores.filter(score => score > best);

@@ -10,7 +10,7 @@ import { cta } from './Kit';
  *
  * Upright it is the four modes as tiles by format, then MY PROGRESS: the
  * streak, and one card (`#pm-card`) with today's challenge and the week's
- * place on the Blast board as tiles over the next unlock as a row. Wide, the
+ * place on a board (the mode batted last's) as tiles over the next unlock as a row. Wide, the
  * modes are a stage: the picked mode's hero with PLAY, four keys under it to
  * pick with, and MY PROGRESS down the right.
  *
@@ -33,6 +33,9 @@ export const PM_MODES: Record<PmMode, ModeLook> = {
 export const PM_ORDER: readonly PmMode[] = ['CLASSIC', 'SUPER10', 'MARATHON', 'SURVIVE'];
 
 export interface PortalBoardView {
+  /** The mode whose board it is, and its name on the tile: the mode batted last's, or the Blast's. */
+  mode: 'CLASSIC' | 'SUPER10' | 'MARATHON';
+  name: string;
   /** The place this week, or null with no score yet (or under the list). */
   rank: number | null;
   /** Places gained since the last look; lost, when negative. */
@@ -50,7 +53,7 @@ export interface PortalModesView {
   streak: number;
   week: readonly { done: boolean; today: boolean }[];
   challenge: { short: string; done: boolean; left: string; line: string; picture: string };
-  /** The week's Blast board; null where the platform has none, or before it has answered. */
+  /** The week on the board of the mode batted last (the Blast's if that has none); null where the platform has no board. */
   board: PortalBoardView | null;
   unlock: { name: string; picture: string; share: number; line: string; count: string } | null;
   profile: { runs: number; tier: { key: string; name: string } };
@@ -130,9 +133,10 @@ export function portalCardMarkup(view: PortalModesView): string {
     + `${c.picture ? `<span class="pm-t-pic"><img src="${c.picture}" alt=""></span>` : ''}</button>`;
   const b = view.board;
   const moved = b && b.rank && b.moved ? `<i class="pm-moved ${b.moved > 0 ? 'is-up' : 'is-down'}">${ARROW(b.moved < 0)}${Math.abs(b.moved)}</i>` : '';
-  const board = b ? `<button id="pm-board" class="pm-t pm-board${b.rank ? '' : ' is-unranked'}" type="button" aria-label="${escape(`This week's board: ${b.rank ? `place ${b.rank}` : 'no place yet'}. ${b.line}`)}">`
+  // Named for its mode, since the tile shows the board of the mode batted last; the week is said in the list it opens.
+  const board = b ? `<button id="pm-board" class="pm-t pm-board${b.rank ? '' : ' is-unranked'}" type="button" data-board="${b.mode}" aria-label="${escape(`${b.name} board this week: ${b.rank ? `place ${b.rank}` : 'no place yet'}. ${b.line}`)}">`
     + `<span class="pm-t-top"><b class="pm-place">${b.rank ? `#${b.rank}` : 'UNRANKED'}</b>${moved}</span>`
-    + `<span class="pm-t-words"><b>This week's board</b><span>${escape(b.line)}</span></span></button>` : '';
+    + `<span class="pm-t-words"><b>${escape(b.name)} board</b><span>${escape(b.line)}</span></span></button>` : '';
   const u = view.unlock;
   const unlock = u ? `<button id="pm-unlock" class="pm-row" type="button" data-go="modes-dressing" aria-label="${escape(`Next unlock: ${u.name}. ${u.line}`)}">`
     + `<span class="pm-row-pic">${u.picture ? `<img src="${u.picture}" alt="">` : ''}</span>`

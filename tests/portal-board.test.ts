@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LIST_FULL, daysLeft, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
+import { beforeEach, vi } from 'vitest';
+import { BLAST_BOARD, BOARDS, LIST_FULL, boardOf, daysLeft, noteScore, noteShown, readBoardHeld, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
+import { gameStore } from '../src/game/store';
 
 const rows = (...scores: number[]): BoardEntry[] => scores.map((score, i) => ({ id: `p${i}`, name: `P${i}`, photo: '', score, rank: i + 1 }));
 
@@ -41,5 +43,55 @@ describe("the portal's leaderboard", () => {
     const full = rows(...Array.from({ length: LIST_FULL }, (_, i) => 200 - i * 10));
     expect(standingOf(full, 40, 4)).toEqual({ rank: null, moved: 0, line: 'Score 111 to get on' });
     expect(standingOf(full, 115, null).rank).toBe(10);
+  });
+
+  it('says the way on in the mode the board is for', () => {
+    expect(standingOf(rows(90), 0, null, 'SUPER10').line).toBe('Bat a Super10 to get on');
+    expect(standingOf(rows(90), 0, null, 'MARATHON').line).toBe('Bat a Marathon to get on');
+  });
+
+  it('has a board for the Blast, Super10 and the Marathon, and none for Survival', () => {
+    expect(BOARDS.map(board => board.id)).toEqual(['blast_best', 'super10_best', 'marathon_best']);
+    expect(boardOf('SUPER10')?.id).toBe('super10_best');
+    expect(boardOf('SURVIVE')).toBeNull();
+    expect(boardOf(null)).toBeNull();
+  });
+});
+
+describe("what the device keeps of the boards", () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    vi.spyOn(gameStore, 'getItem').mockImplementation(key => store.get(key) ?? null);
+    vi.spyOn(gameStore, 'setItem').mockImplementation((key, value) => { store.set(key, value); });
+  });
+  const monday = new Date('2026-12-14T10:00:00Z'), nextWeek = new Date('2026-12-21T10:00:00Z');
+
+  it("keeps each board's best apart, and only a better innings moves it", () => {
+    noteScore('blast_best', 90, monday);
+    noteScore('super10_best', 180, monday);
+    noteScore('blast_best', 60, monday);
+    expect(readBoardHeld('blast_best', monday).best).toBe(90);
+    expect(readBoardHeld('super10_best', monday).best).toBe(180);
+    expect(readBoardHeld('marathon_best', monday)).toEqual({ week: '2026-12-14', best: 0, shown: null });
+  });
+
+  it('keeps the place shown beside the best, a board at a time', () => {
+    noteScore('blast_best', 90, monday);
+    noteShown('blast_best', 7, monday);
+    noteShown('marathon_best', 3, monday);
+    expect(readBoardHeld('blast_best', monday)).toEqual({ week: '2026-12-14', best: 90, shown: 7 });
+    expect(readBoardHeld('marathon_best', monday).shown).toBe(3);
+  });
+
+  it('starts every board again when the week turns', () => {
+    noteScore('blast_best', 90, monday);
+    expect(readBoardHeld('blast_best', nextWeek).best).toBe(0);
+  });
+
+  it("reads what was kept when the Blast's was the only board as the Blast's", () => {
+    store.set('ss-board', JSON.stringify({ week: '2026-12-14', best: 77, shown: 4 }));
+    expect(readBoardHeld(BLAST_BOARD, monday)).toEqual({ week: '2026-12-14', best: 77, shown: 4 });
+    expect(readBoardHeld('super10_best', monday).best).toBe(0);
   });
 });

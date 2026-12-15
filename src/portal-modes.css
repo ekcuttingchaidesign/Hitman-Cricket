@@ -9,8 +9,9 @@
    unlock, green a place gained. */
 body.portal .ms-content>:not(.ms-top):not(#pm){display:none!important}
 body.portal .ms-glow,body.portal .ms-ground{display:none}
+/* On the body, so the boards' list, which stands over the whole game and not inside this screen, has them too. */
+body.portal{--pm-line:#85b0ed36;--pm-sub:#a8bad9;--pm-fire:#ff8c3d;--pm-gold:#ffd652;--pm-ice:#59d1ff;--pm-up:#73f299;--pm-down:#ff8073}
 body.portal .ms-screen{
-  --pm-line:#85b0ed36;--pm-sub:#a8bad9;--pm-fire:#ff8c3d;--pm-gold:#ffd652;--pm-ice:#59d1ff;--pm-up:#73f299;--pm-down:#ff8073;
   background:
     radial-gradient(70% 34% at 22% 18%,#3267a161,transparent),
     radial-gradient(60% 30% at 96% 46%,#3963a55c,transparent),
@@ -242,3 +243,12 @@ body.portal .pb-empty{padding:calc(var(--u) * 28) 0;text-align:center;font:500 c
 /* A build with no Super10: its tile and its key are gone, and the Blast has the row. */
 body.portal .pm.no-super10 :is(.pm-tile,.pm-pick).is-super10{display:none}
 body.portal .pm.no-super10 .pm-format:first-child .pm-pair{grid-template-columns:1fr}
+
+/* The boards' modes, across the top of the list: the Blast, Super10, the Marathon. */
+body.portal .pb-modes{display:flex;gap:calc(var(--u) * 18);margin:calc(var(--u) * 10) 0 0;border-bottom:1px solid #85b0ed26}
+body.portal .pb-mode{
+  position:relative;min-height:var(--tap);padding:0 calc(var(--u) * 2);border:0;background:none;cursor:pointer;
+  font:700 calc(var(--u) * 14)/1 var(--f-ui);color:var(--pm-sub)
+}
+body.portal .pb-mode.is-on{color:#fff}
+body.portal .pb-mode.is-on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--pm-gold)}

@@ -725,10 +725,11 @@ export const BRIDGE_CONFIG = {
       placements: [{ id: 'innings_end' }, { id: 'to_menu' }],
     },
   },
-  // The Blast's board is Playgama's own SaaS leaderboard, made in its console (Bridge SaaS, Leaderboards);
+  // The boards are Playgama's own SaaS leaderboards, made in its console (Bridge SaaS, Leaderboards);
   // the token is the game's public one, shown on that page, and names nothing secret.
   saas: { publicToken: 'cmxn7052903pnjx0h5jt5ck0f', leaderboards: { platforms: ['playgama', 'qa_tool'] } },
-  leaderboards: [{ id: 'blast_best', isMain: true }],
+  // One a mode, as `BOARDS` in src/game/portal-board.ts has them; the Blast's is the main one (YouTube's, Jio's single board).
+  leaderboards: [{ id: 'blast_best', isMain: true }, { id: 'super10_best' }, { id: 'marathon_best' }],
 };
 function bridgeConfig(): Plugin {
   return {

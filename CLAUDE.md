@@ -82,20 +82,30 @@ state, not a meter.
 Super10 is played on the portal from this build on (`SUPER10_OPEN`), counted
 on the device as the other modes are.
 
-The board is Playgama's SaaS leaderboard `blast_best` (best Blast innings,
-made in the developer console; the id cannot be changed and a leaderboard
-cannot be deleted), read and written only through the Bridge
-(`boardKind`, `postScore`, `readBoard` in `bridge.ts`; Playgama 1.1.3). Every
-finished Blast innings is posted. The tile shows the week (Monday 00:00 UTC,
-the Bridge's own): the place is counted from the scores above the player's
-week's best, kept on the device, never looked up by id, since a portal's
-guest has none (`standingOf` in `src/game/portal-board.ts`, in
-`tests/portal-board.test.ts`), with how far it moved since the last look and
-the score that takes the next place. Where the platform gives the game no
-rows (`boardKind` not `in_game`) the tile is gone and the challenge takes the
-row. The tile opens the rows (`#pb`, `portalBoard` in the HUD): This week and
-All time. The local mock platform has no leaderboard, so a check puts rows up
-with `window.__ssBoard = { weekly: [...] }` before the page loads.
+The boards are Playgama's SaaS leaderboards, one a mode (`BOARDS` in
+`src/game/portal-board.ts`): `blast_best` (the Blast's total), `super10_best`
+(Super10's team total) and `marathon_best` (the Test Marathon's team total),
+each the best innings, made in the developer console (an id cannot be changed
+and the score mode cannot once a score is in; deleting one breaks the build).
+Test Survival has none: it is a solo challenge (the owner's call, 15 December
+2026). They are read and written only through the Bridge (`boardKind`,
+`postScore`, `readBoard` in `bridge.ts`; Playgama 1.1.3), and listed in the
+Bridge config, the Blast's as `isMain`. Every finished innings of those modes
+is posted to its own. The tile shows the board of the mode batted last, the
+Blast's where that is Survival or none, named for it (Super10 board): the
+week (Monday 00:00 UTC, the Bridge's own), the place counted from the scores
+above the player's best on that board this week, kept on the device a board
+at a time, never looked up by id, since a portal's guest has none
+(`standingOf`, in `tests/portal-board.test.ts`), with how far it moved since
+the last look and the score that takes the next place. Where the platform
+gives the game no rows (`boardKind` not `in_game`) the tile is gone and the
+challenge takes the row. The tile opens the rows (`#pb`, `portalBoard` in the
+HUD) on its own mode, with the three modes as tabs across the top and This
+week and All time under them. A name on a row is shown as Player where it is
+empty or obscene (`shownName` in `src/game/clean-name.ts`, Playgama 4.1.12).
+The local mock platform has no leaderboard, so a check puts rows up with
+`window.__ssBoard` before the page loads: `{ weekly: [...] }` for every board,
+or keyed by a board's id.
 
 ## Going live
 
