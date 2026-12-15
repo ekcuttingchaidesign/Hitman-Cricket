@@ -111,28 +111,57 @@ export function swipeHint(host: HTMLElement, at: { x: number; y: number; under: 
   return { close };
 }
 
-/** A key with the swipe it stands for: the key on a keyboard, the arrow on a touch screen. */
-const cap = (key: string, arrow: string, extra = '') => `<span class="ph-cap${extra}"><i class="ph-k">${key}</i><i class="ph-t">${arrow}</i></span>`;
-
 /**
- * How to bat, on the pause sheet's left half in landscape (Figma "For game
- * portals" L5): W over A, S and D with the stroke beside each, the straight
- * drive lit, the two drives that take two keys in the top corners, and the
- * arrows under it. On a touch screen the keys are the swipes' arrows. Named
- * the way round the batter in now stands, as his ground is.
+ * How to bat, on the portal's landscape pause sheet (Figma "Playgama build",
+ * APPROVED, P1 · F3 wagon wheel, fitted): the ground in the middle with the
+ * pitch and the batter, a line from him to each stroke, and the eight strokes
+ * round it where the ball goes off the bat, the arrow keys on each and the
+ * letters under them, quieter. Drawn on a 288 by 188 plan in design units.
+ * The keys stay where they point; a left-hander's strokes swap sides
+ * (`laneFor`). On touch each chip shows the swipe instead.
  */
+const WHEEL: readonly { keys: string; deg: number; x: number; y: number; w: number; swipe: string }[] = [
+  { keys: 'W', deg: 0, x: 104, y: 0, w: 80, swipe: '↑' },
+  { keys: 'W+D', deg: 45, x: 188, y: 26, w: 72, swipe: '↗' },
+  { keys: 'D', deg: 90, x: 216, y: 72, w: 72, swipe: '→' },
+  { keys: 'D+S', deg: 135, x: 188, y: 118, w: 72, swipe: '↘' },
+  { keys: 'S', deg: 180, x: 104, y: 144, w: 80, swipe: '↓' },
+  { keys: 'A+S', deg: 225, x: 28, y: 118, w: 72, swipe: '↙' },
+  { keys: 'A', deg: 270, x: 0, y: 72, w: 72, swipe: '←' },
+  { keys: 'A+W', deg: 315, x: 28, y: 26, w: 72, swipe: '↖' },
+];
+/** The arrows a stroke's keys are, the up or down one first; and its letters, as the design writes them. */
+const WHEEL_ARROWS: Record<string, string> = { W: '↑', 'W+D': '↑→', D: '→', 'D+S': '↓→', S: '↓', 'A+S': '↓←', A: '←', 'A+W': '↑←' };
+const WHEEL_LETTERS: Record<string, string> = { W: 'W', 'W+D': 'W + D', D: 'D', 'D+S': 'S + D', S: 'S', 'A+S': 'A + S', A: 'A', 'A+W': 'A + W' };
+
+/** The ground under the strokes: the circle, the ring, the pitch, the batter and a line to each. */
+const GROUND = (() => {
+  const CX = 144, CY = 94, R = 46, BY = CY + 10;
+  const ray = (x2: number, y2: number, lit: boolean) => {
+    const a = Math.atan2(y2 - BY, x2 - CX), s = 4.5, f = (v: number) => v.toFixed(1);
+    const head = [[x2, y2], [x2 - s * Math.cos(a - .5), y2 - s * Math.sin(a - .5)], [x2 - s * Math.cos(a + .5), y2 - s * Math.sin(a + .5)]].map(q => q.map(f).join(',')).join(' ');
+    const cls = lit ? ' class="is-lit"' : '';
+    return `<line${cls} x1="${CX}" y1="${BY}" x2="${f(x2 - 3 * Math.cos(a))}" y2="${f(y2 - 3 * Math.sin(a))}"/><polygon${cls} points="${head}"/>`;
+  };
+  const rays = WHEEL.map(({ deg }) => { const a = (deg - 90) * Math.PI / 180; return ray(CX + (R - 3) * Math.cos(a), CY + (R - 3) * Math.sin(a), deg === 0); });
+  // The lit one last, so it lies over the rest.
+  rays.push(rays.shift()!);
+  return `<svg class="ph-ground" viewBox="0 0 288 188" aria-hidden="true"><circle class="ph-field" cx="${CX}" cy="${CY}" r="${R}"/>`
+    + `<circle class="ph-ring" cx="${CX}" cy="${CY}" r="${(R * .55).toFixed(1)}"/><rect class="ph-pitch" x="${CX - 3.5}" y="${BY - 24}" width="7" height="26" rx="1.5"/>`
+    + `<g class="ph-rays">${rays.join('')}</g><circle class="ph-batter" cx="${CX}" cy="${BY}" r="3"/></svg>`;
+})();
+
 export function howToBatMarkup(left: boolean): string {
-  const byKeys = new Map([0, 1, 2, 3, 4].map(i => { const lane = laneFor(i, left); return [lane.keys, lane.name] as const; }));
-  const name = (keys: string) => byKeys.get(keys) ?? '';
-  return `<div class="ph-head"><b>HOW TO BAT</b><span class="ph-k">Press as the ball arrives</span><span class="ph-t">Swipe as the ball arrives</span></div>`
-    + `<div class="ph-map" aria-hidden="true">`
-    + `<span class="ph-name is-up is-lit">${name('W')}</span>`
-    + cap('W', '↑', ' is-w is-lit') + cap('A', '←', ' is-a') + cap('S', '↓', ' is-s') + cap('D', '→', ' is-d')
-    + `<span class="ph-name is-left">${name('A')}</span><span class="ph-name is-right">${name('D')}</span><span class="ph-name is-down">Block</span>`
-    + `<span class="ph-pair is-tl"><span class="ph-k">${keycaps('A+W')}</span><span class="ph-t">${cap('', '↖')}</span><b>${name('A+W')}</b></span>`
-    + `<span class="ph-pair is-tr"><span class="ph-k">${keycaps('W+D')}</span><span class="ph-t">${cap('', '↗')}</span><b>${name('W+D')}</b></span>`
-    + `</div>`
-    + `<div class="ph-foot ph-k">Mouse: aim and click. Arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</div>`;
+  const names = new Map([0, 1, 2, 3, 4, 5, 6].map(i => { const lane = laneFor(i, left); return [lane.keys, lane.name] as const; }));
+  const chips = WHEEL.map(({ keys, x, y, w, swipe }) => {
+    const lit = keys === 'W';
+    const caps = [...WHEEL_ARROWS[keys]].map(a => `<i>${a}</i>`).join('');
+    return `<span class="ph-chip${lit ? ' is-lit' : ''}" style="--x:${x};--y:${y};--w:${w}">`
+      + `<span class="ph-caps ph-k">${caps}</span><span class="ph-caps ph-t"><i>${swipe}</i></span>`
+      + `<b>${names.get(keys) ?? 'Block'}</b><small class="ph-k">${WHEEL_LETTERS[keys]}</small></span>`;
+  }).join('');
+  return `<div class="ph-head"><b>HOW TO BAT</b><span class="ph-k">Arrow keys or W A S D</span><span class="ph-t">Swipe the way the ball goes</span></div>`
+    + `<div class="ph-wheel" aria-hidden="true">${GROUND}${chips}</div>`;
 }
 
 /**

@@ -131,14 +131,14 @@ body.portal.land :is(.score-stack,.result,.phase-label,.arena-bottom,.speed-gun,
 body.portal.land.start-screen #sound svg{width:calc(var(--u) * 18);height:calc(var(--u) * 18)}
 
 /* How to bat, under RESTART and CHANGE MODE on the landscape pause sheet
-   (`howToBatMarkup` in SwipeHint.ts, Figma L5): W over A S D with each
-   stroke beside its key, keys on a keyboard (`keys`), arrows on a touch screen. */
+   (`howToBatMarkup` in SwipeHint.ts, Figma "Playgama build", APPROVED, P1 ·
+   F3 wagon wheel): the arrow keys on a keyboard (`keys`), the swipe on touch. */
 .pause-howto{display:none}
 body.portal.land #pause-overlay{padding:calc(var(--u) * 20)}
 body.portal.land .pause-sheet{max-height:min(100%,calc(var(--u) * 500))}
 body.portal.land .pause-howto{
-  display:flex;flex-direction:column;gap:calc(var(--u) * 10);margin-top:calc(var(--u) * 4);
-  padding:calc(var(--u) * 14) calc(var(--u) * 16);border:1px solid #ffffff14;border-radius:calc(var(--u) * 18);
+  display:flex;flex-direction:column;gap:calc(var(--u) * 8);margin-top:calc(var(--u) * 4);
+  padding:calc(var(--u) * 10) calc(var(--u) * 16);border:1px solid #ffffff14;border-radius:calc(var(--u) * 18);
   background:linear-gradient(180deg,#232930,#171a1f)
 }
 .ph-head{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--u) * 8)}
@@ -146,35 +146,35 @@ body.portal.land .pause-howto{
 .ph-head span{font:500 calc(var(--u) * 11)/1.2 var(--f-ui);color:var(--c-text-3)}
 .pause-howto .ph-t{display:none}
 body:not(.keys) .pause-howto .ph-k{display:none}
-body:not(.keys) .pause-howto .ph-t{display:inline-flex}
+body:not(.keys) .pause-howto .ph-t{display:flex}
 body:not(.keys) .pause-howto .ph-head span.ph-t{display:inline}
-.ph-map{position:relative;height:calc(var(--u) * 128);font:700 calc(var(--u) * 13)/1 var(--f-ui);color:#fff}
-.ph-map>*{position:absolute;white-space:nowrap}
-.ph-cap{display:grid;place-items:center;width:calc(var(--u) * 36);height:calc(var(--u) * 36);border-radius:calc(var(--u) * 8);
-  background:#f2ede4;color:#0b0f14;box-shadow:0 calc(var(--u) * 3) 0 #9aa7b3;font:800 calc(var(--u) * 16)/1 var(--f-ui)}
-.ph-cap i{font-style:normal}
-.ph-cap.is-lit{background:var(--c-accent);color:#fff;box-shadow:0 calc(var(--u) * 3) 0 #a8452a}
-.ph-map>.ph-cap.is-w{left:calc(50% - var(--u) * 18);top:calc(var(--u) * 20)}
-.ph-map>.ph-cap.is-a{left:calc(50% - var(--u) * 60);top:calc(var(--u) * 62)}
-.ph-map>.ph-cap.is-s{left:calc(50% - var(--u) * 18);top:calc(var(--u) * 62)}
-.ph-map>.ph-cap.is-d{left:calc(50% + var(--u) * 24);top:calc(var(--u) * 62)}
-.ph-name.is-lit{color:var(--c-accent)}
-.ph-name.is-up{left:50%;top:0;transform:translateX(-50%)}
-.ph-name.is-left{right:calc(50% + var(--u) * 68);top:calc(var(--u) * 73)}
-.ph-name.is-right{left:calc(50% + var(--u) * 68);top:calc(var(--u) * 73)}
-.ph-name.is-down{left:50%;top:calc(var(--u) * 106);transform:translateX(-50%)}
-.ph-pair{top:calc(var(--u) * 22);display:flex;flex-direction:column-reverse;gap:calc(var(--u) * 6)}
-.ph-pair.is-tl{left:0;align-items:flex-start}
-.ph-pair.is-tr{right:0;align-items:flex-end}
-.ph-pair>.ph-k{display:flex;align-items:center;gap:calc(var(--u) * 4)}
-body:not(.keys) .ph-pair>.ph-t{display:flex}
-.ph-pair .ph-cap{width:calc(var(--u) * 26);height:calc(var(--u) * 26);font-size:calc(var(--u) * 13)}
-.pause-howto kbd{display:grid;place-items:center;min-width:calc(var(--u) * 24);height:calc(var(--u) * 24);padding:0 calc(var(--u) * 5);border:0;
-  border-radius:calc(var(--u) * 6);background:#f2ede4;color:#0b0f14;box-shadow:0 calc(var(--u) * 2) 0 #9aa7b3;font:800 calc(var(--u) * 12)/1 var(--f-ui)}
-.pause-howto .ph-pair>.ph-k>i{font-style:normal;font-size:calc(var(--u) * 11);color:#ffffffb3}
-.ph-foot{display:flex;align-items:center;gap:calc(var(--u) * 6);font:500 calc(var(--u) * 11)/1 var(--f-ui);color:var(--c-text-3)}
-.ph-foot kbd{min-width:calc(var(--u) * 22);height:calc(var(--u) * 22)}
-.ph-foot i{display:none}
+/* The wagon wheel (Figma P1 · F3, fitted): a 288 x 188 plan, the ground drawn
+   behind and each stroke a chip on it where its ball goes. */
+.ph-wheel{position:relative;width:calc(var(--u) * 288);height:calc(var(--u) * 188);align-self:center}
+.ph-ground{position:absolute;inset:0;width:100%;height:100%}
+.ph-field{fill:#1c4a2c;stroke:#ffffff59;stroke-width:1.3}
+.ph-ring{fill:#235a35;stroke:#ffffff4d;stroke-width:1;stroke-dasharray:3 3}
+.ph-pitch{fill:#c9a877}
+.ph-batter{fill:#fff}
+.ph-rays line{stroke:#ffffff80;stroke-width:1.5;stroke-linecap:round}
+.ph-rays polygon{fill:#ffffff80}
+.ph-rays line.is-lit{stroke:var(--c-accent);stroke-width:1.8}
+.ph-rays polygon.is-lit{fill:var(--c-accent)}
+.ph-chip{
+  position:absolute;left:calc(var(--u) * var(--x));top:calc(var(--u) * var(--y));width:calc(var(--u) * var(--w));height:calc(var(--u) * 44);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u) * 2);
+  border:1px solid #ffffff1a;border-radius:calc(var(--u) * 9);background:#1d2228
+}
+.ph-chip.is-lit{border-color:#f26b3a8c;background:#3a2219}
+.ph-chip b{font:600 calc(var(--u) * 10.5)/1.1 var(--f-ui);color:#fff;white-space:nowrap}
+.ph-chip.is-lit b{color:var(--c-accent)}
+.ph-chip small{font:700 calc(var(--u) * 7.5)/1 var(--f-ui);letter-spacing:.08em;color:#6e7884;white-space:nowrap}
+.ph-caps{display:flex;gap:calc(var(--u) * 3)}
+.ph-caps i{
+  display:grid;place-items:center;width:calc(var(--u) * 18);height:calc(var(--u) * 18);border-radius:calc(var(--u) * 5);
+  background:#f2ede4;color:#0b0f14;box-shadow:0 calc(var(--u) * 2) 0 #9aa7b3;font:700 calc(var(--u) * 10.5)/1 system-ui,sans-serif;font-style:normal
+}
+.ph-chip.is-lit .ph-caps i{background:var(--c-accent);color:#fff;box-shadow:0 calc(var(--u) * 2) 0 #a8452a}
 
 /* A starter ball's cue (`starterCue`) says what to do under the batter; the line the game says there steps aside for it. */
 body.portal .stage:has(.swipe-hint.is-starter.is-on) .phase-label{visibility:hidden}

@@ -84,6 +84,16 @@ state, not a meter.
 Super10 is played on the portal from this build on (`SUPER10_OPEN`), counted
 on the device as the other modes are.
 
+The landscape pause sheet carries How to bat under RESTART and CHANGE MODE
+(`howToBatMarkup` in `src/ui/SwipeHint.ts`, `.ph-*` in `src/portal-land.css`,
+in `tests/how-to-bat.test.ts`; Figma "Playgama build", APPROVED, P1 · F3
+wagon wheel, fitted): the ground in the middle with the pitch, the batter and
+a line from him to each stroke, and the eight strokes round it where the ball
+goes, the arrow keys first on each and W A S D quieter under the name, on
+touch the swipe instead. Drawn as first designed it stood 384 high; the
+column has about 230, so the chips sit on a wide ellipse. A left-hander's
+strokes swap sides and the keys stay where they point (`laneFor`).
+
 The boards are Playgama's SaaS leaderboards, one a mode (`BOARDS` in
 `src/game/portal-board.ts`): `blast_best` (the Blast's total), `super10_best`
 (Super10's team total) and `marathon_best` (the Test Marathon's team total),
