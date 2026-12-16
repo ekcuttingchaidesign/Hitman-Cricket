@@ -1572,7 +1572,7 @@ export class Game {
     if (!this.portalStanding.has(board.id)) {
       const held = readBoardHeld(board.id);
       // The player's own row, found by the platform's id, counts as their best: the tile and the board say one thing.
-      const standing = boardStandingOf(rows, bestOn(rows, held.best, platformPlayer().id), held.shown, board.mode);
+      const standing = boardStandingOf(rows, bestOn(rows, held.best, platformPlayer().id), held.shown, board.mode, platformPlayer().id);
       this.portalStanding.set(board.id, { ...standing, mode: board.mode, name: board.name });
       noteShown(board.id, standing.rank);
     }
@@ -1595,11 +1595,12 @@ export class Game {
     const face = player.name ? shownName(player.name) : 'You', photo = player.photo ?? '';
     const draw = (rows: BridgeEntry[] | null, failed = false, trying = false) => {
       const sorted = rows && [...rows].sort((a, b) => b.score - a.score);
-      // The player's own row: the platform's id where it has one, else the first row at their week's best.
+      // The player's own row: the platform's id where it has one, else (no id) the first row at their week's best.
+      // With an id and no row yet, a row at the same score is somebody else's, who got there first.
       let mine = sorted?.findIndex(row => !!me && row.id === me) ?? -1;
-      if (mine < 0 && tab === 'weekly' && held.best > 0) mine = sorted?.findIndex(row => row.score === held.best) ?? -1;
+      if (mine < 0 && !me && tab === 'weekly' && held.best > 0) mine = sorted?.findIndex(row => row.score === held.best) ?? -1;
       const list = sorted?.map((row, at) => ({ rank: row.rank || at + 1, name: at === mine ? 'You' : shownName(row.name), photo: row.photo, score: row.score, you: at === mine })) ?? null;
-      const dock = dockOf(board, tab, list, mine, held.best, reset);
+      const dock = dockOf(board, tab, list, mine, held.best, reset, me);
       // Down, the line says so and promises nothing about the board; no place, no score.
       const you = trying ? { ...dock, rank: null, score: null, line: 'Loading the board', detail: 'Asking again' }
         : failed ? { ...dock, rank: null, score: null, line: 'Board not loading right now', detail: 'Your innings still count in your career' } : dock;
@@ -3921,6 +3922,9 @@ export class Game {
   /** The one stroke a starter ball asks for, drawn from the bat while the bowler runs in. */
   private showStarterCue(lane: number, name?: string) {
     this.starterCue?.close();
+    // The fan of strokes goes as the one stroke's cue comes: both up at once, their
+    // lines about the keys stood over each other under his boots (Playgama QA of v25, UI-18).
+    this.cuesHint?.close(); this.cuesHint = null;
     const at = this.scene.batterOnScreen();
     const bat = at.head.y + (at.feet.y - at.head.y) * .62;
     this.starterCue = starterCue(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, lane, readHand() === 'left', name);
@@ -3968,10 +3972,12 @@ export class Game {
     // From the bat, at his hips, with the line about the keys under his boots.
     const at = this.scene.batterOnScreen();
     const bat = at.head.y + (at.feet.y - at.head.y) * .62;
-    const hint = swipeHint(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, readHand() === 'left',
+    const hint = this.cuesHint = swipeHint(this.hud.viewport, { x: at.feet.x, y: bat, under: at.feet.y }, readHand() === 'left',
       () => { this.bannerUntil = Math.min(this.bannerUntil, this.elapsed + CUES_GONE_MS); });
-    window.setTimeout(() => hint.close(), SWIPE_HINT_MS + 400);
+    window.setTimeout(() => { hint.close(); if (this.cuesHint === hint) this.cuesHint = null; }, SWIPE_HINT_MS + 400);
   }
+  /** The fan of strokes while it is up, so the starter's one-stroke cue can put it away. */
+  private cuesHint: { close(): void } | null = null;
   /** The keeper's card has been up this visit: `?keeperintro=1` shows it once a visit, not every spinner's ball. */
   private keeperTold = false;
   /** The spinner held at his mark until then: while the keeper's card is up, and a beat after it is put away (`teachKeeper`). */

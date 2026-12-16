@@ -137,3 +137,25 @@ describe('a score of 0 on a board (v24 QA, FN-10)', () => {
     expect(bestOn(rows, 5, null)).toBe(5);
   });
 });
+
+describe('a tie on a board (v25 QA, FN-10)', () => {
+  const row = (id: string, score: number, rank: number) => ({ id, name: id, photo: '', score, rank });
+  it('goes to whoever got there first, on the tile as on the board', () => {
+    // Teal Gull made 2 first, the player matched it: the board stands them #1 and the player #2.
+    const board = [row('gull', 2, 1), row('me', 2, 2)];
+    expect(standingOf(board, 2, null, 'SUPER10', 'me')).toMatchObject({ rank: 2, line: 'Score 3 to take #1' });
+    // The player there first keeps #1, level with #2.
+    const first = [row('me', 2, 1), row('gull', 2, 2)];
+    expect(standingOf(first, 2, null, 'SUPER10', 'me')).toMatchObject({ rank: 1, line: 'Level with #2' });
+  });
+  it('stands a best not posted yet behind every score level with it', () => {
+    expect(standingOf([row('gull', 2, 1)], 2, null, 'SUPER10', 'me')).toMatchObject({ rank: 2, line: 'Score 3 to take #1' });
+    expect(standingOf([row('a', 9, 1), row('b', 5, 2), row('c', 5, 3)], 5, null, 'CLASSIC', 'me').rank).toBe(4);
+    expect(standingOf([row('a', 9, 1), row('b', 4, 2)], 5, null, 'CLASSIC', 'me').rank).toBe(2);
+  });
+  it('says the same on the dock while the post is on its way', () => {
+    const blast = BOARDS[0];
+    const list = [{ rank: 1, score: 2 }];
+    expect(dockOf(blast, 'weekly', list, -1, 2, 'x', 'me')).toMatchObject({ rank: 2, detail: '2 runs · Score 3 to take #1 · this week' });
+  });
+});

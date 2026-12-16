@@ -116,7 +116,11 @@ Blast's where that is Survival or none, named for it (Super10 board): the
 week (Monday 00:00 UTC, the Bridge's own), the place counted from the scores
 above the player's best on that board this week, kept on the device a board
 at a time, never looked up by id, since a portal's guest has none
-(`standingOf`, in `tests/portal-board.test.ts`), with how far it moved since
+(`standingOf`, in `tests/portal-board.test.ts`); a tie goes to whoever got
+there first, as the board orders it, so with the platform's id the player's
+own row takes its place in that order and a best not posted yet stands behind
+every score level with it (v25's QA had the tile at #1 Level with #2 under a
+board that stood the other player first), with how far it moved since
 the last look and the score that takes the next place. Where the platform
 gives the game no rows (`boardKind` not `in_game`) the tile is gone and the
 challenge takes the row. The tile opens the boards on its own mode

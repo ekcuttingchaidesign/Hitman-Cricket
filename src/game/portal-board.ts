@@ -126,16 +126,26 @@ export const LIST_FULL = 10;
  * may not be among them yet (a post takes a moment), so the place is counted
  * from the scores above theirs, never looked up by id.
  */
-export function standingOf(entries: readonly Pick<BoardEntry, 'score'>[], best: number, shown: number | null, mode: BoardMode = 'CLASSIC'): Standing {
+export function standingOf(entries: readonly (Pick<BoardEntry, 'score'> & { id?: string })[], best: number, shown: number | null, mode: BoardMode = 'CLASSIC', me: string | null = null): Standing {
   const scores = entries.map(entry => entry.score).filter(score => Number.isFinite(score)).sort((a, b) => b - a);
   if (best <= 0) return { rank: null, moved: 0, line: scores.length ? `Bat ${a(mode)} to get on` : 'Be the first on it' };
   const lowest = scores[scores.length - 1];
   if (scores.length >= LIST_FULL && best < lowest) return { rank: null, moved: 0, line: `Score ${lowest + 1} to get on` };
-  const ahead = scores.filter(score => score > best);
+  // A tie goes to whoever got there first, as the board orders it: the tile
+  // said #1 Level with #2 while the board stood the other player first
+  // (Playgama QA of v25, FN-10). With the platform's id, the player's own row
+  // takes its place in the board's order; a best not posted yet stands behind
+  // every score level with it. With no id, a level row may be theirs.
+  const order = [...entries].filter(entry => Number.isFinite(entry.score)).sort((x, y) => y.score - x.score);
+  const own = me ? order.findIndex(entry => entry.id === me && entry.score === best) : -1;
+  const ahead = !me ? scores.filter(score => score > best)
+    : own >= 0 ? order.slice(0, own).map(entry => entry.score)
+    : scores.filter(score => score >= best);
   const rank = ahead.length + 1;
   const moved = shown ? shown - rank : 0;
   if (rank === 1) {
     // Everybody else: the list less one row at the player's own score, which is theirs.
+    // (At #1 with an id, any row level with them came later.)
     const others = [...scores];
     const mine = others.indexOf(best);
     if (mine >= 0) others.splice(mine, 1);
@@ -154,9 +164,10 @@ export interface Dock { rank: number | null; line: string; detail: string; score
  * The dock's line for a board as drawn: `rows` best first (null while asked
  * for), `mine` the player's own row among them (-1 for none), `best` their
  * best this week as the device keeps it. A best the rows do not carry yet (a
- * post takes a moment) is placed by the scores above it, as the tile's is.
+ * post takes a moment) is placed by the scores above it, as the tile's is,
+ * and with the platform's id (`me`) behind any score level with it.
  */
-export function dockOf(board: Pick<BoardDef, 'mode' | 'name'>, tab: 'weekly' | 'permanent', rows: readonly { rank: number; score: number }[] | null, mine: number, best: number, reset: string): Dock {
+export function dockOf(board: Pick<BoardDef, 'mode' | 'name'>, tab: 'weekly' | 'permanent', rows: readonly { rank: number; score: number }[] | null, mine: number, best: number, reset: string, me: string | null = null): Dock {
   const not = `Not on the ${board.name} board yet`, when = tab === 'weekly' ? 'this week' : 'all time';
   if (!rows) return { rank: null, line: best > 0 && tab === 'weekly' ? 'Finding your place' : not, detail: tab === 'weekly' ? reset : 'All time', score: null };
   if (mine >= 0 && rows[mine]) {
@@ -166,7 +177,8 @@ export function dockOf(board: Pick<BoardDef, 'mode' | 'name'>, tab: 'weekly' | '
       : gap > 0 ? `${gap} behind #${above.rank}` : `Level with #${above.rank}`;
     return { rank: row.rank, line: `You are #${row.rank} on the ${board.name} board`, detail: `${row.score} runs · ${next} · ${when}`, score: row.score };
   }
-  const standing = standingOf(rows, tab === 'weekly' ? best : 0, null, board.mode);
+  // With an id and no row of theirs yet, a row level with their best was there first (`standingOf`).
+  const standing = standingOf(rows, tab === 'weekly' ? best : 0, null, board.mode, me);
   if (standing.rank !== null) return { rank: standing.rank, line: `You are #${standing.rank} on the ${board.name} board`, detail: `${best} runs · ${standing.line} · ${when}`, score: best };
   return { rank: null, line: not, detail: tab === 'weekly' ? `${standing.line} · ${reset}` : standing.line, score: tab === 'weekly' && best > 0 ? best : null };
 }
