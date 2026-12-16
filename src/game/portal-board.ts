@@ -93,6 +93,22 @@ export function noteShown(board: string, rank: number | null, now = new Date()) 
 /** "a Blast", "a Super10", "a Marathon": what the way onto a board says to bat. */
 const a = (mode: BoardMode) => `a ${boardOf(mode)!.name}`;
 
+/**
+ * A board's rows as the game shows and counts them: a score of 0 is no place
+ * on a board. A duck was posted and stood at #1 on an empty week while the
+ * tile, which knows a best of 0 is nothing, said UNRANKED (Playgama QA of v24,
+ * FN-10). Nothing of 0 is posted now, and a row of 0 already there is passed over.
+ */
+export function onBoard<T extends { score: number }>(entries: readonly T[]): T[] {
+  return entries.filter(entry => Number.isFinite(entry.score) && entry.score > 0);
+}
+
+/** The player's best on a board: the device's, or their own row's where the platform's id finds a higher one. */
+export function bestOn(entries: readonly Pick<BoardEntry, 'id' | 'score'>[], held: number, me: string | null): number {
+  const own = me ? entries.find(entry => entry.id === me) : undefined;
+  return Math.max(held, own && own.score > 0 ? own.score : 0);
+}
+
 export interface Standing {
   /** The place, or null: no score this week, or below the list the board gives. */
   rank: number | null;

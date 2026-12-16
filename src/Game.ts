@@ -207,7 +207,7 @@ const AIM_NAMES: Record<ShotType, string> = {
 import { nextUnlockMarkup, pictureOf, unlockTeaserMarkup } from './ui/NextUnlock';
 import type { PmMode, PortalBoardView, PortalModesView } from './ui/PortalModes';
 import { shownName } from './game/clean-name';
-import { BOARDS, boardOf, daysLeft, dockOf, noteScore, noteShown, readBoardHeld, standingOf as boardStandingOf, type BoardDef, type BoardMode } from './game/portal-board';
+import { BOARDS, bestOn, boardOf, daysLeft, dockOf, noteScore, noteShown, readBoardHeld, standingOf as boardStandingOf, type BoardDef, type BoardMode } from './game/portal-board';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
@@ -1571,7 +1571,8 @@ export class Game {
     this.portalRows.set(board.id, rows);
     if (!this.portalStanding.has(board.id)) {
       const held = readBoardHeld(board.id);
-      const standing = boardStandingOf(rows, held.best, held.shown, board.mode);
+      // The player's own row, found by the platform's id, counts as their best: the tile and the board say one thing.
+      const standing = boardStandingOf(rows, bestOn(rows, held.best, platformPlayer().id), held.shown, board.mode);
       this.portalStanding.set(board.id, { ...standing, mode: board.mode, name: board.name });
       noteShown(board.id, standing.rank);
     }
@@ -7979,8 +7980,9 @@ export class Game {
       // The innings goes on its mode's board, which keeps each player's best (`portal-board.ts`): the Blast's
       // total, Super10's team total and the Marathon's team total. Survival is a solo challenge and has none.
       const board = this.knockout || this.challenge.playing || this.matchPlay ? null : boardOf(this.mode);
-      if (board && boardKind() !== 'none') {
-        const runs = this.marathoning && this.marathon ? marathonFigures(this.marathon).runs : this.score.runs;
+      const runs = this.marathoning && this.marathon ? marathonFigures(this.marathon).runs : this.score.runs;
+      // A duck is no place on a board (`onBoard`): nothing of 0 is posted.
+      if (board && boardKind() !== 'none' && runs > 0) {
         noteScore(board.id, runs);
         void postScore(board.id, runs);
       }

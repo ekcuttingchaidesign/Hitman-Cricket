@@ -1,6 +1,7 @@
 import type {} from '@playgama/bridge/global';
 import { ON_PORTAL } from './portal.js';
 import { portalStore, SAVE_KEY, type SaveSink } from './store.js';
+import { onBoard } from './portal-board.js';
 
 /**
  * The portal's side of the game: Playgama's Bridge SDK, which every portal it
@@ -166,14 +167,14 @@ export async function readBoard(id: string, period: 'weekly' | 'permanent'): Pro
   if (shown) {
     const one = (shown as Record<string, Preview>)[id] ?? shown;
     if (one.wait) await new Promise(done => setTimeout(done, one.wait));
-    return one.down ? null : one[period] ?? one.weekly ?? [];
+    return one.down ? null : onBoard(one[period] ?? one.weekly ?? []);
   }
   if (!live || boardKind() !== 'in_game') return null;
   try {
     // An answer that never comes is a board not loading too, not Loading for good.
     const asked = sdk()!.leaderboards.getEntries(id, period === 'permanent' ? undefined : { period });
     const entries = await Promise.race([asked, new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${BOARD_WAIT_MS}ms`)), BOARD_WAIT_MS))]);
-    return (entries ?? []).map(entry => ({ id: String(entry.id ?? ''), name: String(entry.name ?? ''), photo: entry.photo ?? '', score: Number(entry.score) || 0, rank: Number(entry.rank) || 0 }));
+    return onBoard((entries ?? []).map(entry => ({ id: String(entry.id ?? ''), name: String(entry.name ?? ''), photo: entry.photo ?? '', score: Number(entry.score) || 0, rank: Number(entry.rank) || 0 })));
   } catch (error) {
     // Said in the console, so a test on the QA tool can say why the board did not load.
     console.warn(`Board ${id} (${period}) not loading:`, error);

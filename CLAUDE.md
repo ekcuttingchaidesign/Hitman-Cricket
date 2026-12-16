@@ -152,7 +152,12 @@ in `tests/portal-board-down.test.ts`; Figma "Playgama build", APPROVED,
 board's pick) and turns to TRYING while it does; the line keeps no place or
 score and promises nothing about a score reaching the board. A board that
 loads after all puts the tile back. A mode batted and
-never scored off says No runs yet on its tile (`NO_RUNS`), not Best 0.
+never scored off says No runs yet on its tile (`NO_RUNS`), not Best 0. A
+score of 0 is no place on a board (`onBoard` in `portal-board.ts`): it is not
+posted, and a row of 0 already there is passed over, since a duck stood at #1
+on an empty week while the tile said UNRANKED (v24's QA). The tile takes the
+player's own row, found by the platform's id, as their best where it is
+higher than the device's (`bestOn`), so the tile and the board say one thing.
 The local mock platform has no leaderboard, so a check puts rows up with
 `window.__ssBoard` before the page loads: `{ weekly: [...] }` for every board,
 or keyed by a board's id; `down: true` makes one not load and `wait` slows

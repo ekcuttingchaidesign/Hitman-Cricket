@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beforeEach, vi } from 'vitest';
-import { BLAST_BOARD, BOARDS, LIST_FULL, boardOf, daysLeft, dockOf, noteScore, noteShown, readBoardHeld, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
+import { BLAST_BOARD, BOARDS, LIST_FULL, bestOn, boardOf, daysLeft, dockOf, noteScore, noteShown, onBoard, readBoardHeld, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
 import { gameStore } from '../src/game/store';
 
 const rows = (...scores: number[]): BoardEntry[] => scores.map((score, i) => ({ id: `p${i}`, name: `P${i}`, photo: '', score, rank: i + 1 }));
@@ -119,5 +119,21 @@ describe("the boards' dock", () => {
   it('all time knows nothing of the week, and while asked says so', () => {
     expect(dockOf(blast, 'permanent', board, -1, 120, 'x')).toMatchObject({ rank: null, line: 'Not on the Blast board yet' });
     expect(dockOf(blast, 'weekly', null, -1, 120, 'resets in 2 days')).toEqual({ rank: null, line: 'Finding your place', detail: 'resets in 2 days', score: null });
+  });
+});
+
+describe('a score of 0 on a board (v24 QA, FN-10)', () => {
+  const row = (id: string, score: number, rank: number) => ({ id, name: id, photo: '', score, rank });
+  it('is no place on it: a duck is passed over, so the board and the tile agree', () => {
+    const rows = onBoard([row('a', 10, 1), row('me', 0, 2), row('b', 0, 3)]);
+    expect(rows.map(r => r.id)).toEqual(['a']);
+    expect(standingOf(rows, bestOn(rows, 0, 'me'), null).rank).toBeNull();
+  });
+  it("counts the player's own row, found by the platform's id, as their best", () => {
+    const rows = onBoard([row('a', 40, 1), row('me', 25, 2), row('b', 12, 3)]);
+    expect(bestOn(rows, 0, 'me')).toBe(25);
+    expect(standingOf(rows, bestOn(rows, 0, 'me'), null).rank).toBe(2);
+    expect(bestOn(rows, 30, 'me')).toBe(30);
+    expect(bestOn(rows, 5, null)).toBe(5);
   });
 });
