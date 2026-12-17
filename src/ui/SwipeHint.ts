@@ -39,6 +39,13 @@ const CUES: readonly Cue[] = [
 /** The same keys as arrows: every letter key has its arrow (`shotKey`), so W+D is ↑+→. */
 const arrowsOf = (keys: string) => keys.replace(/[WASD]/g, k => ({ W: '↑', A: '←', S: '↓', D: '→' })[k as 'W']);
 const keycaps = (keys: string) => keys.split('+').map(k => `<kbd>${k}</kbd>`).join('<i>+</i>');
+/**
+ * A stroke's keys as the cues show them: the arrow keys first, as keycaps, and
+ * W A S D after them, small and quiet (the owner's call, 17 December 2026: the
+ * arrows are what a desktop player reaches for; How to bat on the pause sheet
+ * already reads that way).
+ */
+const keysFirstArrows = (keys: string) => `${keycaps(arrowsOf(keys))}<small class="sc-alt">${keys.split('+').join(' ')}</small>`;
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /** The furthest a chip's middle stands from the bat sideways, in design pixels, as drawn. */
@@ -66,11 +73,11 @@ export function swipeHintMarkup(left: boolean, wide: boolean, spread = 1): strin
   });
   const lines = cues.map((cue, i) => `<line class="sc-line${cue.lit ? ' is-lit' : ''}" x1="0" y1="0" x2="${cue.dx}" y2="${cue.dy}" style="--i:${i}"/>`).join('');
   const chips = cues.map((cue, i) => `<span class="sc-chip${cue.lit ? ' is-lit' : ''}" style="--dx:${cue.dx};--dy:${cue.dy};--a:${cue.angle}deg;--i:${i}">`
-    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keycaps(cue.keys)}</span></span><b>${cue.name}</b></span>`).join('');
+    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keysFirstArrows(cue.keys)}</span></span><b>${cue.name}</b></span>`).join('');
   return '<svg class="sc-lines" viewBox="-600 -600 1200 1200" aria-hidden="true">'
     + `${lines}<circle class="sc-contact" r="6"/></svg>${chips}`
     + '<span class="sc-word">SWIPE TO HIT</span>'
-    + `<span class="sc-also">Or aim with the mouse and click · arrow keys work too ${keycaps('↑')}${keycaps('←')}${keycaps('↓')}${keycaps('→')}</span>`;
+    + `<span class="sc-also">Arrow keys as the ball arrives, or aim with the mouse and click <small class="sc-alt">W A S D work too</small></span>`;
 }
 
 /**
@@ -185,9 +192,9 @@ export function starterCue(host: HTMLElement, at: { x: number; y: number; under:
   hint.innerHTML = '<svg class="sc-lines" viewBox="-600 -600 1200 1200" aria-hidden="true">'
     + `<line class="sc-line is-lit" x1="0" y1="0" x2="${dx}" y2="${dy}" style="--i:0"/><circle class="sc-contact" r="6"/></svg>`
     + `<span class="sc-chip is-lit" style="--dx:${dx};--dy:${dy};--a:${stroke.angle}deg;--i:0">`
-    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keycaps(stroke.keys)}<i class="sc-or">or</i>${keycaps(arrowsOf(stroke.keys))}</span></span><b>${name ?? stroke.name}</b></span>`
+    + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keysFirstArrows(stroke.keys)}</span></span><b>${name ?? stroke.name}</b></span>`
     + `<span class="sc-word">${stroke.swipe.toUpperCase()}</span>`
-    + `<span class="sc-also">Press ${keycaps(stroke.keys)} or ${keycaps(arrowsOf(stroke.keys))} as the ball arrives, or point at it and click</span>`;
+    + `<span class="sc-also">Press ${keycaps(arrowsOf(stroke.keys))} as the ball arrives, or point at it and click <small class="sc-alt">or ${stroke.keys.split('+').join(' ')}</small></span>`;
   host.appendChild(hint);
   requestAnimationFrame(() => hint.classList.add('is-on'));
   let closed = false;
