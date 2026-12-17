@@ -135,9 +135,12 @@ at a time, never looked up by id, since a portal's guest has none
 (`standingOf`, in `tests/portal-board.test.ts`). A place is where a row
 stands in the board's order (`boardOrder`), never the platform's own `rank`,
 which is dense (two players on 6 both #3) and orders a tie as it likes: v27's
-QA saw two #3s on one board and a tile at #4 beside a row numbered #2. With the
-platform's id the player's own row takes its place in that order, and a best
-not posted yet stands behind every score level with it; the tile is worked out
+QA saw two #3s on one board and a tile at #4 beside a row numbered #2. A tie is
+held by whoever held it: with the platform's id the player stands behind every
+row level with them, posted or not, so a score has to be beaten to be passed
+(v28's QA saw a new 6 handed back first of three and drawn #4 ahead of the two
+already there); the platform says nothing of when a score was made, so the
+others in a tie go by id, one order on every read and device; the tile is worked out
 again from every read of the week's rows, the boards' own too (`standOn`), so
 both count off one list, with how far it moved since
 the last look and the score that takes the next place. Where the platform

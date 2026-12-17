@@ -1602,9 +1602,9 @@ export class Game {
     const cache = tab === 'weekly' ? this.portalRows : this.portalAll;
     const face = player.name ? shownName(player.name) : 'You', photo = player.photo ?? '';
     const draw = (rows: BridgeEntry[] | null, failed = false, trying = false) => {
-      const sorted = rows && boardOrder(rows);
+      const sorted = rows && boardOrder(rows, me);
       // The player's own row: the platform's id where it has one, else (no id) the first row at their week's best.
-      // With an id and no row yet, a row at the same score is somebody else's, who got there first.
+      // With an id, the player stands behind every row level with them (`boardOrder`).
       let mine = sorted?.findIndex(row => !!me && row.id === me) ?? -1;
       if (mine < 0 && !me && tab === 'weekly' && held.best > 0) mine = sorted?.findIndex(row => row.score === held.best) ?? -1;
       const list = sorted?.map((row, at) => ({ rank: row.place, name: at === mine ? 'You' : shownName(row.name), photo: row.photo, score: row.score, you: at === mine })) ?? null;

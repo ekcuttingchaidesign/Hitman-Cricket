@@ -108,11 +108,21 @@ export function onBoard<T extends { score: number }>(entries: readonly T[]): T[]
  * stands, never by the platform's `rank`. That one is dense, a tie sharing a
  * place (two players on 6 both #3, the next on 4 #4), and it orders a tie as it
  * likes: v27's QA saw two #3s on the Blast's week and the tile saying #4 beside
- * a row numbered #2 in Super10. One order, the platform's for a tie, numbered
- * one to the end, is what the tile counts in too (`standingOf`).
+ * a row numbered #2 in Super10. One order, numbered one to the end, is what the
+ * tile counts in too (`standingOf`).
+ *
+ * A tie is held by whoever held it: the player (`me`, the platform's id) stands
+ * behind every row level with them, so a score has to be beaten to be passed.
+ * The platform handed a new 6 back first of three and the board put it ahead of
+ * the two already there (v28's QA, FN-10). It says nothing of when a score was
+ * made, so the others in a tie go by id: the same order on every read and every
+ * device, where the platform's own changed from one read to the next.
  */
-export function boardOrder<T extends { score: number }>(rows: readonly T[]): (T & { place: number })[] {
-  return [...rows].filter(row => Number.isFinite(row.score)).sort((a, b) => b.score - a.score).map((row, at) => ({ ...row, place: at + 1 }));
+export function boardOrder<T extends { score: number; id?: string }>(rows: readonly T[], me: string | null = null): (T & { place: number })[] {
+  const last = (row: T) => (me && row.id === me ? 1 : 0);
+  return [...rows].filter(row => Number.isFinite(row.score))
+    .sort((a, b) => b.score - a.score || last(a) - last(b) || String(a.id ?? '').localeCompare(String(b.id ?? '')))
+    .map((row, at) => ({ ...row, place: at + 1 }));
 }
 
 /** The player's best on a board: the device's, or their own row's where the platform's id finds a higher one. */
@@ -143,12 +153,11 @@ export function standingOf(entries: readonly (Pick<BoardEntry, 'score'> & { id?:
   if (best <= 0) return { rank: null, moved: 0, line: scores.length ? `Bat ${a(mode)} to get on` : 'Be the first on it' };
   const lowest = scores[scores.length - 1];
   if (scores.length >= LIST_FULL && best < lowest) return { rank: null, moved: 0, line: `Score ${lowest + 1} to get on` };
-  // A tie goes to whoever got there first, as the board orders it: the tile
-  // said #1 Level with #2 while the board stood the other player first
-  // (Playgama QA of v25, FN-10). With the platform's id, the player's own row
-  // takes its place in the board's order; a best not posted yet stands behind
-  // every score level with it. With no id, a level row may be theirs.
-  const order = [...entries].filter(entry => Number.isFinite(entry.score)).sort((x, y) => y.score - x.score);
+  // A tie goes to whoever held it: with the platform's id the player stands
+  // behind every row level with them, posted or not, as the board draws them
+  // (`boardOrder`; Playgama QA of v25 and v28, FN-10). With no id, a level row
+  // may be theirs.
+  const order = boardOrder(entries, me);
   const own = me ? order.findIndex(entry => entry.id === me && entry.score === best) : -1;
   const ahead = !me ? scores.filter(score => score > best)
     : own >= 0 ? order.slice(0, own).map(entry => entry.score)
@@ -157,7 +166,7 @@ export function standingOf(entries: readonly (Pick<BoardEntry, 'score'> & { id?:
   const moved = shown ? shown - rank : 0;
   if (rank === 1) {
     // Everybody else: the list less one row at the player's own score, which is theirs.
-    // (At #1 with an id, any row level with them came later.)
+    // (With an id, nobody level with them stands behind them at #1.)
     const others = [...scores];
     const mine = others.indexOf(best);
     if (mine >= 0) others.splice(mine, 1);

@@ -140,13 +140,11 @@ describe('a score of 0 on a board (v24 QA, FN-10)', () => {
 
 describe('a tie on a board (v25 QA, FN-10)', () => {
   const row = (id: string, score: number, rank: number) => ({ id, name: id, photo: '', score, rank });
-  it('goes to whoever got there first, on the tile as on the board', () => {
+  it('stands the player behind a row level with them, however the platform hands the two back', () => {
     // Teal Gull made 2 first, the player matched it: the board stands them #1 and the player #2.
-    const board = [row('gull', 2, 1), row('me', 2, 2)];
-    expect(standingOf(board, 2, null, 'SUPER10', 'me')).toMatchObject({ rank: 2, line: 'Score 3 to take #1' });
-    // The player there first keeps #1, level with #2.
-    const first = [row('me', 2, 1), row('gull', 2, 2)];
-    expect(standingOf(first, 2, null, 'SUPER10', 'me')).toMatchObject({ rank: 1, line: 'Level with #2' });
+    // The platform's order of a tie changes from read to read (v28 QA), so it decides nothing.
+    for (const board of [[row('gull', 2, 1), row('me', 2, 2)], [row('me', 2, 1), row('gull', 2, 2)]])
+      expect(standingOf(board, 2, null, 'SUPER10', 'me')).toMatchObject({ rank: 2, line: 'Score 3 to take #1' });
   });
   it('stands a best not posted yet behind every score level with it', () => {
     expect(standingOf([row('gull', 2, 1)], 2, null, 'SUPER10', 'me')).toMatchObject({ rank: 2, line: 'Score 3 to take #1' });
@@ -175,5 +173,32 @@ describe('one order for the tile and the board (v27 QA, FN-10)', () => {
       const drawn = boardOrder(rows).find(r => r.id === 'me')!.place;
       expect(standingOf(rows, bestOn(rows, 1, 'me'), null, 'SUPER10', 'me').rank).toBe(drawn);
     }
+  });
+});
+
+describe('a tie is held by who held it (v28 QA, FN-10)', () => {
+  const row = (id: string, score: number, rank: number) => ({ id, name: id, photo: '', score, rank });
+  it('puts the player behind every row level with them, whichever way the platform hands it back', () => {
+    // v28: Ivory and Purple on 6 at #4 and #5; a new 6 came back first of the three and the board said #4.
+    const top = [row('a', 30, 1), row('b', 20, 2), row('c', 9, 3)];
+    for (const tie of [
+      [row('me', 6, 4), row('purple', 6, 4), row('ivory', 6, 4)],
+      [row('purple', 6, 4), row('me', 6, 4), row('ivory', 6, 4)],
+      [row('ivory', 6, 4), row('purple', 6, 4), row('me', 6, 4)],
+    ]) {
+      const rows = [...top, ...tie, row('d', 4, 5)];
+      const drawn = boardOrder(rows, 'me');
+      expect(drawn.map(r => r.id)).toEqual(['a', 'b', 'c', 'ivory', 'purple', 'me', 'd']);
+      expect(standingOf(rows, bestOn(rows, 6, 'me'), null, 'CLASSIC', 'me').rank).toBe(6);
+    }
+  });
+  it('keeps the others in a tie in one order from read to read', () => {
+    const one = boardOrder([row('ivory', 6, 4), row('purple', 6, 4)]);
+    const two = boardOrder([row('purple', 6, 4), row('ivory', 6, 4)]);
+    expect(one.map(r => r.id)).toEqual(two.map(r => r.id));
+  });
+  it('says what passes the row level with them', () => {
+    const rows = [row('jade', 1, 3), row('me', 1, 3), row('ivory', 1, 3)];
+    expect(standingOf(rows, 1, null, 'SUPER10', 'me')).toMatchObject({ rank: 3, line: 'Score 2 to take #2' });
   });
 });
