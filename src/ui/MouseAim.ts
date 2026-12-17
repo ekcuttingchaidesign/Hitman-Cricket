@@ -9,6 +9,8 @@
 export interface MouseAim {
   /** The phase changed, or the bat moved: ask again whether to show, and where from. */
   refresh(): void;
+  /** A new ball: nothing shows until the mouse moves again. */
+  reset(): void;
   close(): void;
 }
 
@@ -25,9 +27,13 @@ export function mouseAim(host: HTMLElement, opts: {
   host.appendChild(el);
   const line = el.querySelector<HTMLElement>('.ma-line')!, dot = el.querySelector<HTMLElement>('.ma-dot')!, chip = el.querySelector<HTMLElement>('.ma-chip')!;
   let box = host.getBoundingClientRect(), from = opts.origin(), cursor: { x: number; y: number } | null = null, raf = 0, said = '';
+  // Keys are the way to bat on a desktop (the owner's call, 17 December 2026): a cursor left
+  // resting on the ground drew a line and a stroke's name every ball, which read as a cue. The
+  // line is up only once the mouse has moved this ball, and a key puts it away.
+  let moved = false;
   const draw = () => {
     raf = 0;
-    const on = !!cursor && !!from && opts.showing();
+    const on = moved && !!cursor && !!from && opts.showing();
     el.classList.toggle('is-on', on);
     if (!on || !cursor || !from) return;
     const dx = cursor.x - from.x, dy = cursor.y - from.y, far = Math.hypot(dx, dy) || 1;
@@ -45,18 +51,22 @@ export function mouseAim(host: HTMLElement, opts: {
   const move = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
     cursor = { x: event.clientX - box.left, y: event.clientY - box.top };
+    moved = true;
     ask();
   };
+  const keyed = () => { if (moved) { moved = false; ask(); } };
   const sized = () => { box = host.getBoundingClientRect(); from = opts.origin(); ask(); };
   const gone = () => { cursor = null; ask(); };
   host.addEventListener('pointermove', move);
   host.addEventListener('pointerleave', gone);
   window.addEventListener('resize', sized);
+  window.addEventListener('keydown', keyed);
   return {
     refresh() { from = opts.origin(); ask(); },
+    reset() { if (moved) { moved = false; ask(); } },
     close() {
       cancelAnimationFrame(raf);
-      host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', gone); window.removeEventListener('resize', sized);
+      host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', gone); window.removeEventListener('resize', sized); window.removeEventListener('keydown', keyed);
       el.remove();
     },
   };

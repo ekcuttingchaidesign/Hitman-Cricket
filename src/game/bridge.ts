@@ -131,6 +131,12 @@ export function touchScheme(): boolean | null {
   return type === null ? null : type === 'mobile' || type === 'tablet';
 }
 
+/** One of the game's own events for the platform's analytics (`bridge.analytics.send`): a snake_case name and flat data. */
+export function bridgeEvent(name: string, data: Record<string, string | number | boolean>) {
+  if (!live) return;
+  try { (sdk() as unknown as { analytics?: { send(name: string, data: object): void } } | undefined)?.analytics?.send(name, data); } catch { /* Analytics only. */ }
+}
+
 /** A lifecycle message for the platform's own analytics (level_started, level_completed…). */
 export function bridgeMessage(message: 'level_started' | 'level_completed' | 'level_failed' | 'level_paused' | 'level_resumed') {
   if (!live) return;

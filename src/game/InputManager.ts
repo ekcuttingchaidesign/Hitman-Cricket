@@ -139,6 +139,8 @@ export class InputManager {
    * the bat itself is the straight drive. `mouse` answers where the bat is,
    * in the page's pixels, or null while there is nothing to aim from.
    */
+  /** How this innings' shots were played: by a key, a click or a swipe. The game reads it and resets it. */
+  readonly played = { key: 0, click: 0, swipe: 0 };
   private click(event: PointerEvent) {
     if (!this.mouse || event.button !== 0) return;
     if (!this.active() || this.used || this.pending) return;
@@ -148,7 +150,7 @@ export class InputManager {
     const { across, down } = swipeAsPlayed(event.clientX - from.x, event.clientY - from.y, this.mirrored(), this.facing());
     const shot = mapSwipe(across, down, this.coverLean(), this.scoops(), this.hooks(), this.zones()) ?? 'STRAIGHT';
     const near = Math.hypot(across, down) < GAME.swipeDistance;
-    this.used = true; this.pending = null;
+    this.used = true; this.pending = null; this.played.click++;
     this.shoot(shot, this.now(event.timeStamp), near ? undefined : Math.atan2(across, -down) * 180 / Math.PI);
   }
   private pointerDown = (event: PointerEvent) => {
@@ -181,7 +183,7 @@ export class InputManager {
     // And where it pointed, in degrees off straight up the batter's way round:
     // Super10 steers the stroke with it (`steer`). Keys have none.
     const swipe = Math.atan2(across, -down) * 180 / Math.PI;
-    this.used = true; this.pending = null; this.cancelGesture(); this.shoot(shot, time, swipe);
+    this.used = true; this.pending = null; this.played.swipe++; this.cancelGesture(); this.shoot(shot, time, swipe);
   };
   private pointerUp = (event: PointerEvent) => {
     this.pointerMove(event, true); // Some devices coalesce a quick flick into pointerup.
@@ -223,7 +225,7 @@ export class InputManager {
   private resolve(shot: ShotType) {
     if (!this.pending) return;
     const time = this.pending.time; // Preserve initial press; combo recognition adds no timing penalty.
-    this.used = true; this.pending = null; this.shoot(shot, time);
+    this.used = true; this.pending = null; this.played.key++; this.shoot(shot, time);
   }
   flush(time: number) {
     if (this.pending && time - this.pending.time >= GAME.comboMs) this.resolve(mapKeys(this.pending.keys)!);

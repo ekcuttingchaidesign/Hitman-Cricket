@@ -194,7 +194,7 @@ import { AWAY_MS, STALL_MS } from './server/knockout-store';
 import { type BallHow, packHow, readHow } from './game/ball-how';
 import { demoRoom, demoWanted as roomDemoWanted } from './game/room-demo';
 import { ON_PORTAL } from './game/portal';
-import { boardKind, breakAd, bridgeMessage, onPlatformAudio, onPlatformPause, platformAudio, platformPaused, platformPlayer, postScore, readBoard, type BridgeEntry } from './game/bridge';
+import { boardKind, breakAd, bridgeEvent, bridgeMessage, onPlatformAudio, onPlatformPause, platformAudio, platformPaused, platformPlayer, postScore, readBoard, type BridgeEntry } from './game/bridge';
 import { nextUnlock } from './game/next-unlock';
 import { challengeOf, dayOf, leftOf, markDone, nextReward, readDaily, streakOf, targetOf, weekOf, writeDaily, type Challenge as DailyChallenge } from './game/daily';
 import { coverDailyMarkup, dailyChipMarkup, dailyResultMarkup, targetTabMarkup } from './ui/Daily';
@@ -1846,7 +1846,7 @@ export class Game {
   }
 
   /** The mouse's aim on a portal's desktop (`src/ui/MouseAim.ts`), and where it is drawn from: the bat, at his hips. */
-  private aim: { refresh(): void; close(): void } | null = null;
+  private aim: { refresh(): void; reset(): void; close(): void } | null = null;
   private aimFrom(): { x: number; y: number } | null {
     if (['START', 'INNINGS_END'].includes(this.phase)) return null;
     const at = this.scene.batterOnScreen();
@@ -3693,6 +3693,7 @@ export class Game {
     if (this.coverDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'OFF');
     // A portal's new player's first three balls (`src/game/starter.ts`).
     this.starter = this.starterDue() ? 0 : -1; this.starterTries = 0; this.starterSpent = false; this.starterCue?.close(); this.starterCue = null;
+    Object.assign(this.input.played, { key: 0, click: 0, swipe: 0 });
     this.startDaily();
     if (this.starter === 0) this.mark('starter', 'Starter balls bowled');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
@@ -4409,6 +4410,7 @@ export class Game {
   }
   private setPhase(phase: GamePhase) {
     this.phase = phase; this.phaseStart = this.elapsed;
+    if (phase === 'READY') this.aim?.reset();
     this.aim?.refresh();
     if (phase === 'BOWLER_RUNUP') this.tellFreeHit();
     else if (phase === 'READY' || phase === 'RESULT') this.freeHitTold = false;
@@ -7993,6 +7995,10 @@ export class Game {
         void postScore(board.id, runs);
       }
       bridgeMessage('level_completed');
+      // How the innings was batted, keys, clicks or swipes, so whether the mouse earns its place
+      // on a desktop is decided by players rather than guessed (the owner, 17 December 2026).
+      const { key, click, swipe } = this.input.played;
+      if (key + click + swipe > 0) bridgeEvent('innings_controls', { mode: this.careerMode, device: document.body.classList.contains('keys') ? 'keys' : 'touch', keys: key, clicks: click, swipes: swipe });
       setTimeout(() => { if (this.phase === 'INNINGS_END' && !this.levelUp && !this.disposed) breakAd('innings_end'); }, 1500);
     }
     // Both cards get it, and it is asked for before the modes part company

@@ -209,6 +209,9 @@ body.portal .pm-how{display:flex;align-items:center;gap:calc(var(--u) * 9)}
 body.portal .pm-how>span:last-child{display:flex;flex-direction:column}
 body.portal .pm-how b{font:600 calc(var(--u) * 12.5)/calc(var(--u) * 16) var(--f-ui);color:#fff}
 body.portal .pm-how small{font:400 calc(var(--u) * 10.5)/calc(var(--u) * 13) var(--f-ui);color:var(--pm-sub)}
+/* Keys are the way to bat on a desktop; the mouse is the quiet second (the owner, 17 December 2026). */
+body.portal .pm-how.is-quiet{opacity:.6}
+body.portal .pm-how.is-quiet .pm-mouse{transform:scale(.85)}
 body.portal .pm-mouse{width:calc(var(--u) * 16);height:calc(var(--u) * 24);margin:0 calc(var(--u) * 1);border:1.5px solid #fff;border-radius:calc(var(--u) * 8);position:relative;flex:none}
 body.portal .pm-mouse::after{content:'';position:absolute;left:50%;top:calc(var(--u) * 4);width:1.5px;height:calc(var(--u) * 5);margin-left:-.75px;background:#fff}
 body.portal .pm-arrows{display:flex;gap:calc(var(--u) * 3)}

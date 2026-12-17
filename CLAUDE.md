@@ -92,6 +92,19 @@ state, not a meter.
 Super10 is played on the portal from this build on (`SUPER10_OPEN`), counted
 on the device as the other modes are.
 
+On a desktop the keys are the way to bat (the owner's call, 17 December 2026):
+every cue puts the arrow keys first and W A S D small after them (`keysFirstArrows`
+in `src/ui/SwipeHint.ts`), and How to bat on Choose a mode leads with the
+arrows, the mouse a quiet second line. A click still swings (`click` in
+`InputManager.ts`), so a player whose first instinct is to click is never left
+with a game that does nothing, but the aim's line and stroke name
+(`src/ui/MouseAim.ts`) show only once the mouse has moved that ball and go at
+any key: a cursor left resting on the ground drew them every ball and read as
+a cue. How each innings was batted goes to Playgama's analytics at its end,
+`innings_controls` with the keys, clicks and swipes counted (`played` on the
+input, `bridgeEvent` in `bridge.ts`), so whether the mouse keeps its place is
+decided by players.
+
 The landscape pause sheet carries How to bat under RESTART and CHANGE MODE
 (`howToBatMarkup` in `src/ui/SwipeHint.ts`, `.ph-*` in `src/portal-land.css`,
 in `tests/how-to-bat.test.ts`; Figma "Playgama build", APPROVED, P1 · F3

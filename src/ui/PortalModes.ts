@@ -102,8 +102,8 @@ export function portalModesMarkup(dressingCard: string): string {
           + `<span class="pm-dressing-name">DRESSING ROOM</span><span id="pm-dressing-line" class="pm-dressing-line">3 of 20 earned</span><span class="pm-dressing-bar"><i id="pm-dressing-fill"></i></span></button>
       </div>
       <div class="pm-howto" aria-hidden="true"><span class="pm-eye">HOW TO BAT</span>
-        <span class="pm-how"><i class="pm-mouse"></i><span><b>Aim, then click</b><small>The shot goes where you point</small></span></span>
-        <span class="pm-how"><span class="pm-arrows"><b class="pm-kbd">←</b><b class="pm-kbd">↑</b><b class="pm-kbd">→</b></span><span><b>Or arrow keys</b><small>One key, one shot</small></span></span>
+        <span class="pm-how"><span class="pm-arrows"><b class="pm-kbd">←</b><b class="pm-kbd">↑</b><b class="pm-kbd">→</b></span><span><b>Arrow keys</b><small>One key, one shot · or W A S D</small></span></span>
+        <span class="pm-how is-quiet"><i class="pm-mouse"></i><span><b>Or aim and click</b><small>The shot goes where you point</small></span></span>
       </div>
     </div>
   </div>`;
