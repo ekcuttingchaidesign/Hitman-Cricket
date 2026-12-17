@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beforeEach, vi } from 'vitest';
-import { BLAST_BOARD, BOARDS, LIST_FULL, bestOn, boardOf, daysLeft, dockOf, noteScore, noteShown, onBoard, readBoardHeld, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
+import { BLAST_BOARD, BOARDS, LIST_FULL, bestOn, boardOrder, boardOf, daysLeft, dockOf, noteScore, noteShown, onBoard, readBoardHeld, standingOf, weekOf, type BoardEntry } from '../src/game/portal-board';
 import { gameStore } from '../src/game/store';
 
 const rows = (...scores: number[]): BoardEntry[] => scores.map((score, i) => ({ id: `p${i}`, name: `P${i}`, photo: '', score, rank: i + 1 }));
@@ -157,5 +157,23 @@ describe('a tie on a board (v25 QA, FN-10)', () => {
     const blast = BOARDS[0];
     const list = [{ rank: 1, score: 2 }];
     expect(dockOf(blast, 'weekly', list, -1, 2, 'x', 'me')).toMatchObject({ rank: 2, detail: '2 runs · Score 3 to take #1 · this week' });
+  });
+});
+
+describe('one order for the tile and the board (v27 QA, FN-10)', () => {
+  const row = (id: string, score: number, rank: number) => ({ id, name: id, photo: '', score, rank });
+  it('numbers the rows by where they stand, never by the platform\'s dense rank', () => {
+    // The platform gave both 6s rank 3; the board drew two #3s.
+    const rows = [row('a', 20, 1), row('b', 9, 2), row('me', 6, 3), row('mosquito', 6, 3), row('c', 4, 4)];
+    expect(boardOrder(rows).map(r => [r.id, r.place])).toEqual([['a', 1], ['b', 2], ['me', 3], ['mosquito', 4], ['c', 5]]);
+  });
+  it('gives the tile the place the board draws, whichever way the platform orders a tie', () => {
+    for (const rows of [
+      [row('a', 2, 1), row('b', 2, 1), row('me', 1, 2), row('impala', 1, 2)],
+      [row('a', 2, 1), row('b', 2, 1), row('impala', 1, 2), row('me', 1, 2)],
+    ]) {
+      const drawn = boardOrder(rows).find(r => r.id === 'me')!.place;
+      expect(standingOf(rows, bestOn(rows, 1, 'me'), null, 'SUPER10', 'me').rank).toBe(drawn);
+    }
   });
 });

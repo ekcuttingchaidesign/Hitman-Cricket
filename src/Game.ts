@@ -207,7 +207,7 @@ const AIM_NAMES: Record<ShotType, string> = {
 import { nextUnlockMarkup, pictureOf, unlockTeaserMarkup } from './ui/NextUnlock';
 import type { PmMode, PortalBoardView, PortalModesView } from './ui/PortalModes';
 import { shownName } from './game/clean-name';
-import { BOARDS, bestOn, boardOf, daysLeft, dockOf, noteScore, noteShown, readBoardHeld, standingOf as boardStandingOf, type BoardDef, type BoardMode } from './game/portal-board';
+import { BOARDS, bestOn, boardOf, daysLeft, dockOf, noteScore, noteShown, boardOrder, readBoardHeld, standingOf as boardStandingOf, type BoardDef, type BoardMode } from './game/portal-board';
 import { starterCue, swipeHint } from './ui/SwipeHint';
 /** The phases that count as playing. Not the cover, the end card or a pause. */
 const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESOLVE', 'RESULT'];
@@ -1569,14 +1569,22 @@ export class Game {
     }
     this.portalBoardFailed.delete(board.id);
     this.portalRows.set(board.id, rows);
-    if (!this.portalStanding.has(board.id)) {
-      const held = readBoardHeld(board.id);
-      // The player's own row, found by the platform's id, counts as their best: the tile and the board say one thing.
-      const standing = boardStandingOf(rows, bestOn(rows, held.best, platformPlayer().id), held.shown, board.mode, platformPlayer().id);
-      this.portalStanding.set(board.id, { ...standing, mode: board.mode, name: board.name });
-      noteShown(board.id, standing.rank);
-    }
+    this.standOn(board, rows);
     if (this.hud.modesOpen) this.hud.portalModes(this.portalModesView());
+  }
+  /**
+   * The tile's place on a board, from the week's rows as last read: worked out
+   * again whenever they are, the boards' own read too, so the tile and the board
+   * count off one list (v27's QA: the tile, read before the post landed, said #4
+   * beside a board that showed the row at #2). The places moved are the first
+   * look's since the last innings, kept through later reads.
+   */
+  private standOn(board: BoardDef, rows: BridgeEntry[]) {
+    const held = readBoardHeld(board.id), me = platformPlayer().id, was = this.portalStanding.get(board.id);
+    // The player's own row, found by the platform's id, counts as their best: the tile and the board say one thing.
+    const standing = boardStandingOf(rows, bestOn(rows, held.best, me), was ? null : held.shown, board.mode, me);
+    this.portalStanding.set(board.id, { ...standing, moved: was ? was.moved : standing.moved, mode: board.mode, name: board.name });
+    noteShown(board.id, standing.rank);
   }
   /** Each board's all-time rows as last given, by board id, so a tab already seen opens at once. */
   private portalAll = new Map<string, BridgeEntry[]>();
@@ -1594,12 +1602,12 @@ export class Game {
     const cache = tab === 'weekly' ? this.portalRows : this.portalAll;
     const face = player.name ? shownName(player.name) : 'You', photo = player.photo ?? '';
     const draw = (rows: BridgeEntry[] | null, failed = false, trying = false) => {
-      const sorted = rows && [...rows].sort((a, b) => b.score - a.score);
+      const sorted = rows && boardOrder(rows);
       // The player's own row: the platform's id where it has one, else (no id) the first row at their week's best.
       // With an id and no row yet, a row at the same score is somebody else's, who got there first.
       let mine = sorted?.findIndex(row => !!me && row.id === me) ?? -1;
       if (mine < 0 && !me && tab === 'weekly' && held.best > 0) mine = sorted?.findIndex(row => row.score === held.best) ?? -1;
-      const list = sorted?.map((row, at) => ({ rank: row.rank || at + 1, name: at === mine ? 'You' : shownName(row.name), photo: row.photo, score: row.score, you: at === mine })) ?? null;
+      const list = sorted?.map((row, at) => ({ rank: row.place, name: at === mine ? 'You' : shownName(row.name), photo: row.photo, score: row.score, you: at === mine })) ?? null;
       const dock = dockOf(board, tab, list, mine, held.best, reset, me);
       // Down, the line says so and promises nothing about the board; no place, no score.
       const you = trying ? { ...dock, rank: null, score: null, line: 'Loading the board', detail: 'Asking again' }
@@ -1616,11 +1624,12 @@ export class Game {
       // Loaded after all: the mode screen's tile goes back to the board's place.
       if (tab === 'weekly' && this.portalBoardFailed.delete(board.id) && this.hud.modesOpen) void this.refreshPortalBoard();
       cache.set(board.id, rows);
+      if (tab === 'weekly') { this.standOn(board, rows); if (this.hud.modesOpen) this.hud.portalModes(this.portalModesView()); }
       if (this.hud.portalBoardOpen && this.hud.portalBoardShows(board.mode, tab)) draw(rows);
     });
     if (pick.mode === undefined) for (const other of BOARDS) {
       if (other.id === board.id || (other.mode === 'SUPER10' && !SUPER10_OPEN)) continue;
-      void readBoard(other.id, 'weekly').then(rows => { if (rows) this.portalRows.set(other.id, rows); });
+      void readBoard(other.id, 'weekly').then(rows => { if (rows) { this.portalRows.set(other.id, rows); this.standOn(other, rows); } });
     }
   };
   /** Everything the portal's Choose a mode says about this player (`PortalModes.ts`). */

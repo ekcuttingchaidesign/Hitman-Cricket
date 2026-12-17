@@ -103,6 +103,18 @@ export function onBoard<T extends { score: number }>(entries: readonly T[]): T[]
   return entries.filter(entry => Number.isFinite(entry.score) && entry.score > 0);
 }
 
+/**
+ * A board's rows as the game draws them: best first, each numbered by where it
+ * stands, never by the platform's `rank`. That one is dense, a tie sharing a
+ * place (two players on 6 both #3, the next on 4 #4), and it orders a tie as it
+ * likes: v27's QA saw two #3s on the Blast's week and the tile saying #4 beside
+ * a row numbered #2 in Super10. One order, the platform's for a tie, numbered
+ * one to the end, is what the tile counts in too (`standingOf`).
+ */
+export function boardOrder<T extends { score: number }>(rows: readonly T[]): (T & { place: number })[] {
+  return [...rows].filter(row => Number.isFinite(row.score)).sort((a, b) => b.score - a.score).map((row, at) => ({ ...row, place: at + 1 }));
+}
+
 /** The player's best on a board: the device's, or their own row's where the platform's id finds a higher one. */
 export function bestOn(entries: readonly Pick<BoardEntry, 'id' | 'score'>[], held: number, me: string | null): number {
   const own = me ? entries.find(entry => entry.id === me) : undefined;

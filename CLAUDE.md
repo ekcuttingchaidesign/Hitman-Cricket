@@ -93,8 +93,11 @@ Super10 is played on the portal from this build on (`SUPER10_OPEN`), counted
 on the device as the other modes are.
 
 On a desktop the keys are the way to bat (the owner's call, 17 December 2026):
-every cue puts the arrow keys first and W A S D small after them (`keysFirstArrows`
-in `src/ui/SwipeHint.ts`), and How to bat on Choose a mode leads with the
+the starter's cue puts the arrow keys first and W A S D small after them
+(`keysFirstArrows` in `src/ui/SwipeHint.ts`), the first ball's fan of strokes
+shows the arrows alone with W A S D named once in the line at its foot (with the
+letters on every chip, On drive and Cover drive ran into each other on a
+426-wide frame), and How to bat on Choose a mode leads with the
 arrows, the mouse a quiet second line. A click still swings (`click` in
 `InputManager.ts`), so a player whose first instinct is to click is never left
 with a game that does nothing, but the aim's line and stroke name
@@ -129,11 +132,14 @@ Blast's where that is Survival or none, named for it (Super10 board): the
 week (Monday 00:00 UTC, the Bridge's own), the place counted from the scores
 above the player's best on that board this week, kept on the device a board
 at a time, never looked up by id, since a portal's guest has none
-(`standingOf`, in `tests/portal-board.test.ts`); a tie goes to whoever got
-there first, as the board orders it, so with the platform's id the player's
-own row takes its place in that order and a best not posted yet stands behind
-every score level with it (v25's QA had the tile at #1 Level with #2 under a
-board that stood the other player first), with how far it moved since
+(`standingOf`, in `tests/portal-board.test.ts`). A place is where a row
+stands in the board's order (`boardOrder`), never the platform's own `rank`,
+which is dense (two players on 6 both #3) and orders a tie as it likes: v27's
+QA saw two #3s on one board and a tile at #4 beside a row numbered #2. With the
+platform's id the player's own row takes its place in that order, and a best
+not posted yet stands behind every score level with it; the tile is worked out
+again from every read of the week's rows, the boards' own too (`standOn`), so
+both count off one list, with how far it moved since
 the last look and the score that takes the next place. Where the platform
 gives the game no rows (`boardKind` not `in_game`) the tile is gone and the
 challenge takes the row. The tile opens the boards on its own mode
