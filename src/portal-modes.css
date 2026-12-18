@@ -111,8 +111,11 @@ body.portal .pm-challenge.is-done .pm-t-top{color:var(--pm-up)}
 body.portal .pm-t-words{display:flex;flex-direction:column;gap:calc(var(--u) * 2);min-width:0}
 body.portal .pm-t-words b,body.portal .pm-row-words b{font:700 calc(var(--u) * 15)/calc(var(--u) * 20) var(--f-ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.portal .pm-t-words span,body.portal .pm-row-words>span:last-child{font:400 calc(var(--u) * 12)/calc(var(--u) * 16) var(--f-ui);color:var(--pm-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The time on a line of its own under the reward: beside it, a half-width tile broke it 19h / left,
+   or put a lone dot at the head of the second line. */
+body.portal .pm-t-when{display:block;font-style:normal;white-space:nowrap}
 body.portal .pm-t-pic{
-  position:absolute;top:calc(var(--u) * 10);right:calc(var(--u) * 10);width:calc(var(--u) * 55);height:calc(var(--u) * 55);
+  position:absolute;top:calc(var(--u) * 9);right:calc(var(--u) * 10);width:calc(var(--u) * 42);height:calc(var(--u) * 42);
   border-radius:calc(var(--u) * 12);background:#24344d;overflow:hidden
 }
 body.portal .pm-t-pic img,body.portal .pm-row-pic img{display:block;width:100%;height:100%;object-fit:contain}
@@ -193,7 +196,7 @@ body.portal .pm-pick .pm-new{top:calc(var(--u) * -7);right:calc(var(--u) * 4)}
 body.portal.land .pm-side{margin-top:0}
 body.portal.land .pm-card{margin-top:0}
 body.portal.land .pm-t{padding:calc(var(--u) * 12) calc(var(--u) * 10) calc(var(--u) * 12) calc(var(--u) * 12)}
-body.portal.land .pm-t-pic{width:calc(var(--u) * 48);height:calc(var(--u) * 48)}
+body.portal.land .pm-t-pic{width:calc(var(--u) * 40);height:calc(var(--u) * 40)}
 body.portal.land .pm-account{grid-template-columns:112fr 209fr;gap:calc(var(--u) * 11);margin-top:calc(var(--u) * 12);height:calc(var(--u) * 73.5)}
 body.portal.land .pm-profile{padding:calc(var(--u) * 7) calc(var(--u) * 12.5)}
 body.portal.land .pm-profile>b{font-size:calc(var(--u) * 24);line-height:calc(var(--u) * 27)}

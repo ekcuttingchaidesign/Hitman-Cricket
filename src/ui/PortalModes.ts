@@ -130,8 +130,10 @@ export function portalStreakMarkup(view: PortalModesView): string {
 export function portalCardMarkup(view: PortalModesView): string {
   const c = view.challenge;
   const challenge = `<button id="pm-challenge" class="pm-t pm-challenge${c.done ? ' is-done' : ''}" type="button" data-go="mode-classic" aria-label="${escape(`Today's challenge: ${c.short}. ${c.line}`)}">`
-    + `<span class="pm-t-top">${escape(c.done ? 'Done today' : c.left)}</span>`
-    + `<span class="pm-t-words"><b>${escape(c.short)}</b><span>${escape(c.line)}</span></span>`
+    // It says what it is on top (the owner's word, 18 December 2026: the time alone read as nothing), and
+    // the time under the reward, in the line's own grey, so the card keeps three levels of text.
+    + `<span class="pm-t-top">${escape(c.done ? 'Done today' : 'Daily challenge')}</span>`
+    + `<span class="pm-t-words"><b>${escape(c.short)}</b><span>${escape(c.line)}${c.done ? '' : `<i class="pm-t-when">${escape(c.left)}</i>`}</span></span>`
     + `${c.picture ? `<span class="pm-t-pic"><img src="${c.picture}" alt=""></span>` : ''}</button>`;
   const b = view.board;
   const moved = b && b.rank && b.moved ? `<i class="pm-moved ${b.moved > 0 ? 'is-up' : 'is-down'}">${ARROW(b.moved < 0)}${Math.abs(b.moved)}</i>` : '';

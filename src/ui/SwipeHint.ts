@@ -180,6 +180,19 @@ export function howToBatMarkup(left: boolean): string {
  * keys on a keyboard. Up from the moment the bowler sets off until the ball is
  * dealt with; it takes no touch, so the swipe goes through it to the game.
  */
+/**
+ * A starter ball's swipe on a touch screen, shown rather than drawn as a line to where the ball
+ * goes (the owner's pick of 18 December 2026, version A of the claude.ai artifact "Starter cue ·
+ * swipe nudge"): a fingertip pressing, running the swipe's way along a short track and lifting,
+ * again after a beat, under the stroke's name where the thumb already is. The track is turned to
+ * the swipe (`angle`, 0 up and clockwise, as the chip's arrow) and set lower the more upright it
+ * is, so an upward swipe never runs into the words over it. Hidden on a keyboard.
+ */
+export function nudgeMarkup(angle: number): string {
+  const drop = Math.round(30 * Math.abs(Math.cos(angle * Math.PI / 180)));
+  return `<span class="sc-nudge" style="--rot:${angle - 90}deg;--drop:${drop}"><i class="sc-track"></i><i class="sc-trail"></i><i class="sc-head"></i><i class="sc-ring"></i><i class="sc-tip"></i></span>`;
+}
+
 export function starterCue(host: HTMLElement, at: { x: number; y: number; under: number }, lane: number, left = false, name?: string): SwipeHint {
   const cue = CUES.find(one => one.lane === lane) ?? CUES[2];
   const stroke = laneFor(lane, left);
@@ -197,6 +210,7 @@ export function starterCue(host: HTMLElement, at: { x: number; y: number; under:
     + `<span class="sc-chip is-lit" style="--dx:${dx};--dy:${dy};--a:${stroke.angle}deg;--i:0">`
     + `<span class="sc-how"><span class="sc-arrow">${ARROW}</span><span class="sc-keys">${keysFirstArrows(stroke.keys)}</span></span><b>${name ?? stroke.name}</b></span>`
     + `<span class="sc-word">${stroke.swipe.toUpperCase()}</span>`
+    + nudgeMarkup(stroke.angle)
     + `<span class="sc-also">Press ${keycaps(arrowsOf(stroke.keys))} as the ball arrives, or point at it and click <small class="sc-alt">or ${stroke.keys.split('+').join(' ')}</small></span>`;
   host.appendChild(hint);
   requestAnimationFrame(() => hint.classList.add('is-on'));

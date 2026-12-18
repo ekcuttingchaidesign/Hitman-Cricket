@@ -354,3 +354,46 @@ body.portal:not(.land) #end.ec-screen:has(#again.has-target) .ec-content{padding
 /* LAST PLAYED: the mode a returning player batted last, top right on its poster, where Knockout's BETA sits on its own. */
 body.portal .ms-poster .ms-last{position:absolute;z-index:2;top:calc(var(--u) * 12.5);right:calc(var(--u) * 12.5);padding:calc(var(--u) * 3) calc(var(--u) * 7);
   border-radius:8px;background:#fff;color:#0c0809;font:800 calc(var(--u) * 9)/1.2 var(--f-ui);letter-spacing:.14em;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #0006}
+
+/* ── v30, a starter ball's swipe shown on a touch screen (`nudgeMarkup` in SwipeHint.ts; the owner's
+   pick of 18 December 2026, version A of the claude.ai artifact "Starter cue · swipe nudge") ──────
+   No line from the bat to where the ball goes: everything stands under the batter, where the thumb
+   already is. The instruction, the stroke's chip under it, and a fingertip running the swipe's way
+   along a short track, lifting, and going again after a beat. A keyboard keeps the line and keys. */
+.sc-nudge{display:none}
+body.portal:not(.keys) .swipe-hint.is-starter .sc-lines{display:none}
+body.portal:not(.keys) .swipe-hint.is-starter .sc-chip{left:clamp(calc(var(--u) * 90),var(--x),calc(100% - var(--u) * 90));top:calc(var(--under) + var(--u) * 80)}
+body.portal:not(.keys) .swipe-hint.is-starter .sc-nudge{
+  display:block;position:absolute;left:var(--x);top:calc(var(--under) + var(--u) * (150 + var(--drop)));
+  width:calc(var(--u) * 132);height:calc(var(--u) * 44);transform:translate(-50%,-50%) rotate(var(--rot))
+}
+.sc-nudge i{position:absolute;display:block}
+.sc-nudge .sc-track{inset:calc(var(--u) * 19) calc(var(--u) * 10);border-radius:99px;background:#ffffff26}
+.sc-nudge .sc-trail{left:calc(var(--u) * 10);top:calc(var(--u) * 19);height:calc(var(--u) * 6);width:0;border-radius:99px;
+  background:linear-gradient(90deg,#fff0,#fff);animation:sc-trail 1.9s cubic-bezier(.45,0,.2,1) infinite}
+.sc-nudge .sc-head{right:calc(var(--u) * -6);top:50%;width:calc(var(--u) * 14);height:calc(var(--u) * 14);border-radius:2px;
+  border-top:calc(var(--u) * 3) solid #ffffffb3;border-right:calc(var(--u) * 3) solid #ffffffb3;transform:translateY(-50%) rotate(45deg)}
+.sc-nudge .sc-tip,.sc-nudge .sc-ring{left:calc(var(--u) * 10);top:50%;width:calc(var(--u) * 30);height:calc(var(--u) * 30);
+  margin:calc(var(--u) * -15) 0 0 calc(var(--u) * -15);border-radius:50%}
+.sc-nudge .sc-tip{background:#fff;box-shadow:0 0 0 calc(var(--u) * 5) #ffffff40,0 calc(var(--u) * 3) calc(var(--u) * 10) #0007;
+  animation:sc-tip 1.9s cubic-bezier(.45,0,.2,1) infinite}
+.sc-nudge .sc-ring{border:2px solid #fff;opacity:0;animation:sc-ring 1.9s ease-out infinite}
+@keyframes sc-tip{
+  0%{transform:translateX(0) scale(1.35);opacity:0}12%{transform:translateX(0) scale(1);opacity:1}20%{transform:translateX(0) scale(1)}
+  58%{transform:translateX(calc(var(--u) * 112)) scale(1);opacity:1}70%,100%{transform:translateX(calc(var(--u) * 112)) scale(1.25);opacity:0}}
+@keyframes sc-trail{0%,20%{width:0;opacity:1}58%{width:calc(var(--u) * 112);opacity:1}75%,100%{width:calc(var(--u) * 112);opacity:0}}
+@keyframes sc-ring{0%,10%{transform:scale(.6);opacity:0}14%{opacity:.8}34%,100%{transform:scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .sc-nudge .sc-tip,.sc-nudge .sc-trail,.sc-nudge .sc-ring{animation:none}
+  .sc-nudge .sc-tip{transform:translateX(calc(var(--u) * 112))}
+  .sc-nudge .sc-trail{width:calc(var(--u) * 112)}
+}
+/* Words on the game's orange are near-black (the owner's word, 18 December 2026): white on that
+   orange is about 2.9 to 1, near-black about 6.5 to 1. */
+body.portal .sc-chip.is-lit{color:#14100c}
+body.portal .sc-chip.is-lit .sc-arrow{background:#0000001f}
+body.portal .sc-chip.is-lit .sc-alt{color:#14100ca6}
+body.portal .ph-chip.is-lit .ph-caps i{color:#14100c}
+/* Wide, on a touch screen (a tablet on its side), there is no room under the chip: the fingertip
+   swipes beside the words instead, to the right of them. */
+body.portal.land:not(.keys) .swipe-hint.is-starter .sc-nudge{left:calc(var(--x) + var(--u) * 170);top:calc(var(--under) + var(--u) * 58)}

@@ -79,7 +79,10 @@ site's build carries neither the screen nor its pictures
 modes as tiles by format (the Blast, Super10, the Test Marathon, Test
 Survival, the owner's order for every screen), then MY PROGRESS with the
 streak and one card (`#pm-card`): today's challenge and the week's place on
-the board as tiles, the next unlock as a row under them. Wide: the picked
+the board as tiles, the next unlock as a row under them. The challenge tile is
+headed Daily challenge, the time on a line of its own under the reward
+(`pm-t-when`; Figma "Playgama build", "APPROVED 18 Dec 2026 · Daily challenge
+label"): headed by the time alone, it never said what it was. Wide: the picked
 mode's hero with PLAY and four keys under it (1 to 4 and the arrows pick,
 Enter plays, `portalModesKey`), MY PROGRESS down the right. The mode batted
 last carries LAST PLAYED. What it says is `portalModesView` in `src/Game.ts`.
@@ -107,6 +110,19 @@ a cue. How each innings was batted goes to Playgama's analytics at its end,
 `innings_controls` with the keys, clicks and swipes counted (`played` on the
 input, `bridgeEvent` in `bridge.ts`), so whether the mouse keeps its place is
 decided by players.
+
+On a touch screen a starter ball's cue shows the swipe rather than where the
+ball goes (the owner's pick of 18 December 2026, version A of the claude.ai
+artifact "Starter cue · swipe nudge"; `nudgeMarkup` in `src/ui/SwipeHint.ts`,
+the v30 block in `src/portal-land.css`, in `tests/starter-nudge.test.ts`): no
+line from the bat, and under the batter, where the thumb is, the instruction
+(SWIPE LEFT), the stroke's chip, and a fingertip running the swipe's way along a
+short track, lifting and going again after a beat, still under reduced motion;
+wide on a touch screen it swipes beside the words. Drawn as a line to a chip
+held inside the screen, the Pull's chip sat on the batter with the line running
+on past it. A keyboard keeps the line and the keys. Words on the game's orange
+chips are near-black (`.sc-chip.is-lit`, `.ph-chip.is-lit`: white on that
+orange is about 2.9 to 1).
 
 The landscape pause sheet carries How to bat under RESTART and CHANGE MODE
 (`howToBatMarkup` in `src/ui/SwipeHint.ts`, `.ph-*` in `src/portal-land.css`,
