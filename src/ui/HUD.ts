@@ -721,7 +721,7 @@ ${knockoutRulesMarkup()}
                 <button id="survive-sound" class="k-pit-sound" type="button" aria-label="Sound">${kitIcon('volume')}</button>
               </div>
               <div class="ec-photo">
-                <img id="survive-plate" class="ec-photo-art" src="" alt="" decoding="async" />
+                <img id="survive-plate" class="ec-photo-art" alt="" decoding="async" />
                 <div class="ec-chips"><span id="survive-score" class="ec-chip is-score" role="img"></span><span id="survive-overs" class="ec-chip is-info"></span></div>
                 <h2 id="survive-title" class="ec-headline"></h2>
                 <p id="survive-message" class="ec-subline"></p>
