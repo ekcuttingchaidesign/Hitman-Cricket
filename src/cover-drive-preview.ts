@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
 import type { ShotType } from './game/types';
@@ -128,7 +128,7 @@ const STROKES: Record<string, Stroke> = {
     facts: ['back of a length or a bouncer', ` ms`],
     note: 'The back-foot punch, off the cover drive\'s swipe (or W and D) at a ball short of a length, from two net sessions filmed in slow motion. The back foot takes a step straight back towards the stumps and he stands up tall on it, the bat taken up high. It comes down straight, the hands close in front of the front hip, and meets the ball at 150 ms by the front thigh, the face to cover and the handle a little ahead so it stays down. Then it is driven: the toe swings out towards cover, the hands come up close to him, by his chest and then up by his face with the top elbow high, where the stroke stops at 330 ms, and the front foot slides back to close the gap with the back one, so he finishes with his feet together and the bat leant out towards cover. The face is turned to cover in the pick-up and never again: the wrists never roll it. Held, then home in one movement. Back of a length it goes through cover along the ground, four middled and never six; a bouncer, met up the face at his chest, is only pushed for a single or two, and caught behind when it is poor.',
   },  straight: {
-    label: 'Straight drive', shot: 'STRAIGHT', charging: false, single: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
+    label: 'Straight drive v1 · classic', shot: 'STRAIGHT', charging: false, single: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
     contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
     phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Finish', 410], ['Home', 600]],
     out: { speed: .024, angle: 0, climb: 0 },
@@ -243,6 +243,33 @@ const STROKES: Record<string, Stroke> = {
     out: { speed: .028, angle: 0, climb: .016 },
     facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
     note: 'Version two, played seven times in ten: the straight drive lofted for six, built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride first, the front foot down the line and planted at 70 ms with the head over the knee and the back foot left where it was; a straight bat meets the ball under his eyes at 110; the arms go out long up the line at 220, and the stroke ends there at 320: the hands high in front of him over the front shoulder and clear of his face, the back arm crossing under his chin, the blade carried on up the line with its toe to the sky over the bowler. No wrap over the shoulder. He holds it to 650, low on the bent front leg with the back foot up on its toe, watching it go, then brings the bat home down the line and up into his guard. From the ball the face rides the handle, so the bat never turns in his hands.',
+  },
+  // The straight drive's other versions, each on its own, for sachin-drive.html's list of them.
+  loft1: {
+    label: 'Straight six v1', shot: 'STRAIGHT', charging: false, lofted: true, single: true, driveVersion: 1, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
+    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Carry', 310], ['Over the shoulder', 410], ['Home', 620]],
+    out: { speed: .028, angle: 0, climb: .016 },
+    facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
+    note: 'The straight six, version one, played three times in ten when the swipe is perfectly timed: the classic drive\'s stride and contact, the blade climbing through the line, and the finish over the front shoulder with the hands above the helmet and the bat pointing to the sky, held to 620.',
+  },
+  loft2: {
+    label: 'Straight six v2', shot: 'STRAIGHT', charging: false, lofted: true, single: true, driveVersion: 2, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
+    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', LOFT_V2_CLOCK.plant], ['Contact', STROKE_CONTACT_MS], ['Through', LOFT_V2_CLOCK.through],
+      ['Finish', LOFT_V2_CLOCK.finish], ['Home', LOFT_V2_CLOCK.hold]],
+    out: { speed: .028, angle: 0, climb: .016 },
+    facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
+    note: 'The straight six, version two, played seven times in ten: built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride, the front foot planted at 70 ms; a straight bat under his eyes at 110; the arms out long up the line at 220, and the stroke ends there at 320, the hands high in front of him over the front shoulder and the toe to the sky over the bowler, no wrap. Held to 650, then home down the line.',
+  },
+  straightCharge: {
+    label: 'Straight charge', shot: 'STRAIGHT', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },
+    contact: CHARGE_CONTACT_MS, end: STROKE_DURATION_MS + STRAIGHT_CHARGE_HOLD.held + STRAIGHT_CHARGE_HOLD.home - (STROKE_DURATION_MS - CHARGE_CLOCK.hold) + ADVANCE.walkBackMs, bounceZ: 4.6,
+    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Skip', CHARGE_CLOCK.skip], ['Plant', CHARGE_CLOCK.plant], ['Contact', CHARGE_CONTACT_MS],
+      ['Extension', CHARGE_CLOCK.through], ['Carry', CHARGE_CLOCK.carry], ['Wrap', CHARGE_CLOCK.finish], ['Home', CHARGE_CLOCK.hold + STRAIGHT_CHARGE_HOLD.held]],
+    out: { speed: .028, angle: 0, climb: .016 },
+    facts: ['length, on the stumps', `${STROKE_DURATION_MS + STRAIGHT_CHARGE_HOLD.held + STRAIGHT_CHARGE_HOLD.home - (STROKE_DURATION_MS - CHARGE_CLOCK.hold) + ADVANCE.walkBackMs} ms`],
+    note: 'The straight charge, the special stroke off the straight swipe with the meter full: the back foot skips up to the front one, the front foot strides out down the pitch with the bat up to the sky, and the ball is met on the full at 300 ms, three quarters of a metre out of his ground. The arms drive through the line and over, and the bat is laid back on the front shoulder, the bottom hand rolled over the top one once so the curved back of the blade rests on it; held, then home, and he walks back to his crease.',
   },
   latecut: {
     label: 'Late cut', shot: 'LATE_CUT', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .56, z: GAME.contactZ + LATE_CUT_MEETS_AT },

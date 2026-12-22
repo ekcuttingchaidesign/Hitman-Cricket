@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sachin Straight Drive · Hitman Cricket</title>
-<meta name="claude:search" content="A 3D animation viewer for a cricket batting stroke: a new straight drive along the ground, a stride down the line, a vertical bat at the ball and a checked finish with the hands in front of the face. Play, pause and scrub the stroke, change the speed and the camera, and compare it with the classic straight drive. Dark nets-at-dusk stage with a strip of key-pose stills.">
+<meta name="claude:search" content="A 3D animation viewer for every version of a cricket game's straight drive: two along the ground (a classic and a new checked drive with a vertical bat and the hands up in front of the face), two lofted sixes and a charge down the pitch. Play, pause and scrub each stroke, change the speed and the camera, and compare them. Dark nets-at-dusk stage with a strip of key-pose stills.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,6 +79,7 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-radius:5px;p
       <span class="chip">Stroke <b data-fact>940 ms</b></span>
     </div>
   </header>
+  <p class="note">Every version of the straight drive, off the swipe straight up or W. Along the ground, half the balls play v1 and half v2, the same four either way. Timed perfectly it goes for six, three in ten v1 and seven in ten v2. With the meter full it is the straight charge down the pitch. V2 along the ground is new on this branch; the rest are live in the game.</p>
 
   <div id="stage">
     <div class="hud"><output id="phase">Stance</output><output id="time">0 ms</output></div>
@@ -93,10 +94,13 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-radius:5px;p
   </div>
 
   <div class="rows">
-    <div class="seg" role="group" aria-label="Stroke">
-      <span class="lab">Stroke</span>
-      <button data-stroke="straight2" aria-pressed="true">Straight drive v2 · Sachin</button>
-      <button data-stroke="straight" aria-pressed="false">Straight drive v1 · classic</button>
+    <div class="seg" role="group" aria-label="Straight drive versions">
+      <span class="lab">Versions</span>
+      <button data-stroke="straight" aria-pressed="false">Drive v1 · classic · 50%</button>
+      <button data-stroke="straight2" aria-pressed="true">Drive v2 · Sachin · 50%</button>
+      <button data-stroke="loft1" aria-pressed="false">Six v1 · 30%</button>
+      <button data-stroke="loft2" aria-pressed="false">Six v2 · 70%</button>
+      <button data-stroke="straightCharge" aria-pressed="false">Straight charge · meter</button>
     </div>
     <div class="seg" role="group" aria-label="Gloves" id="gloves">
       <span class="lab">Gloves</span>
