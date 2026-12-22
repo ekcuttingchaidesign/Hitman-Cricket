@@ -328,6 +328,17 @@ export function loftedDrive(delivery: Delivery, attempt: ShotAttempt | null) {
   if (COMPATIBILITY[effectiveLine(delivery)][attempt.shotType] < SOLID_SHOT) return false;
   return gradeTiming(attempt.inputTimeMs - delivery.idealContactTimeMs, STYLES[delivery.style].tight) === 'PERFECT';
 }
+/**
+ * Whether version one of the flick is going to be middled for six, which is
+ * when he plays it as the Supla shot (`supla.ts`): the same reading of the score
+ * before it is made as `loftedDrive`'s. `grade` is the mode's own, and `slot`
+ * whether the mode pays six for this ball (a Test asks `inTheSlot`; the Blast
+ * always does). Anything short of six is the flick he always played.
+ */
+export function suplaShot(delivery: Delivery, attempt: ShotAttempt | null, grade: TimingGrade, slot = true) {
+  return !!attempt && attempt.shotType === 'LEG' && !attempt.flicked && slot && grade === 'PERFECT'
+    && delivery.style !== 'SHORT' && fitOf(delivery, 'LEG') >= SOLID_SHOT;
+}
 /** The two strokes played off the downward diagonals. */
 export const isScoop = (shot: ShotType | undefined): shot is 'SCOOP' | 'REVERSE_SCOOP' => shot === 'SCOOP' || shot === 'REVERSE_SCOOP';
 /**

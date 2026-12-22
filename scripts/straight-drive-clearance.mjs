@@ -1,5 +1,7 @@
 // The straight drive's version two in the game's own batter, mesh against mesh:
-//   node scripts/straight-drive-clearance.mjs
+//   node scripts/straight-drive-clearance.mjs [--supla]
+// `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
+// ball and the fuller one on outside leg, leg and middle.
 // Astra's sweep from the study (branch codex/straight-drive-v2) on the game's
 // rig: every millisecond of the stroke at a ball on off, middle and leg, 66
 // pairs of rendered surfaces tested triangle against triangle. Intended joins
@@ -14,6 +16,7 @@ import { Box3, Ray, Vector3 } from 'three';
 const KNOWN = new Set(['head×Rarm', 'head×Larm']);
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null } });
 const { Batter, STROKE_DURATION_MS, STRAIGHT_V2_MEETS_AT } = await vite.ssrLoadModule('/src/entities/Batter.ts');
+const { SUPLA_MEETS_AT, SUPLA_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/supla.ts');
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -90,19 +93,22 @@ function surfaces(rig) {
 const still = new Batter(); still.update(0);
 const resting = new Set(surfaces(still)());
 let failed = false;
-for (const x of [-.17, 0, .17]) {
+const supla = process.argv.includes('--supla'), end = supla ? SUPLA_TOTAL_MS : STROKE_DURATION_MS;
+const balls = supla ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
+for (const [x, y] of balls) {
   const rig = new Batter(); rig.prepare(1); rig.update(0);
-  rig.swing('STRAIGHT', 0, x, .54, GAME.contactZ + STRAIGHT_V2_MEETS_AT, false, false, false, false, 3);
+  if (supla) rig.swing('LEG', 0, x, y, GAME.contactZ + SUPLA_MEETS_AT, false, true, false, false, 1);
+  else rig.swing('STRAIGHT', 0, x, y, GAME.contactZ + STRAIGHT_V2_MEETS_AT, false, false, false, false, 3);
   const read = surfaces(rig), seen = new Map();
-  for (let ms = 0; ms <= STROKE_DURATION_MS; ms++) {
+  for (let ms = 0; ms <= end; ms++) {
     rig.update(ms);
     for (const pair of read()) { const s = seen.get(pair) ?? { first: ms, last: ms }; s.last = ms; seen.set(pair, s); }
   }
   for (const [pair, { first, last }] of seen) {
     const why = resting.has(pair) ? 'in his guard too' : KNOWN.has(pair) ? 'known: the helmet at full size' : 'NEW';
     if (why === 'NEW') failed = true;
-    console.log(`x=${x}  ${pair}  ${first}-${last} ms  (${why})`);
+    console.log(`x=${x} y=${y}  ${pair}  ${first}-${last} ms  (${why})`);
   }
 }
-console.log(failed ? 'A new crossing: see NEW above.' : `Nothing new across ${PAIRS.length} pairs, ${STROKE_DURATION_MS + 1} poses, three lines.`);
+console.log(failed ? 'A new crossing: see NEW above.' : `Nothing new across ${PAIRS.length} pairs, ${end + 1} poses, ${balls.length} balls.`);
 process.exit(failed ? 1 : 0);

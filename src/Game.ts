@@ -41,7 +41,7 @@ import { marathonOffer, type MarathonLadder } from './ui/MarathonBoard';
 import { shownKph } from './game/speed-gun';
 import { Confidence, landedSpecial, pulledBouncer } from './game/Confidence';
 import { Health } from './game/Health';
-import { TAILENDER, endingOf, resolveSurvive, resultOf, sledgeDue, teamScore } from './game/Survive';
+import { TAILENDER, endingOf, inTheSlot, resolveSurvive, resultOf, sledgeDue, teamScore } from './game/Survive';
 import { EASE, easeFor, easedSkill, easedWindows, notePlayed, playedIn, seedPlayed } from './game/newcomer';
 import { CLASSIC_LIMITS, type InningsLimits } from './game/ScoreManager';
 import { CLASSIC_PLAN, MARATHON_PLAN, NETS_BOWLERS, SUPER10_PLAN, SURVIVE_PLAN, knockoutPlan, bouncersEvery, lateCutsEvery, spinCutsEvery, spinPullsEvery, flightsEvery, flightAt, flightLengthOf, marathonFastWear, marathonOnly, roundEvery, spun, withoutYorkers, type NetsBowler } from './game/DeliveryGenerator';
@@ -57,7 +57,8 @@ import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Momen
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
 import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
-import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
+import { SUPLA_MEETS_AT } from './entities/supla';
+import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, suplaShot, fitOf, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
 import type { Delivery, Ending, GamePhase, ShotAttempt, ShotOutcome, ShotType, TimingGrade } from './game/types';
 import type { BoardFrame, PauseTone, Primed } from './ui/HUD';
@@ -816,6 +817,12 @@ export class Game {
   private loftVersion(): LoftVersion {
     return this.loftAsked === 1 || this.loftAsked === 2 ? this.loftAsked : loftVersionOf(this.seed, this.score.balls);
   }
+  /**
+   * `?supla=1`: every ball a full one on leg stump, flicked as version one, and
+   * any swipe that is not badly mistimed taken as perfect, so that every flick
+   * is the Supla shot: for looking at it. Practice.
+   */
+  private readonly suplaDrill = new URLSearchParams(location.search).get('supla') === '1';
   /** `?sdv=1` or `2`: always that version of the straight drive along the ground, for looking at one. Only the picture, so not practice. */
   private readonly straightAsked = Number(new URLSearchParams(location.search).get('sdv'));
   /**
@@ -857,6 +864,7 @@ export class Game {
    */
   private flickVersion(ballY: number): FlickVersion {
     if (flickBackFoot(ballY)) return 3;
+    if (this.suplaDrill && !this.challenge.playing) return 1;
     return this.flickAsked === 1 || this.flickAsked === 2 ? this.flickAsked : flickVersionOf(this.seed, this.score.balls);
   }
   private nets: { bowler: NetsBowler; round: boolean } = { bowler: 'PACE', round: true };
@@ -3438,6 +3446,8 @@ export class Game {
     if (this.coverDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'OFF');
     // `?straight=1`: the straight drive's ball every time, the same way.
     else if (this.straightDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'MIDDLE');
+    // `?supla=1`: the Supla shot's.
+    else if (this.suplaDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'LEG');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
     this.input.reset(); this.scene.reset();
     const look = this.myLook(); this.scene.dressBatter(look.outfit, look.bat, look.guard, this.super10 ? this.super10Kit() : null);
@@ -4247,6 +4257,8 @@ export class Game {
     trackOnce('first-shot', 'First shot played');
     // A scoop with nothing to spend on it, or at a bouncer, is the block: the
     // rig and the score read the same answer.
+    if (this.suplaDrill && !this.challenge.playing && shot === 'LEG' && Math.abs(inputTimeMs - this.delivery!.idealContactTimeMs) <= GAME.timing.poor)
+      inputTimeMs = this.delivery!.idealContactTimeMs;
     this.attempt = playedAs(this.delivery!, { shotType: shot, inputTimeMs, swipe }, this.charged);
     const shotType = this.attempt.shotType;
     // Stepping out at the spinner and mistimed is a charge too: he walks at it
@@ -4315,6 +4327,10 @@ export class Game {
     if ((driven && version >= 2) || punching) this.attempt = { ...this.attempt, grounded: true };
     // Versions two and three of the flick, worked off the pads with the wrists: four at the most (`FLICK`).
     if (flicking && version >= 2) this.attempt = { ...this.attempt, flicked: true };
+    // Version one hit for six is the Supla shot, read off the score's own rule before it is made; for four or less it is the flick it always was.
+    const supla = this.lesson < 0 && flicking && version === 1 && suplaShot(this.delivery!, this.attempt, this.gradeFor(this.delivery!, this.attempt),
+      !this.test || inTheSlot(this.delivery!, fitOf(this.delivery!, 'LEG')));
+    if (supla) this.meetsAt = 1 - SUPLA_MEETS_AT / (GAME.releaseZ - GAME.contactZ);
     this.flickPlayed = flicking;
     // At the spinner the cut is played making room for it: see `SPIN_CUT`.
     const cutting = !charging && spinCut(this.delivery!, this.attempt);
@@ -4324,7 +4340,7 @@ export class Game {
     const swung = helicopter ? heliVersion : cutting ? ((this.spinCutAsked === 1 || this.spinCutAsked === 2 ? this.spinCutAsked : spinCutVersionOf(this.seed, this.score.balls)) === 2 ? 1 : 2) : version;
     // Version two lets the ball come and meets it late, beside him.
     if (cutting && swung === 1) this.meetsAt = 1 - SPIN_CUT_V2_MEETS_AT / (GAME.releaseZ - GAME.contactZ);
-    this.scene.swing(shotType, this.elapsed, this.delivery!, charging, loftedNow, sweeping, levelled, swung, this.meetsAt, cutting, spinPulling, helicopter);
+    this.scene.swing(shotType, this.elapsed, this.delivery!, charging, loftedNow || supla, sweeping, levelled, swung, this.meetsAt, cutting, spinPulling, helicopter);
     // Kept, for a replay of it: everything the scene was told, and when.
     // Which of the strokes a replay shows it is (`REPLAY_STROKES`), if any:
     // the pull is the leg-side input neither swept nor flicked, the hook and
@@ -4339,7 +4355,7 @@ export class Game {
       : shotType === 'HOOK' || spinPulling || shotType === 'LEG' ? 'pull'
       : shotType === 'SQUARE_CUT' ? (cutting ? 'spincut' : 'cut') : shotType === 'LATE_CUT' ? 'latecut'
       : shotType === 'SCOOP' ? 'scoop' : shotType === 'REVERSE_SCOOP' ? 'reverse' : null;
-    this.keptSwing = { shot: shotType, at: this.elapsed, charging, lofted: loftedNow, sweeping, levelled, version: swung, meets: this.meetsAt, cutting, spinPulling, helicopter, stroke };
+    this.keptSwing = { shot: shotType, at: this.elapsed, charging, lofted: loftedNow || supla, sweeping, levelled, version: swung, meets: this.meetsAt, cutting, spinPulling, helicopter, stroke };
     this.hud.select(shotType, charging);
     // The charge is judged now rather than when the ball arrives, because the
     // ball is not going to arrive: he is going down the pitch to meet it, and

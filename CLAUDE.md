@@ -1669,7 +1669,8 @@ pace outside off, for the late cut), `?yorkers=1` (every ball a yorker,
 for the stump it uproots), `?cover=1`
 (every ball the cover drive's own: a stock ball pitched up on off stump),
 `?straight=1` (every ball the straight drive's: a stock ball pitched up on
-middle stump), `?coverv=1`, `2` or `3` (always that version of the cover strokes),
+middle stump), `?supla=1` (every ball the Supla shot's, any fair swipe perfect),
+`?coverv=1`, `2` or `3` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
 (`src/game/practice.ts`). The card says so in place of an offer, the career
@@ -2084,6 +2085,39 @@ Scored as version two is (`flicked`, `FLICK`): four at the most. It is
 `flick3` in the batter tests' `PLAYS` and shared checks, with
 `describe('the flick, version three')`; `tests/flick.test.ts` holds the
 length rule; `cover-drive.html` has it (`?stroke=flick3`).
+
+## The Supla shot: version one of the flick, for six
+
+Version one of the flick is two pictures: for four or less the flick it always
+was, untouched, and hit for six the Supla shot (`src/entities/supla.ts`),
+Astra's rig (the branch `codex/supla-shot`) read frame by frame from a clip
+filmed at the bowler's end. The owner's rule is that the runs pick the rig, so
+`suplaShot` in `ShotResolver.ts` reads the score's own rule before the score is
+made, as `loftedDrive` does for the straight six: middled (PERFECT, on the
+mode's own grade) on a line a flick suits, and in a Test only `inTheSlot`.
+`tests/supla-shot.test.ts` holds the two together over real balls in both
+resolvers: a Supla shot is always six and a six off version one always a Supla
+shot. The score itself is not touched. Not in the tutorial.
+
+It is asked of the swing as a flick swung `lofted`, which every path that
+plays a swing back already carries (the scene, a replay, a Knockout room).
+The back boot goes across, he dips and cocks the bat, whips it through the
+ball with the wrists, wraps it behind the helmet and only then hops onto a
+wider stance. From the top of the backlift on every pose, foot and elbow is the
+study's at the study's own speed (120 ms to the ball, 230 more to the wrap,
+1620 in all from the swipe); it wants 540 ms before that, and gets 120
+(`suplaTime`), since it can only begin at the swipe: the ball is met at 240, as
+the slog sweep's is. Three things are the game's. `suplaMeeting` takes the
+hands down to the game's ball, 44 cm down the pitch (`SUPLA_MEETS_AT`), which is
+at the thigh, the shin or, for a yorker, the toes on the full, where the clip's
+was at the hip: only the five keys round the ball move. `WRAP_CLEAR` takes the
+wrap 5 cm further off his head, because the study drew the head at 85% and at
+the game's size the blade came through the back of the helmet. And the study's
+fit of the hands, hips and elbows (`Fit`, handed to `apply`) is eased in and
+out. `node scripts/straight-drive-clearance.mjs --supla` is its mesh sweep:
+nothing but the helmet against the back arm, as the straight drive has.
+`?supla=1` bowls its ball every time and takes any fair swipe at it as perfect;
+practice. `stroke-versions.html` has it beside the flick.
 
 ## Alive in his guard
 

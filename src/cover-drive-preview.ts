@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
 import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
 import type { ShotType } from './game/types';
@@ -67,7 +68,18 @@ const HELI_PHASES = (): [string, number][] => {
     ['Out to off', off], ['Hanging', ends], ['Home', STROKE_DURATION_MS + HELICOPTER_HOLD_MS]];
 };
 const HELI_NOTE = 'The helicopter, from a net session filmed in slow motion from the bowler\'s end, read frame by frame. It is one turn of the wrists, about one and a half times round, in one rhythm: the bat is already turning when it meets the ball. Seen from the bowler the toe goes round a circle facing him. From the backlift over his off shoulder it falls out to the off side as his hands drop to his thighs by 90 ms, whips down onto the ball at his toes at 175 with the bat straight up and down, and comes on round to the leg side at thigh height by 300, up in front of his face by 440, out to the off side again by 640 and down until the bat hangs in front of his thighs at 1000. It is fastest into the ball and through it and slows evenly from there; nothing stops. The circle leans, its off side back towards the keeper and its leg side forward, so at the bottom the bat is going forward and to leg with the face leading, and the yorker goes over midwicket. The hands stay low, by his thighs at the ball and no higher than his chest at the top; he stays bent right over it, opened a little to the bowler, and nothing strides.';
+/** When a moment of the Supla shot's own clock comes after the swipe, its wind-up hurried. */
+const suplaAt = (ms: number) => { let t = 0; while (t < SUPLA_TOTAL_MS && suplaTime(t) < ms) t++; return t; };
 const STROKES: Record<string, Stroke> = {
+  supla: {
+    label: 'Supla Shot', shot: 'LEG', charging: false, lofted: true, single: true, flickVersion: 1, ball: { x: LINE_X.LEG, y: .56, z: GAME.contactZ + SUPLA_MEETS_AT },
+    contact: SUPLA_CONTACT_MS, end: SUPLA_TOTAL_MS, bounceZ: 8.3,
+    phases: [['Stance', -LEAD_MS], ['Across', suplaAt(SUPLA.across)], ['Dip', suplaAt(SUPLA.dip)], ['Backlift', suplaAt(SUPLA.load)], ['Contact', SUPLA_CONTACT_MS],
+      ['Whip', suplaAt(SUPLA.lift)], ['Wrap', suplaAt(SUPLA.wrap)], ['Hop', suplaAt(SUPLA.hop)], ['Land', suplaAt(SUPLA.land)], ['Home', suplaAt(SUPLA.gather)]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .016 },
+    facts: ['full, leg stump', `${SUPLA_TOTAL_MS} ms`],
+    note: 'The Supla shot, Astra\'s rig from a clip filmed at the bowler\'s end: what version one of the flick is when it is hit for six, and only then. The back boot goes across and he dips with the hands beside the pad, the bat cocked up at 120 ms; the wrists whip it through the ball at 240 without a pause, up to leg and round behind the helmet by 470, the curved back of the blade to his head; and only then the front knee comes up and he hops onto a wider stance. From the top of the backlift on every pose is at the study\'s own speed. The wind-up is hurried, since the game has only the time from the swipe to the ball, the hands go down to the ball the game bowls, lower than the clip\'s, and the wrap is 5 cm further off his head, which here is its full size.',
+  },
   heli: {
     label: 'Helicopter v1 · yorker', shot: 'STRAIGHT', charging: false, single: true, helicopter: true, heliVersion: 1, ball: { x: LINE_X.MIDDLE, y: .19, z: GAME.contactZ + HELICOPTER_MEETS_AT },
     contact: HELICOPTER_CONTACT_MS, end: STROKE_DURATION_MS + HELICOPTER_HOLD_MS, bounceZ: STYLES.YORKER.bounce!,
@@ -168,7 +180,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Across', 55], ['Contact', STROKE_CONTACT_MS], ['Whip', 220], ['Finish', 410], ['Home', 600]],
     out: { speed: .024, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: 0 },
     facts: ['full, leg stump', `${STROKE_DURATION_MS} ms`],
-    note: 'Version one of the flick, played three times in four at a full ball: the flick off the pads, off the swipe to leg or A at a full ball on the legs: the front foot across, the ball met in front of the pad and the wrists turned over it, whipping the bat round to midwicket.',
+    note: 'Version one of the flick, played three times in four at a full ball, and for four or less: hit for six it is the Supla shot. It is the flick off the pads, off the swipe to leg or A at a full ball on the legs: the front foot across, the ball met in front of the pad and the wrists turned over it, whipping the bat round to midwicket.',
   },
   pullV1: {
     label: 'Pull v1', shot: 'LEG', charging: false, single: true, pullVersion: 1, ball: { x: LINE_X.MIDDLE, y: 1.12, z: GAME.contactZ },
