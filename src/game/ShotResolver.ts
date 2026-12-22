@@ -333,12 +333,24 @@ export function loftedDrive(delivery: Delivery, attempt: ShotAttempt | null) {
  * when he plays it as the Supla shot (`supla.ts`): the same reading of the score
  * before it is made as `loftedDrive`'s. `grade` is the mode's own, and `slot`
  * whether the mode pays six for this ball (a Test asks `inTheSlot`; the Blast
- * always does). Anything short of six is the flick he always played.
+ * always does). Anything short of six is the flick he always played. Never off
+ * the spinner, whose ball is picked up for four (`pickupFour`).
  */
 export function suplaShot(delivery: Delivery, attempt: ShotAttempt | null, grade: TimingGrade, slot = true) {
-  return !!attempt && attempt.shotType === 'LEG' && !attempt.flicked && slot && grade === 'PERFECT'
-    && delivery.style !== 'SHORT' && fitOf(delivery, 'LEG') >= SOLID_SHOT;
+  return slot && !spun(delivery) && middledFlick(delivery, attempt, grade);
 }
+/**
+ * Whether version one of the flick is middled off the spinner: always the
+ * pick-up (`pickup.ts`), never the Supla shot, and four in every mode, as the
+ * owner asked. Asked once the ball is known to be neither swept nor pulled,
+ * which most of his are. Read by the rig and by every mode's score.
+ */
+export function pickupFour(delivery: Delivery, attempt: ShotAttempt | null, grade: TimingGrade) {
+  return spun(delivery) && middledFlick(delivery, attempt, grade);
+}
+const middledFlick = (delivery: Delivery, attempt: ShotAttempt | null, grade: TimingGrade) =>
+  !!attempt && attempt.shotType === 'LEG' && !attempt.flicked && grade === 'PERFECT'
+    && delivery.style !== 'SHORT' && fitOf(delivery, 'LEG') >= SOLID_SHOT;
 /** The two strokes played off the downward diagonals. */
 export const isScoop = (shot: ShotType | undefined): shot is 'SCOOP' | 'REVERSE_SCOOP' => shot === 'SCOOP' || shot === 'REVERSE_SCOOP';
 /**
@@ -731,6 +743,7 @@ function settle(
   }
   // Middled it: the timing grade names the shot. A stroke played to keep the
   // ball down goes for four however well it is middled.
+  if (pickupFour(delivery, attempt, timingGrade)) return { ...outcome, runs: 4, pickedUp: true, feedback: award(4) };
   if (timingGrade === 'PERFECT') return attempt?.grounded ? { ...outcome, runs: 4, feedback: award(4) } : { ...outcome, runs: 6, feedback: award(6) };
   if (timingGrade === 'GOOD') return { ...outcome, runs: 4, feedback: award(4) };
   const runs = groundRuns(rng);

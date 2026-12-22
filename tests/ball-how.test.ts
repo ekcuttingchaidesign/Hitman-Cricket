@@ -72,7 +72,7 @@ describe('how a ball was played, for whoever is watching', () => {
   });
   it('fits the store’s limit for the longest ball the game tells', () => {
     const long = packHow({ ...helicopter, outcome: outcome({ feedback: 'WRONG SHOT FOR THE LINE · CAUGHT BEHIND', advance: true, steppedOut: true, swept: true, scooped: true, hooked: true, squared: true,
-      punched: true, sweptFlat: true, spinPulled: true, returned: true, helicopter: true, defended: true, edged: true, padded: true, lateCut: true, side: 'EARLY', hangMs: 1234.5, dropped: true, spilled: true, stretched: true, angle: -41.25,
+      punched: true, sweptFlat: true, spinPulled: true, pickedUp: true, returned: true, helicopter: true, defended: true, edged: true, padded: true, lateCut: true, side: 'EARLY', hangMs: 1234.5, dropped: true, spilled: true, stretched: true, angle: -41.25,
       wicketType: 'STUMPED', fielder: { name: 'LONG-ON', angle: 12, distance: 38, deep: true, how: 'caught' } }) });
     expect(long.length).toBeLessThanOrEqual(HOW_MAX);
     expect(long).not.toContain('LONG-ON');

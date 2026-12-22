@@ -1670,7 +1670,8 @@ for the stump it uproots), `?cover=1`
 (every ball the cover drive's own: a stock ball pitched up on off stump),
 `?straight=1` (every ball the straight drive's: a stock ball pitched up on
 middle stump), `?supla=1` (every ball the Supla shot's, any fair swipe perfect),
-`?pickup=1` (the same, and always the pick-up six),
+`?pickup=1` (the same, and always the pick-up six), `?pickup=spin` (the
+spinner's ball it is hit for four off),
 `?coverv=1`, `2` or `3` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
@@ -2146,6 +2147,15 @@ the clip has them, since the game's helmet is bigger than a man's.
 `node scripts/straight-drive-clearance.mjs --pickup` is its mesh sweep, and
 `tests/pickup-six.test.ts` holds the odds and the shape. `?pickup=1` is its
 drill, as `?supla=1` is the other's.
+
+Off the spinner it is another bargain, as the owner asked: never the Supla shot,
+always the pick-up, and four rather than six (`pickupFour`, beside `suplaShot`
+in `ShotResolver.ts`, read by the rig, the Blast and the Test alike). The
+outcome is marked `pickedUp`: it clears the infield, pitches and runs away
+(`flightOf`), and Super10's field does not stop it. It is a rare ball, his leg
+break finishing on the stumps or down leg with the meter not full, since the
+rest of his are swept, slog-swept or pulled. Version two of the flick is still
+one in four there. `?pickup=spin` bowls that ball every time.
 
 ## Alive in his guard
 

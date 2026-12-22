@@ -16,6 +16,7 @@ describe('a practice innings', () => {
     expect(practiceSwitches('?slowmo=0.65')).toEqual(['slowmo']);
     expect(practiceSwitches('?mode=marathon&wear=fast')).toEqual(['wear']);
     for (const name of ['spin', 'bouncers', 'express', 'reverse', 'round', 'cover', 'straight', 'supla', 'pickup']) expect(practiceSwitches(`?${name}=1`)).toEqual([name]);
+    expect(practiceSwitches('?pickup=spin')).toEqual(['pickup']);
     // Version three of the cover drive moves when the swipe is on time; one and two only pick between the two the game plays.
     expect(practiceSwitches('?coverv=3')).toEqual(['coverv']);
     expect(practiceSwitches('?coverv=1&cover=0')).toEqual(['coverv']);

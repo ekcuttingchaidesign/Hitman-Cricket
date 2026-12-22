@@ -59,7 +59,7 @@ import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_M
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
 import { SUPLA_MEETS_AT } from './entities/supla';
 import { PICKUP_MEETS_AT } from './entities/pickup';
-import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, suplaShot, fitOf, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
+import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, pickupFour, suplaShot, fitOf, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
 import type { Delivery, Ending, GamePhase, ShotAttempt, ShotOutcome, ShotType, TimingGrade } from './game/types';
 import type { BoardFrame, PauseTone, Primed } from './ui/HUD';
@@ -826,11 +826,14 @@ export class Game {
   private readonly suplaDrill = new URLSearchParams(location.search).get('supla') === '1';
   /** `?pickup=1`: the same ball and the same perfect flick, always the pick-up. Practice. */
   private readonly pickupDrill = new URLSearchParams(location.search).get('pickup') === '1';
+  /** `?pickup=spin`: the spinner on every over, his ball turning away from outside leg, for the pick-up it is hit for four with. Practice. */
+  private readonly pickupSpin = new URLSearchParams(location.search).get('pickup') === 'spin';
   /** Either of the two drills for the flick's sixes, in an innings that counts for nothing. */
-  private get sixDrill() { return (this.suplaDrill || this.pickupDrill) && !this.challenge.playing; }
+  private get sixDrill() { return (this.suplaDrill || this.pickupDrill || this.pickupSpin) && !this.challenge.playing; }
   /**
    * Which of the flick's two sixes this one is, by `FLICK_SIX_ODDS`: the Supla
-   * shot or the pick-up. Only the picture changes, never the six.
+   * shot or the pick-up. Only the picture changes, never the six. Off the
+   * spinner it is not asked: always the pick-up, for four (`pickupFour`).
    */
   private flickSix(): FlickSix {
     return this.sixDrill ? (this.suplaDrill ? 1 : 2) : flickSixOf(this.seed, this.score.balls);
@@ -3459,7 +3462,7 @@ export class Game {
     // `?straight=1`: the straight drive's ball every time, the same way.
     else if (this.straightDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'MIDDLE');
     // `?supla=1` and `?pickup=1`: the flick's for six.
-    else if (this.sixDrill) this.generator.drill('NORMAL', 'LEG');
+    else if (this.sixDrill) this.generator.drill(this.pickupSpin ? 'LEG_SPIN' : 'NORMAL', this.pickupSpin ? 'OUTSIDE_LEG' : 'LEG');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
     this.input.reset(); this.scene.reset();
     const look = this.myLook(); this.scene.dressBatter(look.outfit, look.bat, look.guard, this.super10 ? this.super10Kit() : null);
@@ -3885,7 +3888,7 @@ export class Game {
     return this.canRegister ? offer : { kind: 'private' };
   }
   /** `?spin=1` is the same thing as the build flag, for a dev server. */
-  private spinOnly = SPIN_ONLY || new URLSearchParams(location.search).get('spin') === '1';
+  private spinOnly = SPIN_ONLY || this.pickupSpin || new URLSearchParams(location.search).get('spin') === '1';
   /** `?slowmo=0.65` tries a clock speed for the charge on a dev server. */
   private slowmoAsked = Number(new URLSearchParams(location.search).get('slowmo')) || CHARGE_SLOWMO;
   private get chargeSlowmo() { return this.challenge.playing ? CHARGE_SLOWMO : this.slowmoAsked; }
@@ -4340,8 +4343,10 @@ export class Game {
     // Versions two and three of the flick, worked off the pads with the wrists: four at the most (`FLICK`).
     if (flicking && version >= 2) this.attempt = { ...this.attempt, flicked: true };
     // Version one hit for six is the Supla shot or the pick-up (`flickSix`), read off the score's own rule before it is made; for four or less it is the flick it always was.
-    const six = this.lesson < 0 && flicking && version === 1 && suplaShot(this.delivery!, this.attempt, this.gradeFor(this.delivery!, this.attempt),
-      !this.test || inTheSlot(this.delivery!, fitOf(this.delivery!, 'LEG'))) ? this.flickSix() : 0;
+    // Middled off the spinner it is always the pick-up, and four.
+    const asked = this.lesson < 0 && flicking && version === 1 ? this.gradeFor(this.delivery!, this.attempt) : null;
+    const six = !asked ? 0 : pickupFour(this.delivery!, this.attempt, asked) ? 2
+      : suplaShot(this.delivery!, this.attempt, asked, !this.test || inTheSlot(this.delivery!, fitOf(this.delivery!, 'LEG'))) ? this.flickSix() : 0;
     if (six) this.meetsAt = 1 - (six === 1 ? SUPLA_MEETS_AT : PICKUP_MEETS_AT) / (GAME.releaseZ - GAME.contactZ);
     this.flickPlayed = flicking;
     // At the spinner the cut is played making room for it: see `SPIN_CUT`.
@@ -4386,6 +4391,8 @@ export class Game {
    */
   private get charged() {
     if (this.lesson >= 0) return false;
+    // Full, it would be the slog sweep: the drill is for the flick.
+    if (this.pickupSpin && this.sixDrill) return false;
     // The Marathon's batter earns his by settling and then playing himself in.
     if (this.marathon) return this.marathon.confident;
     return !this.hurts && this.confidence.full;

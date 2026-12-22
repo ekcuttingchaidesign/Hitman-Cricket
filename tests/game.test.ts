@@ -850,11 +850,11 @@ describe('the orthodox sweep', () => {
   });
 
   it('is not the stroke he plays at one turning away, if he times it', () => {
-    // He works it away instead, and it is scored as the leg-side stroke has
-    // always been scored: the six and the four are back, and so is the risk.
+    // He works it away instead: timed, the pick-up, four and never six off the
+    // spinner (`pickupFour`); a shade off, the four it always was, and the risk.
     for (const delta of [0, 60, 100]) expect(swept(away(), delta), `${delta}ms`).toBe(false);
     expect(played(away(), 0).sweptFlat).toBeUndefined();
-    expect(played(away(), 0).runs).toBe(6);
+    expect(played(away(), 0)).toMatchObject({ runs: 4, pickedUp: true });
     expect(played(away(), 60).runs).toBe(4);
   });
 

@@ -141,6 +141,8 @@ export function flightOf(outcome: ShotOutcome): Flight {
       ? shape(74, 21, 2050, 0.1)
       : { ...shape(GROUND_REACH[4], 7.5, 1650, 0.1), bounceAt: 0.72 };
   }
+  // Picked up off the spinner: over the infield, pitching well inside, and away to the rope.
+  if (outcome.pickedUp) return { ...shape(GROUND_REACH[4], 7.5, 1650, 0.1), bounceAt: 0.72 };
   if (outcome.scooped && outcome.madeBatContact && !outcome.isWicket && outcome.runs >= 4) {
     // Ramped over the keeper: shorter and lower than a drive's six, because it
     // is the bowler's pace doing the work rather than the bat's. A shade under
