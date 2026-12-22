@@ -15,8 +15,9 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, type CoverVersion, COVER_V3_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { Batter, type CoverVersion, COVER_DRIVE_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
+import { COVER, COVER_CONTACT_MS, COVER_TOTAL_MS } from './entities/cover';
 import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from './entities/lofted';
 import { PICKUP, PICKUP_CONTACT_MS, PICKUP_MEETS_AT, PICKUP_TOTAL_MS } from './entities/pickup';
 import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, SQUARE_DRIVE, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
@@ -72,6 +73,10 @@ const HELI_PHASES = (): [string, number][] => {
 const HELI_NOTE = 'The helicopter, from a net session filmed in slow motion from the bowler\'s end, read frame by frame. It is one turn of the wrists, about one and a half times round, in one rhythm: the bat is already turning when it meets the ball. Seen from the bowler the toe goes round a circle facing him. From the backlift over his off shoulder it falls out to the off side as his hands drop to his thighs by 90 ms, whips down onto the ball at his toes at 175 with the bat straight up and down, and comes on round to the leg side at thigh height by 300, up in front of his face by 440, out to the off side again by 640 and down until the bat hangs in front of his thighs at 1000. It is fastest into the ball and through it and slows evenly from there; nothing stops. The circle leans, its off side back towards the keeper and its leg side forward, so at the bottom the bat is going forward and to leg with the face leading, and the yorker goes over midwicket. The hands stay low, by his thighs at the ball and no higher than his chest at the top; he stays bent right over it, opened a little to the bowler, and nothing strides.';
 /** When a moment of the Supla shot's own clock comes after the swipe, its wind-up hurried. */
 const suplaAt = (ms: number) => { let t = 0; while (t < SUPLA_TOTAL_MS && suplaTime(t) < ms) t++; return t; };
+/** The clock of the cover drive's versions two and four, which are studies of it (`cover.ts`). */
+const COVER_STUDY = (finish: string) => ({ contact: COVER_CONTACT_MS, end: COVER_TOTAL_MS, facts: ['full, off stump', `${COVER_TOTAL_MS} ms`] as [string, string],
+  phases: [['Stance', -LEAD_MS], ['Stride', COVER.gather - COVER.swipe], ['Plant', COVER.plant - COVER.swipe], ['Contact', COVER_CONTACT_MS], ['Long arms', COVER.reach - COVER.swipe],
+    [finish, COVER.finish - COVER.swipe], ['Held', COVER.hold - COVER.swipe], ['Bat down', COVER.recover - COVER.swipe], ['Home', COVER_TOTAL_MS]] as [string, number][] });
 const STROKES: Record<string, Stroke> = {
   pickup: {
     label: 'Pick-up Six', shot: 'LEG', charging: false, lofted: true, single: true, flickVersion: 2, ball: { x: LINE_X.LEG, y: .56, z: GAME.contactZ + PICKUP_MEETS_AT },
@@ -231,7 +236,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Carry', 310], ['Finish', 410], ['Home', 600]],
     out: { speed: .024, angle: THREE.MathUtils.degToRad(58), climb: 0 },
     facts: ['full, off stump', `${STROKE_DURATION_MS} ms`],
-    note: 'Version two, played twice in ten and four at most: the cover drive rebuilt from a side-on slow-motion recording of the shot: the front foot is down at 55 ms with the bat still coming, the ball is met at 110, the hands go out towards cover at 220 and up to the chin at 310 with the blade still hanging under them, and the checked finish at 410 is held until 600. Then the bat goes home back along its own swing, down through the carry and under him, and up into his stance.',
+    note: 'Version two, played three times in ten and four at most: Astra\'s first study of the cover drive, read frame by frame from a slow-motion clip. He strides out with the hands up by the back shoulder and is planted 129 ms after the swipe; the lead elbow rises early and leads the bat down a narrow line, and the ball is met beside the front pad at 240. The bat goes on after it up the same line, and he comes up tall into a two-handed finish above the helmet at 515, held for half a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the start, out of the game\'s stance, and the last of the way home are ours.',
   },
   square: {
     label: 'Square drive', shot: 'COVER_LONG_OFF', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .54, z: GAME.contactZ },
@@ -354,7 +359,7 @@ const STROKES: Record<string, Stroke> = {
   },
 };
 let stroke = STROKES.cover;
-/** Which version of the stroke: the game's own (1), the rebuilt one (2), or met beside the pad (3). The game plays them 40, 20 and 40 in a hundred. */
+/** Which version of the stroke: the game's own (1), Astra's two studies (2, 4) or the rebuilt one (3). The game plays them 40, 30, 5 and 25 in a hundred, in order. */
 let version: CoverVersion = 2;
 /** Incoming pace, metres a millisecond. */
 const IN_SPEED = .030;
@@ -419,7 +424,7 @@ yorkerMark.position.z = STYLES.YORKER.bounce!; lengthMark.position.z = GAME.boun
 
 /** Where the ball is at time `t` on the stroke's clock, in the rig's frame. */
 function ballAt(t: number): [number, number, number] {
-  const at = metAt(), { contact, bounceZ, out } = stroke, dt = t - contact;
+  const at = stroke.ball, { contact, bounceZ, out } = stroke, dt = t - contact;
   if (dt <= 0) {
     const z = at.z - dt * IN_SPEED;
     if (z <= bounceZ) {
@@ -465,7 +470,7 @@ function pose(t: number) {
     batter.update(t);
   }
   ball.position.fromArray(ballAt(t));
-  const at = metAt(); marker.position.set(at.x, at.y, at.z);
+  const at = stroke.ball; marker.position.set(at.x, at.y, at.z);
   pitched.position.z = stroke.bounceZ; pitched.position.x = at.x;
   yorkerMark.visible = lengthMark.visible = stroke.bounceZ === FULLER.bounce || !!stroke.helicopter;
   marker.visible = t <= stroke.contact + 140;
@@ -473,11 +478,9 @@ function pose(t: number) {
 }
 
 let swinging = false;
-/** Where this stroke meets the ball: version three's cover drive beside the front pad, a little further on. */
-const metAt = () => ({ ...stroke.ball, z: stroke.ball.z + (version === 3 && !stroke.charging && !stroke.single ? COVER_V3_MEETS_AT : 0) });
 function start() {
   batter.reset(); batter.prepare(1); batter.update(0);
-  const at = metAt();
+  const at = stroke.ball;
   batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, false, stroke.heliVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
   swinging = true;
 }
@@ -516,7 +519,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-version]')) 
   b.onclick = () => {
     for (const o of document.querySelectorAll('[data-version]')) o.setAttribute('aria-pressed', String(o === b));
     version = Number(b.dataset.version) as CoverVersion;
-    choose(Object.keys(STROKES).find(key => STROKES[key] === stroke)!);
+    choose('cover');
   };
 }
 // The gloves: the pair he is built with, or one of the Dressing Room's (`entities/gloves.ts`).
@@ -594,32 +597,33 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-/** What version one of each stroke is: the game's own, as it was. */
-const VERSION_ONE: Record<string, string> = {
-  cover: 'Version one, played four times in ten and the only one middled for six: the cover drive the game has always played, kept beside the rebuilt one: a short step in, the ball met at 110 ms, the arms out through the line at 220 and the high finish at 410, with the bat pointing out square, held to 570, and home to his guard over the top.',
-};
-/** What version three of each stroke is: the cover drive met beside the front pad. */
-const VERSION_THREE: Record<string, string> = {
-  cover: 'Version three, played four times in ten: version two met beside the front pad, under his eyes, as the recording meets it, 28 cm further down the pitch than the game meets every other drive. The hips and chest are further forward, the front knee bent deeper over the foot, and the back foot slides back less. The swipe is timed as for the other two, and like version two it keeps the ball down: middled, it is four, never six.',
-};
-// The cover drive's three versions, each on its own, for stroke-versions.html's list of them.
+// The cover drive's four versions, each on its own, for stroke-versions.html's list of them.
 const coverOnly = { ...STROKES.cover, single: true };
+const coverAt = (version: CoverVersion) => ({ ...coverOnly.ball, z: coverOnly.ball.z + COVER_DRIVE_MEETS_AT[version] });
 Object.assign(STROKES, {
   // Middled, the one that goes up and over cover.
-  cover1: { ...coverOnly, label: 'Cover drive v1', driveVersion: 1, note: VERSION_ONE.cover, out: { ...coverOnly.out, climb: .013 }, phases: coverOnly.phases.filter(([name]) => name !== 'Plant') },
-  cover2: { ...coverOnly, label: 'Cover drive v2', driveVersion: 2 },
-  cover3: { ...coverOnly, label: 'Cover drive v3', driveVersion: 3, note: VERSION_THREE.cover, ball: { ...coverOnly.ball, z: coverOnly.ball.z + COVER_V3_MEETS_AT } },
+  cover1: { ...coverOnly, label: 'Cover drive v1', driveVersion: 1, 
+    note: 'Version one, played four times in ten and the only one middled for six: the cover drive the game has always played, kept as it was: a short step in, the ball met at 110 ms, the arms out through the line at 220 and the high finish at 410, with the bat pointing out square, held to 570, and home to his guard over the top.',
+    out: { ...coverOnly.out, climb: .013 }, phases: coverOnly.phases.filter(([name]) => name !== 'Plant') },
+  cover2: { ...coverOnly, ...COVER_STUDY('High finish'), label: 'Cover drive v2', driveVersion: 2, ball: coverAt(2) },
+  cover3: { ...coverOnly, label: 'Cover drive v3', driveVersion: 3, 
+    note: 'Version three, played once in twenty and four at most: the cover drive the game rebuilt from a side-on slow-motion recording. The front foot is down at 55 ms with the bat still coming, and the ball is met at 110 beside the front pad, under his eyes, 28 cm further down the pitch than version one meets it. The hands go out towards cover at 220 and up to the chin at 310 with the blade still hanging under them, and the checked finish at 410 is held until 600. Then the bat goes home back along its own swing. It keeps the ball down: middled, it is four, never six.',
+    ball: coverAt(3) },
+  cover4: { ...coverOnly, ...COVER_STUDY('Low finish'), label: 'Cover drive v4', driveVersion: 4, 
+    note: 'Version four, played one time in four and four at most: Astra\'s second study of the cover drive. A longer stride than version two\'s and the hips lower over it, the bat let go of later and from lower, and the ball met beside the front pad at 240 ms. The hands stop level with his helmet rather than above it: a checked finish at 515, the lead elbow above the gloves and the blade hanging nearly upright under them as the bowler sees it, held for half a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the start and the last of the way home are ours.',
+    ball: coverAt(4) },
 } satisfies Record<string, Stroke>);
 const title = document.querySelector<HTMLHeadingElement>('h1')!;
 const facts = document.querySelectorAll<HTMLElement>('[data-fact]');
 const note = document.querySelector<HTMLSpanElement>('#note-text')!;
 /** Puts `key`'s stroke up: its clock on the scrubber, its key poses in the strip, its words. */
 function choose(key: string) {
-  stroke = STROKES[key];
+  // The cover drive is whichever of its versions the version buttons say.
+  stroke = key === 'cover' ? { ...STROKES[`cover${version}`], single: false } : STROKES[key];
   const [first, ...rest] = stroke.label.split(' ');
   title.innerHTML = `${first} <span>${rest.join(' ')}</span>`;
   facts.forEach((fact, i) => { fact.textContent = stroke.facts[i]; });
-  note.textContent = stroke.single ? stroke.note : version === 1 ? VERSION_ONE[key] : version === 3 ? VERSION_THREE[key] : stroke.note;
+  note.textContent = stroke.note;
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-version]')) b.disabled = !!stroke.single;
   scrub.min = String(-LEAD_MS); scrub.max = String(stroke.end);
   swinging = false; contactSheet(); start();

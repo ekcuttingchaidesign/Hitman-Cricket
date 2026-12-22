@@ -7,7 +7,7 @@
  * bowler the player likes, `?settled=1` walks every batter out with a full
  * meter, `?charge=1` fills the meter for the charge every ball, `?cover=1`
  * bowls the cover drive's ball and nothing else, `?straight=1` the straight
- * drive's, `?coverv=1`, `2` or `3`
+ * drive's, `?coverv=1`, `2`, `3` or `4`
  * always plays that version of the cover strokes, which decides whether a
  * middled cover drive is a six or a four. They are
  * tools, and an innings played with one is not an innings anybody else could
@@ -46,7 +46,7 @@ const ON: Record<string, (value: string) => boolean> = {
   supla: v => v === '1',
   // The same ball and the same perfect flick, always the pick-up; `spin`, the spinner's ball it is hit for four off.
   pickup: v => v === '1' || v === 'spin',
-  coverv: v => v === '1' || v === '2' || v === '3',
+  coverv: v => v === '1' || v === '2' || v === '3' || v === '4',
   // The flick's version two is four at the most, so asking for one moves the score.
   flickv: v => v === '1' || v === '2',
   // Every cut edged behind chopped on, every straight drive held hit back to the bowler: for looking at the two.

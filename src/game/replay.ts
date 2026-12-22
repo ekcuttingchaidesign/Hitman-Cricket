@@ -167,7 +167,8 @@ export const CUT_AFTER = 260;
  * sixes down the ground and the slog sweep finish later still.
  */
 export const CUT_AFTERS: Record<ReplayStroke, number> = {
-  cover: CUT_AFTER, pull: 320, cut: 380, spincut: 380, latecut: 320, scoop: 300, reverse: 300,
+  // The new cover drives reach their finish 275 ms after the ball and hold it.
+  cover: 360, pull: 320, cut: 380, spincut: 380, latecut: 320, scoop: 300, reverse: 300,
   // The new straight drive once its high finish has been held a beat; the Supla shot once he has wrapped it and is coming down
   // off the hop: any later and the six had already gone out of its own camera.
   drive: 380, supla: 480,

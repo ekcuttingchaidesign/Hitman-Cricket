@@ -20,7 +20,7 @@ import { effectiveLine, flightProgress } from './game/DeliveryTrajectory';
 import { CLASSIC_PLAN, DeliveryGenerator, spinCutsEvery, spinPullsEvery } from './game/DeliveryGenerator';
 import { SeededRandom } from './game/SeededRandom';
 import { resolveShot, sweepable } from './game/ShotResolver';
-import { COVER_V3_MEETS_AT, FLICK_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, STRAIGHT_V2_MEETS_AT, PULL_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, type CoverVersion } from './entities/Batter';
+import { COVER_DRIVE_MEETS_AT, FLICK_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, STRAIGHT_V2_MEETS_AT, PULL_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, type CoverVersion } from './entities/Batter';
 import { SUPLA_MEETS_AT } from './entities/supla';
 import { PICKUP_MEETS_AT } from './entities/pickup';
 import { batOf, outfitOf, super10KitOf } from './game/dressing';
@@ -90,7 +90,7 @@ function plan() {
     bounceZ: shape.bounce ?? GAME.bounceZ, rise: shape.rise ?? GAME.rise,
     durationMs, releaseTimeMs: release, idealContactTimeMs: release + durationMs,
   } as Delivery;
-  const ahead = stroke === 'cover' ? (version === 3 ? COVER_V3_MEETS_AT : 0) : ball.ahead;
+  const ahead = stroke === 'cover' ? COVER_DRIVE_MEETS_AT[version] : ball.ahead;
   meets = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
   // Played as a perfect press of the keys: the swing at the ideal moment, the
   // ball resolved once it reaches where the stroke meets it.

@@ -14,6 +14,7 @@ import { NUMBER_FONT, paintKitPrint, printable, printSheet, TORSO_SHARE, type Ki
 import { buildGloveCuff, buildGloveHand, DEFAULT_GLOVE, gloveHeelGeometry, gloveOf, WRIST_HOME, type GloveDesign } from './gloves';
 import type { BodyPart, ShotType } from '../game/types';
 import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, suplaTime } from './supla';
+import { COVER, COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
 import { PICKUP_CONTACT_MS, PICKUP_TOTAL_MS, pickupKeys, pickupMeeting, pickupPose } from './pickup';
 import { BAT, DUEL, type Film } from '../game/IntroReel';
@@ -344,19 +345,19 @@ const STROKE_FINISH_MS = 410;
  */
 const COVER_PLANT = { at: 55, bat: .55, batV3: .62, hips: .85, chest: .45, hold: 600 } as const;
 /**
- * Which version of the two strokes off the cover input he plays. One is the
- * game's own cover drive and charge over cover as they always were; two is
- * the cover drive rebuilt from the recording (`STROKES.COVER_LONG_OFF`) and
- * the charge over cover carrying its bat up into the finish without turning
- * it in his hands. The game picks one at each cover swipe, half and half; it
- * is how he plays the stroke, not how well, so nothing scored depends on it.
+ * Which version of the cover drive he plays. One is the game's own as it
+ * always was, the only one middled for six; two and four are Astra's studies
+ * (`cover.ts`), the high finish and the low one; three is the drive rebuilt
+ * from a recording (`STROKES.COVER_LONG_OFF`), met beside the front pad
+ * (`COVER_DRIVE_V3`). The game picks one at each cover swipe (`COVER_ODDS`).
  */
-export type CoverVersion = 1 | 2 | 3;
+export type CoverVersion = 1 | 2 | 3 | 4;
 /** How often each version of the cover strokes is played, by the cover swipe. */
-export const COVER_ODDS: Record<CoverVersion, number> = { 1: .4, 2: .2, 3: .4 };
+export const COVER_ODDS: Record<CoverVersion, number> = { 1: .4, 2: .3, 3: .05, 4: .25 };
 /** The version a roll of the dice in [0, 1) plays, by `COVER_ODDS`. */
 export function coverVersionOf(roll: number): CoverVersion {
-  return roll < COVER_ODDS[1] ? 1 : roll < COVER_ODDS[1] + COVER_ODDS[2] ? 2 : 3;
+  const two = COVER_ODDS[1] + COVER_ODDS[2];
+  return roll < COVER_ODDS[1] ? 1 : roll < two ? 2 : roll < two + COVER_ODDS[3] ? 3 : 4;
 }
 /**
  * The roll for the ball an innings has reached, from its seed: the same ball
@@ -380,6 +381,8 @@ export function coverRoll(seed: number, ball: number) {
  * so it goes for four at most (`ShotAttempt.grounded`).
  */
 export const COVER_V3_MEETS_AT = .28;
+/** How far down the pitch from the crease each version of the cover drive meets the ball. */
+export const COVER_DRIVE_MEETS_AT: Record<CoverVersion, number> = { 1: 0, 2: COVER_MEETS_AT, 3: COVER_V3_MEETS_AT, 4: COVER_MEETS_AT };
 /**
  * The on drive meets the ball this much further down the pitch than the
  * straight drive: beside the front pad, at the end of a stride turned towards
@@ -689,6 +692,11 @@ const FLICK_SIXES: Record<FlickSix, StudyStroke> = {
 const LOFTED_STRAIGHT: StudyStroke = { contactMs: LOFTED_CONTACT_MS, totalMs: LOFTED_TOTAL_MS, line: LINE_X.MIDDLE, reach: [-.30, .30],
   keys: (from, home, ball) => loftedMeeting(loftedKeys(GUARD, from, home), ball),
   pose: (keys, real, across) => loftedPose(keys, LOFTED.swipe + real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) };
+/** The cover drive's versions two and four (`cover.ts`), from leg stump to where it is driven square. */
+const coverStudy = (style: CoverStyle): StudyStroke => ({ contactMs: COVER_CONTACT_MS, totalMs: COVER_TOTAL_MS, line: COVER_BALL.x, reach: [-.16, .30],
+  keys: (from, home, ball) => coverMeeting(style, coverKeys(style, GUARD, from, home), ball),
+  pose: (keys, real, across) => coverPose(style, keys, COVER.swipe + real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) });
+const COVER_DRIVES: Partial<Record<CoverVersion, StudyStroke>> = { 2: coverStudy('high'), 4: coverStudy('low') };
 /** How far the spinner's cut will go for a ball: from outside leg, which is a long way to go, to wide of off. */
 const SPIN_CUT_REACH: readonly [number, number] = [-.30, .45];
 /**
@@ -4381,7 +4389,8 @@ export class Batter {
     if (this.spinPulling) this.pulling = false;
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
     this.study = !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
-      : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT : null;
+      : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
+      : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching && !this.squaring ? COVER_DRIVES[version] ?? null : null;
     this.swingStart = now;
     this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
       : this.squaring ? SQUARE_DRIVE_CONTACT_MS : this.shot === 'SCOOP' ? SCOOP_CONTACT_MS : this.shot === 'REVERSE_SCOOP' ? REVERSE_CONTACT_MS
@@ -4750,8 +4759,10 @@ export class Batter {
     // Done, with the next ball on its way: the reset the run-up asked for.
     if (this.resetDue) { this.clear(); age = now - this.swingStart; }
     // The pose he met the ball with, kept for rehearsing it if he missed.
-    if (!this.struck && age >= STROKE_CONTACT_MS && age < STROKE_DURATION_MS) this.struck = this.pose;
-    if (!this.followed && age >= STROKE_FINISH_MS && age < STROKE_DURATION_MS) this.followed = this.pose;
+    // A study's on its own clock, its finish as long after the ball.
+    const met = this.study ? now - this.swingStart - this.study.contactMs + STROKE_CONTACT_MS : age;
+    if (!this.struck && met >= STROKE_CONTACT_MS && age < STROKE_DURATION_MS) this.struck = this.pose;
+    if (!this.followed && met >= STROKE_FINISH_MS && age < STROKE_DURATION_MS) this.followed = this.pose;
     if (!Number.isFinite(age) || age >= STROKE_DURATION_MS) {
       const guard = this.waiting(mix(GUARD, BACKLIFT, Number.isFinite(age) ? 0 : this.anticipation), now, age);
       this.apply(this.charging ? this.walking(guard, this.downPitch(age)) : guard);
@@ -5514,7 +5525,7 @@ export class Batter {
   /** A study (`StudyStroke`), `real` milliseconds after the swipe: its keys taken once a swing to this ball, then read by time. */
   private applyStudy(study: StudyStroke, real: number) {
     const targetX = THREE.MathUtils.clamp(this.ballX, ...study.reach), across = targetX - study.line;
-    const key = `${this.swingStart}:${this.ballX}:${this.ballY}:${this.ballZ}:${study.totalMs}`;
+    const key = `${this.swingStart}:${this.shot}:${this.coverVersion}:${this.ballX}:${this.ballY}:${this.ballZ}`;
     if (this.studyPath?.key !== key) this.studyPath = { key, keys: study.keys({ ...this.swingFrom, bat: this.swingBat }, { ...GUARD, bat: this.guardBat() },
       new THREE.Vector3(targetX - GAME.stanceX - across, this.ballY, this.ballZ - GAME.stanceZ)) };
     const { pose, age, fit } = study.pose(this.studyPath.keys, real, across);

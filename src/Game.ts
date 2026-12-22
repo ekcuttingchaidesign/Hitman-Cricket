@@ -55,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, spinCutVersionOf, flickSixOf, type FlickSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, spinCutVersionOf, flickSixOf, type FlickSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
 import { SUPLA_MEETS_AT } from './entities/supla';
 import { PICKUP_MEETS_AT } from './entities/pickup';
@@ -792,21 +792,21 @@ export class Game {
   private readonly heliAsked = Number(new URLSearchParams(location.search).get('heliv'));
   private heliBalls = 0;
   /**
-   * `?coverv=1`, `2` or `3`: always that version of the cover strokes, for
+   * `?coverv=1`, `2`, `3` or `4`: always that version of the cover strokes, for
    * looking at one.
    */
   private readonly coverAsked = Number(new URLSearchParams(location.search).get('coverv'));
-  /** How far along its flight this ball is met: the crease, or short of it for version three's cover drive. */
+  /** How far along its flight this ball is met: the crease, or short of it for the cover drive's versions two to four. */
   private meetsAt = 1;
   /**
    * Which version of the strokes off the cover input this swing plays, by
    * `COVER_ODDS`. Rolled off the innings' seed and the ball it has reached
-   * (`coverRoll`), since versions two and three go for four where version
-   * one goes for six: the same ball plays the same version for everybody on
+   * (`coverRoll`), since only version one goes for six and the others
+   * for four: the same ball plays the same version for everybody on
    * that seed, rivals included.
    */
   private coverVersion(): CoverVersion {
-    return this.coverAsked === 1 || this.coverAsked === 2 || this.coverAsked === 3 ? this.coverAsked : coverVersionOf(coverRoll(this.seed, this.score.balls));
+    return this.coverAsked === 1 || this.coverAsked === 2 || this.coverAsked === 3 || this.coverAsked === 4 ? this.coverAsked : coverVersionOf(coverRoll(this.seed, this.score.balls));
   }
   /** `?loftv=1` or `2`: always that version of the lofted straight drive, for looking at one. With `?straight=1` any swipe not badly mistimed is taken as perfect, so every one is the six. */
   private readonly loftAsked = Number(new URLSearchParams(location.search).get('loftv'));
@@ -4336,10 +4336,10 @@ export class Game {
     const blocked = shotType === 'DEFEND'
       ? ballPosition(this.delivery!, 1).y > DEFENCE_BACK_HEIGHT ? DEFENCE_BACK_MEETS_AT : DEFENCE_FRONT_MEETS_AT : 0;
     // Version two of the straight drive along the ground meets it beside the front pad too (`STRAIGHT_V2_MEETS_AT`), judged the same.
-    const ahead = helicopter ? HELICOPTER_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven && version === 3 ? COVER_V3_MEETS_AT : shotType === 'LONG_ON' && !charging ? ON_DRIVE_MEETS_AT
+    const ahead = helicopter ? HELICOPTER_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven ? COVER_DRIVE_MEETS_AT[version] : shotType === 'LONG_ON' && !charging ? ON_DRIVE_MEETS_AT
       : shotType === 'HOOK' ? HOOK_MEETS_AT : pulled ? PULL_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? SLOG_MEETS_AT : punching ? PUNCH_MEETS_AT : blocked;
     this.meetsAt = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
-    // Versions two and three keep it down: four, never six (`grounded`).
+    // Every version but the first keeps it down: four, never six (`grounded`).
     if ((driven && version >= 2) || punching) this.attempt = { ...this.attempt, grounded: true };
     // Versions two and three of the flick, worked off the pads with the wrists: four at the most (`FLICK`).
     if (flicking && version >= 2) this.attempt = { ...this.attempt, flicked: true };
@@ -9101,7 +9101,7 @@ export class Game {
         outcome = how.outcome; shot = swing?.shot;
       } else {
         const swingAt = play ? d.idealContactTimeMs + play.offset : Infinity;
-        if (play && !ball.swung && this.elapsed >= swingAt) { ball.swung = true; this.scene.swing(play.shot, this.elapsed, d, false, false, false, false, 2, 1); }
+        if (play && !ball.swung && this.elapsed >= swingAt) { ball.swung = true; this.scene.swing(play.shot, this.elapsed, d, false, false, false, false, play.shot === 'COVER_LONG_OFF' ? 1 : 2, 1); }
         // Met when the ball arrives and the bat has come down, or let go: as the game resolves the player's.
         if (this.elapsed < Math.max(d.idealContactTimeMs, Math.min(swingAt, d.idealContactTimeMs + this.swingWindow))) return;
         outcome = play?.outcome ?? { runs: 0 as const, isWicket: false, quality: 0, feedback: 'LEFT ALONE', timingGrade: 'MISS' as const, timingDeltaMs: null, compatibility: 0, madeBatContact: false, aerial: false };

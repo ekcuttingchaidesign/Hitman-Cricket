@@ -188,7 +188,7 @@ function restart() {
   // back to the crease as well.
   scrub.max = String(play.charging ? STROKE_DURATION_MS + ADVANCE.walkBackMs : play.shot === 'LEG' && play.ballY > PULL_HEIGHT ? STROKE_DURATION_MS + HOOK_HOLD_MS : STROKE_DURATION_MS);
   batter.reset(); batter.prepare(1); batter.update(0);
-  batter.swing(play.shot, 0, play.ballX, play.ballY, GAME.contactZ + meetsOf(play), play.charging ?? false, play.lofted ?? false, play.sweeping ?? false, play.levelled ?? false);
+  batter.swing(play.shot, 0, play.ballX, play.ballY, GAME.contactZ + meetsOf(play), play.charging ?? false, play.lofted ?? false, play.sweeping ?? false, play.levelled ?? false, play.shot === 'COVER_LONG_OFF' ? 1 : 2);
   note.textContent = play.note;
   buildPhases();
 }

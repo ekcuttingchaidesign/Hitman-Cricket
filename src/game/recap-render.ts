@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Bowler } from '../entities/Bowler';
-import { Batter, CHARGE_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, PULL_MEETS_AT } from '../entities/Batter';
+import { COVER_V3_MEETS_AT, Batter, CHARGE_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, PULL_MEETS_AT } from '../entities/Batter';
 import { GLOVES, SUPER10_GLOVES } from '../entities/gloves';
 import { batSheet } from '../entities/batSkins';
 import { GAME } from '../config/gameplay';
@@ -52,12 +52,12 @@ export interface StillAsk {
   finish?: 'chrome' | 'studio'; rough?: number; rimColor?: string;
 }
 
-type Spec = { shot: ShotType; x: number; y: number; z?: number; charging?: boolean; lofted?: boolean; sweeping?: boolean; levelled?: boolean; version?: 1 | 2 | 3; spinCut?: boolean; helicopter?: boolean };
+type Spec = { shot: ShotType; x: number; y: number; z?: number; charging?: boolean; lofted?: boolean; sweeping?: boolean; levelled?: boolean; version?: 1 | 2 | 3 | 4; spinCut?: boolean; helicopter?: boolean };
 const STROKE: Record<string, Spec> = {
   STRAIGHT: { shot: 'STRAIGHT', x: 0, y: .54 },
   LOFTED: { shot: 'STRAIGHT', x: 0, y: .54, lofted: true },
   LOFTED_V2: { shot: 'STRAIGHT', x: 0, y: .54, lofted: true, version: 2 },
-  COVER: { shot: 'COVER_LONG_OFF', x: .16, y: .48 },
+  COVER: { shot: 'COVER_LONG_OFF', x: .16, y: .48, z: COVER_V3_MEETS_AT, version: 3 },
   ON_LOFT: { shot: 'LONG_ON', x: -.2, y: .54, lofted: true, z: ON_DRIVE_MEETS_AT },
   PULL: { shot: 'LEG', x: -.30, y: 1.12, z: PULL_MEETS_AT },
   PULL_V1: { shot: 'LEG', x: -.30, y: 1.12, version: 1 },
@@ -150,7 +150,7 @@ export function createStillRenderer(): StillRenderer {
     } else if (shot !== 'GUARD') {
       const s = STROKE[shot] ?? STROKE.LOFTED;
       batter.swing(s.shot, 0, s.x, s.y, GAME.contactZ + (s.z ?? 0), s.charging ?? false, s.lofted ?? false, s.sweeping ?? false, s.levelled ?? false,
-        (s.version ?? 2) as 1 | 2 | 3, s.spinCut ?? false, false, s.helicopter ?? false);
+        s.version ?? 2, s.spinCut ?? false, false, s.helicopter ?? false);
       batter.update(age);
     }
     batter.drape();

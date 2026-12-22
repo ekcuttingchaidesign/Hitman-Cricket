@@ -1672,7 +1672,7 @@ for the stump it uproots), `?cover=1`
 middle stump), `?supla=1` (every ball the Supla shot's, any fair swipe perfect),
 `?pickup=1` (the same, and always the pick-up six), `?pickup=spin` (the
 spinner's ball it is hit for four off),
-`?coverv=1`, `2` or `3` (always that version of the cover strokes),
+`?coverv=1`, `2`, `3` or `4` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
 (`src/game/practice.ts`). The card says so in place of an offer, the career
@@ -1681,41 +1681,58 @@ the switches do nothing. A new switch goes into `PRACTICE_SWITCHES` or into
 the named exceptions in `tests/practice.test.ts`, which fails on any
 parameter the game reads that is in neither.
 
-## Three versions of the cover strokes
+## Four versions of the cover strokes
 
-The strokes off the cover swipe come in three versions (`CoverVersion` in
-`src/entities/Batter.ts`), and the game picks one at each cover swipe, four
-in ten, two in ten and four in ten (`COVER_ODDS`, `coverVersionOf`): version
-one is the cover drive as it always was (`COVER_DRIVE_V1`); version two the
-cover drive rebuilt from a side-on slow-motion recording
-(`STROKES.COVER_LONG_OFF`, the front foot planted first and a long lunge,
-`COVER_PLANT`, home back along the swing, `COVER_HOME`); version three version
-two's drive met beside the front pad rather than out in front of it
-(`COVER_DRIVE_V3`, `COVER_V3_MEETS_AT` further down the pitch), the hips,
-chest and hands carried forward over the planted foot and the ball resolved at
-that point of its flight (`meetsAt` in `src/Game.ts`, the scene's `meeting`).
-Its square drive is version two's. The charge over cover is one stroke in every
-version: from the ball the face rides the handle (`riding`), with no wrist roll
-(version one's turned the bat in his hands, more than a full turn by the time
-it was home), and the hands lift the bat level to a finish just above the
+The strokes off the cover swipe come in four versions (`CoverVersion` in
+`src/entities/Batter.ts`), and the game picks one at each cover swipe, by the
+owner's odds: forty in a hundred, thirty, five and twenty-five (`COVER_ODDS`,
+`coverVersionOf`). They differ in the cover drive itself:
+
+- Version one is the cover drive as it always was (`COVER_DRIVE_V1`), the only
+  one middled for six.
+- Versions two and four are Astra's two studies of it (`src/entities/cover.ts`),
+  drawn from end to end on their own clock as the Supla shot and the straight
+  six are (`COVER_DRIVES`, `StudyStroke`), the ball 240 ms after the swipe and
+  the finish held half a second. Two (`high`) goes up into a tall two-handed
+  finish above the helmet; four (`low`) is a longer, lower stride and a checked
+  finish with the blade hanging under a high lead elbow. From the plant on the
+  poses are the studies' own: `tests/cover-drives.test.ts` locks them, so change
+  a key only if the study is changed. For a ball higher or lower than the
+  study's the hands go to it, and version two's back elbow opens a little
+  further just before it, or his sleeve goes into his chest; for a ball further
+  across, all of him goes.
+- Version three is the one rebuilt from a side-on slow-motion recording (the
+  front foot planted first and a long lunge, `COVER_PLANT`, home back along the
+  swing, `COVER_HOME`), met beside the front pad (`COVER_DRIVE_V3`).
+
+Every version but one meets the ball beside the front pad rather than out in
+front of it, and the ball is resolved at that point of its flight
+(`COVER_DRIVE_MEETS_AT`; `meetsAt` in `src/Game.ts`, the scene's `meeting`).
+After changing `cover.ts` run `node scripts/straight-drive-clearance.mjs
+--cover2` and `--cover4`, which look for meshes running into each other at
+every millisecond of the balls the game bowls.
+
+The square drive and the back-foot punch are the same in every version, and so
+is the charge over cover: from the ball the face rides the handle (`riding`),
+with no wrist roll, and the hands lift the bat level to a finish just above the
 helmet, the toe up the pitch over extra cover and the head left over to the off
 side (`COVER_CHARGE_KEYS`, rebuilt from a net clip from the bowler's end; the
 first build stood the bat on end over the off shoulder). The batter tests hold
 it level from the extension to the hold and hold the face from turning in his
-hands in both versions.
+hands.
 
-Versions two and three keep the ball down: middled, the drive goes along the
-ground for four, never over the top for six (`grounded` on the attempt, read
-by `resolveShot` and `resolveSurvive`), and skied and not caught it lands
+Versions two, three and four keep the ball down: middled, the drive goes along
+the ground for four, never over the top for six (`grounded` on the attempt,
+read by `resolveShot` and `resolveSurvive`), and skied and not caught it lands
 inside the rope and runs away for four (`flightOf`); version one's still goes
 for six either way. The
-swipe is judged the same in all three — the version is drawn after it, so
+swipe is judged the same in all four — the version is drawn after it, so
 nobody can time for it — and since the version now moves the score it is
 rolled off the innings' seed and the ball it has reached (`coverRoll`), never
 taken from the seed's own stream, which would move every ball after it: the
 same ball plays the same version for everybody on that seed, rivals
-included. `?coverv=1`, `2` or `3` asks for one, and is practice. `cover-drive.html` is both strokes in every
-version on their own, built into one page by
+included. `?coverv=1` to `4` asks for one, and is practice. `cover-drive.html`
+is every stroke on its own, built into one page by
 `scripts/cover-drive-artifact.mjs`.
 
 ## The on drive
