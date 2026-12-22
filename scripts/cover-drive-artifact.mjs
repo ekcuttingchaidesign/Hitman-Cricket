@@ -1,8 +1,8 @@
 // Builds the cover-drive viewer (cover-drive.html, src/cover-drive-preview.ts)
 // into one self-contained HTML file for publishing as an artifact:
 //   node scripts/cover-drive-artifact.mjs [out.html] [page.html]
-// The page defaults to cover-drive.html; sachin-drive.html is the same viewer
-// opened on the two straight drives.
+// The page defaults to cover-drive.html; straight-drives.html is the same viewer
+// opened on every version of the straight drive.
 // `npx vite` serves the same page at /cover-drive.html while working on it.
 import { build } from 'vite';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';

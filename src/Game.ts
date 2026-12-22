@@ -55,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
 import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
@@ -818,7 +818,7 @@ export class Game {
   private readonly straightAsked = Number(new URLSearchParams(location.search).get('sdv'));
   /**
    * Which version of the straight drive along the ground this one is, by
-   * `STRAIGHT_ODDS`: the classic, or Tendulkar's checked drive
+   * `STRAIGHT_ODDS`: the classic, or the new one
    * (`STRAIGHT_DRIVE_V2`). Only the picture changes, never the four.
    */
   private straightVersion(): StraightVersion {
@@ -4303,7 +4303,8 @@ export class Game {
     // ball short of a length is and none pitched up is.
     const blocked = shotType === 'DEFEND'
       ? ballPosition(this.delivery!, 1).y > DEFENCE_BACK_HEIGHT ? DEFENCE_BACK_MEETS_AT : DEFENCE_FRONT_MEETS_AT : 0;
-    const ahead = helicopter ? HELICOPTER_MEETS_AT : driven && version === 3 ? COVER_V3_MEETS_AT : shotType === 'LONG_ON' && !charging ? ON_DRIVE_MEETS_AT
+    // Version two of the straight drive along the ground meets it beside the front pad too (`STRAIGHT_V2_MEETS_AT`), judged the same.
+    const ahead = helicopter ? HELICOPTER_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven && version === 3 ? COVER_V3_MEETS_AT : shotType === 'LONG_ON' && !charging ? ON_DRIVE_MEETS_AT
       : shotType === 'HOOK' ? HOOK_MEETS_AT : pulled ? PULL_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? SLOG_MEETS_AT : punching ? PUNCH_MEETS_AT : blocked;
     this.meetsAt = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
     // Versions two and three keep it down: four, never six (`grounded`).

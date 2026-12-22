@@ -1769,46 +1769,59 @@ cover strokes' for them and the loft's for this (`Game.shoot`); `?loftv=1` or
 `loftedV2` in the batter tests' `PLAYS` (`lofted` is version one), and
 `cover-drive.html` has it as Straight six.
 
-## The straight drive, version two: Tendulkar's
+## The straight drive, version two
 
-The straight drive along the ground comes in two versions, half and half
-(`STRAIGHT_ODDS`, `straightVersionOf` off the innings' seed and the ball with
-a constant of its own), and both are the same four: only the picture changes.
-Version one is the classic (`STROKES.STRAIGHT`). Version two
-(`STRAIGHT_DRIVE_V2`, its clock `STRAIGHT_V2_CLOCK`) is Tendulkar's, read frame
-by frame from two recordings the owner sent: the World Cup final in 2011 from
-behind the bowler, and Trent Bridge in 2011 side on from the off side in slow
-motion. The front foot goes straight down the line and is down at 60 ms, the
-back foot pushed back off so the back leg is left long behind him on its toe
-(a longer stride than the classic's); the bat comes down from the high pick-up
-and meets the ball upright, within eight degrees of square to the turf, full
-face to the bowler, the top elbow high above the hands. Then it is checked,
-not swung: the hands punch on a little down the line at 200 with the blade
-hanging under them, come up close in front of him to the chin at 300, and stop
-in front of his face at 400, the front elbow level with them and out towards
-the bowler, the toe of the bat pointing down the ground in front of him and the
-face still to the bowler. Held to 660, then home back down its own swing, under
-him and up into the guard, as the rebuilt cover drive's goes. The face rides
-the handle from the ball (`riding`).
+The straight drive along the ground comes in two versions, two in ten and
+eight in ten (`STRAIGHT_ODDS`, `straightVersionOf` off the innings' seed and
+the ball with a constant of its own), and both are the same four: only the
+picture changes. Version one is the classic (`STROKES.STRAIGHT`). Version two
+(`STRAIGHT_DRIVE_V2`, its clock `STRAIGHT_V2_CLOCK`) is Astra's study of
+Tendulkar's drive (the branch `codex/straight-drive-v2`, its own clock 0 to 1350
+ms with the ball at 420), read from the two recordings the owner sent, the
+World Cup final in 2011 from behind the bowler and Trent Bridge in 2011 side on
+in slow motion, and brought onto the game's clock (`studyTime`): the study's
+pick-up to the ball is the swing's 110 ms, the ball to its guard the other 830.
+The game's guard is close to the study's pick-up, so the swing goes straight
+to the plant, at 56 ms, with the front boot floated on the way; given the
+study's pick-up as a key as well, a third of its time to the plant whipped the
+elbows past the batter tests' speed. The front foot is planted as the blade
+passes level and stays there, and the back foot pivots on its toe (carried
+across with him at a ball off the stumps, as every drive's is). The hands lead
+the bat down close to the pad and the ball is met beside the front pad, under
+his eyes, `STRAIGHT_V2_MEETS_AT` (36 cm) further down the pitch than the classic
+meets it and judged the same: the bat vertical to the bowler, its handle 6
+degrees ahead of the blade side on, the top elbow high, the back heel still
+down. Then the arms lift it up the line, the face to the bowler and the heel
+peeling up only now, to a compact high finish at 302: the gloves by the helmet,
+the toe 39 degrees forward of vertical and below the hands, no wrap. Held to
+530, lowered, gathered with the front foot drawn back, and home at 940.
 
-The recordings have the top elbow up beside the helmet at the finish and the
-head right over the ball at contact; the rig's head guard (the bend plane
-leaned off the head when an arm comes within 15-25 cm of it) drops the front
-elbow through the grille's way in either, and swept, any chest further over
-the ball than this one brought the elbow down 10 cm in a frame just before
-contact. So the head is a little behind the hands at contact and the elbow
-level with them at the finish, and the forearms keep 3.5 cm and more off the
-grille all the way (measured on the grille's own geometry: the helmet check
-measures from the head's centre).
+Every key gives the blade's whole rotation (`straightBlade`, the study's way of
+authoring it), so `apply` leaves its face alone from the swing until it is home,
+starting from the bat as it was drawn when the swing began (`swingBat`) and
+ending on the guard as `apply` draws it at rest. The study's fit of the hands
+(`STRAIGHT_V2_FIT`: wrist sockets 93 mm off the handle, a narrower top-elbow
+opening) is eased in with the swing and out on the way home (`straightFit`).
+Its head is not: the study drew his head and helmet at 85% and 18 mm higher,
+which would be a visible change in the game. `scripts/straight-drive-clearance.mjs`
+is the study's mesh-against-mesh sweep (66 pairs of rendered surfaces, every
+millisecond, off, middle and leg) on the game's batter: nothing crosses that
+does not already cross with him stood in his guard (the helmet with the chest
+and the front shoulder, the handle with the bottom cuff), except the helmet
+with both upper arms from the lift through the hold (`KNOWN`), which the study
+cleared only with the smaller head; moving the hands or standing him up made
+it worse. The classic drive has more crossings by the same sweep.
 
 It is asked of the swing as version 3 (`straightSwing`; 2, every caller's
 default, is the classic), so a replay, the reel, the Dressing Room and the
 previews that swing a straight drive without a version still play the classic.
 `?sdv=1` or `2` asks for one, and is not practice. It is `straight2` in the
-batter tests' `PLAYS` and takes every shared check there; `cover-drive.html`
-has it as Straight drive v2, and `sachin-drive.html` is the same viewer opened
-on the two straight drives (`node scripts/cover-drive-artifact.mjs out.html
-sachin-drive.html` builds it into one file).
+batter tests' `PLAYS` and takes every shared check there except the long-armed
+drives' "one arm straight through the ball", its finish being compact.
+`cover-drive.html` has it as Straight drive v2, and `straight-drives.html` is
+the same viewer opened on every version of the straight drive, both along the
+ground, both sixes and the straight charge (`node scripts/cover-drive-artifact.mjs
+out.html straight-drives.html` builds it into one file).
 
 ## The hook
 
