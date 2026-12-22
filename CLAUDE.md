@@ -1820,10 +1820,11 @@ previews that swing a straight drive without a version still play the classic.
 ball is the straight drive's own, for looking at it. It is `straight2` in the
 batter tests' `PLAYS` and takes every shared check there except the long-armed
 drives' "one arm straight through the ball", its finish being compact.
-`cover-drive.html` has it as Straight drive v2, and `straight-drives.html` is
+`cover-drive.html` has it as Straight drive v2, and `stroke-versions.html` is
 the same viewer opened on every version of the straight drive, both along the
-ground, both sixes and the straight charge (`node scripts/cover-drive-artifact.mjs
-out.html straight-drives.html` builds it into one file).
+ground, both sixes and the straight charge, and every version of the flick
+(`node scripts/cover-drive-artifact.mjs out.html stroke-versions.html` builds
+it into one file).
 
 ## The hook
 
