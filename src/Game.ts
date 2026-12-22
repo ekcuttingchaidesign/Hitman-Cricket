@@ -808,12 +808,13 @@ export class Game {
   private coverVersion(): CoverVersion {
     return this.coverAsked === 1 || this.coverAsked === 2 || this.coverAsked === 3 ? this.coverAsked : coverVersionOf(coverRoll(this.seed, this.score.balls));
   }
-  /** `?loftv=1` or `2`: always that version of the lofted straight drive, for looking at one. */
+  /** `?loftv=1` or `2`: always that version of the lofted straight drive, for looking at one. With `?straight=1` any swipe not badly mistimed is taken as perfect, so every one is the six. */
   private readonly loftAsked = Number(new URLSearchParams(location.search).get('loftv'));
+  private get loftDrill() { return this.straightDrill && (this.loftAsked === 1 || this.loftAsked === 2) && !this.challenge.playing; }
   /**
    * Which of the lofted straight drive's two finishes this six is played
-   * with, by `LOFT_ODDS`: over the front shoulder, or held with the arms long
-   * up the line (`STRAIGHT_LOFT_V2`). Only the picture changes, never the six.
+   * with, by `LOFT_ODDS`: held with the hands above the helmet (`LOFTED_STRAIGHT`),
+   * or with the arms long up the line (`STRAIGHT_LOFT_V2`). Only the picture changes, never the six.
    */
   private loftVersion(): LoftVersion {
     return this.loftAsked === 1 || this.loftAsked === 2 ? this.loftAsked : loftVersionOf(this.seed, this.score.balls);
@@ -4272,7 +4273,7 @@ export class Game {
     trackOnce('first-shot', 'First shot played');
     // A scoop with nothing to spend on it, or at a bouncer, is the block: the
     // rig and the score read the same answer.
-    if (this.sixDrill && shot === 'LEG' && Math.abs(inputTimeMs - this.delivery!.idealContactTimeMs) <= GAME.timing.poor)
+    if ((this.sixDrill && shot === 'LEG' || this.loftDrill && shot === 'STRAIGHT') && Math.abs(inputTimeMs - this.delivery!.idealContactTimeMs) <= GAME.timing.poor)
       inputTimeMs = this.delivery!.idealContactTimeMs;
     this.attempt = playedAs(this.delivery!, { shotType: shot, inputTimeMs, swipe }, this.charged);
     const shotType = this.attempt.shotType;

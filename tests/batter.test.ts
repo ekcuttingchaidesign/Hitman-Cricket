@@ -1,4 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
+import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from '../src/entities/lofted';
 import { Batter, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, helicopterTurn, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, HUNDRED_JUMP, HUNDRED_STYLES, hundredPose, FIFTY_MS, CHARGE_CLOCK, REVERSE_CONTACT_MS, SCOOP_CONTACT_MS, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_CUT_CONTACT_MS, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_HOLD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, straightVersionOf, straightSwing, pullVersionOf, SCOOP_CLOCK, REVERSE_CLOCK, type AfterBall } from '../src/entities/Batter';
 import { ADVANCE, GAME, LINE_X, SHOTS, SQUARE_DRIVE } from '../src/config/gameplay';
 import type { ShotType } from '../src/game/types';
@@ -46,9 +47,8 @@ const PLAYS: Record<string, { shot: ShotType; ballY: number; impact: number; rea
   // Version three of it: the same ball, met beside the front pad.
   cover3: { shot: 'COVER_LONG_OFF', ballY: .54, impact: STROKE_CONTACT_MS, reach: [-.08, .10, .28], settle: 410, version: 3 },
   square: { shot: 'COVER_LONG_OFF', ballY: .40, impact: SQUARE_DRIVE_CONTACT_MS, reach: [.30, .44, .55], settle: 430 },
-  // The six: the same ball and the same contact as the classic drive above,
-  // and a different follow-through, which is the whole of the difference.
-  lofted: { shot: 'STRAIGHT', ballY: .54, impact: STROKE_CONTACT_MS, reach: [-.17, 0, .17], lofted: true, settle: 410, version: 1 },
+  // The six, version one: Astra's study, on its own clock (tests/lofted-straight.test.ts has the rest of it).
+  lofted: { shot: 'STRAIGHT', ballY: .54, impact: LOFTED_CONTACT_MS, reach: [-.17, 0, .17], lofted: true, settle: LOFTED.high - LOFTED.swipe, version: 1 },
   loftedV2: { shot: 'STRAIGHT', ballY: .54, impact: STROKE_CONTACT_MS, reach: [-.17, 0, .17], lofted: true, settle: 430, version: 2 },
   // The standing cut, at the chest-high ball it answers.
   cut: { shot: 'SQUARE_CUT', ballY: .92, impact: STROKE_CONTACT_MS, reach: [.11, .40, .62], settle: 410 },
@@ -175,31 +175,13 @@ describe('two-handed cricket animation', () => {
 });
 
 describe('bat travel', () => {
-  it('carries the lofted straight drive past the upright blade and up over the shoulder',()=>{
-    const batter=new Batter(); batter.prepare(1); batter.update(0); batter.swing('STRAIGHT',0,0,.54,GAME.contactZ,false,true,false,false,1);
-    batter.update(220); const through=batter.inspect();
-    batter.update(310); const carry=batter.inspect();
-    batter.update(410); const finish=batter.inspect();
-    expect(finish.bladeTip[1]-through.bladeTip[1]).toBeGreaterThan(.6);
-    expect(finish.grip[1]).toBeGreaterThan(1.55);
-    // Through the extension the blade still points down the ground; by the
-    // carry it has come up in front of him; at the finish it stands above the
-    // hands. Held horizontal above the helmet instead — which is where it used
-    // to stop — the stroke reads as a javelin rather than a drive hit through.
-    expect(through.batUp[2]).toBeLessThan(-.5);
-    expect(carry.batUp[2]).toBeLessThan(-.6);
-    expect(finish.batUp[1]).toBeLessThan(-.85);
-    expect(finish.bladeTip[1]).toBeGreaterThan(finish.grip[1]+.5);
-    // The shoulders turn through it rather than the arms doing all the work.
-    expect(finish.yaw).toBeLessThan(.80);
-  });
-  it('plays the second lofted straight drive seven times in ten, the same ball the same way every time', () => {
-    let two = 0, n = 0;
+  it('plays the first lofted straight drive seven times in ten, the same ball the same way every time', () => {
+    let one = 0, n = 0;
     for (let seed = 1; seed < 200; seed++) for (let ball = 0; ball < 60; ball++) {
-      n++; if (loftVersionOf(seed * 7919, ball) === 2) two++;
+      n++; if (loftVersionOf(seed * 7919, ball) === 1) one++;
       expect(loftVersionOf(seed * 7919, ball)).toBe(loftVersionOf(seed * 7919, ball));
     }
-    expect(two / n).toBeGreaterThan(.67); expect(two / n).toBeLessThan(.73);
+    expect(one / n).toBeGreaterThan(.67); expect(one / n).toBeLessThan(.73);
   });
   it('ends the second lofted straight drive with the arms long up the line off a long stride, and holds it', () => {
     const batter = new Batter(); batter.prepare(1); batter.update(0);
@@ -229,29 +211,23 @@ describe('bat travel', () => {
     batter.update(STROKE_DURATION_MS); const home = batter.inspect();
     // In the same guard as version one comes home to.
     const one = new Batter(); one.prepare(1); one.update(0);
-    one.swing('STRAIGHT', 0, 0, .54, GAME.contactZ, false, true, false, false, 1); one.update(STROKE_DURATION_MS);
+    one.swing('STRAIGHT', 0, 0, .54, GAME.contactZ, false, true, false, false, 1); one.update(LOFTED_TOTAL_MS);
     home.grip.forEach((v, i) => expect(v).toBeCloseTo(one.inspect().grip[i], 2));
     home.frontFoot.forEach((v, i) => expect(v).toBeCloseTo(one.inspect().frontFoot[i], 2));
   });
-  it('keeps the classic straight drive below the lofted one it shares a contact with',()=>{
-    const played = (lofted: boolean) => {
+  it('keeps the classic straight drive below the lofted one',()=>{
+    const played = (lofted: boolean, contactMs: number, finishMs: number) => {
       const batter=new Batter(); batter.prepare(1); batter.update(0);
       batter.swing('STRAIGHT',0,0,.54,GAME.contactZ,false,lofted,false,false,1);
-      batter.update(STROKE_CONTACT_MS); const contact=batter.inspect();
-      batter.update(410); return { contact, finish: batter.inspect() };
+      batter.update(contactMs); const contact=batter.inspect();
+      batter.update(finishMs); return { contact, finish: batter.inspect() };
     };
-    const four = played(false), six = played(true);
-    // Same ball, same contact: only the follow-through separates them.
-    expect(four.contact.grip).toEqual(six.contact.grip);
-    expect(four.contact.batUp).toEqual(six.contact.batUp);
-    // The six goes up and over; the four is checked, and stays lower and
-    // squarer with the blade still pointing up the ground after the ball.
+    const four = played(false, STROKE_CONTACT_MS, 410), six = played(true, LOFTED_CONTACT_MS, LOFTED.high - LOFTED.swipe);
+    // The six takes the hands above his head; the four is checked, and stays
+    // lower, with the blade standing up over the hands after the ball.
     expect(six.finish.grip[1]).toBeGreaterThan(four.finish.grip[1] + .15);
-    expect(six.finish.batUp[1]).toBeLessThan(four.finish.batUp[1] - .15);
     expect(four.finish.grip[1] - four.contact.grip[1]).toBeGreaterThan(.40);
     expect(four.finish.bladeTip[1]).toBeGreaterThan(four.finish.grip[1] + .4);
-    // The six comes up off the back foot; the four stays planted on it.
-    expect(six.finish.backFoot[1]).toBeGreaterThan(four.finish.backFoot[1] - 1e-9);
   });
   it('carries both drives through impact and extension without stopping at a pose key',()=>{
     for(const shot of ['STRAIGHT','COVER_LONG_OFF'] as const) {

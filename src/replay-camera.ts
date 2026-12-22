@@ -67,7 +67,7 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   supla: { name: 'Supla shot', family: 'supla', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: SUPLA_MEETS_AT, lofted: true, version: 1 },
   pickup: { name: 'Pick-up six', family: 'pickup', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: PICKUP_MEETS_AT, lofted: true, version: 2 },
   // The sixes down the ground: the lofted straight drive (version two) and the on drive's.
-  straight: { name: 'Straight six', family: 'straight', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: 0, lofted: true },
+  straight: { name: 'Straight six', family: 'straight', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: 0, lofted: true, version: 1 },
   on: { name: 'On drive six', family: 'on', shot: 'LONG_ON', style: 'NORMAL', line: 'LEG', kph: 134, ahead: ON_DRIVE_MEETS_AT, lofted: true },
   flick: { name: 'Flick', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: FLICK_MEETS_AT, flicked: true },
   // The spinner's full ball, swept along the ground or slog-swept on a full meter.

@@ -173,7 +173,8 @@ export const CUT_AFTERS: Record<ReplayStroke, number> = {
   drive: 380, supla: 480,
   // The pick-up once it has been held on one leg, the bat across the front of the helmet.
   pickup: 440,
-  straight: 380, on: 400, flick: 300, sweep: 340, slog: 420, charge: 380, bowled: Infinity, punch: 340,
+  // The straight six's version one has its hands above the helmet at 300, and holds them there.
+  straight: 420, on: 400, flick: 300, sweep: 340, slog: 420, charge: 380, bowled: Infinity, punch: 340,
   // The helicopter's whirl is the point: cut once the bat is round and back out to the off side.
   heli: 480, mistimed: CUT_AFTER,
 };

@@ -1748,13 +1748,27 @@ curved back of the blade lies against it; nothing turns it while it is held,
 and it settles into the guard on the way home. The six it replaced reached
 both arms for the sky and turned the bat a full turn in his hands coming home. `cover-drive.html` has both beside the cover strokes.
 
-## The straight six, version two
+## The straight six
 
-The lofted straight drive comes in two versions, three in ten and seven in ten
+The lofted straight drive comes in two versions, seven in ten and three in ten
 (`LOFT_ODDS`, `loftVersionOf` off the innings' seed and the ball, mixed apart
 from the cover strokes' roll), and both are the same six: only the picture
-changes. Version one (`STRAIGHT_LOFT`) is the finish over the front shoulder it
-always was. Version two (`STRAIGHT_LOFT_V2`, its clock `LOFT_V2_CLOCK`) is
+changes. Version one (`src/entities/lofted.ts`, `LOFTED_STRAIGHT` in
+`Batter.ts`) is Astra's study of a six hit back over the bowler (branch
+`codex/lofted-straight`), and took the place of the finish over the front
+shoulder it used to be. It is a `StudyStroke`, as the flick's two sixes are: on
+its own clock from the swipe, 240 ms to the ball and 1250 to his guard. He
+loads low, plants, drives a vertical bat through the ball with the back knee
+almost down, then takes both hands above the helmet with the blade level down
+the pitch and holds it, the back toe where it was. From the load on, a stock
+ball on middle is played pose for pose as the study has it, its head lift
+included (`Fit.headLift`); only the way out of and back into his guard is the
+game's. Off that line the whole of him goes across with the ball, and to a
+fuller ball or a yorker the hands go down (`loftedMeeting`). The hips start
+home with the back foot's step: any later and the back leg stretched at a ball
+on off. `tests/lofted-straight.test.ts` holds it, and
+`node scripts/straight-drive-clearance.mjs --loft` sweeps it mesh against mesh.
+Version two (`STRAIGHT_LOFT_V2`, its clock `LOFT_V2_CLOCK`) is
 built from Kohli's six over the bowler's head at Adelaide, side on and from
 behind the bowler: a long stride, the front foot planted before the bat
 arrives with the head over the knee and the back foot left behind; a straight
@@ -1769,9 +1783,11 @@ holds that a long while, low on the bent front leg with the back foot on its
 toe, then brings the bat home down the line into his guard. The face
 rides the handle from the ball (`riding`). The swing's version argument is the
 cover strokes' for them and the loft's for this (`Game.shoot`); `?loftv=1` or
-`2` asks for one, and is not practice, since the six is the same. It is
+`2` asks for one, and is not practice, since the six is the same; with
+`?straight=1`, which is, any swipe not badly mistimed is taken as perfect, so
+every ball is the six. It is
 `loftedV2` in the batter tests' `PLAYS` (`lofted` is version one), and
-`cover-drive.html` has it as Straight six.
+`cover-drive.html` has both as Straight six v1 and v2.
 
 ## The straight drive, version two
 

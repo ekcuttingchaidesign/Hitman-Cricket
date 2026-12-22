@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
+import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from './entities/lofted';
 import { PICKUP, PICKUP_CONTACT_MS, PICKUP_MEETS_AT, PICKUP_TOTAL_MS } from './entities/pickup';
 import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
@@ -257,23 +258,15 @@ const STROKES: Record<string, Stroke> = {
     facts: ['full, leg stump', `${STROKE_DURATION_MS} ms`],
     note: 'The on drive lofted for six, played when the swipe is perfectly timed: the on drive\'s own stride and contact, then the arms carry the bat up through the line and over into a wrap, the elbows bent rather than reaching for the sky: the hands just over the front shoulder with the bat lying back over it behind his head, the front elbow up beside the helmet, the back arm across in front of his face, the chest open to long-on and the back foot up on its toe, held to 580 ms. The arms take the bat over, not the wrists: the one turn in his hands is the bottom hand rolling over the top one through the carry, evenly and one way, so that at the wrap the flat face looks out and the curved back of the blade lies against his shoulder; held, nothing turns it, and on the way home, back over his head and down the line, it settles into his guard a little at a time. The six it replaces turned the bat a full turn in his hands on the way home.',
   },
-  loft: {
-    label: 'Straight six', shot: 'STRAIGHT', charging: false, lofted: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
-    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
-    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', LOFT_V2_CLOCK.plant], ['Contact', STROKE_CONTACT_MS], ['Through', LOFT_V2_CLOCK.through],
-      ['Finish', LOFT_V2_CLOCK.finish], ['Home', LOFT_V2_CLOCK.hold]],
-    out: { speed: .028, angle: 0, climb: .016 },
-    facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
-    note: 'Version two, played seven times in ten: the straight drive lofted for six, built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride first, the front foot down the line and planted at 70 ms with the head over the knee and the back foot left where it was; a straight bat meets the ball under his eyes at 110; the arms go out long up the line at 220, and the stroke ends there at 320: the hands high in front of him over the front shoulder and clear of his face, the back arm crossing under his chin, the blade carried on up the line with its toe to the sky over the bowler. No wrap over the shoulder. He holds it to 650, low on the bent front leg with the back foot up on its toe, watching it go, then brings the bat home down the line and up into his guard. From the ball the face rides the handle, so the bat never turns in his hands.',
-  },
   // The straight drive's other versions, each on its own, for stroke-versions.html's list of them.
   loft1: {
     label: 'Straight six v1', shot: 'STRAIGHT', charging: false, lofted: true, single: true, driveVersion: 1, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
-    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
-    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Carry', 310], ['Over the shoulder', 410], ['Home', 620]],
+    contact: LOFTED_CONTACT_MS, end: LOFTED_TOTAL_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Loaded', LOFTED.load - LOFTED.swipe], ['Plant', LOFTED.plant - LOFTED.swipe], ['Contact', LOFTED_CONTACT_MS], ['Long arms', LOFTED.reach - LOFTED.swipe],
+      ['High finish', LOFTED.high - LOFTED.swipe], ['Held', LOFTED.hold - LOFTED.swipe], ['Bat down', 1110 - LOFTED.swipe], ['Home', LOFTED.home - LOFTED.swipe]],
     out: { speed: .028, angle: 0, climb: .016 },
-    facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
-    note: 'The straight six, version one, played three times in ten when the swipe is perfectly timed: the classic drive\'s stride and contact, the blade climbing through the line, and the finish over the front shoulder with the hands above the helmet and the bat pointing to the sky, held to 620.',
+    facts: ['full, middle stump', `${LOFTED_TOTAL_MS} ms`],
+    note: 'The straight six, version one, played seven times in ten when the swipe is perfectly timed: Astra\'s rig, from a six hit back over the bowler. He loads low on the back leg with the bat up, strides down the line and plants before the bat arrives, and drives a vertical bat through the ball without a pause, the back knee almost on the turf. The arms go out long after it, then both hands rise above the helmet with the blade level down the pitch, and he holds it there, the back toe where it was, watching it go. From the load on every pose is the study\'s own at its own speed; only the start and the end are ours, out of and back into his guard. It takes the place of the old version one, which finished over the front shoulder.',
   },
   loft2: {
     label: 'Straight six v2', shot: 'STRAIGHT', charging: false, lofted: true, single: true, driveVersion: 2, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
@@ -282,7 +275,7 @@ const STROKES: Record<string, Stroke> = {
       ['Finish', LOFT_V2_CLOCK.finish], ['Home', LOFT_V2_CLOCK.hold]],
     out: { speed: .028, angle: 0, climb: .016 },
     facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
-    note: 'The straight six, version two, played seven times in ten: built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride, the front foot planted at 70 ms; a straight bat under his eyes at 110; the arms out long up the line at 220, and the stroke ends there at 320, the hands high in front of him over the front shoulder and the toe to the sky over the bowler, no wrap. Held to 650, then home down the line.',
+    note: 'The straight six, version two, played three times in ten: built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride, the front foot planted at 70 ms; a straight bat under his eyes at 110; the arms out long up the line at 220, and the stroke ends there at 320, the hands high in front of him over the front shoulder and the toe to the sky over the bowler, no wrap. Held to 650, then home down the line.',
   },
   straightCharge: {
     label: 'Straight charge', shot: 'STRAIGHT', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },
@@ -596,12 +589,10 @@ function frame(now: number) {
 /** What version one of each stroke is: the game's own, as it was. */
 const VERSION_ONE: Record<string, string> = {
   cover: 'Version one, played four times in ten and the only one middled for six: the cover drive the game has always played, kept beside the rebuilt one: a short step in, the ball met at 110 ms, the arms out through the line at 220 and the high finish at 410, with the bat pointing out square, held to 570, and home to his guard over the top.',
-  loft: 'Version one, played three times in ten: the lofted straight drive the game has always played: the classic drive\'s stride and contact, the blade climbing through the line, and the finish over the front shoulder with the hands above the helmet and the bat pointing to the sky, held to 410.',
 };
 /** What version three of each stroke is: the cover drive met beside the front pad. */
 const VERSION_THREE: Record<string, string> = {
   cover: 'Version three, played four times in ten: version two met beside the front pad, under his eyes, as the recording meets it, 28 cm further down the pitch than the game meets every other drive. The hips and chest are further forward, the front knee bent deeper over the foot, and the back foot slides back less. The swipe is timed as for the other two, and like version two it keeps the ball down: middled, it is four, never six.',
-  loft: 'The straight six has no version three: it is version two\'s.',
 };
 const title = document.querySelector<HTMLHeadingElement>('h1')!;
 const facts = document.querySelectorAll<HTMLElement>('[data-fact]');
