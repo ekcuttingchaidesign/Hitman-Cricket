@@ -10,8 +10,8 @@ const due = (ball: ReplayBall, log: ReplayLog, roll = .99, extra: { cap?: number
   replayDue(ball, log, { cap: extra.cap ?? REPLAYS_PER_INNINGS.super10, blocked: extra.blocked ?? false, roll, every: extra.every });
 
 describe('which balls are replayed', () => {
-  it('replays the new straight drive for four and the Supla shot for six, and neither for less', () => {
-    for (const [stroke, runs] of [['drive', 4], ['supla', 6]] as const) {
+  it('replays the new straight drive for four and the two sixes of the flick, and none of them for less', () => {
+    for (const [stroke, runs] of [['drive', 4], ['supla', 6], ['pickup', 6]] as const) {
       const ball: ReplayBall = { stroke, grade: 'GOOD', runs, wicket: false, index: 3 };
       expect(replayDue(ball, freshLog(), { cap: 30, blocked: false, roll: .99 }), stroke).toBe(true);
       expect(qualifies({ ...ball, runs: 2 }), stroke).toBe(false);

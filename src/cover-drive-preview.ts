@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
+import { PICKUP, PICKUP_CONTACT_MS, PICKUP_MEETS_AT, PICKUP_TOTAL_MS } from './entities/pickup';
 import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
 import type { ShotType } from './game/types';
@@ -71,6 +72,15 @@ const HELI_NOTE = 'The helicopter, from a net session filmed in slow motion from
 /** When a moment of the Supla shot's own clock comes after the swipe, its wind-up hurried. */
 const suplaAt = (ms: number) => { let t = 0; while (t < SUPLA_TOTAL_MS && suplaTime(t) < ms) t++; return t; };
 const STROKES: Record<string, Stroke> = {
+  pickup: {
+    label: 'Pick-up Six', shot: 'LEG', charging: false, lofted: true, single: true, flickVersion: 2, ball: { x: LINE_X.LEG, y: .56, z: GAME.contactZ + PICKUP_MEETS_AT },
+    contact: PICKUP_CONTACT_MS, end: PICKUP_TOTAL_MS, bounceZ: 8.3,
+    phases: [['Stance', -LEAD_MS], ['Stride, bat up', PICKUP_CONTACT_MS + PICKUP.top], ['Bat level', PICKUP_CONTACT_MS + PICKUP.level], ['Contact', PICKUP_CONTACT_MS], ['Long arms', PICKUP_CONTACT_MS + PICKUP.long],
+      ['Flat', PICKUP_CONTACT_MS + PICKUP.flat], ['On one leg', PICKUP_CONTACT_MS + PICKUP.kick], ['Finish', PICKUP_CONTACT_MS + PICKUP.finish], ['Down in front', PICKUP_CONTACT_MS + PICKUP.land], ['Home', PICKUP_CONTACT_MS + 960]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .016 },
+    facts: ['full, leg stump', `${PICKUP_TOTAL_MS} ms`],
+    note: 'The pick-up six, read from a clip of Rohit Sharma that shows the one ball from the bowler\'s end, square on the leg side in slow motion, and from behind the stumps. Half of version one\'s sixes are this, the other half the Supla shot. A long stride down the pitch, the bat upright at the ball out in front of the front pad, his head over to the off side; then picked up with the wrists, both arms long. The back leg kicks up behind him until he is all on the front foot, the hands stop in front of his face with the bat across the front of the helmet, never wrapped, and the back foot swings through and lands in front.',
+  },
   supla: {
     label: 'Supla Shot', shot: 'LEG', charging: false, lofted: true, single: true, flickVersion: 1, ball: { x: LINE_X.LEG, y: .56, z: GAME.contactZ + SUPLA_MEETS_AT },
     contact: SUPLA_CONTACT_MS, end: SUPLA_TOTAL_MS, bounceZ: 8.3,

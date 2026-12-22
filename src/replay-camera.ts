@@ -22,6 +22,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { resolveShot, sweepable } from './game/ShotResolver';
 import { COVER_V3_MEETS_AT, FLICK_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, STRAIGHT_V2_MEETS_AT, PULL_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, type CoverVersion } from './entities/Batter';
 import { SUPLA_MEETS_AT } from './entities/supla';
+import { PICKUP_MEETS_AT } from './entities/pickup';
 import { batOf, outfitOf, super10KitOf } from './game/dressing';
 import { gloveOf } from './entities/gloves';
 import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, STROKE_CAMERAS, replayPace, type ReplayStroke } from './game/replay';
@@ -48,7 +49,7 @@ const side = () => (scene.mirrored ? 1 : -1);
  * looked at. `ahead` is how far down the pitch the stroke meets the ball
  * (`Game.shoot`'s `meetsAt`); the scoops are played on a full meter.
  */
-type LabStroke = 'cover' | 'pull' | 'hook' | 'cut' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog';
+type LabStroke = 'cover' | 'pull' | 'hook' | 'cut' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog';
 const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotType; style: DeliveryStyle; line: BallLine; kph: number; ahead: number; charged?: boolean;
   spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: CoverVersion }> = {
   cover: { name: 'Cover drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OFF', kph: 134, ahead: 0 },
@@ -64,6 +65,7 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   // The new straight drive along the ground, and the flick for six.
   drive: { name: 'Straight drive', family: 'drive', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: STRAIGHT_V2_MEETS_AT, grounded: true, version: 3 },
   supla: { name: 'Supla shot', family: 'supla', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: SUPLA_MEETS_AT, lofted: true, version: 1 },
+  pickup: { name: 'Pick-up six', family: 'pickup', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: PICKUP_MEETS_AT, lofted: true, version: 2 },
   // The sixes down the ground: the lofted straight drive (version two) and the on drive's.
   straight: { name: 'Straight six', family: 'straight', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: 0, lofted: true },
   on: { name: 'On drive six', family: 'on', shot: 'LONG_ON', style: 'NORMAL', line: 'LEG', kph: 134, ahead: ON_DRIVE_MEETS_AT, lofted: true },
@@ -301,7 +303,7 @@ let choices: Record<ReplayStroke, string[]> = Object.fromEntries(REPLAY_STROKES.
 try { const kept = JSON.parse(localStorage.getItem(CHOICES_KEY) ?? 'null'); if (kept) choices = { ...choices, ...kept }; } catch { /* The game's, then. */ }
 const keepChoices = () => { try { localStorage.setItem(CHOICES_KEY, JSON.stringify(choices)); } catch { /* For this visit. */ } };
 const FAMILY_NAMES: Record<ReplayStroke, string> = { cover: 'Cover drive', pull: 'Pull, hook and pull off the spinner', cut: 'Square cut', spincut: 'Cut off the spinner', latecut: 'Late cut', scoop: 'Scoop', reverse: 'Reverse scoop',
-  drive: 'Straight drive', supla: 'Supla shot', straight: 'Straight six', on: 'On drive six', flick: 'Flick', sweep: 'Sweep', slog: 'Slog sweep', charge: 'The charge', bowled: 'Bowled', punch: 'Back-foot punch', heli: 'Helicopter', mistimed: 'Mistimed for four or six' };
+  drive: 'Straight drive', supla: 'Supla shot', pickup: 'Pick-up six', straight: 'Straight six', on: 'On drive six', flick: 'Flick', sweep: 'Sweep', slog: 'Slog sweep', charge: 'The charge', bowled: 'Bowled', punch: 'Back-foot punch', heli: 'Helicopter', mistimed: 'Mistimed for four or six' };
 function drawChoices() {
   const family = BALLS[stroke].family, row = $('choices');
   $('choices-for').textContent = FAMILY_NAMES[family];

@@ -1670,6 +1670,7 @@ for the stump it uproots), `?cover=1`
 (every ball the cover drive's own: a stock ball pitched up on off stump),
 `?straight=1` (every ball the straight drive's: a stock ball pitched up on
 middle stump), `?supla=1` (every ball the Supla shot's, any fair swipe perfect),
+`?pickup=1` (the same, and always the pick-up six),
 `?coverv=1`, `2` or `3` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
@@ -2089,15 +2090,15 @@ length rule; `cover-drive.html` has it (`?stroke=flick3`).
 ## The Supla shot: version one of the flick, for six
 
 Version one of the flick is two pictures: for four or less the flick it always
-was, untouched, and hit for six the Supla shot (`src/entities/supla.ts`),
+was, untouched, and hit for six the Supla shot (`src/entities/supla.ts`) or, half the
+time, the pick-up below,
 Astra's rig (the branch `codex/supla-shot`) read frame by frame from a clip
 filmed at the bowler's end. The owner's rule is that the runs pick the rig, so
 `suplaShot` in `ShotResolver.ts` reads the score's own rule before the score is
 made, as `loftedDrive` does for the straight six: middled (PERFECT, on the
 mode's own grade) on a line a flick suits, and in a Test only `inTheSlot`.
 `tests/supla-shot.test.ts` holds the two together over real balls in both
-resolvers: a Supla shot is always six and a six off version one always a Supla
-shot. The score itself is not touched. Not in the tutorial.
+resolvers: a six off version one is always one of the two, and either is always six. The score itself is not touched. Not in the tutorial.
 
 It is asked of the swing as a flick swung `lofted`, which every path that
 plays a swing back already carries (the scene, a replay, a Knockout room).
@@ -2118,6 +2119,33 @@ out. `node scripts/straight-drive-clearance.mjs --supla` is its mesh sweep:
 nothing but the helmet against the back arm, as the straight drive has.
 `?supla=1` bowls its ball every time and takes any fair swipe at it as perfect;
 practice. `stroke-versions.html` has it beside the flick.
+
+## The pick-up six: the flick's other six
+
+Half of version one's sixes are the Supla shot and half the pick-up
+(`src/entities/pickup.ts`; `FlickSix`, `FLICK_SIX_ODDS` and `flickSixOf` in
+`Batter.ts`, rolled off the seed and the ball as the other versions are), as the
+owner asked. Only the picture differs: `suplaShot` still says when a flick is a
+six, and `Game.flickSix` which of the two it is. It is asked of the swing as a
+flick swung `lofted` at `version` 2, the Supla shot at 1 (`FLICK_SIXES`).
+
+It was read from a clip of Rohit Sharma's off Willey at Bristol in 2018, one
+ball shown three times: the bowler's end at full speed gives the time, the leg
+side in slow motion (a frame is 8 ms) how far down the pitch everything is, and
+the view from behind the stumps how far across. A long stride planted 128 ms
+before the ball, the bat upright at the ball 62 cm down the pitch
+(`PICKUP_MEETS_AT`) with his head over to off, both arms long after it, the back
+shin level behind him at +248, the hands held in front of his face at +352 with
+the blade across the front of the helmet, never wrapped, and the back foot down
+in front of him at +528 (`PICKUP`). The clip has him run on; the two steps home
+are authored. The ball is met at 240 ms from the swipe, as the Supla shot's is.
+`pickupMeeting` takes the five keys round the ball to the game's own, and the
+back boot's ankle is kept within the leg's length of the hip (`LEG`), so it is
+drawn along rather than stretched. The hands are held further from his face than
+the clip has them, since the game's helmet is bigger than a man's.
+`node scripts/straight-drive-clearance.mjs --pickup` is its mesh sweep, and
+`tests/pickup-six.test.ts` holds the odds and the shape. `?pickup=1` is its
+drill, as `?supla=1` is the other's.
 
 ## Alive in his guard
 
@@ -4209,7 +4237,7 @@ the pull (the hook and the pull off the spinner with it), the square cut (at
 pace or off the spinner), the late cut, the two scoops, the lofted straight
 drive in either version (`straight`), the on drive's six (`on`), the straight
 drive along the ground in its version two (`drive`), the flick
-versions two and three (off the back foot), the Supla shot (`supla`), the back-foot punch (`punch`),
+versions two and three (off the back foot), the Supla shot (`supla`), the pick-up six (`pickup`), the back-foot punch (`punch`),
 the helicopter (`heli`, from the bowler's end and low at mid-on, the cut
 to the field once the bat is round and out to the off side), the orthodox sweep, the slog sweep and the charge — for four or six however
 it was timed, short of a miss; the lofted drives and the charge are only
@@ -4313,7 +4341,7 @@ drives a cover drive for four on `?cover=1&replay=1`, photographs the replay
 through and skips a second with a tap (`MODE=super10` for Super10,
 `MODE=marathon` for the Test Marathon, `ANGLE=<id>` for one camera, `DUE=1` for the replays a player would get
 rather than every one, `EXTRA=&…` for more of the link, `STROKE=pull` for the pull at a bouncer, `STROKE=straight` for the straight
-six, `STROKE=cut` for the square cut at `?latecut=1`'s ball, `STROKE=drive` for the new straight drive, `STROKE=supla` for the Supla shot, `STROKE=bowled`
+six, `STROKE=cut` for the square cut at `?latecut=1`'s ball, `STROKE=drive` for the new straight drive, `STROKE=supla` for the Supla shot, `STROKE=pickup` for the pick-up six, `STROKE=bowled`
 for late cuts at that ball until one is bowled, `STROKE=punch` for cover swipes at that ball until a back-foot punch goes
 for four). The lab has the
 straight six, the on drive's six, the flick, the sweep and the slog sweep

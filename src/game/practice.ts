@@ -44,6 +44,8 @@ const ON: Record<string, (value: string) => boolean> = {
   straight: v => v === '1',
   // The Supla shot's ball and nothing else, and any fair swipe at it perfect.
   supla: v => v === '1',
+  // The same ball and the same perfect flick, always the pick-up.
+  pickup: v => v === '1',
   coverv: v => v === '1' || v === '2' || v === '3',
   // The flick's version two is four at the most, so asking for one moves the score.
   flickv: v => v === '1' || v === '2',

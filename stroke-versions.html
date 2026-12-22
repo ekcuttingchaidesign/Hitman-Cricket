@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stroke Versions · Hitman Cricket</title>
-<meta name="claude:search" content="A 3D animation viewer for every version of two batting strokes in a cricket game: the straight drive (two along the ground, two lofted sixes and a charge down the pitch) and the flick off the pads (two off the front foot, one off the back foot and the Supla Shot for six), each with how often it is played. Play, pause and scrub each stroke, change the speed and the camera, and compare them.">
+<meta name="claude:search" content="A 3D animation viewer for every version of two batting strokes in a cricket game: the straight drive (two along the ground, two lofted sixes and a charge down the pitch) and the flick off the pads (two off the front foot, one off the back foot, and two for six: the Supla Shot and the Pick-up Six), each with how often it is played. Play, pause and scrub each stroke, change the speed and the camera, and compare them.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,7 +79,7 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-radius:5px;p
       <span class="chip">Stroke <b data-fact>940 ms</b></span>
     </div>
   </header>
-  <p class="note">Every version of two strokes. <b>Straight drive</b>, off the swipe straight up or W: along the ground, two balls in ten play v1, the classic, and eight in ten v2, Astra's study of Tendulkar's drive, the same four either way; timed perfectly it goes for six, three in ten v1 and seven in ten v2; with the meter full it is the straight charge. <b>Flick</b>, off the swipe to leg or A at a ball below pull height: a full ball is flicked v1 three times in four, the Supla Shot when it goes for six and the flick it always was for four or less, and v2, off the pads with the wrists, once in four; a ball short of a length is always v3, off the back foot.</p>
+  <p class="note">Every version of two strokes. <b>Straight drive</b>, off the swipe straight up or W: along the ground, two balls in ten play v1, the classic, and eight in ten v2, Astra's study of Tendulkar's drive, the same four either way; timed perfectly it goes for six, three in ten v1 and seven in ten v2; with the meter full it is the straight charge. <b>Flick</b>, off the swipe to leg or A at a ball below pull height: a full ball is flicked v1 three times in four: the flick it always was for four or less, and when it goes for six, half the time the Supla Shot and half the Pick-up Six, new here, read from a clip of Rohit Sharma; and v2, off the pads with the wrists, once in four; a ball short of a length is always v3, off the back foot.</p>
 
   <div id="stage">
     <div class="hud"><output id="phase">Stance</output><output id="time">0 ms</output></div>
@@ -105,7 +105,8 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-radius:5px;p
     <div class="seg" role="group" aria-label="Flick versions">
       <span class="lab">Flick</span>
       <button data-stroke="flick" aria-pressed="false">Flick v1 · four or less · 75%</button>
-      <button data-stroke="supla" aria-pressed="true">Supla Shot · flick v1 for six</button>
+      <button data-stroke="supla" aria-pressed="false">Supla Shot · six · 50%</button>
+      <button data-stroke="pickup" aria-pressed="true">Pick-up Six · six · 50%</button>
       <button data-stroke="flick2" aria-pressed="false">Flick v2 · full ball · 25%</button>
       <button data-stroke="flick3" aria-pressed="false">Flick v3 · short of a length · always</button>
     </div>

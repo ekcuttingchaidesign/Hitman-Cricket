@@ -1,7 +1,8 @@
 // The straight drive's version two in the game's own batter, mesh against mesh:
-//   node scripts/straight-drive-clearance.mjs [--supla]
+//   node scripts/straight-drive-clearance.mjs [--supla | --pickup]
 // `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
-// ball and the fuller one on outside leg, leg and middle.
+// ball and the fuller one on outside leg, leg and middle; `--pickup` the flick's
+// other six (`src/entities/pickup.ts`) at the same.
 // Astra's sweep from the study (branch codex/straight-drive-v2) on the game's
 // rig: every millisecond of the stroke at a ball on off, middle and leg, 66
 // pairs of rendered surfaces tested triangle against triangle. Intended joins
@@ -17,6 +18,7 @@ const KNOWN = new Set(['head×Rarm', 'head×Larm']);
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null } });
 const { Batter, STROKE_DURATION_MS, STRAIGHT_V2_MEETS_AT } = await vite.ssrLoadModule('/src/entities/Batter.ts');
 const { SUPLA_MEETS_AT, SUPLA_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/supla.ts');
+const { PICKUP_MEETS_AT, PICKUP_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/pickup.ts');
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -93,11 +95,12 @@ function surfaces(rig) {
 const still = new Batter(); still.update(0);
 const resting = new Set(surfaces(still)());
 let failed = false;
-const supla = process.argv.includes('--supla'), end = supla ? SUPLA_TOTAL_MS : STROKE_DURATION_MS;
-const balls = supla ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
+const six = process.argv.includes('--supla') ? 1 : process.argv.includes('--pickup') ? 2 : 0;
+const end = six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
+const balls = six ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
 for (const [x, y] of balls) {
   const rig = new Batter(); rig.prepare(1); rig.update(0);
-  if (supla) rig.swing('LEG', 0, x, y, GAME.contactZ + SUPLA_MEETS_AT, false, true, false, false, 1);
+  if (six) rig.swing('LEG', 0, x, y, GAME.contactZ + [SUPLA_MEETS_AT, PICKUP_MEETS_AT][six - 1], false, true, false, false, six);
   else rig.swing('STRAIGHT', 0, x, y, GAME.contactZ + STRAIGHT_V2_MEETS_AT, false, false, false, false, 3);
   const read = surfaces(rig), seen = new Map();
   for (let ms = 0; ms <= end; ms++) {

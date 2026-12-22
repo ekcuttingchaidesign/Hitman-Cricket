@@ -25,7 +25,7 @@ type Vec = readonly [number, number, number];
  * game says with `blocked`.
  */
 export type ReplayStroke = 'cover' | 'pull' | 'cut' | 'spincut' | 'latecut' | 'scoop' | 'reverse'
-  | 'drive' | 'supla' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog' | 'charge' | 'bowled' | 'punch' | 'heli' | 'mistimed';
+  | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog' | 'charge' | 'bowled' | 'punch' | 'heli' | 'mistimed';
 /**
  * The strokes worth seeing again: the cover drive, lofted or along the
  * ground; the pull, with the hook and the pull off the spinner; the square
@@ -34,10 +34,10 @@ export type ReplayStroke = 'cover' | 'pull' | 'cut' | 'spincut' | 'latecut' | 's
  * the flick, version two; the orthodox sweep and the slog sweep; and the
  * charge, lofted over cover or straight. The straight drive along the ground
  * is replayed in its version two alone (`drive`), and version one of the flick
- * only as the Supla shot (`supla`): the classic drive, the on drive along the
+ * only for six, as the Supla shot (`supla`) or the pick-up (`pickup`): the classic drive, the on drive along the
  * ground and the flick for four are not.
  */
-export const REPLAY_STROKES: readonly ReplayStroke[] = ['cover', 'pull', 'cut', 'spincut', 'latecut', 'scoop', 'reverse', 'drive', 'supla', 'straight', 'on', 'flick', 'sweep', 'slog', 'charge', 'bowled', 'punch', 'heli', 'mistimed'];
+export const REPLAY_STROKES: readonly ReplayStroke[] = ['cover', 'pull', 'cut', 'spincut', 'latecut', 'scoop', 'reverse', 'drive', 'supla', 'pickup', 'straight', 'on', 'flick', 'sweep', 'slog', 'charge', 'bowled', 'punch', 'heli', 'mistimed'];
 /**
  * Shown every time: the meter's strokes — the scoops, the slog sweep, the
  * charge — whenever they come off, and a batter bowled, from the bowler's
@@ -53,7 +53,7 @@ export const always = (ball: ReplayBall) => ALWAYS.includes(ball.stroke!) || (ba
  * for six alone, a scoop's replay was so rare nobody saw one.
  */
 export const REPLAY_RUNS: Record<ReplayStroke, number> = {
-  cover: 4, pull: 4, cut: 4, spincut: 4, latecut: 4, scoop: 4, reverse: 4, drive: 4, supla: 4, straight: 6, on: 6, flick: 4, sweep: 4, slog: 4, charge: 6, bowled: 0, punch: 4, heli: 4, mistimed: 4,
+  cover: 4, pull: 4, cut: 4, spincut: 4, latecut: 4, scoop: 4, reverse: 4, drive: 4, supla: 4, pickup: 4, straight: 6, on: 6, flick: 4, sweep: 4, slog: 4, charge: 6, bowled: 0, punch: 4, heli: 4, mistimed: 4,
 };
 
 /** What the game says about the ball just played. `stroke` is null for one that is not on the list. */
@@ -171,6 +171,8 @@ export const CUT_AFTERS: Record<ReplayStroke, number> = {
   // The new straight drive once its high finish has been held a beat; the Supla shot once he has wrapped it and is coming down
   // off the hop: any later and the six had already gone out of its own camera.
   drive: 380, supla: 480,
+  // The pick-up once it has been held on one leg, the bat across the front of the helmet.
+  pickup: 440,
   straight: 380, on: 400, flick: 300, sweep: 340, slog: 420, charge: 380, bowled: Infinity, punch: 340,
   // The helicopter's whirl is the point: cut once the bat is round and back out to the off side.
   heli: 480, mistimed: CUT_AFTER,
@@ -296,6 +298,8 @@ export const STROKE_CAMERAS: Record<ReplayStroke, readonly string[]> = {
   drive: ['umpire', 'off-side', 'midoff'],
   // The Supla shot from the bowler's end, as its clip was filmed, and from the side it goes.
   supla: ['umpire', 'midon-ground', 'leg-side'],
+  // The pick-up from the two sides its clip shows best, the bowler's end and square on the leg side, and from over leg slip; not low at mid-on, where the bowler stood in front of him.
+  pickup: ['umpire', 'leg-side', 'spider-legslip'],
   // Down the ground, from the bowler's end, as the owner asked.
   straight: ['sightscreen', 'umpire'],
   on: ['sightscreen', 'umpire'],
