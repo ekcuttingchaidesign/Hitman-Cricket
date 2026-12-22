@@ -29,7 +29,7 @@ describe('how a ball was played, for whoever is watching', () => {
       const swing = { ...helicopter.swing!, helicopter: false, [flag]: true };
       expect(readHow(packHow({ ...helicopter, swing }), '1')!.swing).toEqual(swing);
     }
-    for (const version of [1, 2, 3] as const) expect(readHow(packHow({ ...helicopter, swing: { ...helicopter.swing!, version } }), '1')!.swing!.version).toBe(version);
+    for (const version of [1, 2, 3, 4] as const) expect(readHow(packHow({ ...helicopter, swing: { ...helicopter.swing!, version } }), '1')!.swing!.version).toBe(version);
   });
   it('tells a wicket as it fell, and a ball left alone with no stroke', () => {
     const bowled = readHow(packHow({ swing: null, swingAfter: 760, resolveAfter: 760, outcome: outcome({ runs: 0, isWicket: true, wicketType: 'BOWLED', madeBatContact: false, timingGrade: 'MISS', timingDeltaMs: null, feedback: 'BOWLED!' }) }), 'W')!;
@@ -66,13 +66,13 @@ describe('how a ball was played, for whoever is watching', () => {
     expect(readHow(tell({}, { s: 'MOONSHOT' }), '1')).toBeNull();
     expect(readHow(tell({ timingGrade: 'SUPERB' }), '1')).toBeNull();
     expect(readHow(tell({}, { r: 'soon' }), '1')).toBeNull();
-    expect(readHow(tell({}, { v: 7, m: 99, a: -1e9 }), '1')!.swing).toMatchObject({ version: 3, meets: 3 });
+    expect(readHow(tell({}, { v: 7, m: 99, a: -1e9 }), '1')!.swing).toMatchObject({ version: 4, meets: 3 });
     // Not text, not JSON, or longer than a how can be.
     for (const raw of [null, 7, '', 'not json', '[]', 'x'.repeat(HOW_MAX + 1)]) expect(readHow(raw, '1')).toBeNull();
   });
   it('fits the store’s limit for the longest ball the game tells', () => {
     const long = packHow({ ...helicopter, outcome: outcome({ feedback: 'WRONG SHOT FOR THE LINE · CAUGHT BEHIND', advance: true, steppedOut: true, swept: true, scooped: true, hooked: true, squared: true,
-      punched: true, sweptFlat: true, spinPulled: true, returned: true, helicopter: true, defended: true, edged: true, padded: true, lateCut: true, side: 'EARLY', hangMs: 1234.5, dropped: true, spilled: true, stretched: true, angle: -41.25,
+      punched: true, sweptFlat: true, spinPulled: true, pickedUp: true, returned: true, helicopter: true, defended: true, edged: true, padded: true, lateCut: true, side: 'EARLY', hangMs: 1234.5, dropped: true, spilled: true, stretched: true, angle: -41.25,
       wicketType: 'STUMPED', fielder: { name: 'LONG-ON', angle: 12, distance: 38, deep: true, how: 'caught' } }) });
     expect(long.length).toBeLessThanOrEqual(HOW_MAX);
     expect(long).not.toContain('LONG-ON');

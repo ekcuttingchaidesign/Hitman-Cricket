@@ -3,9 +3,9 @@ import { Vector3 } from 'three';
 import { Batter, STROKE_DURATION_MS } from '../src/entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaFrame, suplaTime } from '../src/entities/supla';
 import { GAME, STYLES } from '../src/config/gameplay';
-import { DeliveryGenerator } from '../src/game/DeliveryGenerator';
+import { DeliveryGenerator, spun } from '../src/game/DeliveryGenerator';
 import { SeededRandom } from '../src/game/SeededRandom';
-import { fitOf, gradeOf, gradeTiming, resolveShot, suplaShot } from '../src/game/ShotResolver';
+import { fitOf, gradeOf, gradeTiming, pickupFour, resolveShot, suplaShot } from '../src/game/ShotResolver';
 import { inTheSlot, resolveSurvive, TAILENDER } from '../src/game/Survive';
 import { SURVIVE } from '../src/config/survive';
 
@@ -41,6 +41,8 @@ describe('when the Supla shot is played', () => {
           const grade = gradeTiming(off, !!STYLES[delivery.style].tight, TAILENDER.timing, SURVIVE.fastTimingScale);
           expect(suplaShot(delivery, attempt, grade, inTheSlot(delivery, fitOf(delivery, 'LEG')))).toBe(test.runs === 6);
         }
+        // Off the spinner never, and what he middles is the pick-up, for four.
+        if (spun(delivery)) { expect(supla).toBe(false); expect(!!blast.pickedUp).toBe(pickupFour(delivery, attempt, gradeOf(delivery, attempt))); }
         if (supla) sixes++; else others++;
       }
     }

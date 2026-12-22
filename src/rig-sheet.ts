@@ -41,7 +41,7 @@ const ballFor = (s: string): {shot: 'STRAIGHT'|'COVER_LONG_OFF'|'LEG'|'SQUARE_CU
   : s === 'SLOG_SWEEP' ? { shot: 'LEG' as const, x: 0, y: .48, sweeping: true }
   : s === 'FLAT_SWEEP' ? { shot: 'LEG' as const, x: 0, y: .48, levelled: true }
   : s === 'SQUARE_DRIVE' ? { shot: 'COVER_LONG_OFF' as const, x: .42, y: .30 }
-  : s === 'COVER' ? { shot: 'COVER_LONG_OFF' as const, x: .16, y: .48 }
+  : s === 'COVER' ? { shot: 'COVER_LONG_OFF' as const, x: .16, y: .48, version: 1 as const }
   : s === 'CHARGE' ? { shot: 'STRAIGHT' as const, x: 0, y: .54 }
   : s === 'COVER_CHARGE' ? { shot: 'COVER_LONG_OFF' as const, x: 0, y: .54 }
   : s === 'ON_CHARGE' ? { shot: 'LONG_ON' as const, x: 0, y: .54 }

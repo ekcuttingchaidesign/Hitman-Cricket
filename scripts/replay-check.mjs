@@ -64,6 +64,7 @@ const STROKES = {
   // The new straight drive a shade early, since on time it goes for six; and the flick for six.
   drive: { ball: 'sdv=2&straight', keys: ['w'], early: 58, said: 'a straight drive for four' },
   supla: { ball: 'supla', keys: ['a'], said: 'a Supla shot for six' },
+  pickup: { ball: 'pickup', keys: ['a'], said: 'a pick-up six' },
   // The cover swipe at pace outside off: the drive at a full ball, the
   // back-foot punch at one short of a length, until a punch goes for four.
   punch: { ball: 'latecut', keys: ['w', 'd'], said: 'a back-foot punch for four' },

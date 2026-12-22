@@ -15,9 +15,12 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { Batter, type CoverVersion, COVER_DRIVE_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
-import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
+import { COVER, COVER_CONTACT_MS, COVER_TOTAL_MS, coverMoment } from './entities/cover';
+import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from './entities/lofted';
+import { PICKUP, PICKUP_CONTACT_MS, PICKUP_MEETS_AT, PICKUP_TOTAL_MS } from './entities/pickup';
+import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, SQUARE_DRIVE, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
 import type { ShotType } from './game/types';
 import { DEFAULT_GLOVE, GLOVES, gloveOf } from './entities/gloves';
@@ -42,7 +45,7 @@ interface Stroke {
   pullVersion?: 1 | 2;
   /** And of the flick. */
   flickVersion?: 1 | 2 | 3;
-  /** And of the straight drive along the ground: 3 asks for Tendulkar's (`straightSwing`). */
+  /** And of the cover drive, or the straight drive along the ground: there 3 asks for Tendulkar's (`straightSwing`). */
   driveVersion?: CoverVersion;
   /** The helicopter, off the straight drive's swipe. */
   helicopter?: boolean;
@@ -70,7 +73,20 @@ const HELI_PHASES = (): [string, number][] => {
 const HELI_NOTE = 'The helicopter, from a net session filmed in slow motion from the bowler\'s end, read frame by frame. It is one turn of the wrists, about one and a half times round, in one rhythm: the bat is already turning when it meets the ball. Seen from the bowler the toe goes round a circle facing him. From the backlift over his off shoulder it falls out to the off side as his hands drop to his thighs by 90 ms, whips down onto the ball at his toes at 175 with the bat straight up and down, and comes on round to the leg side at thigh height by 300, up in front of his face by 440, out to the off side again by 640 and down until the bat hangs in front of his thighs at 1000. It is fastest into the ball and through it and slows evenly from there; nothing stops. The circle leans, its off side back towards the keeper and its leg side forward, so at the bottom the bat is going forward and to leg with the face leading, and the yorker goes over midwicket. The hands stay low, by his thighs at the ball and no higher than his chest at the top; he stays bent right over it, opened a little to the bowler, and nothing strides.';
 /** When a moment of the Supla shot's own clock comes after the swipe, its wind-up hurried. */
 const suplaAt = (ms: number) => { let t = 0; while (t < SUPLA_TOTAL_MS && suplaTime(t) < ms) t++; return t; };
+/** The clock of the cover drive's versions two and four, which are studies of it (`cover.ts`). */
+const COVER_STUDY = (finish: string) => ({ contact: COVER_CONTACT_MS, end: COVER_TOTAL_MS, facts: ['full, off stump', `${COVER_TOTAL_MS} ms`] as [string, string],
+  phases: [['Stance', -LEAD_MS], ['Stride', coverMoment(COVER.gather)], ['Plant', coverMoment(COVER.plant)], ['Contact', COVER_CONTACT_MS], ['Long arms', coverMoment(COVER.reach)],
+    [finish, coverMoment(COVER.finish)], ['Held', coverMoment(COVER.hold)], ['Bat down', coverMoment(COVER.recover)], ['Home', COVER_TOTAL_MS]] as [string, number][] });
 const STROKES: Record<string, Stroke> = {
+  pickup: {
+    label: 'Pick-up Six', shot: 'LEG', charging: false, lofted: true, single: true, flickVersion: 2, ball: { x: LINE_X.LEG, y: .56, z: GAME.contactZ + PICKUP_MEETS_AT },
+    contact: PICKUP_CONTACT_MS, end: PICKUP_TOTAL_MS, bounceZ: 8.3,
+    phases: [['Stance', -LEAD_MS], ['Stride, bat up', PICKUP_CONTACT_MS + PICKUP.top], ['Bat level', PICKUP_CONTACT_MS + PICKUP.level], ['Contact', PICKUP_CONTACT_MS], ['Long arms', PICKUP_CONTACT_MS + PICKUP.long],
+      ['Flat', PICKUP_CONTACT_MS + PICKUP.flat], ['On one leg', PICKUP_CONTACT_MS + PICKUP.kick], ['Finish', PICKUP_CONTACT_MS + PICKUP.finish], ['Down in front', PICKUP_CONTACT_MS + PICKUP.land], ['Home', PICKUP_CONTACT_MS + 960]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .016 },
+    facts: ['full, leg stump', `${PICKUP_TOTAL_MS} ms`],
+    note: 'The pick-up six, read from a clip of Rohit Sharma that shows the one ball from the bowler\'s end, square on the leg side in slow motion, and from behind the stumps. Half of version one\'s sixes are this, the other half the Supla shot. A long stride down the pitch, the bat upright at the ball out in front of the front pad, his head over to the off side; then picked up with the wrists, both arms long. The back leg kicks up behind him until he is all on the front foot, the hands stop in front of his face with the bat across the front of the helmet, never wrapped, and the back foot swings through and lands in front.',
+  },
   supla: {
     label: 'Supla Shot', shot: 'LEG', charging: false, lofted: true, single: true, flickVersion: 1, ball: { x: LINE_X.LEG, y: .56, z: GAME.contactZ + SUPLA_MEETS_AT },
     contact: SUPLA_CONTACT_MS, end: SUPLA_TOTAL_MS, bounceZ: 8.3,
@@ -137,7 +153,7 @@ const STROKES: Record<string, Stroke> = {
     contact: PUNCH_CONTACT_MS, end: STROKE_DURATION_MS + PUNCH_HOLD_MS, bounceZ: STYLES.RIB.bounce!,
     phases: [['Stance', -LEAD_MS], ['Step back', 80], ['Contact', PUNCH_CONTACT_MS], ['Through', 240], ['Finish', 330], ['Home', 520 + PUNCH_HOLD_MS]],
     out: { speed: .026, angle: THREE.MathUtils.degToRad(PUNCH.angle), climb: 0 },
-    facts: ['back of a length or a bouncer', ` ms`],
+    facts: ['back of a length or a bouncer', `${STROKE_DURATION_MS + PUNCH_HOLD_MS} ms`],
     note: 'The back-foot punch, off the cover drive\'s swipe (or W and D) at a ball short of a length, from two net sessions filmed in slow motion. The back foot takes a step straight back towards the stumps and he stands up tall on it, the bat taken up high. It comes down straight, the hands close in front of the front hip, and meets the ball at 150 ms by the front thigh, the face to cover and the handle a little ahead so it stays down. Then it is driven: the toe swings out towards cover, the hands come up close to him, by his chest and then up by his face with the top elbow high, where the stroke stops at 330 ms, and the front foot slides back to close the gap with the back one, so he finishes with his feet together and the bat leant out towards cover. The face is turned to cover in the pick-up and never again: the wrists never roll it. Held, then home in one movement. Back of a length it goes through cover along the ground, four middled and never six; a bouncer, met up the face at his chest, is only pushed for a single or two, and caught behind when it is poor.',
   },  straight: {
     label: 'Straight drive v1 · classic', shot: 'STRAIGHT', charging: false, single: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
@@ -220,7 +236,15 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Carry', 310], ['Finish', 410], ['Home', 600]],
     out: { speed: .024, angle: THREE.MathUtils.degToRad(58), climb: 0 },
     facts: ['full, off stump', `${STROKE_DURATION_MS} ms`],
-    note: 'Version two, played twice in ten and four at most: the cover drive rebuilt from a side-on slow-motion recording of the shot: the front foot is down at 55 ms with the bat still coming, the ball is met at 110, the hands go out towards cover at 220 and up to the chin at 310 with the blade still hanging under them, and the checked finish at 410 is held until 600. Then the bat goes home back along its own swing, down through the carry and under him, and up into his stance.',
+    note: 'Version two, played three times in ten and four at most: Astra\'s first study of the cover drive, read frame by frame from a slow-motion clip. He strides out with the hands up by the back shoulder and is planted 73 ms after the swipe; the lead elbow rises early and leads the bat down a narrow line, and the ball is met beside the front pad at 160. The bat goes on after it up the same line, and he comes up tall into a two-handed finish above the helmet at 435, held for a quarter of a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the clock is hurried to sit beside the other drives, and the start, out of the game\'s stance, and the last of the way home are ours.',
+  },
+  square: {
+    label: 'Square drive', shot: 'COVER_LONG_OFF', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .54, z: GAME.contactZ },
+    contact: SQUARE_DRIVE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Contact', SQUARE_DRIVE_CONTACT_MS], ['Flat extension', 240], ['Turn over', 330], ['High finish', 430], ['Home', 700]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SQUARE_DRIVE.angle), climb: .013 },
+    facts: ['full, wide of off', `${STROKE_DURATION_MS} ms`],
+    note: 'The square drive: what the cover drive\'s swipe always plays at a full ball wide of off stump, the same in every version. He strides across and drops into it, about a third of a metre lower, the front knee folded and the back leg straight behind him; the arms go out flat and square with the head still over the ball, and only then does it all turn over and come up, to a high finish wrapped over the front shoulder. Perfectly timed it goes square for six, a shade off for four, and badly mistimed it is caught behind.',
   },
   charge: {
     label: 'Charge over cover', shot: 'COVER_LONG_OFF', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },
@@ -247,23 +271,15 @@ const STROKES: Record<string, Stroke> = {
     facts: ['full, leg stump', `${STROKE_DURATION_MS} ms`],
     note: 'The on drive lofted for six, played when the swipe is perfectly timed: the on drive\'s own stride and contact, then the arms carry the bat up through the line and over into a wrap, the elbows bent rather than reaching for the sky: the hands just over the front shoulder with the bat lying back over it behind his head, the front elbow up beside the helmet, the back arm across in front of his face, the chest open to long-on and the back foot up on its toe, held to 580 ms. The arms take the bat over, not the wrists: the one turn in his hands is the bottom hand rolling over the top one through the carry, evenly and one way, so that at the wrap the flat face looks out and the curved back of the blade lies against his shoulder; held, nothing turns it, and on the way home, back over his head and down the line, it settles into his guard a little at a time. The six it replaces turned the bat a full turn in his hands on the way home.',
   },
-  loft: {
-    label: 'Straight six', shot: 'STRAIGHT', charging: false, lofted: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
-    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
-    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', LOFT_V2_CLOCK.plant], ['Contact', STROKE_CONTACT_MS], ['Through', LOFT_V2_CLOCK.through],
-      ['Finish', LOFT_V2_CLOCK.finish], ['Home', LOFT_V2_CLOCK.hold]],
-    out: { speed: .028, angle: 0, climb: .016 },
-    facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
-    note: 'Version two, played seven times in ten: the straight drive lofted for six, built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride first, the front foot down the line and planted at 70 ms with the head over the knee and the back foot left where it was; a straight bat meets the ball under his eyes at 110; the arms go out long up the line at 220, and the stroke ends there at 320: the hands high in front of him over the front shoulder and clear of his face, the back arm crossing under his chin, the blade carried on up the line with its toe to the sky over the bowler. No wrap over the shoulder. He holds it to 650, low on the bent front leg with the back foot up on its toe, watching it go, then brings the bat home down the line and up into his guard. From the ball the face rides the handle, so the bat never turns in his hands.',
-  },
   // The straight drive's other versions, each on its own, for stroke-versions.html's list of them.
   loft1: {
     label: 'Straight six v1', shot: 'STRAIGHT', charging: false, lofted: true, single: true, driveVersion: 1, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
-    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
-    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Carry', 310], ['Over the shoulder', 410], ['Home', 620]],
+    contact: LOFTED_CONTACT_MS, end: LOFTED_TOTAL_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Loaded', LOFTED.load - LOFTED.swipe], ['Plant', LOFTED.plant - LOFTED.swipe], ['Contact', LOFTED_CONTACT_MS], ['Long arms', LOFTED.reach - LOFTED.swipe],
+      ['High finish', LOFTED.high - LOFTED.swipe], ['Held', LOFTED.hold - LOFTED.swipe], ['Bat down', 1110 - LOFTED.swipe], ['Home', LOFTED.home - LOFTED.swipe]],
     out: { speed: .028, angle: 0, climb: .016 },
-    facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
-    note: 'The straight six, version one, played three times in ten when the swipe is perfectly timed: the classic drive\'s stride and contact, the blade climbing through the line, and the finish over the front shoulder with the hands above the helmet and the bat pointing to the sky, held to 620.',
+    facts: ['full, middle stump', `${LOFTED_TOTAL_MS} ms`],
+    note: 'The straight six, version one, played seven times in ten when the swipe is perfectly timed: Astra\'s rig, from a six hit back over the bowler. He loads low on the back leg with the bat up, strides down the line and plants before the bat arrives, and drives a vertical bat through the ball without a pause, the back knee almost on the turf. The arms go out long after it, then both hands rise above the helmet with the blade level down the pitch, and he holds it there, the back toe where it was, watching it go. From the load on every pose is the study\'s own at its own speed; only the start and the end are ours, out of and back into his guard. It takes the place of the old version one, which finished over the front shoulder.',
   },
   loft2: {
     label: 'Straight six v2', shot: 'STRAIGHT', charging: false, lofted: true, single: true, driveVersion: 2, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
@@ -272,7 +288,7 @@ const STROKES: Record<string, Stroke> = {
       ['Finish', LOFT_V2_CLOCK.finish], ['Home', LOFT_V2_CLOCK.hold]],
     out: { speed: .028, angle: 0, climb: .016 },
     facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
-    note: 'The straight six, version two, played seven times in ten: built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride, the front foot planted at 70 ms; a straight bat under his eyes at 110; the arms out long up the line at 220, and the stroke ends there at 320, the hands high in front of him over the front shoulder and the toe to the sky over the bowler, no wrap. Held to 650, then home down the line.',
+    note: 'The straight six, version two, played three times in ten: built from a six over the bowler\'s head filmed side on and from behind the bowler. A long stride, the front foot planted at 70 ms; a straight bat under his eyes at 110; the arms out long up the line at 220, and the stroke ends there at 320, the hands high in front of him over the front shoulder and the toe to the sky over the bowler, no wrap. Held to 650, then home down the line.',
   },
   straightCharge: {
     label: 'Straight charge', shot: 'STRAIGHT', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },
@@ -343,7 +359,7 @@ const STROKES: Record<string, Stroke> = {
   },
 };
 let stroke = STROKES.cover;
-/** Which version of the stroke: the game's own (1), the rebuilt one (2), or met beside the pad (3). The game plays them 40, 20 and 40 in a hundred. */
+/** Which version of the stroke: the game's own (1), Astra's two studies (2, 4) or the rebuilt one (3). The game plays them 40, 30, 5 and 25 in a hundred, in order. */
 let version: CoverVersion = 2;
 /** Incoming pace, metres a millisecond. */
 const IN_SPEED = .030;
@@ -408,7 +424,7 @@ yorkerMark.position.z = STYLES.YORKER.bounce!; lengthMark.position.z = GAME.boun
 
 /** Where the ball is at time `t` on the stroke's clock, in the rig's frame. */
 function ballAt(t: number): [number, number, number] {
-  const at = metAt(), { contact, bounceZ, out } = stroke, dt = t - contact;
+  const at = stroke.ball, { contact, bounceZ, out } = stroke, dt = t - contact;
   if (dt <= 0) {
     const z = at.z - dt * IN_SPEED;
     if (z <= bounceZ) {
@@ -454,7 +470,7 @@ function pose(t: number) {
     batter.update(t);
   }
   ball.position.fromArray(ballAt(t));
-  const at = metAt(); marker.position.set(at.x, at.y, at.z);
+  const at = stroke.ball; marker.position.set(at.x, at.y, at.z);
   pitched.position.z = stroke.bounceZ; pitched.position.x = at.x;
   yorkerMark.visible = lengthMark.visible = stroke.bounceZ === FULLER.bounce || !!stroke.helicopter;
   marker.visible = t <= stroke.contact + 140;
@@ -462,11 +478,9 @@ function pose(t: number) {
 }
 
 let swinging = false;
-/** Where this stroke meets the ball: version three's cover drive beside the front pad, a little further on. */
-const metAt = () => ({ ...stroke.ball, z: stroke.ball.z + (version === 3 && !stroke.charging && !stroke.single ? COVER_V3_MEETS_AT : 0) });
 function start() {
   batter.reset(); batter.prepare(1); batter.update(0);
-  const at = metAt();
+  const at = stroke.ball;
   batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, false, stroke.heliVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
   swinging = true;
 }
@@ -505,7 +519,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-version]')) 
   b.onclick = () => {
     for (const o of document.querySelectorAll('[data-version]')) o.setAttribute('aria-pressed', String(o === b));
     version = Number(b.dataset.version) as CoverVersion;
-    choose(Object.keys(STROKES).find(key => STROKES[key] === stroke)!);
+    choose('cover');
   };
 }
 // The gloves: the pair he is built with, or one of the Dressing Room's (`entities/gloves.ts`).
@@ -583,26 +597,33 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-/** What version one of each stroke is: the game's own, as it was. */
-const VERSION_ONE: Record<string, string> = {
-  cover: 'Version one, played four times in ten and the only one middled for six: the cover drive the game has always played, kept beside the rebuilt one: a short step in, the ball met at 110 ms, the arms out through the line at 220 and the high finish at 410, with the bat pointing out square, held to 570, and home to his guard over the top.',
-  loft: 'Version one, played three times in ten: the lofted straight drive the game has always played: the classic drive\'s stride and contact, the blade climbing through the line, and the finish over the front shoulder with the hands above the helmet and the bat pointing to the sky, held to 410.',
-};
-/** What version three of each stroke is: the cover drive met beside the front pad. */
-const VERSION_THREE: Record<string, string> = {
-  cover: 'Version three, played four times in ten: version two met beside the front pad, under his eyes, as the recording meets it, 28 cm further down the pitch than the game meets every other drive. The hips and chest are further forward, the front knee bent deeper over the foot, and the back foot slides back less. The swipe is timed as for the other two, and like version two it keeps the ball down: middled, it is four, never six.',
-  loft: 'The straight six has no version three: it is version two\'s.',
-};
+// The cover drive's four versions, each on its own, for stroke-versions.html's list of them.
+const coverOnly = { ...STROKES.cover, single: true };
+const coverAt = (version: CoverVersion) => ({ ...coverOnly.ball, z: coverOnly.ball.z + COVER_DRIVE_MEETS_AT[version] });
+Object.assign(STROKES, {
+  // Middled, the one that goes up and over cover.
+  cover1: { ...coverOnly, label: 'Cover drive v1', driveVersion: 1, 
+    note: 'Version one, played four times in ten and the only one middled for six: the cover drive the game has always played, kept as it was: a short step in, the ball met at 110 ms, the arms out through the line at 220 and the high finish at 410, with the bat pointing out square, held to 570, and home to his guard over the top.',
+    out: { ...coverOnly.out, climb: .013 }, phases: coverOnly.phases.filter(([name]) => name !== 'Plant') },
+  cover2: { ...coverOnly, ...COVER_STUDY('High finish'), label: 'Cover drive v2', driveVersion: 2, ball: coverAt(2) },
+  cover3: { ...coverOnly, label: 'Cover drive v3', driveVersion: 3, 
+    note: 'Version three, played once in twenty and four at most: the cover drive the game rebuilt from a side-on slow-motion recording. The front foot is down at 55 ms with the bat still coming, and the ball is met at 110 beside the front pad, under his eyes, 28 cm further down the pitch than version one meets it. The hands go out towards cover at 220 and up to the chin at 310 with the blade still hanging under them, and the checked finish at 410 is held until 600. Then the bat goes home back along its own swing. It keeps the ball down: middled, it is four, never six.',
+    ball: coverAt(3) },
+  cover4: { ...coverOnly, ...COVER_STUDY('Low finish'), label: 'Cover drive v4', driveVersion: 4, 
+    note: 'Version four, played one time in four and four at most: Astra\'s second study of the cover drive. A longer stride than version two\'s and the hips lower over it, the bat let go of later and from lower, and the ball met beside the front pad at 160 ms. The hands stop level with his helmet rather than above it: a checked finish at 435, the lead elbow above the gloves and the blade hanging nearly upright under them as the bowler sees it, held for a quarter of a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the clock is hurried to sit beside the other drives, and the start and the last of the way home are ours.',
+    ball: coverAt(4) },
+} satisfies Record<string, Stroke>);
 const title = document.querySelector<HTMLHeadingElement>('h1')!;
 const facts = document.querySelectorAll<HTMLElement>('[data-fact]');
 const note = document.querySelector<HTMLSpanElement>('#note-text')!;
 /** Puts `key`'s stroke up: its clock on the scrubber, its key poses in the strip, its words. */
 function choose(key: string) {
-  stroke = STROKES[key];
+  // The cover drive is whichever of its versions the version buttons say.
+  stroke = key === 'cover' ? { ...STROKES[`cover${version}`], single: false } : STROKES[key];
   const [first, ...rest] = stroke.label.split(' ');
   title.innerHTML = `${first} <span>${rest.join(' ')}</span>`;
   facts.forEach((fact, i) => { fact.textContent = stroke.facts[i]; });
-  note.textContent = stroke.single ? stroke.note : version === 1 ? VERSION_ONE[key] : version === 3 ? VERSION_THREE[key] : stroke.note;
+  note.textContent = stroke.note;
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-version]')) b.disabled = !!stroke.single;
   scrub.min = String(-LEAD_MS); scrub.max = String(stroke.end);
   swinging = false; contactSheet(); start();
