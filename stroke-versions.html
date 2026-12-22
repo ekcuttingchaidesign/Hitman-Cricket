@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stroke Versions · Hitman Cricket</title>
-<meta name="claude:search" content="A 3D animation viewer for every version of two batting strokes in a cricket game: the straight drive (two along the ground, two lofted sixes and a charge down the pitch) and the flick off the pads (two off the front foot, one off the back foot, and two for six: the Supla Shot and the Pick-up Six), each with how often it is played. Play, pause and scrub each stroke, change the speed and the camera, and compare them.">
+<meta name="claude:search" content="A 3D animation viewer for every version of three batting strokes in a cricket game: the cover drive (three along or over cover, the square drive, the back-foot punch and a charge down the pitch), the straight drive (two along the ground, two lofted sixes and a charge down the pitch) and the flick off the pads (two off the front foot, one off the back foot, and two for six: the Supla Shot and the Pick-up Six), each with how often it is played. Play, pause and scrub each stroke, change the speed and the camera, and compare them.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,14 +72,14 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-radius:5px;p
 
 <div class="wrap">
   <header>
-    <h1>Straight <span>six v1</span></h1>
+    <h1>Cover <span>drive v1</span></h1>
     <div class="facts">
       <span class="chip"><b>Right-handed</b></span>
-      <span class="chip">Ball <b data-fact>full, middle stump</b></span>
-      <span class="chip">Stroke <b data-fact>1250 ms</b></span>
+      <span class="chip">Ball <b data-fact>full, off stump</b></span>
+      <span class="chip">Stroke <b data-fact>940 ms</b></span>
     </div>
   </header>
-  <p class="note">Every version of two strokes. <b>Straight drive</b>, off the swipe straight up or W: along the ground, two balls in ten play v1, the classic, and eight in ten v2, Astra's study of Tendulkar's drive, the same four either way; timed perfectly it goes for six, seven in ten v1, new here, Astra's rig of a six back over the bowler, and three in ten v2; with the meter full it is the straight charge. <b>Flick</b>, off the swipe to leg or A at a ball below pull height: a full ball is flicked v1 three times in four: the flick it always was for four or less, and when it goes for six, half the time the Supla Shot and half the Pick-up Six, read from a clip of Rohit Sharma. Off a spinner it is always the pick-up, never the Supla Shot, and it goes for four; v2, off the pads with the wrists, once in four; a ball short of a length is always v3, off the back foot.</p>
+  <p class="note">Every version of three strokes. <b>Cover drive</b>, off the diagonal swipe to cover or W and D: a full ball on off stump is driven v1 four times in ten, the only one that goes for six when perfectly timed, v2 twice in ten and v3 four times in ten, both along the ground for four at most. The ball decides the rest: full and wide of off it is always the square drive, short of a length always the back-foot punch, and with the meter full it is the charge over cover. <b>Straight drive</b>, off the swipe straight up or W: along the ground, two balls in ten play v1, the classic, and eight in ten v2, Astra's study of Tendulkar's drive, the same four either way; timed perfectly it goes for six, seven in ten v1, Astra's rig of a six back over the bowler, and three in ten v2; with the meter full it is the straight charge. <b>Flick</b>, off the swipe to leg or A at a ball below pull height: a full ball is flicked v1 three times in four: the flick it always was for four or less, and when it goes for six, half the time the Supla Shot and half the Pick-up Six, read from a clip of Rohit Sharma. Off a spinner it is always the pick-up, never the Supla Shot, and it goes for four; v2, off the pads with the wrists, once in four; a ball short of a length is always v3, off the back foot.</p>
 
   <div id="stage">
     <div class="hud"><output id="phase">Stance</output><output id="time">0 ms</output></div>
@@ -94,11 +94,20 @@ kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-radius:5px;p
   </div>
 
   <div class="rows">
+    <div class="seg" role="group" aria-label="Cover drive versions">
+      <span class="lab">Cover drive</span>
+      <button data-stroke="cover1" aria-pressed="true">Drive v1 · original · 40%</button>
+      <button data-stroke="cover2" aria-pressed="false">Drive v2 · 20%</button>
+      <button data-stroke="cover3" aria-pressed="false">Drive v3 · beside the pad · 40%</button>
+      <button data-stroke="square" aria-pressed="false">Square drive · wide ball · always</button>
+      <button data-stroke="punch" aria-pressed="false">Back-foot punch · short ball · always</button>
+      <button data-stroke="charge" aria-pressed="false">Charge over cover · meter</button>
+    </div>
     <div class="seg" role="group" aria-label="Straight drive versions">
       <span class="lab">Straight drive</span>
       <button data-stroke="straight" aria-pressed="false">Drive v1 · classic · 20%</button>
       <button data-stroke="straight2" aria-pressed="false">Drive v2 · Astra's Tendulkar study · 80%</button>
-      <button data-stroke="loft1" aria-pressed="true">Six v1 · Astra's · 70%</button>
+      <button data-stroke="loft1" aria-pressed="false">Six v1 · Astra's · 70%</button>
       <button data-stroke="loft2" aria-pressed="false">Six v2 · 30%</button>
       <button data-stroke="straightCharge" aria-pressed="false">Straight charge · meter</button>
     </div>

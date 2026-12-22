@@ -15,11 +15,11 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { Batter, type CoverVersion, COVER_V3_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
 import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from './entities/lofted';
 import { PICKUP, PICKUP_CONTACT_MS, PICKUP_MEETS_AT, PICKUP_TOTAL_MS } from './entities/pickup';
-import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
+import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, SQUARE_DRIVE, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
 import type { ShotType } from './game/types';
 import { DEFAULT_GLOVE, GLOVES, gloveOf } from './entities/gloves';
@@ -44,7 +44,7 @@ interface Stroke {
   pullVersion?: 1 | 2;
   /** And of the flick. */
   flickVersion?: 1 | 2 | 3;
-  /** And of the straight drive along the ground: 3 asks for Tendulkar's (`straightSwing`). */
+  /** And of the cover drive, or the straight drive along the ground: there 3 asks for Tendulkar's (`straightSwing`). */
   driveVersion?: CoverVersion;
   /** The helicopter, off the straight drive's swipe. */
   helicopter?: boolean;
@@ -148,7 +148,7 @@ const STROKES: Record<string, Stroke> = {
     contact: PUNCH_CONTACT_MS, end: STROKE_DURATION_MS + PUNCH_HOLD_MS, bounceZ: STYLES.RIB.bounce!,
     phases: [['Stance', -LEAD_MS], ['Step back', 80], ['Contact', PUNCH_CONTACT_MS], ['Through', 240], ['Finish', 330], ['Home', 520 + PUNCH_HOLD_MS]],
     out: { speed: .026, angle: THREE.MathUtils.degToRad(PUNCH.angle), climb: 0 },
-    facts: ['back of a length or a bouncer', ` ms`],
+    facts: ['back of a length or a bouncer', `${STROKE_DURATION_MS + PUNCH_HOLD_MS} ms`],
     note: 'The back-foot punch, off the cover drive\'s swipe (or W and D) at a ball short of a length, from two net sessions filmed in slow motion. The back foot takes a step straight back towards the stumps and he stands up tall on it, the bat taken up high. It comes down straight, the hands close in front of the front hip, and meets the ball at 150 ms by the front thigh, the face to cover and the handle a little ahead so it stays down. Then it is driven: the toe swings out towards cover, the hands come up close to him, by his chest and then up by his face with the top elbow high, where the stroke stops at 330 ms, and the front foot slides back to close the gap with the back one, so he finishes with his feet together and the bat leant out towards cover. The face is turned to cover in the pick-up and never again: the wrists never roll it. Held, then home in one movement. Back of a length it goes through cover along the ground, four middled and never six; a bouncer, met up the face at his chest, is only pushed for a single or two, and caught behind when it is poor.',
   },  straight: {
     label: 'Straight drive v1 · classic', shot: 'STRAIGHT', charging: false, single: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
@@ -232,6 +232,14 @@ const STROKES: Record<string, Stroke> = {
     out: { speed: .024, angle: THREE.MathUtils.degToRad(58), climb: 0 },
     facts: ['full, off stump', `${STROKE_DURATION_MS} ms`],
     note: 'Version two, played twice in ten and four at most: the cover drive rebuilt from a side-on slow-motion recording of the shot: the front foot is down at 55 ms with the bat still coming, the ball is met at 110, the hands go out towards cover at 220 and up to the chin at 310 with the blade still hanging under them, and the checked finish at 410 is held until 600. Then the bat goes home back along its own swing, down through the carry and under him, and up into his stance.',
+  },
+  square: {
+    label: 'Square drive', shot: 'COVER_LONG_OFF', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .54, z: GAME.contactZ },
+    contact: SQUARE_DRIVE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Contact', SQUARE_DRIVE_CONTACT_MS], ['Flat extension', 240], ['Turn over', 330], ['High finish', 430], ['Home', 700]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SQUARE_DRIVE.angle), climb: .013 },
+    facts: ['full, wide of off', `${STROKE_DURATION_MS} ms`],
+    note: 'The square drive: what the cover drive\'s swipe always plays at a full ball wide of off stump, the same in every version. He strides across and drops into it, about a third of a metre lower, the front knee folded and the back leg straight behind him; the arms go out flat and square with the head still over the ball, and only then does it all turn over and come up, to a high finish wrapped over the front shoulder. Perfectly timed it goes square for six, a shade off for four, and badly mistimed it is caught behind.',
   },
   charge: {
     label: 'Charge over cover', shot: 'COVER_LONG_OFF', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },
@@ -594,6 +602,14 @@ const VERSION_ONE: Record<string, string> = {
 const VERSION_THREE: Record<string, string> = {
   cover: 'Version three, played four times in ten: version two met beside the front pad, under his eyes, as the recording meets it, 28 cm further down the pitch than the game meets every other drive. The hips and chest are further forward, the front knee bent deeper over the foot, and the back foot slides back less. The swipe is timed as for the other two, and like version two it keeps the ball down: middled, it is four, never six.',
 };
+// The cover drive's three versions, each on its own, for stroke-versions.html's list of them.
+const coverOnly = { ...STROKES.cover, single: true };
+Object.assign(STROKES, {
+  // Middled, the one that goes up and over cover.
+  cover1: { ...coverOnly, label: 'Cover drive v1', driveVersion: 1, note: VERSION_ONE.cover, out: { ...coverOnly.out, climb: .013 }, phases: coverOnly.phases.filter(([name]) => name !== 'Plant') },
+  cover2: { ...coverOnly, label: 'Cover drive v2', driveVersion: 2 },
+  cover3: { ...coverOnly, label: 'Cover drive v3', driveVersion: 3, note: VERSION_THREE.cover, ball: { ...coverOnly.ball, z: coverOnly.ball.z + COVER_V3_MEETS_AT } },
+} satisfies Record<string, Stroke>);
 const title = document.querySelector<HTMLHeadingElement>('h1')!;
 const facts = document.querySelectorAll<HTMLElement>('[data-fact]');
 const note = document.querySelector<HTMLSpanElement>('#note-text')!;
