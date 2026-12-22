@@ -1769,6 +1769,47 @@ cover strokes' for them and the loft's for this (`Game.shoot`); `?loftv=1` or
 `loftedV2` in the batter tests' `PLAYS` (`lofted` is version one), and
 `cover-drive.html` has it as Straight six.
 
+## The straight drive, version two: Tendulkar's
+
+The straight drive along the ground comes in two versions, half and half
+(`STRAIGHT_ODDS`, `straightVersionOf` off the innings' seed and the ball with
+a constant of its own), and both are the same four: only the picture changes.
+Version one is the classic (`STROKES.STRAIGHT`). Version two
+(`STRAIGHT_DRIVE_V2`, its clock `STRAIGHT_V2_CLOCK`) is Tendulkar's, read frame
+by frame from two recordings the owner sent: the World Cup final in 2011 from
+behind the bowler, and Trent Bridge in 2011 side on from the off side in slow
+motion. The front foot goes straight down the line and is down at 60 ms, the
+back foot pushed back off so the back leg is left long behind him on its toe
+(a longer stride than the classic's); the bat comes down from the high pick-up
+and meets the ball upright, within eight degrees of square to the turf, full
+face to the bowler, the top elbow high above the hands. Then it is checked,
+not swung: the hands punch on a little down the line at 200 with the blade
+hanging under them, come up close in front of him to the chin at 300, and stop
+in front of his face at 400, the front elbow level with them and out towards
+the bowler, the toe of the bat pointing down the ground in front of him and the
+face still to the bowler. Held to 660, then home back down its own swing, under
+him and up into the guard, as the rebuilt cover drive's goes. The face rides
+the handle from the ball (`riding`).
+
+The recordings have the top elbow up beside the helmet at the finish and the
+head right over the ball at contact; the rig's head guard (the bend plane
+leaned off the head when an arm comes within 15-25 cm of it) drops the front
+elbow through the grille's way in either, and swept, any chest further over
+the ball than this one brought the elbow down 10 cm in a frame just before
+contact. So the head is a little behind the hands at contact and the elbow
+level with them at the finish, and the forearms keep 3.5 cm and more off the
+grille all the way (measured on the grille's own geometry: the helmet check
+measures from the head's centre).
+
+It is asked of the swing as version 3 (`straightSwing`; 2, every caller's
+default, is the classic), so a replay, the reel, the Dressing Room and the
+previews that swing a straight drive without a version still play the classic.
+`?sdv=1` or `2` asks for one, and is not practice. It is `straight2` in the
+batter tests' `PLAYS` and takes every shared check there; `cover-drive.html`
+has it as Straight drive v2, and `sachin-drive.html` is the same viewer opened
+on the two straight drives (`node scripts/cover-drive-artifact.mjs out.html
+sachin-drive.html` builds it into one file).
+
 ## The hook
 
 The hook (`'HOOK'`, `STROKES.HOOK` in `src/entities/Batter.ts`) is a bouncer on

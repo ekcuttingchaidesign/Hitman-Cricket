@@ -2236,6 +2236,67 @@ const STRAIGHT_LOFT_V2: Stroke = {
   recover: STROKES.STRAIGHT.recover,
 };
 /**
+ * The straight drive along the ground, version two: Tendulkar's, read frame by
+ * frame from two recordings of it, one from behind the bowler (the World Cup
+ * final, 2011) and one side on in slow motion from the off side (Trent Bridge,
+ * 2011).
+ *
+ * The front foot goes straight down the line and is down before the bat
+ * arrives (`STRAIGHT_V2_CLOCK.plant`), the head falling over the front knee
+ * and the back leg left long behind him. The bat comes down from the high
+ * pick-up dead straight, and meets the ball upright, ninety degrees to the
+ * turf, the full face to the bowler, the front elbow high and the ball under
+ * his eyes beside the front pad. Then it is checked, not swung: the hands come
+ * up close in front of him with the blade still hanging under them, the face
+ * looking back at the bowler, to the chest by `through`, the chin by `rise`,
+ * and stop in front of his face by `finish`, the front elbow up above them and
+ * the toe pointing down the ground in front of him. No extension out along the
+ * line, no blade up over the shoulder: that is the classic drive (version one)
+ * and the lofted ones. His head stays down over the front knee, the back foot
+ * up on its toe, and he holds it; then the bat goes home back down its own
+ * swing, under him and up into the guard, as the rebuilt cover drive's does.
+ * From the ball on the face rides the handle (`riding`), so the wrists never
+ * roll it.
+ *
+ * Asked for by the swing's version argument being 3 (2, every stroke's
+ * default, is the classic), so nothing that swung a straight drive before this
+ * plays it by accident: see `straightVersionOf`.
+ */
+export const STRAIGHT_V2_CLOCK = { plant: 60, through: 200, rise: 300, finish: 400, hold: 660, down: 760, under: 860 } as const;
+const STRAIGHT_DRIVE_V2: Stroke & { rise: Pose } = {
+  // Down the line, the head over the front knee, the bat upright under his eyes and the front elbow high.
+  contact: { ...STROKES.STRAIGHT.contact, hip: [-.15, .76, .08], chest: [-.04, 1.12, .14],
+    frontFoot: [.02, .08, .62], backFoot: [-.15, .08, -.46],
+    batUp: [0, .995, .10], batFace: [0, -.10, .995],
+    yaw: 1.30, face: .02, heel: .22, leadElbow: .40, armHinge: .90, look: .20 },
+  // Punched on a little and up, the blade still hanging under the hands, the face to the bowler.
+  through: { ...STROKES.STRAIGHT.contact, hip: [-.08, .79, .13], chest: [.03, 1.10, .24],
+    frontFoot: [.02, .08, .62], backFoot: [-.15, .08, -.46],
+    grip: [.47, 1.06, .66], batUp: [0, .97, -.24], batFace: [0, .24, .97],
+    yaw: 1.12, face: .04, heel: .30, backFootYaw: 1.10, leadElbow: .44, armHinge: 1.35, armDrive: 1, shoulderLift: .04, look: .18 },
+  // Up to the chin, close in front of him, still hanging.
+  rise: { ...STROKES.STRAIGHT.contact, hip: [-.04, .81, .16], chest: [.05, 1.13, .27],
+    frontFoot: [.02, .08, .62], backFoot: [-.15, .08, -.46],
+    grip: [.42, 1.30, .58], batUp: [0, .93, -.37], batFace: [0, .37, .93],
+    yaw: 1.00, face: .06, heel: .36, backFootYaw: 1.05, leadElbow: .50, armHinge: 1.50, armDrive: 1, shoulderLift: .06, look: .14 },
+  // Checked in front of his face: the front elbow up over the hands, the toe down the ground in front of him, the head still down.
+  finish: { ...STROKES.STRAIGHT.contact, hip: [-.02, .83, .18], chest: [.07, 1.15, .28],
+    frontFoot: [.02, .08, .62], backFoot: [-.15, .08, -.46],
+    grip: [.42, 1.44, .64], batUp: [0, .86, -.51], batFace: [0, .51, .86],
+    yaw: .95, face: .06, heel: .42, backFootYaw: 1.00, leadElbow: .56, armHinge: 1.65, armDrive: 1, shoulderLift: .07, look: .12 },
+  recover: STROKES.STRAIGHT.recover,
+};
+/** The straight drive along the ground's two versions: the classic, and Tendulkar's checked drive (`STRAIGHT_DRIVE_V2`). */
+export type StraightVersion = 1 | 2;
+/** How often each is played: half and half. Only the picture changes; the four is the same four. */
+export const STRAIGHT_ODDS: Record<StraightVersion, number> = { 1: .5, 2: .5 };
+/** The version a ball plays, off the innings' seed and the ball it has reached, with a constant of its own as the loft's is. */
+export function straightVersionOf(seed: number, ball: number): StraightVersion {
+  return coverRoll(seed ^ 0x3d5a9e1, ball) < STRAIGHT_ODDS[1] ? 1 : 2;
+}
+/** The swing's version argument for a straight drive's version: the classic is every stroke's default, 2; Tendulkar's is 3. */
+export const straightSwing = (version: StraightVersion): CoverVersion => version === 2 ? 3 : 2;
+/**
  * The on drive, lofted: the six.
  *
  * The on drive's own ball and contact, and the lofted straight drive's
@@ -4364,6 +4425,11 @@ export class Batter {
    * (`loftVersionOf`) for this.
    */
   private get straightLoftV2() { return this.shot === 'STRAIGHT' && this.lofted && !this.charging && this.coverVersion >= 2; }
+  /**
+   * The straight drive along the ground, version two (`STRAIGHT_DRIVE_V2`): swung with a version of
+   * three (`straightSwing`). Not the six, the charge or the helicopter, which have their own.
+   */
+  private get straightDriveV2() { return this.shot === 'STRAIGHT' && !this.lofted && !this.charging && !this.helicopter && this.coverVersion === 3; }
   /** The rebuilt drives, which go home back along their own swing: the cover drive's versions two and three, and the on drive. */
   private get rebuiltDrive() { return this.coverV2 || this.onDrive; }
   get strikeAt() { return this.contactTime; }
@@ -4627,6 +4693,7 @@ export class Batter {
       : this.helicopter ? HELICOPTER
       : this.sweeping ? (this.levelled ? FLAT_SWEEP : SLOG_SWEEP) : this.pulling ? (this.pullV2 ? PULL : PULL_V1) : this.cutting ? CUT_HIGH
       : this.squaring ? SQUARE_DRIVE : this.lofted ? (this.shot === 'LONG_ON' ? ON_LOFT : this.straightLoftV2 ? STRAIGHT_LOFT_V2 : STRAIGHT_LOFT)
+      : this.straightDriveV2 ? STRAIGHT_DRIVE_V2
       : this.spinCutting ? (this.spinCutV2 ? SPIN_CUT_V2 : SPIN_CUT) : this.spinPulling ? (this.ballY < SPIN_PULL_LOW_BALL ? SPIN_PULL_LOW : SPIN_PULL)
       : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP : this.shot === 'HOOK' ? HOOK : this.punching ? PUNCH_STROKE
       : this.shot === 'COVER_LONG_OFF' && this.coverVersion === 1 ? COVER_DRIVE_V1
@@ -5263,6 +5330,38 @@ export class Batter {
       this.apply(pose);
       return;
     }
+    // The straight drive, version two: the front foot down first, the bat met
+    // upright under his eyes, then checked, the hands up in front of his face
+    // with the blade hanging under them, held, and home back down its own
+    // swing. From the ball on the face rides the handle (`riding`).
+    if (this.straightDriveV2) {
+      const { plant, through, rise, finish: ended, hold, down, under } = STRAIGHT_V2_CLOCK;
+      const body = (pose: Pose, home: number): Pose => {
+        const settled = mix(pose, GUARD, home);
+        return { ...pose, hip: settled.hip, chest: settled.chest, frontFoot: settled.frontFoot, backFoot: settled.backFoot, heel: settled.heel,
+          backFootYaw: settled.backFootYaw, look: settled.look };
+      };
+      const out = [{ time: 0, pose: this.swingFrom },
+        // The back foot is pushed back off as the front one lands, and is still going when the bat arrives.
+        { time: plant, pose: { ...mix(this.swingFrom, contact, COVER_PLANT.bat), frontFoot: contact.frontFoot, backFoot: mix(this.swingFrom, contact, .7).backFoot,
+          hip: mix(this.swingFrom, contact, COVER_PLANT.hips).hip, chest: mix(this.swingFrom, contact, COVER_PLANT.chest).chest } },
+        { time: STROKE_CONTACT_MS, pose: contact }, { time: through, pose: reachPose(STRAIGHT_DRIVE_V2.through!) },
+        { time: rise, pose: reachPose(STRAIGHT_DRIVE_V2.rise) }, { time: ended, pose: finish }];
+      const home = [{ time: hold, pose: finish },
+        { time: down, pose: body(reachPose(STRAIGHT_DRIVE_V2.through!), .35) },
+        { time: under, pose: body(mix(contact, GUARD, .45), .7) },
+        { time: STROKE_DURATION_MS, pose: GUARD }];
+      const poseAt = (at: number): Pose => at < ended ? shoulderDriven(out, at, STROKE_CONTACT_MS)
+        : at < hold ? finish : shoulderDriven(home, at, hold - 70);
+      const pose = { ...poseAt(age) };
+      if (age > STROKE_CONTACT_MS) {
+        const reference = batOrientation(STROKES.STRAIGHT.contact), up = UP.clone().applyQuaternion(batOrientation(poseAt(STROKE_CONTACT_MS)));
+        const met = new THREE.Quaternion().setFromUnitVectors(UP.clone().applyQuaternion(reference), up).multiply(reference);
+        pose.bat = this.riding(STROKE_CONTACT_MS, poseAt, met, [hold, under], age);
+      }
+      this.apply(pose);
+      return;
+    }
     // The on drive runs the drives' clock, lofted or along the ground: it is
     // a drive.
     if (this.shot === 'STRAIGHT' || this.shot === 'COVER_LONG_OFF' || this.shot === 'LONG_ON') {
@@ -5395,12 +5494,12 @@ export class Batter {
     // The on-drive's is the same, for the end of the handle: its finish held
     // the knob against the bottom of the grille, under his chin, so through
     // either drive's follow-through the bat is eased out from there too.
-    if ((this.shot === 'COVER_LONG_OFF' || this.shot === 'LONG_ON' || this.straightLoftV2) && !this.charging && !this.punching && Number.isFinite(this.poseAge)) {
+    if ((this.shot === 'COVER_LONG_OFF' || this.shot === 'LONG_ON' || this.straightLoftV2 || this.straightDriveV2) && !this.charging && !this.punching && Number.isFinite(this.poseAge)) {
       const clearing = THREE.MathUtils.smoothstep(this.poseAge, 260, 340) * (1 - THREE.MathUtils.smoothstep(this.poseAge, 760, STROKE_DURATION_MS));
       if (clearing > 0) {
         const helmet = this.head.position.clone().add(HELMET_CENTRE);
         const fromHelmet = this.bat.position.clone().sub(helmet), near = fromHelmet.length();
-        if ((this.shot === 'COVER_LONG_OFF' || this.onDrive || this.onLoft || this.straightLoftV2) && near < HANDS_CLEAR && near > 1e-6) this.bat.position.addScaledVector(fromHelmet, clearing * (HANDS_CLEAR - near) / near);
+        if ((this.shot === 'COVER_LONG_OFF' || this.onDrive || this.onLoft || this.straightLoftV2 || this.straightDriveV2) && near < HANDS_CLEAR && near > 1e-6) this.bat.position.addScaledVector(fromHelmet, clearing * (HANDS_CLEAR - near) / near);
         const chin = CHIN_GUARD.clone().applyEuler(this.head.rotation).add(this.head.position);
         const fromChin = this.bat.position.clone().addScaledVector(UP.clone().applyQuaternion(batOrientation(pose)), KNOB).sub(chin), short = KNOB_CLEAR - fromChin.length();
         if (short > 0 && short < KNOB_CLEAR) this.bat.position.addScaledVector(fromChin.normalize(), clearing * short);
@@ -5425,7 +5524,7 @@ export class Batter {
         // Turned about the handle to the pose's own face, as far as it asks.
         if(idle && pose.ownFace) this.bat.quaternion.slerp(batOrientation(pose),pose.ownFace);
       }
-      else if((this.rebuiltDrive && (this.charging || this.poseAge>=COVER_PLANT.hold)) || (this.charging && (this.shot === 'COVER_LONG_OFF' || this.shot === 'STRAIGHT')) || this.onLoft || this.helicopter || this.wristFlick || this.turning || this.pulling || this.shot === 'DEFEND' || this.punching || this.spinCutting || this.spinPulling || this.shot === 'LATE_CUT' || this.shot === 'REVERSE_SCOOP' || (this.sweeping && !this.levelled) || this.paceCut) {
+      else if((this.rebuiltDrive && (this.charging || this.poseAge>=COVER_PLANT.hold)) || (this.charging && (this.shot === 'COVER_LONG_OFF' || this.shot === 'STRAIGHT')) || this.onLoft || this.straightDriveV2 || this.helicopter || this.wristFlick || this.turning || this.pulling || this.shot === 'DEFEND' || this.punching || this.spinCutting || this.spinPulling || this.shot === 'LATE_CUT' || this.shot === 'REVERSE_SCOOP' || (this.sweeping && !this.levelled) || this.paceCut) {
         // The cover drive's way home, and the charge over cover from the ball
         // on, already hold their face (`riding`):
         // the roll the other strokes take into the guard is up to a full turn,

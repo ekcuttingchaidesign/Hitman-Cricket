@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { Batter, type CoverVersion, COVER_V3_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
 import type { ShotType } from './game/types';
@@ -41,6 +41,8 @@ interface Stroke {
   pullVersion?: 1 | 2;
   /** And of the flick. */
   flickVersion?: 1 | 2 | 3;
+  /** And of the straight drive along the ground: 3 asks for Tendulkar's (`straightSwing`). */
+  driveVersion?: CoverVersion;
   /** The helicopter, off the straight drive's swipe. */
   helicopter?: boolean;
   /** And which of its two stances: 1 as he stands, 2 with his legs opened. */
@@ -131,7 +133,16 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Finish', 410], ['Home', 600]],
     out: { speed: .024, angle: 0, climb: 0 },
     facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
-    note: 'The straight drive, off the swipe straight up or W: a stride down the line, the bat coming down straight under his eyes, the ball met beside the front pad and the arms out long back past the bowler, the finish high over the front shoulder.',
+    note: 'Version one, the classic, played half the time: off the swipe straight up or W, a stride down the line, the bat coming down straight under his eyes, the ball met beside the front pad and the arms out long back past the bowler, the finish high with the blade pointing up the ground after the ball.',
+  },
+  straight2: {
+    label: 'Straight drive v2 · Sachin', shot: 'STRAIGHT', charging: false, single: true, driveVersion: 3, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
+    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', STRAIGHT_V2_CLOCK.plant], ['Contact', STROKE_CONTACT_MS], ['Punch', STRAIGHT_V2_CLOCK.through],
+      ['Up to the chin', STRAIGHT_V2_CLOCK.rise], ['Checked finish', STRAIGHT_V2_CLOCK.finish], ['Home', STRAIGHT_V2_CLOCK.hold]],
+    out: { speed: .024, angle: 0, climb: 0 },
+    facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
+    note: 'Version two, played half the time: Tendulkar\'s straight drive, read frame by frame from two recordings of it, one from behind the bowler and one side on in slow motion. From the high pick-up the front foot goes straight down the line and is down at 60 ms with the bat still coming, the hips low over a bent front knee and the back leg long behind him. The bat comes down dead straight and meets the ball at 110 upright, ninety degrees to the turf, the full face to the bowler and the top elbow high above the hands. Then it is checked, not swung: the hands punch on a little low down the line at 200 with the blade still hanging under them, come up close in front of him to the chin at 300, and stop in front of his face at 400, the front elbow up level with them and out towards the bowler, the toe of the bat pointing down the ground in front of him and the face still looking back at the bowler. No extension out along the line and no blade up over the shoulder. The head stays down, the back foot comes up on its toe, and it is held to 660; then the bat goes home back down its own swing, under him and up into his guard. From the ball the face rides the handle, so the wrists never roll it. The four is the same four as version one\'s: only the picture changes.',
   },
   flick3: {
     label: 'Flick v3', shot: 'LEG', charging: false, single: true, flickVersion: 3, ball: { x: LINE_X.LEG, y: .81, z: GAME.contactZ + FLICK_V3_MEETS_AT },
@@ -417,7 +428,7 @@ const metAt = () => ({ ...stroke.ball, z: stroke.ball.z + (version === 3 && !str
 function start() {
   batter.reset(); batter.prepare(1); batter.update(0);
   const at = metAt();
-  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, false, stroke.heliVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
+  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, false, stroke.heliVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
   swinging = true;
 }
 

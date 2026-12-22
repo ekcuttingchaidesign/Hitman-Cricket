@@ -55,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { COVER_V3_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, pullVersionOf, spinCutVersionOf, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
 import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
@@ -813,6 +813,16 @@ export class Game {
    */
   private loftVersion(): LoftVersion {
     return this.loftAsked === 1 || this.loftAsked === 2 ? this.loftAsked : loftVersionOf(this.seed, this.score.balls);
+  }
+  /** `?sdv=1` or `2`: always that version of the straight drive along the ground, for looking at one. Only the picture, so not practice. */
+  private readonly straightAsked = Number(new URLSearchParams(location.search).get('sdv'));
+  /**
+   * Which version of the straight drive along the ground this one is, by
+   * `STRAIGHT_ODDS`: the classic, or Tendulkar's checked drive
+   * (`STRAIGHT_DRIVE_V2`). Only the picture changes, never the four.
+   */
+  private straightVersion(): StraightVersion {
+    return this.straightAsked === 1 || this.straightAsked === 2 ? this.straightAsked : straightVersionOf(this.seed, this.score.balls);
   }
   /** ?pullv=1 or 2: always that version of the pull, for looking at one. */
   private readonly pullAsked = Number(new URLSearchParams(location.search).get('pullv'));
@@ -4265,7 +4275,8 @@ export class Game {
       && ballPosition(this.delivery!, 1).y <= PULL_HEIGHT;
     // The lofted straight drive's version is its own; every other stroke's is the cover strokes'.
     // The pull's version is its own, as the lofted straight drive's is, and so is the flick's.
-    const version = shotType === 'STRAIGHT' && lofted ? this.loftVersion() : flicking ? this.flickVersion(ballPosition(this.delivery!, 1).y)
+    // The straight drive along the ground's is its own too, asked of the swing as 3 for Tendulkar's (`straightSwing`).
+    const version = shotType === 'STRAIGHT' && lofted ? this.loftVersion() : shotType === 'STRAIGHT' ? straightSwing(this.straightVersion()) : flicking ? this.flickVersion(ballPosition(this.delivery!, 1).y)
       : shotType === 'LEG' && !sweeping ? this.pullVersion() : this.coverVersion();
     // Version three of the cover drive meets the ball beside the front pad, a
     // little before the crease, so the ball is struck there. The swipe is
