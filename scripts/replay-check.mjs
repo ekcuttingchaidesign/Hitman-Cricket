@@ -61,6 +61,9 @@ const STROKES = {
   pull: { ball: 'bouncers', keys: ['a'], said: 'a bouncer pulled for a boundary' },
   straight: { ball: 'cover', keys: ['w'], said: 'a straight six' },
   cut: { ball: 'latecut', keys: ['d'], said: 'a square cut for four' },
+  // The new straight drive a shade early, since on time it goes for six; and the flick for six.
+  drive: { ball: 'sdv=2&straight', keys: ['w'], early: 58, said: 'a straight drive for four' },
+  supla: { ball: 'supla', keys: ['a'], said: 'a Supla shot for six' },
   // The cover swipe at pace outside off: the drive at a full ball, the
   // back-foot punch at one short of a length, until a punch goes for four.
   punch: { ball: 'latecut', keys: ['w', 'd'], said: 'a back-foot punch for four' },
@@ -69,7 +72,7 @@ const STROKES = {
 };
 const asked = STROKES[process.env.STROKE] ? process.env.STROKE : 'cover', played = STROKES[asked];
 const keys = played.keys;
-await page.goto(`${base}/?debug=1&seed=2718&${played.ball}=1&replay=${process.env.DUE ? "due" : "1"}&lights=day${angle}${process.env.EXTRA ?? ""}`, { waitUntil: 'load' });
+await page.goto(`${base}/?debug=1&seed=2718&${played.ball}=1&replay=${process.env.DUE ? "due" : "1"}&lights=day${mode === 'super10' ? '&mode=super10' : ''}${angle}${process.env.EXTRA ?? ""}`, { waitUntil: 'load' });
 await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 3000);
 await advance(2500);
 await page.waitForTimeout(800);
@@ -77,7 +80,8 @@ const anyway = page.getByRole('button', { name: /PLAY ANYWAY/i });
 if (await anyway.count()) { await anyway.first().click(); await advance(1200); }
 await page.locator('#start').click({ force: true, timeout: 15_000 });
 await advance(600);
-console.log("        cover up"); await page.locator(`#mode-${mode}`).click({ force: true, timeout: 15_000 });
+// Super10's link goes straight in: its card on Choose a mode is folded away on a small screen.
+console.log("        cover up"); if (mode !== 'super10') await page.locator(`#mode-${mode}`).click({ force: true, timeout: 15_000 });
 await advance(600);
 await page.addStyleTag({ content: '[class*=debug]{display:none!important}' });
 
@@ -103,7 +107,7 @@ async function drive() {
   const seen = await nextBall();
   if (!seen) return null;
   // Bowled: swung at late, so a ball on the stumps beats the bat and hits them.
-  await advance(seen.contactAt - seen.elapsed + (asked === 'bowled' ? 400 : 0));
+  await advance(seen.contactAt - seen.elapsed + (asked === 'bowled' ? 400 : -(played.early ?? 0)));
   await press(...keys);
   let now = await snap();
   for (let i = 0; i < 80 && now.phase !== 'RESULT'; i++) { await advance(50); now = await snap(); }

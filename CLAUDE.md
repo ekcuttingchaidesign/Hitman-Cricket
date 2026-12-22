@@ -4207,8 +4207,9 @@ he gathered as for an edge.
 Which balls (`qualifies`): a stroke on `REPLAY_STROKES` — the cover drive,
 the pull (the hook and the pull off the spinner with it), the square cut (at
 pace or off the spinner), the late cut, the two scoops, the lofted straight
-drive in either version (`straight`), the on drive's six (`on`), the flick
-versions two and three (off the back foot), the back-foot punch (`punch`),
+drive in either version (`straight`), the on drive's six (`on`), the straight
+drive along the ground in its version two (`drive`), the flick
+versions two and three (off the back foot), the Supla shot (`supla`), the back-foot punch (`punch`),
 the helicopter (`heli`, from the bowler's end and low at mid-on, the cut
 to the field once the bat is round and out to the off side), the orthodox sweep, the slog sweep and the charge — for four or six however
 it was timed, short of a miss; the lofted drives and the charge are only
@@ -4217,9 +4218,11 @@ that still went for four or six is replayed too (`mistimed`, from above:
 `keepForReplay` names it, the owner wanting the camera on those as well).
 The meter's strokes are replayed for four as well: for six alone a scoop's
 replay was so rare the owner never saw one. Which one a ball was is decided
-in `Game.shoot` beside the swing it keeps (`stroke` on `Kept`); a well-timed
-drive along the ground down the ground and flick version one are not
-replayed. A batter bowled (`bowled`, played on, beaten
+in `Game.shoot` beside the swing it keeps (`stroke` on `Kept`); the classic
+straight drive and the on drive along the ground, well timed, and flick
+version one for four are not replayed. A new rig on a stroke that is not on
+the list is not either: the new straight drive and the Supla shot went live
+without theirs, and the owner had to ask where they were. A batter bowled (`bowled`, played on, beaten
 or leaving it) is replayed too, from the bowler's end: opened on the
 bowler's last strides (`BOWLED_LEAD`, his action wound on through the
 replay's frames), the ball seen all the way to the stumps, and held on the
@@ -4310,7 +4313,7 @@ drives a cover drive for four on `?cover=1&replay=1`, photographs the replay
 through and skips a second with a tap (`MODE=super10` for Super10,
 `MODE=marathon` for the Test Marathon, `ANGLE=<id>` for one camera, `DUE=1` for the replays a player would get
 rather than every one, `EXTRA=&…` for more of the link, `STROKE=pull` for the pull at a bouncer, `STROKE=straight` for the straight
-six, `STROKE=cut` for the square cut at `?latecut=1`'s ball, `STROKE=bowled`
+six, `STROKE=cut` for the square cut at `?latecut=1`'s ball, `STROKE=drive` for the new straight drive, `STROKE=supla` for the Supla shot, `STROKE=bowled`
 for late cuts at that ball until one is bowled, `STROKE=punch` for cover swipes at that ball until a back-foot punch goes
 for four). The lab has the
 straight six, the on drive's six, the flick, the sweep and the slog sweep
