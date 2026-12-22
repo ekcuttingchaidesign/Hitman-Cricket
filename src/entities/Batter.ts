@@ -14,7 +14,7 @@ import { NUMBER_FONT, paintKitPrint, printable, printSheet, TORSO_SHARE, type Ki
 import { buildGloveCuff, buildGloveHand, DEFAULT_GLOVE, gloveHeelGeometry, gloveOf, WRIST_HOME, type GloveDesign } from './gloves';
 import type { BodyPart, ShotType } from '../game/types';
 import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, suplaTime } from './supla';
-import { COVER, COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, type CoverStyle } from './cover';
+import { COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, coverTime, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
 import { PICKUP_CONTACT_MS, PICKUP_TOTAL_MS, pickupKeys, pickupMeeting, pickupPose } from './pickup';
 import { BAT, DUEL, type Film } from '../game/IntroReel';
@@ -695,7 +695,7 @@ const LOFTED_STRAIGHT: StudyStroke = { contactMs: LOFTED_CONTACT_MS, totalMs: LO
 /** The cover drive's versions two and four (`cover.ts`), from leg stump to where it is driven square. */
 const coverStudy = (style: CoverStyle): StudyStroke => ({ contactMs: COVER_CONTACT_MS, totalMs: COVER_TOTAL_MS, line: COVER_BALL.x, reach: [-.16, .30],
   keys: (from, home, ball) => coverMeeting(style, coverKeys(style, GUARD, from, home), ball),
-  pose: (keys, real, across) => coverPose(style, keys, COVER.swipe + real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) });
+  pose: (keys, real, across) => coverPose(style, keys, coverTime(real), GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) });
 const COVER_DRIVES: Partial<Record<CoverVersion, StudyStroke>> = { 2: coverStudy('high'), 4: coverStudy('low') };
 /** How far the spinner's cut will go for a ball: from outside leg, which is a long way to go, to wide of off. */
 const SPIN_CUT_REACH: readonly [number, number] = [-.30, .45];

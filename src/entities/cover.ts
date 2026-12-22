@@ -7,10 +7,13 @@
  * early, and the blade kept on a narrow line up to a tall two-handed finish
  * above the helmet. `low`, version four: a longer stride, the hips lower over
  * it, and a checked finish with the lead elbow above the gloves and the blade
- * hanging nearly upright under them, seen from the bowler. Both hold the
- * finish half a second, and both keep the ball down.
+ * hanging nearly upright under them, seen from the bowler. Both keep the ball
+ * down.
  *
- * From `plant` on every pose, foot, elbow and millisecond is the study's.
+ * From `plant` on every pose, foot and elbow is the study's, and so is the
+ * speed from the ball to the finish. The rest of its clock is hurried to sit
+ * beside the game's own drives (`coverTime`): the ball sooner after the swipe,
+ * the half second's hold halved, and the way home quicker.
  * Before it the study picks the bat up from his guard, which he has already
  * done when the ball is on its way, so here he goes from the stance he swings
  * from straight into the stride. Handed what it needs of `Batter.ts`, as
@@ -27,10 +30,23 @@ export type CoverStyle = 'high' | 'low';
 
 /** The studies' clock, in milliseconds. `swipe` is where on it the game's swipe comes. */
 export const COVER = { swipe: 210, gather: 267, plant: 339, drop: 402, impact: 450, reach: 535, finish: 725, hold: 1225, recover: 1420, home: 1730 } as const;
-/** From the swipe to the ball, as long as the other studies wait for it. */
-export const COVER_CONTACT_MS = COVER.impact - COVER.swipe;
-/** From the swipe to home in his guard. */
-export const COVER_TOTAL_MS = COVER.home - COVER.swipe;
+/** From the swipe to the ball. The studies take 240, which felt slow beside version one's 110; much under this the long stride is a jerk. */
+export const COVER_CONTACT_MS = 160;
+/** From the swipe to the finish, how long he holds it, and to home in his guard: the studies hold 500 and take 505 to come home. */
+export const COVER_FINISH_MS = COVER_CONTACT_MS + COVER.finish - COVER.impact, COVER_HOLD_MS = 250, COVER_TOTAL_MS = COVER_FINISH_MS + COVER_HOLD_MS + 380;
+/** The studies' clock, `real` milliseconds after the swipe: quickest in the stride and easing to their own speed by the ball, theirs up to the finish, then hurried through the hold and home. */
+export function coverTime(real: number) {
+  if (real <= COVER_CONTACT_MS) {
+    const left = COVER_CONTACT_MS - Math.max(0, real);
+    return COVER.impact - left - (COVER.impact - COVER.swipe - COVER_CONTACT_MS) * (left / COVER_CONTACT_MS) ** 2;
+  }
+  if (real <= COVER_FINISH_MS) return COVER.impact + real - COVER_CONTACT_MS;
+  const down = COVER_FINISH_MS + COVER_HOLD_MS;
+  return real <= down ? MathUtils.mapLinear(real, COVER_FINISH_MS, down, COVER.finish, COVER.hold)
+    : Math.min(COVER.home, MathUtils.mapLinear(real, down, COVER_TOTAL_MS, COVER.hold, COVER.home));
+}
+/** When a moment of the studies' clock comes after the swipe. */
+export const coverMoment = (ms: number) => { let real = 0; while (real < COVER_TOTAL_MS && coverTime(real) < ms - 1e-9) real++; return real; };
 
 /** The bat upright and face to the bowler, tipped back by `pitch`, then fanned and turned, in degrees. */
 function blade(pitch: number, fan: number, turn: number) {

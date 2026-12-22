@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { Batter, COVER_DRIVE_MEETS_AT, COVER_ODDS } from '../src/entities/Batter';
-import { COVER, COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS } from '../src/entities/cover';
+import { COVER, COVER_BALL, COVER_CONTACT_MS, COVER_FINISH_MS, COVER_HOLD_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverTime } from '../src/entities/cover';
 import { GAME } from '../src/config/gameplay';
 
 type P = readonly number[];
@@ -14,8 +14,10 @@ const played = (version: 2 | 4, x = .14, y = .553) => {
   batter.swing('COVER_LONG_OFF', 0, x, y, GAME.contactZ + COVER_MEETS_AT, false, false, false, false, version);
   return batter;
 };
+/** When a moment of the studies' own clock comes after the swipe, to a hair. */
+const real = (ms: number) => { let a = 0, b = COVER_TOTAL_MS; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (coverTime(m) < ms) a = m; else b = m; } return b; };
 /** The pose at a moment of the studies' own clock. */
-const at = (batter: Batter, ms: number) => { batter.update(ms - COVER.swipe); return batter.inspect(); };
+const at = (batter: Batter, ms: number) => { batter.update(real(ms)); return batter.inspect(); };
 const each = (check: (version: 2 | 4, x: number, y: number, where: string) => void) => {
   for (const version of VERSIONS) for (const x of LINES) for (const y of HEIGHTS) check(version, x, y, `v${version} x=${x} y=${y}`);
 };
@@ -24,6 +26,14 @@ describe('the cover drive, versions two and four', () => {
   it('are three in ten and one in four, met where the other versions are not', () => {
     expect(COVER_ODDS).toEqual({ 1: .4, 2: .3, 3: .05, 4: .25 });
     for (const version of VERSIONS) expect(COVER_DRIVE_MEETS_AT[version]).toBe(COVER_MEETS_AT);
+  });
+  it('run the studies\' clock quicker, in order and without a jolt, at their own speed from the ball to the finish', () => {
+    expect([0, COVER_CONTACT_MS, COVER_FINISH_MS, COVER_FINISH_MS + COVER_HOLD_MS, COVER_TOTAL_MS].map(coverTime)).toEqual([COVER.swipe, COVER.impact, COVER.finish, COVER.hold, COVER.home]);
+    for (let t = 0; t < COVER_FINISH_MS; t++) {
+      const step = coverTime(t + 1) - coverTime(t);
+      expect(step, `@${t}`).toBeGreaterThan(1 - 1e-9); expect(step, `@${t}`).toBeLessThan(2);
+    }
+    expect(coverTime(COVER_CONTACT_MS) - coverTime(COVER_CONTACT_MS - 1)).toBeCloseTo(1, 1);
   });
   it('meet every ball on the blade, with the toe off the turf from end to end', () => {
     each((version, x, y, where) => {
@@ -36,8 +46,7 @@ describe('the cover drive, versions two and four', () => {
       for (let t = 0; t <= COVER_TOTAL_MS; t += 2) { batter.update(t); expect(batter.inspect().bladeTip[1], `${where} @${t}`).toBeGreaterThan(.01); }
     });
   });
-  it('drive off planted feet, through the ball without a stop, and hold the finish half a second', () => {
-    expect(COVER.hold - COVER.finish).toBe(500);
+  it('drive off planted feet, through the ball without a stop, and hold the finish', () => {
     each((version, x, y, where) => {
       const batter = played(version, x, y), planted = at(batter, COVER.plant), finish = at(batter, COVER.finish);
       for (let ms = COVER.plant; ms <= COVER.hold; ms += 4) {

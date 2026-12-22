@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Batter, type CoverVersion, COVER_DRIVE_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
-import { COVER, COVER_CONTACT_MS, COVER_TOTAL_MS } from './entities/cover';
+import { COVER, COVER_CONTACT_MS, COVER_TOTAL_MS, coverMoment } from './entities/cover';
 import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from './entities/lofted';
 import { PICKUP, PICKUP_CONTACT_MS, PICKUP_MEETS_AT, PICKUP_TOTAL_MS } from './entities/pickup';
 import { ADVANCE, GAME, LINE_X, PUNCH, SHOT_ANGLES, SQUARE_DRIVE, STYLES, DRAGGED, SPIN_PULL } from './config/gameplay';
@@ -75,8 +75,8 @@ const HELI_NOTE = 'The helicopter, from a net session filmed in slow motion from
 const suplaAt = (ms: number) => { let t = 0; while (t < SUPLA_TOTAL_MS && suplaTime(t) < ms) t++; return t; };
 /** The clock of the cover drive's versions two and four, which are studies of it (`cover.ts`). */
 const COVER_STUDY = (finish: string) => ({ contact: COVER_CONTACT_MS, end: COVER_TOTAL_MS, facts: ['full, off stump', `${COVER_TOTAL_MS} ms`] as [string, string],
-  phases: [['Stance', -LEAD_MS], ['Stride', COVER.gather - COVER.swipe], ['Plant', COVER.plant - COVER.swipe], ['Contact', COVER_CONTACT_MS], ['Long arms', COVER.reach - COVER.swipe],
-    [finish, COVER.finish - COVER.swipe], ['Held', COVER.hold - COVER.swipe], ['Bat down', COVER.recover - COVER.swipe], ['Home', COVER_TOTAL_MS]] as [string, number][] });
+  phases: [['Stance', -LEAD_MS], ['Stride', coverMoment(COVER.gather)], ['Plant', coverMoment(COVER.plant)], ['Contact', COVER_CONTACT_MS], ['Long arms', coverMoment(COVER.reach)],
+    [finish, coverMoment(COVER.finish)], ['Held', coverMoment(COVER.hold)], ['Bat down', coverMoment(COVER.recover)], ['Home', COVER_TOTAL_MS]] as [string, number][] });
 const STROKES: Record<string, Stroke> = {
   pickup: {
     label: 'Pick-up Six', shot: 'LEG', charging: false, lofted: true, single: true, flickVersion: 2, ball: { x: LINE_X.LEG, y: .56, z: GAME.contactZ + PICKUP_MEETS_AT },
@@ -236,7 +236,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Carry', 310], ['Finish', 410], ['Home', 600]],
     out: { speed: .024, angle: THREE.MathUtils.degToRad(58), climb: 0 },
     facts: ['full, off stump', `${STROKE_DURATION_MS} ms`],
-    note: 'Version two, played three times in ten and four at most: Astra\'s first study of the cover drive, read frame by frame from a slow-motion clip. He strides out with the hands up by the back shoulder and is planted 129 ms after the swipe; the lead elbow rises early and leads the bat down a narrow line, and the ball is met beside the front pad at 240. The bat goes on after it up the same line, and he comes up tall into a two-handed finish above the helmet at 515, held for half a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the start, out of the game\'s stance, and the last of the way home are ours.',
+    note: 'Version two, played three times in ten and four at most: Astra\'s first study of the cover drive, read frame by frame from a slow-motion clip. He strides out with the hands up by the back shoulder and is planted 73 ms after the swipe; the lead elbow rises early and leads the bat down a narrow line, and the ball is met beside the front pad at 160. The bat goes on after it up the same line, and he comes up tall into a two-handed finish above the helmet at 435, held for a quarter of a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the clock is hurried to sit beside the other drives, and the start, out of the game\'s stance, and the last of the way home are ours.',
   },
   square: {
     label: 'Square drive', shot: 'COVER_LONG_OFF', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .54, z: GAME.contactZ },
@@ -610,7 +610,7 @@ Object.assign(STROKES, {
     note: 'Version three, played once in twenty and four at most: the cover drive the game rebuilt from a side-on slow-motion recording. The front foot is down at 55 ms with the bat still coming, and the ball is met at 110 beside the front pad, under his eyes, 28 cm further down the pitch than version one meets it. The hands go out towards cover at 220 and up to the chin at 310 with the blade still hanging under them, and the checked finish at 410 is held until 600. Then the bat goes home back along its own swing. It keeps the ball down: middled, it is four, never six.',
     ball: coverAt(3) },
   cover4: { ...coverOnly, ...COVER_STUDY('Low finish'), label: 'Cover drive v4', driveVersion: 4, 
-    note: 'Version four, played one time in four and four at most: Astra\'s second study of the cover drive. A longer stride than version two\'s and the hips lower over it, the bat let go of later and from lower, and the ball met beside the front pad at 240 ms. The hands stop level with his helmet rather than above it: a checked finish at 515, the lead elbow above the gloves and the blade hanging nearly upright under them as the bowler sees it, held for half a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the start and the last of the way home are ours.',
+    note: 'Version four, played one time in four and four at most: Astra\'s second study of the cover drive. A longer stride than version two\'s and the hips lower over it, the bat let go of later and from lower, and the ball met beside the front pad at 160 ms. The hands stop level with his helmet rather than above it: a checked finish at 435, the lead elbow above the gloves and the blade hanging nearly upright under them as the bowler sees it, held for a quarter of a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study\'s own; the clock is hurried to sit beside the other drives, and the start and the last of the way home are ours.',
     ball: coverAt(4) },
 } satisfies Record<string, Stroke>);
 const title = document.querySelector<HTMLHeadingElement>('h1')!;

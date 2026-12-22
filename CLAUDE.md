@@ -1692,8 +1692,10 @@ owner's odds: forty in a hundred, thirty, five and twenty-five (`COVER_ODDS`,
   one middled for six.
 - Versions two and four are Astra's two studies of it (`src/entities/cover.ts`),
   drawn from end to end on their own clock as the Supla shot and the straight
-  six are (`COVER_DRIVES`, `StudyStroke`), the ball 240 ms after the swipe and
-  the finish held half a second. Two (`high`) goes up into a tall two-handed
+  six are (`COVER_DRIVES`, `StudyStroke`). That clock is hurried
+  (`coverTime`): the ball 160 ms after the swipe rather than 240 and the finish
+  held 250 rather than 500, because the owner found them slow beside version
+  one. From the ball to the finish it is the study's own. Two (`high`) goes up into a tall two-handed
   finish above the helmet; four (`low`) is a longer, lower stride and a checked
   finish with the blade hanging under a high lead elbow. From the plant on the
   poses are the studies' own: `tests/cover-drives.test.ts` locks them, so change

@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { COVER, COVER_CONTACT_MS, COVER_MEETS_AT } from '../src/entities/cover';
+import { COVER_CONTACT_MS, COVER_FINISH_MS, COVER_MEETS_AT } from '../src/entities/cover';
 import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from '../src/entities/lofted';
 import { Batter, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, helicopterTurn, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, HUNDRED_JUMP, HUNDRED_STYLES, hundredPose, FIFTY_MS, CHARGE_CLOCK, REVERSE_CONTACT_MS, SCOOP_CONTACT_MS, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_CUT_CONTACT_MS, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_HOLD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, straightVersionOf, straightSwing, pullVersionOf, SCOOP_CLOCK, REVERSE_CLOCK, type AfterBall } from '../src/entities/Batter';
 import { ADVANCE, GAME, LINE_X, SHOTS, SQUARE_DRIVE } from '../src/config/gameplay';
@@ -49,8 +49,8 @@ const PLAYS: Record<string, { shot: ShotType; ballY: number; impact: number; rea
   // The cover drive, version one: as it always was.
   cover: { shot: 'COVER_LONG_OFF', ballY: .54, impact: STROKE_CONTACT_MS, reach: [-.08, .10, .28], settle: 410, version: 1 },
   // Versions two and four: the two studies, on their own clock (tests/cover-drives.test.ts has the rest of them).
-  coverHigh: { shot: 'COVER_LONG_OFF', ballY: .54, impact: COVER_CONTACT_MS, reach: [-.14, .14, .28], settle: COVER.finish - COVER.swipe, version: 2, meets: COVER_MEETS_AT },
-  coverLow: { shot: 'COVER_LONG_OFF', ballY: .54, impact: COVER_CONTACT_MS, reach: [-.14, .14, .28], settle: COVER.finish - COVER.swipe, version: 4, meets: COVER_MEETS_AT },
+  coverHigh: { shot: 'COVER_LONG_OFF', ballY: .54, impact: COVER_CONTACT_MS, reach: [-.14, .14, .28], settle: COVER_FINISH_MS, version: 2, meets: COVER_MEETS_AT },
+  coverLow: { shot: 'COVER_LONG_OFF', ballY: .54, impact: COVER_CONTACT_MS, reach: [-.14, .14, .28], settle: COVER_FINISH_MS, version: 4, meets: COVER_MEETS_AT },
   // Version three: the rebuilt one, the same ball met beside the front pad.
   cover3: { shot: 'COVER_LONG_OFF', ballY: .54, impact: STROKE_CONTACT_MS, reach: [-.08, .10, .28], settle: 410, version: 3 },
   square: { shot: 'COVER_LONG_OFF', ballY: .40, impact: SQUARE_DRIVE_CONTACT_MS, reach: [.30, .44, .55], settle: 430 },
