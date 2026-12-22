@@ -1668,7 +1668,8 @@ helicopter off the straight and on swipes at them),
 pace outside off, for the late cut), `?yorkers=1` (every ball a yorker,
 for the stump it uproots), `?cover=1`
 (every ball the cover drive's own: a stock ball pitched up on off stump),
-`?coverv=1`, `2` or `3` (always that version of the cover strokes),
+`?straight=1` (every ball the straight drive's: a stock ball pitched up on
+middle stump), `?coverv=1`, `2` or `3` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
 (`src/game/practice.ts`). The card says so in place of an offer, the career
@@ -1815,7 +1816,8 @@ it worse. The classic drive has more crossings by the same sweep.
 It is asked of the swing as version 3 (`straightSwing`; 2, every caller's
 default, is the classic), so a replay, the reel, the Dressing Room and the
 previews that swing a straight drive without a version still play the classic.
-`?sdv=1` or `2` asks for one, and is not practice. It is `straight2` in the
+`?sdv=1` or `2` asks for one, and is not practice; with `?straight=1` every
+ball is the straight drive's own, for looking at it. It is `straight2` in the
 batter tests' `PLAYS` and takes every shared check there except the long-armed
 drives' "one arm straight through the ball", its finish being compact.
 `cover-drive.html` has it as Straight drive v2, and `straight-drives.html` is

@@ -777,6 +777,8 @@ export class Game {
   private readonly netsKeys = new URLSearchParams(location.search).get('nets') === '1';
   /** `?cover=1`: every ball the cover drive's, a stock ball pitched up on off stump. */
   private readonly coverDrill = new URLSearchParams(location.search).get('cover') === '1';
+  /** `?straight=1`: every ball the straight drive's, a stock ball pitched up on middle stump. */
+  private readonly straightDrill = new URLSearchParams(location.search).get('straight') === '1';
   private readonly yorkerDrill = new URLSearchParams(location.search).get('yorkers') === '1';
   /**
    * `?heli=1`: every ball a pace yorker or the fuller ball in turn, on off,
@@ -3434,6 +3436,8 @@ export class Game {
     // `?cover=1`: the cover drive's ball every time, to play the stroke over
     // and over. Practice, so it counts for nothing; and not in a Rival Match.
     if (this.coverDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'OFF');
+    // `?straight=1`: the straight drive's ball every time, the same way.
+    else if (this.straightDrill && !this.challenge.playing) this.generator.drill('NORMAL', 'MIDDLE');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
     this.input.reset(); this.scene.reset();
     const look = this.myLook(); this.scene.dressBatter(look.outfit, look.bat, look.guard, this.super10 ? this.super10Kit() : null);
