@@ -10,6 +10,14 @@ const due = (ball: ReplayBall, log: ReplayLog, roll = .99, extra: { cap?: number
   replayDue(ball, log, { cap: extra.cap ?? REPLAYS_PER_INNINGS.super10, blocked: extra.blocked ?? false, roll, every: extra.every });
 
 describe('which balls are replayed', () => {
+  it('replays the new straight drive for four and the Supla shot for six, and neither for less', () => {
+    for (const [stroke, runs] of [['drive', 4], ['supla', 6]] as const) {
+      const ball: ReplayBall = { stroke, grade: 'GOOD', runs, wicket: false, index: 3 };
+      expect(replayDue(ball, freshLog(), { cap: 30, blocked: false, roll: .99 }), stroke).toBe(true);
+      expect(qualifies({ ...ball, runs: 2 }), stroke).toBe(false);
+      expect(qualifies({ ...ball, runs: 0, wicket: true }), stroke).toBe(false);
+    }
+  });
   it('a cover drive that went for four or six, however it was timed', () => {
     expect(qualifies(four(0))).toBe(true);
     expect(qualifies(four(0, { grade: 'GOOD', runs: 6 }))).toBe(true);
@@ -216,6 +224,8 @@ describe('the replay', () => {
     // The sixes down the ground from the bowler's end, over the sightscreen or from the big screen.
     for (const stroke of ['straight', 'on'] as const) expect(REPLAY_ANGLES[stroke].map(angle => angle.id)).toEqual(['sightscreen', 'umpire']);
     expect(REPLAY_ANGLES.bowled.map(angle => angle.id)).toEqual(['umpire', 'sightscreen']);
+    // The new straight drive never from the ground at mid-off, where the bowler hides him.
+    expect(REPLAY_ANGLES.drive.map(angle => angle.id)).not.toContain('midoff-ground');
   });
   it('never shows the same camera twice running, and takes one asked for by name', () => {
     const ids = REPLAY_ANGLES.cover.map(angle => angle.id);
