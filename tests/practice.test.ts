@@ -15,7 +15,7 @@ describe('a practice innings', () => {
     expect(practiceSwitches('?charge=ball')).toEqual(['charge']);
     expect(practiceSwitches('?slowmo=0.65')).toEqual(['slowmo']);
     expect(practiceSwitches('?mode=marathon&wear=fast')).toEqual(['wear']);
-    for (const name of ['spin', 'bouncers', 'express', 'reverse', 'round', 'cover']) expect(practiceSwitches(`?${name}=1`)).toEqual([name]);
+    for (const name of ['spin', 'bouncers', 'express', 'reverse', 'round', 'cover', 'straight', 'supla']) expect(practiceSwitches(`?${name}=1`)).toEqual([name]);
     // Version three of the cover drive moves when the swipe is on time; one and two only pick between the two the game plays.
     expect(practiceSwitches('?coverv=3')).toEqual(['coverv']);
     expect(practiceSwitches('?coverv=1&cover=0')).toEqual(['coverv']);
@@ -83,6 +83,7 @@ describe('every switch the game reads', () => {
     welcome: 'the welcome in each way it can go, on demand, sending and keeping nothing',
     dressing: 'the Dressing Room and its unlocks over a made-up record, earning, wearing and keeping nothing',
     loftv: 'which of the lofted straight drive\'s two finishes is drawn; the six is the same six either way',
+    sdv: 'which of the straight drive\'s two versions is drawn along the ground; the four is the same four either way',
     spinv: 'which of the spinner\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
     bowlv: 'which of the fast bowler\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
     spincutv: 'which of the two cuts off the spinner is drawn; the swipe is judged and the ball scored the same either way',

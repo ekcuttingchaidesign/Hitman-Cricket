@@ -1668,6 +1668,8 @@ helicopter off the straight and on swipes at them),
 pace outside off, for the late cut), `?yorkers=1` (every ball a yorker,
 for the stump it uproots), `?cover=1`
 (every ball the cover drive's own: a stock ball pitched up on off stump),
+`?straight=1` (every ball the straight drive's: a stock ball pitched up on
+middle stump), `?supla=1` (every ball the Supla shot's, any fair swipe perfect),
 `?coverv=1`, `2` or `3` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
@@ -1768,6 +1770,62 @@ cover strokes' for them and the loft's for this (`Game.shoot`); `?loftv=1` or
 `2` asks for one, and is not practice, since the six is the same. It is
 `loftedV2` in the batter tests' `PLAYS` (`lofted` is version one), and
 `cover-drive.html` has it as Straight six.
+
+## The straight drive, version two
+
+The straight drive along the ground comes in two versions, two in ten and
+eight in ten (`STRAIGHT_ODDS`, `straightVersionOf` off the innings' seed and
+the ball with a constant of its own), and both are the same four: only the
+picture changes. Version one is the classic (`STROKES.STRAIGHT`). Version two
+(`STRAIGHT_DRIVE_V2`, its clock `STRAIGHT_V2_CLOCK`) is Astra's study of
+Tendulkar's drive (the branch `codex/straight-drive-v2`, its own clock 0 to 1350
+ms with the ball at 420), read from the two recordings the owner sent, the
+World Cup final in 2011 from behind the bowler and Trent Bridge in 2011 side on
+in slow motion, and brought onto the game's clock (`studyTime`): the study's
+pick-up to the ball is the swing's 110 ms, the ball to its guard the other 830.
+The game's guard is close to the study's pick-up, so the swing goes straight
+to the plant, at 56 ms, with the front boot floated on the way; given the
+study's pick-up as a key as well, a third of its time to the plant whipped the
+elbows past the batter tests' speed. The front foot is planted as the blade
+passes level and stays there, and the back foot pivots on its toe (carried
+across with him at a ball off the stumps, as every drive's is). The hands lead
+the bat down close to the pad and the ball is met beside the front pad, under
+his eyes, `STRAIGHT_V2_MEETS_AT` (36 cm) further down the pitch than the classic
+meets it and judged the same: the bat vertical to the bowler, its handle 6
+degrees ahead of the blade side on, the top elbow high, the back heel still
+down. Then the arms lift it up the line, the face to the bowler and the heel
+peeling up only now, to a compact high finish at 302: the gloves by the helmet,
+the toe 39 degrees forward of vertical and below the hands, no wrap. Held to
+530, lowered, gathered with the front foot drawn back, and home at 940.
+
+Every key gives the blade's whole rotation (`straightBlade`, the study's way of
+authoring it), so `apply` leaves its face alone from the swing until it is home,
+starting from the bat as it was drawn when the swing began (`swingBat`) and
+ending on the guard as `apply` draws it at rest. The study's fit of the hands
+(`STRAIGHT_V2_FIT`: wrist sockets 93 mm off the handle, a narrower top-elbow
+opening) is eased in with the swing and out on the way home (`straightFit`).
+Its head is not: the study drew his head and helmet at 85% and 18 mm higher,
+which would be a visible change in the game. `scripts/straight-drive-clearance.mjs`
+is the study's mesh-against-mesh sweep (66 pairs of rendered surfaces, every
+millisecond, off, middle and leg) on the game's batter: nothing crosses that
+does not already cross with him stood in his guard (the helmet with the chest
+and the front shoulder, the handle with the bottom cuff), except the helmet
+with both upper arms from the lift through the hold (`KNOWN`), which the study
+cleared only with the smaller head; moving the hands or standing him up made
+it worse. The classic drive has more crossings by the same sweep.
+
+It is asked of the swing as version 3 (`straightSwing`; 2, every caller's
+default, is the classic), so a replay, the reel, the Dressing Room and the
+previews that swing a straight drive without a version still play the classic.
+`?sdv=1` or `2` asks for one, and is not practice; with `?straight=1` every
+ball is the straight drive's own, for looking at it. It is `straight2` in the
+batter tests' `PLAYS` and takes every shared check there except the long-armed
+drives' "one arm straight through the ball", its finish being compact.
+`cover-drive.html` has it as Straight drive v2, and `stroke-versions.html` is
+the same viewer opened on every version of the straight drive, both along the
+ground, both sixes and the straight charge, and every version of the flick
+(`node scripts/cover-drive-artifact.mjs out.html stroke-versions.html` builds
+it into one file).
 
 ## The hook
 
@@ -2027,6 +2085,39 @@ Scored as version two is (`flicked`, `FLICK`): four at the most. It is
 `flick3` in the batter tests' `PLAYS` and shared checks, with
 `describe('the flick, version three')`; `tests/flick.test.ts` holds the
 length rule; `cover-drive.html` has it (`?stroke=flick3`).
+
+## The Supla shot: version one of the flick, for six
+
+Version one of the flick is two pictures: for four or less the flick it always
+was, untouched, and hit for six the Supla shot (`src/entities/supla.ts`),
+Astra's rig (the branch `codex/supla-shot`) read frame by frame from a clip
+filmed at the bowler's end. The owner's rule is that the runs pick the rig, so
+`suplaShot` in `ShotResolver.ts` reads the score's own rule before the score is
+made, as `loftedDrive` does for the straight six: middled (PERFECT, on the
+mode's own grade) on a line a flick suits, and in a Test only `inTheSlot`.
+`tests/supla-shot.test.ts` holds the two together over real balls in both
+resolvers: a Supla shot is always six and a six off version one always a Supla
+shot. The score itself is not touched. Not in the tutorial.
+
+It is asked of the swing as a flick swung `lofted`, which every path that
+plays a swing back already carries (the scene, a replay, a Knockout room).
+The back boot goes across, he dips and cocks the bat, whips it through the
+ball with the wrists, wraps it behind the helmet and only then hops onto a
+wider stance. From the top of the backlift on every pose, foot and elbow is the
+study's at the study's own speed (120 ms to the ball, 230 more to the wrap,
+1620 in all from the swipe); it wants 540 ms before that, and gets 120
+(`suplaTime`), since it can only begin at the swipe: the ball is met at 240, as
+the slog sweep's is. Three things are the game's. `suplaMeeting` takes the
+hands down to the game's ball, 44 cm down the pitch (`SUPLA_MEETS_AT`), which is
+at the thigh, the shin or, for a yorker, the toes on the full, where the clip's
+was at the hip: only the five keys round the ball move. `WRAP_CLEAR` takes the
+wrap 5 cm further off his head, because the study drew the head at 85% and at
+the game's size the blade came through the back of the helmet. And the study's
+fit of the hands, hips and elbows (`Fit`, handed to `apply`) is eased in and
+out. `node scripts/straight-drive-clearance.mjs --supla` is its mesh sweep:
+nothing but the helmet against the back arm, as the straight drive has.
+`?supla=1` bowls its ball every time and takes any fair swipe at it as perfect;
+practice. `stroke-versions.html` has it beside the flick.
 
 ## Alive in his guard
 

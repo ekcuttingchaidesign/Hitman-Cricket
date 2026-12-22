@@ -1,0 +1,114 @@
+// The straight drive's version two in the game's own batter, mesh against mesh:
+//   node scripts/straight-drive-clearance.mjs [--supla]
+// `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
+// ball and the fuller one on outside leg, leg and middle.
+// Astra's sweep from the study (branch codex/straight-drive-v2) on the game's
+// rig: every millisecond of the stroke at a ball on off, middle and leg, 66
+// pairs of rendered surfaces tested triangle against triangle. Intended joins
+// (a cuff round its own wrist, a pad round its shin, the handle in the hands)
+// are not pairs. A pair that already crosses with him stood in his guard is the
+// rig's, not the stroke's, and is reported but not failed; so is the helmet
+// against the upper arms in the finish (`KNOWN`), which the study cleared only
+// by drawing his head at 85%. Anything else fails.
+import { createServer } from 'vite';
+import { Box3, Ray, Vector3 } from 'three';
+
+const KNOWN = new Set(['head×Rarm', 'head×Larm']);
+const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null } });
+const { Batter, STROKE_DURATION_MS, STRAIGHT_V2_MEETS_AT } = await vite.ssrLoadModule('/src/entities/Batter.ts');
+const { SUPLA_MEETS_AT, SUPLA_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/supla.ts');
+const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
+await vite.close();
+
+function tree(t) {
+  const box = new Box3(); for (const x of t) box.union(x.box);
+  if (t.length <= 6) return { box, triangles: t };
+  const s = box.getSize(new Vector3()), a = s.x > Math.max(s.y, s.z) ? 'x' : s.y > s.z ? 'y' : 'z';
+  t.sort((p, q) => p.box.min[a] - q.box.min[a]); const m = t.length >> 1;
+  return { box, left: tree(t.slice(0, m)), right: tree(t.slice(m)) };
+}
+function refit(n) {
+  if (n.triangles) { n.box.makeEmpty(); for (const t of n.triangles) n.box.union(t.box); }
+  else { refit(n.left); refit(n.right); n.box.copy(n.left.box).union(n.right.box); }
+}
+const ray = new Ray(), hit = new Vector3();
+function crosses(a, b) {
+  for (let j = 0; j < 3; j++) {
+    ray.origin.copy(a[j]); ray.direction.subVectors(a[(j + 1) % 3], a[j]);
+    if (ray.intersectTriangle(...b, false, hit) && hit.distanceToSquared(ray.origin) <= ray.direction.lengthSq()) return true;
+  }
+  return false;
+}
+function overlap(a, b) {
+  if (!a.box.intersectsBox(b.box)) return false;
+  if (!a.triangles) return overlap(a.left, b) || overlap(a.right, b);
+  if (!b.triangles) return overlap(a, b.left) || overlap(a, b.right);
+  for (const x of a.triangles) for (const y of b.triangles)
+    if (x.box.intersectsBox(y.box) && (crosses(x.points, y.points) || crosses(y.points, x.points))) return true;
+  return false;
+}
+const PAIRS = Object.entries({
+  head: 'chest Larm Rarm Lhand Rhand Lcuff Rcuff handle blade', blade: 'Larm Rarm Lcuff Rcuff Lpad Rpad pants chest Lshoe Rshoe Lhand Rhand',
+  handle: 'Larm Rarm Lcuff Rcuff chest pants Lpad Rpad', Larm: 'Rarm Rcuff Rhand pants Lpad Rpad', Rarm: 'Lcuff Lhand pants Lpad Rpad',
+  Lhand: 'Rhand Rcuff chest pants Lpad Rpad', Rhand: 'Lcuff chest pants Lpad Rpad', Lcuff: 'Rcuff chest pants Lpad Rpad', Rcuff: 'chest pants Lpad Rpad',
+  chest: 'Lsleeve Rsleeve', Lpad: 'Rpad Rshoe', Rpad: 'Lshoe', Lshoe: 'Rshoe',
+}).flatMap(([a, list]) => list.split(' ').map(b => [a, b]));
+
+/** The surfaces of one batter, refitted to where they are drawn each time it is read. */
+function surfaces(rig) {
+  const parts = new Map();
+  const part = (name, object, include = () => true) => {
+    const updates = [], triangles = [];
+    object.traverseVisible(mesh => {
+      if (!mesh.isMesh) return;
+      const { index, attributes: { position } } = mesh.geometry;
+      const v = Array.from({ length: position.count }, () => new Vector3());
+      updates.push(() => v.forEach((p, i) => p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)));
+      for (let k = 0; k < (index?.count ?? position.count); k += 3) {
+        const ids = [k, k + 1, k + 2].map(j => index ? index.getX(j) : j);
+        if (include(ids)) triangles.push({ points: ids.map(j => v[j]), box: new Box3() });
+      }
+    });
+    if (!triangles.length) throw new Error('Empty collision group ' + name);
+    let root;
+    parts.set(name, () => { for (const u of updates) u(); for (const t of triangles) t.box.setFromPoints(t.points); if (root) refit(root); else root = tree(triangles); return root; });
+  };
+  part('head', rig.head); part('blade', rig.blade); part('handle', rig.bat.children[0]); part('pants', rig.connectedTrousers.mesh);
+  const jersey = rig.connectedJersey, [left, right] = [jersey.armOffset(0), jersey.armOffset(1)];
+  part('chest', jersey.mesh, ids => Math.max(...ids) < left);
+  for (const [i, side] of ['L', 'R'].entries()) {
+    part(side + 'hand', rig.arms[i].glove); part(side + 'cuff', rig.arms[i].cuff); part(side + 'pad', rig.legs[i].pad); part(side + 'shoe', rig.legs[i].shoe);
+    const start = jersey.armOffset(i), end = i ? Infinity : right;
+    part(side + 'arm', jersey.mesh, ids => Math.max(...ids) >= start && Math.max(...ids) < end);
+    // Not the four shoulder rings blended into the torso.
+    part(side + 'sleeve', jersey.mesh, ids => Math.min(...ids) >= start + 4 * 24 && Math.max(...ids) < end);
+  }
+  return () => {
+    rig.drape(); rig.root.updateMatrixWorld(true);
+    const frame = Object.fromEntries([...parts].map(([name, read]) => [name, read()]));
+    return PAIRS.filter(([a, b]) => overlap(frame[a], frame[b])).map(([a, b]) => a + '×' + b);
+  };
+}
+
+const still = new Batter(); still.update(0);
+const resting = new Set(surfaces(still)());
+let failed = false;
+const supla = process.argv.includes('--supla'), end = supla ? SUPLA_TOTAL_MS : STROKE_DURATION_MS;
+const balls = supla ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
+for (const [x, y] of balls) {
+  const rig = new Batter(); rig.prepare(1); rig.update(0);
+  if (supla) rig.swing('LEG', 0, x, y, GAME.contactZ + SUPLA_MEETS_AT, false, true, false, false, 1);
+  else rig.swing('STRAIGHT', 0, x, y, GAME.contactZ + STRAIGHT_V2_MEETS_AT, false, false, false, false, 3);
+  const read = surfaces(rig), seen = new Map();
+  for (let ms = 0; ms <= end; ms++) {
+    rig.update(ms);
+    for (const pair of read()) { const s = seen.get(pair) ?? { first: ms, last: ms }; s.last = ms; seen.set(pair, s); }
+  }
+  for (const [pair, { first, last }] of seen) {
+    const why = resting.has(pair) ? 'in his guard too' : KNOWN.has(pair) ? 'known: the helmet at full size' : 'NEW';
+    if (why === 'NEW') failed = true;
+    console.log(`x=${x} y=${y}  ${pair}  ${first}-${last} ms  (${why})`);
+  }
+}
+console.log(failed ? 'A new crossing: see NEW above.' : `Nothing new across ${PAIRS.length} pairs, ${end + 1} poses, ${balls.length} balls.`);
+process.exit(failed ? 1 : 0);
