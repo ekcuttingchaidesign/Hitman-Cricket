@@ -15,6 +15,7 @@ import { WEEK_TTL_SECONDS, type WeekStore } from './week-store.js';
 import type { WeekResult } from '../game/week-race.js';
 import type { YearRecap } from '../game/recap.js';
 import { tallyFields, type Tally } from './tally.js';
+import { START_TTL_SECONDS, type StartStore } from './week-guard.js';
 import { FEEDBACK_KEPT, type FeedbackStore, type StoredFeedback } from './feedback-store.js';
 import type { ActivityEvent, PlayerStore, StoredBio } from './player-store.js';
 import type { ProfileStores } from './profile-endpoint.js';
@@ -681,6 +682,25 @@ export function upstashWeek(redis: Redis): WeekStore {
     async count(week) { return Number(await redis.zcard(ranking(week))) || 0; },
     async result(week) { return (await redis.get<WeekResult>(result(week))) ?? null; },
     async keep(week, kept) { return (await redis.set(result(week), kept, { nx: true })) === 'OK'; },
+    async replace(week, kept) { await redis.set(result(week), kept); },
+  };
+}
+
+/** The innings begun and not yet counted (`week-guard.ts`): one key a player a mode, taken with GETDEL so a start is used once. */
+export function upstashStarts(redis: Redis): StartStore {
+  const key = (id: string, mode: string) => `${SCOPE}weekstart:${mode}:${id}`;
+  return {
+    async open(id, mode, at) { await redis.set(key(id, mode), at, { ex: START_TTL_SECONDS }); },
+    async take(id, mode) {
+      const at = Number(await redis.getdel(key(id, mode)));
+      return Number.isFinite(at) && at > 0 ? at : null;
+    },
+    async hits(address, windowSeconds) {
+      const counter = `${SCOPE}weekstartrate:${address}`;
+      const count = await redis.incr(counter);
+      if (count === 1) await redis.expire(counter, windowSeconds);
+      return count;
+    },
   };
 }
 

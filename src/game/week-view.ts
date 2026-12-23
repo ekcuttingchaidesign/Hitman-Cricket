@@ -9,10 +9,11 @@
  * handle hashes from this browser's id, which the caller says (`you`).
  */
 
+import type { WeekHeld } from '../server/week-guard';
 import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../server/week-store';
 import { ordinal as placeWord, weekOf } from './knockout-points';
 import {
-  BEST_BONUS, CROWN_FROM, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, gainOf,
+  BEST_BONUS, CROWN_FROM, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, gainOf, pointsFor,
   nextBand, weekEnd, type WeekGain, type WeekInnings, type WeekMode, type WeekRecord, type WeekResult,
 } from './week-race';
 
@@ -221,7 +222,7 @@ export function weekScreenView(input: WeekScreenInput): WeekScreenView {
   if (closed && answer) {
     banner = result?.winner
       ? { tone: 'gold', title: `SLOGGER OF THE WEEK · ${result.name}`, line: `${pts(result.points)} · crowned automatically · ${closing(answer.board.endsAt)}` }
-      : result ? { tone: 'grey', title: 'NO CROWN THIS WEEK', line: result.reason === 'few' ? 'Fewer than three batters could be crowned: three days batted and a career a week old.' : 'Nobody batted that week.' }
+      : result ? { tone: 'grey', title: 'NO CROWN THIS WEEK', line: result.reason === 'few' ? 'Fewer than three batters could be crowned: three days batted and a career a week old.' : result.reason === 'void' ? 'The crown was taken back.' : 'Nobody batted that week.' }
       : null;
   } else if (answer?.last?.winner && now - (answer.board.endsAt - 7 * DAY_MS) < SLOGGER_BANNER_MS) {
     banner = { tone: 'gold', title: `SLOGGER OF THE WEEK · ${answer.last.name}`, line: `${pts(answer.last.points)} last week` };
@@ -405,7 +406,7 @@ export function chipPop(from: number, to: number): string {
 
 /** The end card's widget (R7, R8): what the innings did to the week. */
 export interface EndWeekView {
-  state: 'sending' | 'guest' | 'named';
+  state: 'sending' | 'guest' | 'named' | 'held';
   /** The chip top right: 2D 4H LEFT. */
   left: string;
   /** The big figure: what the week went up by, +127; a guest's without the plus. */
@@ -425,7 +426,8 @@ export interface EndWeekView {
 }
 
 export interface EndWeekInput {
-  post: WeekPost | null;
+  /** What the week made of it; held where the store never saw the innings start (`week-guard.ts`). */
+  post: WeekPost | WeekHeld | null;
   /** The store has not answered yet. */
   sending: boolean;
   /** A player with no name: the innings is kept, but not on the board. */
@@ -438,6 +440,12 @@ export function endWeekView({ post, sending, guest, now }: EndWeekInput): EndWee
     return sending ? {
       state: 'sending', left: '', big: '', lines: [], note: null, boxes: [], place: null, move: null, total: '', hot: false,
     } : null;
+  }
+  if ('held' in post) {
+    return {
+      state: 'held', left: '', big: '+0', lines: [{ label: `${post.runs} runs = ${pointsFor(post.mode, post.runs)}`, value: 'not counted', quiet: true }],
+      note: 'The board missed the start of this innings', boxes: [], place: null, move: null, total: '', hot: false,
+    };
   }
   const g = post.gain;
   const plus = (n: number) => `+${n}`;

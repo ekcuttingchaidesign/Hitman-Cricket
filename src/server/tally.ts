@@ -32,6 +32,9 @@ export const TALLIES = [
   'passed',
   // I'M EXCITED on Super10's page, coming soon: each player once (`countExcited`).
   'super10-excited',
+  // Innings the week did not take (`week-guard.ts`): no start seen, or over too soon. A rise in either is honest players losing points.
+  'week-unseen',
+  'week-quick',
 ] as const;
 
 export type Tally = typeof TALLIES[number];

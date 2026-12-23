@@ -119,6 +119,9 @@ export interface WeekInnings {
   /** The day it was batted on, in India. */
   day: string;
   at: number;
+  /** How long it took by the store's clock, in milliseconds, and the balls in it: for `scripts/weekly-report.ts`, never told. */
+  took?: number;
+  balls?: number;
 }
 
 /** One player's week, as the store keeps it. */
@@ -138,6 +141,8 @@ export interface WeekRecord {
   avatar: number;
   /** The kit and bat of the player's latest innings this week, as the store checked them: their figure on the podium and the week's end screens. */
   look?: WeekLook | null;
+  /** Taken off the race by hand (`scripts/weekly-void.ts`): never ranked again that week. */
+  void?: boolean;
 }
 
 /** What a batter wore: a kit and a bat by id, a Super10 team's kit included. */
@@ -162,6 +167,7 @@ export function cleanWeek(raw: unknown, week: string): WeekRecord {
     week,
     kept: Array.isArray(r.kept) ? r.kept.filter(k => k && isWeekMode(k.mode)).map(k => ({
       mode: k.mode, total: num(k.total), points: num(k.points), day: String(k.day), at: num(k.at),
+      ...(k.took === undefined ? {} : { took: num(k.took) }), ...(k.balls === undefined ? {} : { balls: num(k.balls) }),
     })) : [],
     days: Array.isArray(r.days) ? r.days.map(String) : [],
     finished: num(r.finished),
@@ -170,6 +176,7 @@ export function cleanWeek(raw: unknown, week: string): WeekRecord {
     name: typeof r.name === 'string' ? r.name : '',
     avatar: num(r.avatar),
     look: lookIn(r.look),
+    ...(r.void === true ? { void: true } : {}),
   };
 }
 
@@ -212,12 +219,16 @@ export interface WeekEntry {
   at: number;
   /** A new personal best in its mode. */
   newBest: boolean;
+  took?: number;
+  balls?: number;
 }
 
 /** One innings folded into a week. Every innings counts as a day batted and a finish; only a day's best two are kept. */
 export function foldWeek(held: WeekRecord, entry: WeekEntry): WeekRecord {
   const day = dayOf(entry.at);
   const innings: WeekInnings = { mode: entry.mode, total: entry.total, points: pointsFor(entry.mode, entry.total), day, at: entry.at };
+  if (entry.took !== undefined) innings.took = entry.took;
+  if (entry.balls !== undefined) innings.balls = entry.balls;
   const today = [...held.kept.filter(k => k.day === day), innings].sort(better).slice(0, PER_DAY);
   const kept = [...held.kept.filter(k => k.day !== day), ...today];
   const next: WeekRecord = {
@@ -385,8 +396,8 @@ export interface WeekResult {
   name: string;
   avatar: number;
   points: number;
-  /** Why there was no crown. */
-  reason: 'few' | 'none' | null;
+  /** Why there was no crown: too few who could be, nobody batting, or a crown taken back. */
+  reason: 'few' | 'none' | 'void' | null;
   /** The first three places, as the board had them, with the days each batted and what they wore. */
   podium: { handle: string; name: string; avatar: number; points: number; days?: number; look?: WeekLook | null }[];
   /** The winner's days batted and what they wore; absent on a result settled before they were kept. */

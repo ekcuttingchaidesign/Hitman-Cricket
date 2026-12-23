@@ -37,10 +37,11 @@ const blastOf = runs => {
   const sixes = Math.min(25, Math.floor(runs / 6)), fours = Math.floor((runs - sixes * 6) / 4);
   return { runs, sixes, fours, wickets: 0, dots: Math.max(0, 30 - sixes - fours - (runs - sixes * 6 - fours * 4)), balls: 30, individual: runs, hundreds: runs >= 100 ? 1 : 0 };
 };
-/** A player named in the registry, with one innings in the week. */
-async function seed(name, runs, avatar) {
+/** A player named in the registry, with one innings in the week: begun and then finished, as the store wants it (`week-guard.ts`). */
+async function seed(name, runs, avatar, begun = true) {
   const id = newId();
   const named = await post('/api/name', { playerId: id, name, avatar });
+  if (begun) await post('/api/live', { playerId: id, start: 'classic' });
   const counted = await post('/api/innings', { playerId: id, mode: 'classic', nonce: Array.from({ length: 12 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join(''), look: null, name, avatar, innings: blastOf(runs) });
   const body = await counted.json().catch(() => ({}));
   return { id, ok: named.ok && counted.ok, week: body.week };
@@ -51,6 +52,12 @@ check(rivals.every(one => one.ok && one.week?.place), 'three rivals on the weekâ
 const me = await seed(`You${run}`, 82, 4);
 check(me.ok && me.week?.gain?.gained === 42, 'a first innings in the week answers its parts: +40 and the +2', JSON.stringify(me.week?.gain));
 check(me.week?.was === null && typeof me.week?.place === 'number', 'and was on no place before it', JSON.stringify({ was: me.week?.was, place: me.week?.place }));
+
+// The referee: an innings the store never saw start counts toward the career and earns the week nothing.
+const unseen = await seed(`Bot${run}`, 150, 1, false);
+check(unseen.ok && unseen.week?.held === 'unseen', 'an innings sent with no start behind it is not in the week', JSON.stringify(unseen.week));
+const onBoard = await (await fetch(`${base}/api/board?week=1`)).json();
+check(!onBoard.board.rows.some(row => row.name === `Bot${run}`), 'and its player is not on the board');
 
 const browser = await chromium.launch({ executablePath });
 
@@ -133,6 +140,21 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
   await context.close();
 }
 
+// The start never gets through: the card says the week missed it, the innings counts everywhere else.
+{
+  const { context, page, errors, snap } = await crease(`Off${run}`, newId());
+  await page.route('**/api/live', route => (route.request().postData() ?? '').includes('"start"') ? route.abort() : route.continue());
+  await walkOut(page, snap);
+  await write(page, Array(30).fill(4));
+  await page.waitForSelector('#week-end .ew.is-held', { timeout: 15_000 }).catch(() => {});
+  const held = await page.locator('#week-end').textContent();
+  check(held.includes('+0') && held.includes('not counted') && held.includes('missed the start'), 'an innings whose start never got through: +0, and why', held);
+  await page.locator('#week-end').scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+  await page.screenshot({ path: `${SHOTS}/3b-held.png` });
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+
 // A player with no name: the guest's widget.
 {
   const { context, page, errors, snap } = await crease(null, newId());
@@ -206,7 +228,7 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
   ];
   for (const [at, [shot, line, key]] of want.entries()) {
     await keys.nth(at).click();
-    await page.waitForSelector('#week-over', { state: 'attached', timeout: 5000 });
+    await page.waitForSelector('#week-over', { state: 'attached', timeout: 30_000 });
     await page.waitForTimeout(800);
     await page.locator('#week-over').click({ position: { x: 200, y: 300 } });
     await page.waitForSelector('#week-over .wo-fig.is-drawn', { timeout: 30_000 }).catch(() => {});

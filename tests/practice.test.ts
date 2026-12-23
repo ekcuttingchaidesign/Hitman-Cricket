@@ -42,8 +42,8 @@ describe('every switch the game reads', () => {
   // tool ends up on the leaderboard.
   const NOT_PRACTICE: Record<string, string> = {
     mode: 'which mode, as the picker chooses it',
-    debug: 'the debug panel; the browser checks claim places with it',
-    seed: 'the innings seed; the browser checks claim places with it',
+    debug: 'the debug panel; the browser checks claim places with it, and the live site does not read it',
+    seed: 'the innings seed; the browser checks claim places with it, and the live site does not read it',
     lefty: 'where the left-hander bats; the browser checks claim places with it',
     moments: 'celebrations on demand, adding no runs and counting nothing',
     hundred: 'which of the hundred\'s four celebrations he plays, the picture alone',

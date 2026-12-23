@@ -2,8 +2,9 @@
 // note at the top of `api/board.ts`, and `scripts/function-check.mjs`, which is
 // what keeps it honest.
 import { countInnings, refusedCareer } from '../src/server/career-store.js';
-import { NoDatabase, redisFromEnv, upstashCareer, upstashPlayers, upstashRecap, upstashWeek } from '../src/server/upstash.js';
-import { leftOutOf, recordWeekInnings, type WeekPost } from '../src/server/week-store.js';
+import { NoDatabase, raiseTally, redisFromEnv, upstashCareer, upstashPlayers, upstashRecap, upstashStarts, upstashWeek } from '../src/server/upstash.js';
+import { isHeld, takeWeekInnings, type WeekHeld } from '../src/server/week-guard.js';
+import { leftOutOf, type WeekPost } from '../src/server/week-store.js';
 import { rememberHandle } from '../src/server/player-store.js';
 import { recordInnings } from '../src/server/recap-store.js';
 import { cameraOf, inningsLookOf } from '../src/game/recap.js';
@@ -91,14 +92,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }).catch(error => console.error('The year recap could not take an innings.', error));
     }
     // The Weekly Slogger Leaderboard takes the same innings, once, in the
-    // modes in its race (`week-race.ts`). Never the reason an innings fails.
-    let week: WeekPost | null = null;
+    // modes in its race (`week-race.ts`), if the store saw it start
+    // (`week-guard.ts`). Never the reason an innings fails.
+    let week: WeekPost | WeekHeld | null = null;
     if (outcome.counted && tally) {
       const career = outcome.career as { innings: number; highest: number };
-      week = await recordWeekInnings(upstashWeek(redisFromEnv()), {
-        playerId: who.playerId, mode, total: tally.runs, career, name: outcome.name, avatar: outcome.avatar, look: inningsLookOf(body.look, mode),
+      const redis = redisFromEnv();
+      week = await takeWeekInnings(upstashWeek(redis), upstashStarts(redis), {
+        playerId: who.playerId, mode, total: tally.runs, balls: tally.balls, career, name: outcome.name, avatar: outcome.avatar, look: inningsLookOf(body.look, mode),
         now: Date.now(), endedAt: body.endedAt, leftOut: leftOutOf(process.env.WEEK_LEFT_OUT),
       }).catch(error => { console.error('The week could not take an innings.', error); return null; });
+      // How often honest innings are turned away is the figure to watch (`scripts/weekly-report.ts`).
+      if (week && isHeld(week)) await raiseTally(redis, `week-${week.held}`).catch(() => undefined);
     }
     // The handle a named career's rows go by, so they open its profile.
     if (outcome.name) await rememberHandle(upstashPlayers(redisFromEnv()), who.playerId);

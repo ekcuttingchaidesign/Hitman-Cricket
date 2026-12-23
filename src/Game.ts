@@ -136,7 +136,9 @@ import {
   chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekEndView, weekScreenView, yourWeekView, type WeekAgo,
   type WeekEndView,
 } from './game/week-view';
+import type { WeekHeld } from './server/week-guard';
 import type { PlayerWeek, WeekAnswer, WeekPost } from './server/week-store';
+import { InningsStart } from './game/week-start';
 import { isWeekMode, weekEnd, type WeekMode, type WeekResult } from './game/week-race';
 import { RECENT_MS, coverParallax, type CoverBoard } from './ui/Cover';
 import { HEADLINE_MS, answeredBy, noteAnswered, readAnswered } from './game/answered';
@@ -294,6 +296,8 @@ const SHOW_MARATHON = !SURVIVE_ONLY && (!!import.meta.env.VITE_SHOW_MARATHON
  * looking at, and a real innings still lands in its true place among them.
  */
 const PREVIEW_FILL = !SURVIVE_ONLY && import.meta.env.VITE_VERCEL_ENV !== 'production';
+/** The site players are on: what the checks' links do elsewhere (`?debug=1`, `?seed=`) they do not do here. */
+const LIVE_SITE = import.meta.env.VITE_VERCEL_ENV === 'production';
 /** The ground a link asks for (`?ground=`), which every innings is then played on: otherwise the game and the lights pick it (`groundFor`). */
 const ASKED_GROUND = askedGround(location.search);
 /**
@@ -707,7 +711,12 @@ export class Game {
   private hud: HUD;
   private input!: InputManager;
   private audio = new GameAudio();
-  private debug = new URLSearchParams(location.search).get('debug') === '1';
+  /**
+   * `?debug=1`, the checks' own link: its hooks write an innings ball by ball, so on the live site it does nothing,
+   * or anybody with a console could write themselves a 180 that counts. `?seed=` is let go there too (`start`).
+   */
+  private debug = !LIVE_SITE && new URLSearchParams(location.search).get('debug') === '1';
+  private readonly inningsStart = new InningsStart();
   /**
    * How much a newcomer's windows are widened this innings, 1 for not at all:
    * see `newcomer.ts`. Decided as the innings starts, from the finished
@@ -3468,7 +3477,8 @@ export class Game {
     this.playedFrom = 0; this.changed = null; this.felled = false;
     this.wasCritical = false; this.noticeDue = false;
     this.lastAfterBall = null; this.afterBallSince = Infinity; this.sweepsScored = 0;
-    const param = new URLSearchParams(location.search).get('seed');
+    // Not on the live site: the same thirty balls again and again is an innings learnt by heart, not batted.
+    const param = LIVE_SITE ? null : new URLSearchParams(location.search).get('seed');
     this.seed = param !== null && Number.isFinite(Number(param)) ? Number(param) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0];
     this.rng = new SeededRandom(this.seed);
     // A challenge from a profile: both innings bowled from the room, so the chaser faces the same balls.
@@ -4899,6 +4909,8 @@ export class Game {
   private startWeek() {
     this.weekPoints = 0; this.weekPopDue = null;
     const mode = this.raceMode();
+    // The store sees it start, named or not, or the week takes nothing from it (`server/week-guard.ts`).
+    if (mode && this.player && this.canRegister && !this.practising) this.inningsStart.begin(this.player, mode); else this.inningsStart.stop();
     if (!mode || !readPlayer() || !this.canRegister) { this.weekHeld = null; this.hud.weekChip(null); return; }
     if (this.practising) { this.weekHeld = null; this.hud.weekChip(weekChip({ standing: null, mode, runs: 0, now: Date.now(), practice: true })); return; }
     this.hud.weekChip(null);
@@ -4932,7 +4944,7 @@ export class Game {
   }
 
   /** The store's answer for the innings on the end card: the widget drawn from it (R7, R8), or put away when there is none. */
-  private weekPosted(post: WeekPost | null) {
+  private weekPosted(post: WeekPost | WeekHeld | null) {
     window.clearTimeout(this.weekWaitTimer);
     if (this.phase !== 'INNINGS_END') return;
     this.weekPostFor = this.innings;
@@ -8044,7 +8056,7 @@ export class Game {
     this.chaseCard();
     this.hud.cardAround(null);
     this.hud.weekChip(null); this.weekPopDue = null;
-    this.weekPostFor = null;
+    this.weekPostFor = null; this.inningsStart.stop();
     // A Rival Match ends on its room, not the end card: the widget stands there.
     this.weekWhere = this.challenge.playing ? 'room' : 'card';
     this.hud.weekEnd(null, this.weekWhere === 'room' ? 'card' : 'room');
@@ -9803,7 +9815,7 @@ export class Game {
     return { state: 'batting', mode: this.surviving ? 'survive' : this.marathoning ? 'marathon' : this.super10 ? 'super10' : 'classic' };
   }
   dispose() {
-    this.presence?.stop(); this.stopLive?.();
+    this.presence?.stop(); this.stopLive?.(); this.inningsStart.stop();
     onPlayerWritten(null);
     this.stopDressingSends?.(); window.clearTimeout(this.dressingTimer);
     this.disposed = true; cancelAnimationFrame(this.frameId); this.input?.dispose(); this.scene?.dispose(); this.audio.dispose();

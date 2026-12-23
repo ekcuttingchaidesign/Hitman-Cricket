@@ -426,6 +426,38 @@ come: the podium's batters drawn in their kits on the weekly board (faces for
 now), a passed player's name on the end card (UP 1 for now), and the
 winner's share as a picture (section AC; SHARE sends words and the link).
 
+The week has a referee (`src/server/week-guard.ts`, `tests/week-guard.test.ts`).
+An innings is worth points only if the store saw it start: the browser says so
+as it begins, named or not (`InningsStart` in `src/game/week-start.ts`, begun
+in `startWeek`, `POST /api/live` with `start`), trying again every few seconds
+through the innings while it does not get through, and the store writes its own
+clock down (`weekstart:<mode>:<id>`, a day). `/api/innings` takes that start,
+once, and wants a least time a ball (`BALL_FLOOR_MS`, about three fifths of the
+quickest the game's clock can bowl, so a start that landed late off a bad signal
+still counts). One start open a mode, so they cannot be waited out side by side.
+Turned away, only the week's points are withheld, never the career or the
+boards: the post's `week` is `{ held: 'unseen' | 'quick' }`, the end card's
+widget says +0, not counted, and the store counts it (`week-unseen`,
+`week-quick` in `TALLIES`). It is not proof an innings was batted: somebody who
+bats a real innings and changes the runs on the way out gets past it. The seed
+on the start and the balls on the post, replayed on the server, is the second
+phase in the report. The dev server wants the start but not the time, since the
+checks write an innings in seconds; a script that posts an innings for the week
+posts its start first (`seed` in `week-check`).
+
+On the live site `?debug=1` and `?seed=` do nothing (`LIVE_SITE` in
+`src/Game.ts`): the debug hooks write an innings ball by ball and it counted, and
+a fixed seed is the same balls learnt by heart. They work everywhere else.
+
+Two scripts, for the week something looks wrong, run by the owner.
+`scripts/weekly-report.ts` (`--ago 1`, `--top 25`) only reads: the top of a
+week, each counted innings with how long it took and what that player usually
+makes, marked QUICK or BIG where it is worth a look, and how many innings were
+turned away a day; a rise there is honest players losing points.
+`scripts/weekly-void.ts "Name"` (`--ago 1`, `--write` and the name typed again)
+takes a player off one week for good (`voidWeek`): off its board whatever they
+bat after, and a crown comes off their count and goes to nobody. No undo.
+
 ## Scripts that write are opt-in
 
 `scripts/career-seed.ts` and `scripts/board-fill.mjs` both refuse to write

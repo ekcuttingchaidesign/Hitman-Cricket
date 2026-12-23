@@ -36,6 +36,8 @@ export interface WeekStore {
   result(week: string): Promise<WeekResult | null>;
   /** Keeps a week's result if none is kept yet; says whether this one was. */
   keep(week: string, result: WeekResult): Promise<boolean>;
+  /** Puts a week's result in place of the one it was settled with (`voidWeek`). */
+  replace(week: string, result: WeekResult): Promise<void>;
 }
 
 /** How long a week's records and ranking are kept: five weeks, so the last two closed are always there. */
@@ -91,19 +93,23 @@ export async function recordWeekInnings(store: WeekStore, input: {
   /** When the browser says it ended, believed inside the grace. */
   endedAt?: unknown;
   leftOut?: ReadonlySet<string>;
+  /** How long it took by the store's clock, and its balls (`week-guard.ts`). */
+  took?: number;
+  balls?: number;
 }): Promise<WeekPost | null> {
   if (!isPlayerId(input.playerId) || !isWeekMode(input.mode)) return null;
   const mode = input.mode;
   const total = Math.max(0, Math.floor(Number(input.total) || 0));
   const at = countedAt(input.now, input.endedAt);
   const week = weekOf(at);
-  const ranked = input.name.length > 0 && !input.leftOut?.has(input.playerId);
+  const named = input.name.length > 0 && !input.leftOut?.has(input.playerId);
   const [rawRecord, rawMeta, was] = await Promise.all([
-    store.read(week, input.playerId), store.meta(input.playerId), ranked ? store.place(week, input.playerId) : Promise.resolve(null),
+    store.read(week, input.playerId), store.meta(input.playerId), named ? store.place(week, input.playerId) : Promise.resolve(null),
   ]);
   const noted = noteBest(cleanMeta(rawMeta, at), mode, total, input.career);
   const before = cleanWeek(rawRecord, week);
-  const { after, gain } = gainOf(before, { mode, total, at, newBest: noted.newBest });
+  const ranked = named && !before.void;
+  const { after, gain } = gainOf(before, { mode, total, at, newBest: noted.newBest, took: input.took, balls: input.balls });
   const record: WeekRecord = {
     ...after,
     name: input.name,
@@ -274,6 +280,62 @@ export async function settleWeek(store: WeekStore, week: string, now: number, le
   return result;
 }
 
+/** What taking a player off a week did. */
+export interface WeekVoid {
+  record: WeekRecord;
+  /** They were the Slogger, and the week has none now. */
+  crown: boolean;
+  /** They stood in the settled top three. */
+  podium: boolean;
+}
+
+/**
+ * One player taken off one week (`scripts/weekly-void.ts`): off its ranking,
+ * and nothing they bat in it later puts them back. Where the week was settled
+ * their crown and their top three come off their count, and the week is left
+ * with no crown: it is never handed to whoever was next. The places below move
+ * up, and anybody that brings onto the podium of a crowned week is credited
+ * with it. The innings themselves stay on the record.
+ */
+export async function voidWeek(store: WeekStore, week: string, playerId: string, now: number, leftOut: ReadonlySet<string> = new Set()): Promise<WeekVoid | null> {
+  const [rawRecord, rawMeta, result] = await Promise.all([store.read(week, playerId), store.meta(playerId), store.result(week)]);
+  const held = cleanWeek(rawRecord, week);
+  if (!rawRecord || held.void) return null;
+  const handle = handleOf(playerId);
+  const podium = !!result?.podium.some(p => p.handle === handle), crown = result?.winner === handle;
+  const record: WeekRecord = { ...held, void: true };
+  await store.write(week, playerId, record, cleanMeta(rawMeta, now), null);
+  if (!result) return { record, crown, podium };
+  const ranked = (await store.slice(week, 0, 3 + leftOut.size)).filter(r => !leftOut.has(r.id)).slice(0, 3);
+  const ids = ranked.map(r => r.id);
+  const records = (await store.many(week, ids)).map(raw => cleanWeek(raw, week));
+  const wasCrowned = !!result.winner;
+  await store.replace(week, {
+    ...result,
+    ...(crown ? { winner: null, name: '', avatar: 0, points: 0, days: 0, look: null, reason: 'void' as const } : {}),
+    podium: records.map((r, i) => ({
+      handle: handleOf(ids[i]), name: r.name, avatar: r.avatar, points: scoreOf(r).points, days: r.days.length, look: r.look ?? null,
+    })),
+    ranked: await store.count(week),
+  });
+  // Top threes were counted only where somebody was crowned (`settleWeek`), so only there is anything given back or given.
+  if (wasCrowned && podium) {
+    const up = ids.filter(id => !result.podium.some(p => p.handle === handleOf(id)));
+    const metas = await store.metas([playerId, ...up]);
+    const written: Record<string, WeekMeta> = {};
+    [playerId, ...up].forEach((id, i) => {
+      const meta = cleanMeta(metas[i], now);
+      written[id] = id === playerId ? { ...meta, top3: Math.max(0, meta.top3 - 1) } : { ...meta, top3: meta.top3 + 1 };
+    });
+    await store.writeMetas(written);
+  }
+  if (crown) {
+    const meta = cleanMeta(await store.meta(playerId), now);
+    await store.writeMetas({ [playerId]: { ...meta, crowns: Math.max(0, meta.crowns - 1) } });
+  }
+  return { record, crown, podium };
+}
+
 /** What `/api/board?week=1` answers: the week asked for, its result once it is settled, and the week's before it. */
 export interface WeekAnswer {
   board: WeekBoard;
@@ -332,6 +394,7 @@ export function memoryWeek(): WeekStore & { clear(): void } {
       results.set(week, result);
       return true;
     },
+    async replace(week, result) { results.set(week, result); },
     clear() { records.clear(); ranks.clear(); metas.clear(); results.clear(); },
   };
 }

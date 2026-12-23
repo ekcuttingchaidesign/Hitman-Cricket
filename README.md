@@ -946,7 +946,7 @@ During local development, open `/tools/card-lab.html` to review the innings-end 
 
 ## Reproduce and inspect
 
-Use `/?debug=1&seed=222` for a repeatable innings. The debug panel shows the phase, seed, delivery line/style/speed, base and final X, ideal contact time, shot, timing delta/grade, compatibility, quality, and outcome. Exact line information is hidden in normal play. The debug-only `window.__cricket.snapshot()` bridge is read-only and supports automated keyboard testing. A seed reproduces the same delivery/outcome sequence when shot inputs are the same.
+Use `/?debug=1&seed=222` for a repeatable innings. Neither does anything on the live site, where an innings written through the debug hooks, or the same balls learnt by heart, would count on the boards. The debug panel shows the phase, seed, delivery line/style/speed, base and final X, ideal contact time, shot, timing delta/grade, compatibility, quality, and outcome. Exact line information is hidden in normal play. The debug-only `window.__cricket.snapshot()` bridge is read-only and supports automated keyboard testing. A seed reproduces the same delivery/outcome sequence when shot inputs are the same.
 
 ## Browser verification
 

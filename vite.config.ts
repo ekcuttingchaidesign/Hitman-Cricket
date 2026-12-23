@@ -20,7 +20,8 @@ import {
 import { memoryCareer } from './src/server/memory-career';
 import { memoryDressing, readSaved, saveDressing } from './src/server/dressing-save';
 import { memoryRecap, recordInnings, recordUnlocks } from './src/server/recap-store';
-import { memoryWeek, readWeek, readWeekStanding, recordWeekInnings, weekAgo, type WeekPost } from './src/server/week-store';
+import { memoryStarts, openStart, takeWeekInnings, type WeekHeld } from './src/server/week-guard';
+import { memoryWeek, readWeek, readWeekStanding, weekAgo, type WeekPost } from './src/server/week-store';
 import { cameraOf, inningsLookOf } from './src/game/recap';
 import { memoryRecovery } from './src/server/memory-recovery';
 import { foldName } from './src/server/board-store';
@@ -97,7 +98,7 @@ function boardEndpoints(): Plugin {
   const dressing = memoryDressing();
   const recap = memoryRecap();
   // The Weekly Slogger Leaderboard, over memory: nobody is left out of it here.
-  const weekly = memoryWeek();
+  const weekly = memoryWeek(), starts = memoryStarts();
   // Who is around, checked against the same name registry.
   const live = memoryLive(folded => names.get(folded) ?? null);
   // The profiles, over the same boards and careers the endpoints above write.
@@ -183,7 +184,9 @@ function boardEndpoints(): Plugin {
             if (req.method === 'GET') return send(200, await readLive(live), 'public, s-maxage=30, stale-while-revalidate=30');
             if (req.method !== 'POST') return send(405, { error: 'Use GET or POST.' });
             const body = JSON.parse(await read(req)) as Record<string, unknown>;
-            const outcome = await checkIn(live, { playerId: body.playerId, name: body.name, avatar: body.avatar, state: body.state, mode: body.mode });
+            const outcome = body.start !== undefined
+              ? await openStart(starts, { playerId: body.playerId, mode: body.start, address: 'dev', now: Date.now() })
+              : await checkIn(live, { playerId: body.playerId, name: body.name, avatar: body.avatar, state: body.state, mode: body.mode });
             return outcome.ok ? send(200, { ok: true }) : send(outcome.status, { error: outcome.reason });
           }
           if (path === '/api/recap') {
@@ -286,14 +289,15 @@ function boardEndpoints(): Plugin {
               await recordInnings(recap, { playerId: counting.playerId, mode: countingMode, tally, look: inningsLookOf(sent.look, countingMode), at: Date.now(), camera: cameraOf(sent.camera) });
             }
             // What `api/innings.ts` does for the week, over memory.
-            let week: WeekPost | null = null;
+            let week: WeekPost | WeekHeld | null = null;
             if (counted.counted && tally) {
-              week = await recordWeekInnings(weekly, {
-                playerId: counting.playerId, mode: countingMode, total: tally.runs,
+              // The start is asked for as it is live; the time it took is not, since the checks write an innings in seconds.
+              week = await takeWeekInnings(weekly, starts, {
+                playerId: counting.playerId, mode: countingMode, total: tally.runs, balls: tally.balls,
                 career: counted.career as { innings: number; highest: number }, name: counted.name, avatar: counted.avatar,
                 look: inningsLookOf(sent.look, countingMode),
                 now: Date.now(), endedAt: sent.endedAt,
-              });
+              }, 0);
             }
             if (counted.name) await rememberHandle(profiles.players, counting.playerId);
             return send(200, week ? { ...counted, week } : counted);

@@ -164,6 +164,7 @@ export function endWeekMarkup(view: EndWeekView): string {
   const lines = view.lines.map(l => `<span class="ew-line${l.gold ? ' is-gold' : ''}${l.quiet ? ' is-quiet' : ''}"><span>${escape(l.label)}</span><b>${escape(l.value)}</b></span>`).join('');
   const note = view.note ? `<span class="ew-note">${escape(view.note)}</span>` : '';
   const big = `<span class="ew-big"><b>${escape(view.big)}</b><small>PTS</small></span>`;
+  if (view.state === 'held') return `<div class="ew is-held">${head}<span class="ew-mid">${big}<span class="ew-lines">${lines}${note}</span></span></div>`;
   if (view.state === 'guest') {
     return `<div class="ew is-guest">${head}<span class="ew-mid">${big}<span class="ew-lines">${lines}</span></span>
       <span class="ew-foot"><span class="ew-claim-say">A name puts this innings in the race</span><button id="week-end-claim" class="ew-claim" type="button">CLAIM A NAME</button></span></div>`;
