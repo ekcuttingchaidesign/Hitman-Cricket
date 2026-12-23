@@ -17,7 +17,8 @@ both.
 
 A branch's preview address is not the branch's name with the team's on the
 end: Vercel cuts a long one. It is the first 33 characters of
-`hitman-cricket-git-<branch, its slash a dash>`, then a dash and the first
+`hitman-cricket-git-<branch, its slash a dash>`, less a dash if the cut
+leaves one on the end, then a dash and the first
 six hex digits of the SHA-256 of `git-<branch>hitman-cricket` (the branch as
 it is, slash and all), then `-ek-cutting-chai-design.vercel.app`. For
 `claude/confident-faraday-puyn02` that is
@@ -27,7 +28,11 @@ was given to the owner for two days and opened nothing (20 November 2026). A
 cloud session cannot open it to check (its proxy turns `vercel.app` away), so
 the rule is the check: it gives `…-claude-keen-ha-570be4-…` for
 `claude/keen-hamilton-81xri8`, which Vercel's own comment on that branch's
-pull request named.
+pull request named. The cut falls on a dash whenever the word after `claude/`
+is six letters long: `claude/tender-fermi-gffgug` is `…-claude-tender-b15b04-…`,
+one dash and not two, and the owner was given two, which opened nothing (23
+December 2026). Eight such branches, `claude/clever-wozniak-tfr8uk` among them,
+have one dash in Vercel's own comments.
 
 ## Going live
 
