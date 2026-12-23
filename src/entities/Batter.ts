@@ -10,7 +10,7 @@ import { ConnectedTrousers } from './ConnectedTrousers';
 import { clothMaterial, willowMaterial } from './characterMaterials';
 import { GRILLE_MOUNT, helmetGeometry, helmetGrilleGeometry, helmetPeakGeometry, helmetRimGeometry } from './helmetGeometry';
 import { compactRigidParts } from './compactParts';
-import { NUMBER_FONT, paintKitPrint, printable, printSheet, TORSO_SHARE, type KitPrint, type PrintSheet } from './kitPrint';
+import { NUMBER_FONT, paintKitPrint, printable, printSheet, setShoulder, TORSO_SHARE, type KitPrint, type PrintSheet } from './kitPrint';
 import { buildGloveCuff, buildGloveHand, DEFAULT_GLOVE, gloveHeelGeometry, gloveOf, WRIST_HOME, type GloveDesign } from './gloves';
 import type { BodyPart, ShotType } from '../game/types';
 import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, suplaTime } from './supla';
@@ -3997,6 +3997,7 @@ export class Batter {
   printKit(print: KitPrint | null, number: string | null = null) {
     const { shirt, trousers } = this.printing;
     shirt.uKitPrintOn.value = trousers.uKitPrintOn.value = print ? 1 : 0;
+    setShoulder(shirt, print);
     // The printed shirts carry their number in the print, not on the two blocks the others wear.
     this.palette.number.visible = !print;
     if (!print) { this.printing.worn = ''; return; }

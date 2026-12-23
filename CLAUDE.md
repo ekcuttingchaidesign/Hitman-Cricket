@@ -1443,14 +1443,19 @@ in whites, as before.
 
 Eight kits in the colours of football's old houses (`HERITAGE_KITS` in
 `src/game/heritage-kits.ts`, 23 December 2026), the names the owner's picks:
-His Majesty, La Rambla, Red Rain, Vendetta, Oktober, Gunpowder, Heavy Metal
+His Majesty, La Rambla, Power Loom (Red Rain at first), Vendetta, Oktober, Gunpowder, Heavy Metal
 and Blue Blood. Nothing in the game wears one yet; they are looked at on
 `heritage-kits.html` (`src/heritage-preview.ts`, built into one file by
 `scripts/heritage-artifact.mjs`, the claude.ai artifact "Heritage kits"). Each
 is a print with one all-over pattern of its own (`heritage` on `KitPrint`,
 drawn by `src/entities/heritagePrint.ts`). No crest, sponsor, maker's stripes,
-club's name or club's nickname goes on one or in anything a player reads. Not
-to be built again: the trouser legs coloured as socks from the knee down (they
+club's name or club's nickname goes on one or in anything a player reads. His
+Majesty, Power Loom and Oktober follow shirts the owner sent, for their cloth
+and colours alone. The band over a shoulder (`shoulder`) is one, never a
+maker's three, and is drawn by the shader down the shoulder's own line
+(`kitShoulder` in `ConnectedJersey.ts`): the texture is left out of the ring
+where a sleeve joins, and a band painted on it broke there. Not to be built
+again: the trouser legs coloured as socks from the knee down (they
 showed as torn triangles round the pads), and scattered grains on Gunpowder's
 white sleeves (they read as blood; it is staggered dots now).
 

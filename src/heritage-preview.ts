@@ -128,6 +128,8 @@ void document.fonts.load('italic 900 80px Saira').catch(() => {}).then(() => {
   (window as unknown as { __kits: object }).__kits = {
     ready: true,
     set: (id: string, v: string, p: Pose, dark = false) => { pose = p; view = v; night = dark; wear(HERITAGE_KITS.find(k => k.id === id)!); aim(); },
+    /** The camera anywhere, for the checks: an eye as an offset from his shoulders. */
+    look: (eye: [number, number, number]) => { const at = middle(); at.y += .3; camera.position.copy(at).add(new THREE.Vector3(...eye)); controls.target.copy(at); controls.update(); },
   };
   (function frame() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame); })();
 });
