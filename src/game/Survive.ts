@@ -4,7 +4,7 @@ import {
 } from '../config/survive.js';
 import { ballPosition, stumpIntersection } from './DeliveryTrajectory.js';
 import { spun } from './DeliveryGenerator.js';
-import { howOut, cramped, crampedCut, droveFlighted, droveShort, fitOf, flicked, gradeTiming, hookable, lateCut, lateCutMeets, punch, spinPull, squareDrive, sweeps } from './ShotResolver.js';
+import { howOut, cramped, crampedCut, droveFlighted, droveShort, fitOf, flicked, gradeTiming, hookable, lateCut, lateCutMeets, pickupFour, punch, spinPull, squareDrive, sweeps } from './ShotResolver.js';
 
 export { spun };
 import type { BodyPart, Delivery, Ending, ShotAttempt, ShotOutcome, TimingSide } from './types.js';
@@ -390,6 +390,8 @@ export function resolveSurvive(
   // The pull off the spinner is tagged the same way, with this mode's grade:
   // it leaves between midwicket and square leg.
   if (spinPull(delivery, attempt, outcome.timingGrade)) return { ...outcome, spinPulled: true };
+  // The flick middled off the spinner is the pick-up, over the infield for the four it was already paid.
+  if (pickupFour(delivery, attempt, outcome.timingGrade)) return { ...outcome, pickedUp: true };
   // The punch is tagged for the same reason: it leaves through cover, squarer than the drive.
   if (punch(delivery, attempt)) return { ...outcome, punched: true };
   return squareDrive(delivery, attempt) ? { ...outcome, squared: true } : outcome;

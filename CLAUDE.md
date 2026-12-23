@@ -1758,7 +1758,13 @@ helicopter off the straight and on swipes at them),
 pace outside off, for the late cut), `?yorkers=1` (every ball a yorker,
 for the stump it uproots), `?cover=1`
 (every ball the cover drive's own: a stock ball pitched up on off stump),
-`?coverv=1`, `2` or `3` (always that version of the cover strokes),
+`?straight=1` (every ball the straight drive's: a stock ball pitched up on
+middle stump), `?supla=1` (every ball the Supla shot's, any fair swipe perfect),
+`?pickup=1` (the same, and always the pick-up six), `?pickup=spin` (the
+spinner's ball it is hit for four off), `?pull=1` (every ball the bouncer on
+middle stump) and `?slog=1` (every ball the slog sweep's, the meter full), any
+fair swipe perfect,
+`?coverv=1`, `2`, `3` or `4` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
 (`src/game/practice.ts`). The card says so in place of an offer, the career
@@ -1767,41 +1773,60 @@ the switches do nothing. A new switch goes into `PRACTICE_SWITCHES` or into
 the named exceptions in `tests/practice.test.ts`, which fails on any
 parameter the game reads that is in neither.
 
-## Three versions of the cover strokes
+## Four versions of the cover strokes
 
-The strokes off the cover swipe come in three versions (`CoverVersion` in
-`src/entities/Batter.ts`), and the game picks one at each cover swipe, four
-in ten, two in ten and four in ten (`COVER_ODDS`, `coverVersionOf`): version
-one is the cover drive as it always was (`COVER_DRIVE_V1`); version two the
-cover drive rebuilt from a side-on slow-motion recording
-(`STROKES.COVER_LONG_OFF`, the front foot planted first and a long lunge,
-`COVER_PLANT`, home back along the swing, `COVER_HOME`); version three version
-two's drive met beside the front pad rather than out in front of it
-(`COVER_DRIVE_V3`, `COVER_V3_MEETS_AT` further down the pitch), the hips,
-chest and hands carried forward over the planted foot and the ball resolved at
-that point of its flight (`meetsAt` in `src/Game.ts`, the scene's `meeting`).
-Its square drive is version two's. The charge over cover is one stroke in every
-version: from the ball the face rides the handle (`riding`), with no wrist roll
-(version one's turned the bat in his hands, more than a full turn by the time
-it was home), and the hands lift the bat level to a finish just above the
+The strokes off the cover swipe come in four versions (`CoverVersion` in
+`src/entities/Batter.ts`), and the game picks one at each cover swipe, by the
+owner's odds: forty in a hundred, thirty, five and twenty-five (`COVER_ODDS`,
+`coverVersionOf`). They differ in the cover drive itself:
+
+- Version one is the cover drive as it always was (`COVER_DRIVE_V1`), the only
+  one middled for six.
+- Versions two and four are Astra's two studies of it (`src/entities/cover.ts`),
+  drawn from end to end on their own clock as the Supla shot and the straight
+  six are (`COVER_DRIVES`, `StudyStroke`). That clock is hurried
+  (`coverTime`): the ball 160 ms after the swipe rather than 240 and the finish
+  held 250 rather than 500, because the owner found them slow beside version
+  one. From the ball to the finish it is the study's own. Two (`high`) goes up into a tall two-handed
+  finish above the helmet; four (`low`) is a longer, lower stride and a checked
+  finish with the blade hanging under a high lead elbow. From the plant on the
+  poses are the studies' own: `tests/cover-drives.test.ts` locks them, so change
+  a key only if the study is changed. For a ball higher or lower than the
+  study's the hands go to it, and version two's back elbow opens a little
+  further just before it, or his sleeve goes into his chest; for a ball further
+  across, all of him goes.
+- Version three is the one rebuilt from a side-on slow-motion recording (the
+  front foot planted first and a long lunge, `COVER_PLANT`, home back along the
+  swing, `COVER_HOME`), met beside the front pad (`COVER_DRIVE_V3`).
+
+Every version but one meets the ball beside the front pad rather than out in
+front of it, and the ball is resolved at that point of its flight
+(`COVER_DRIVE_MEETS_AT`; `meetsAt` in `src/Game.ts`, the scene's `meeting`).
+After changing `cover.ts` run `node scripts/straight-drive-clearance.mjs
+--cover2` and `--cover4`, which look for meshes running into each other at
+every millisecond of the balls the game bowls.
+
+The square drive and the back-foot punch are the same in every version, and so
+is the charge over cover: from the ball the face rides the handle (`riding`),
+with no wrist roll, and the hands lift the bat level to a finish just above the
 helmet, the toe up the pitch over extra cover and the head left over to the off
 side (`COVER_CHARGE_KEYS`, rebuilt from a net clip from the bowler's end; the
 first build stood the bat on end over the off shoulder). The batter tests hold
 it level from the extension to the hold and hold the face from turning in his
-hands in both versions.
+hands.
 
-Versions two and three keep the ball down: middled, the drive goes along the
-ground for four, never over the top for six (`grounded` on the attempt, read
-by `resolveShot` and `resolveSurvive`), and skied and not caught it lands
+Versions two, three and four keep the ball down: middled, the drive goes along
+the ground for four, never over the top for six (`grounded` on the attempt,
+read by `resolveShot` and `resolveSurvive`), and skied and not caught it lands
 inside the rope and runs away for four (`flightOf`); version one's still goes
 for six either way. The
-swipe is judged the same in all three — the version is drawn after it, so
+swipe is judged the same in all four — the version is drawn after it, so
 nobody can time for it — and since the version now moves the score it is
 rolled off the innings' seed and the ball it has reached (`coverRoll`), never
 taken from the seed's own stream, which would move every ball after it: the
 same ball plays the same version for everybody on that seed, rivals
-included. `?coverv=1`, `2` or `3` asks for one, and is practice. `cover-drive.html` is both strokes in every
-version on their own, built into one page by
+included. `?coverv=1` to `4` asks for one, and is practice. `cover-drive.html`
+is every stroke on its own, built into one page by
 `scripts/cover-drive-artifact.mjs`.
 
 ## The on drive
@@ -1834,13 +1859,27 @@ curved back of the blade lies against it; nothing turns it while it is held,
 and it settles into the guard on the way home. The six it replaced reached
 both arms for the sky and turned the bat a full turn in his hands coming home. `cover-drive.html` has both beside the cover strokes.
 
-## The straight six, version two
+## The straight six
 
-The lofted straight drive comes in two versions, three in ten and seven in ten
+The lofted straight drive comes in two versions, seven in ten and three in ten
 (`LOFT_ODDS`, `loftVersionOf` off the innings' seed and the ball, mixed apart
 from the cover strokes' roll), and both are the same six: only the picture
-changes. Version one (`STRAIGHT_LOFT`) is the finish over the front shoulder it
-always was. Version two (`STRAIGHT_LOFT_V2`, its clock `LOFT_V2_CLOCK`) is
+changes. Version one (`src/entities/lofted.ts`, `LOFTED_STRAIGHT` in
+`Batter.ts`) is Astra's study of a six hit back over the bowler (branch
+`codex/lofted-straight`), and took the place of the finish over the front
+shoulder it used to be. It is a `StudyStroke`, as the flick's two sixes are: on
+its own clock from the swipe, 240 ms to the ball and 1250 to his guard. He
+loads low, plants, drives a vertical bat through the ball with the back knee
+almost down, then takes both hands above the helmet with the blade level down
+the pitch and holds it, the back toe where it was. From the load on, a stock
+ball on middle is played pose for pose as the study has it, its head lift
+included (`Fit.headLift`); only the way out of and back into his guard is the
+game's. Off that line the whole of him goes across with the ball, and to a
+fuller ball or a yorker the hands go down (`loftedMeeting`). The hips start
+home with the back foot's step: any later and the back leg stretched at a ball
+on off. `tests/lofted-straight.test.ts` holds it, and
+`node scripts/straight-drive-clearance.mjs --loft` sweeps it mesh against mesh.
+Version two (`STRAIGHT_LOFT_V2`, its clock `LOFT_V2_CLOCK`) is
 built from Kohli's six over the bowler's head at Adelaide, side on and from
 behind the bowler: a long stride, the front foot planted before the bat
 arrives with the head over the knee and the back foot left behind; a straight
@@ -1855,9 +1894,67 @@ holds that a long while, low on the bent front leg with the back foot on its
 toe, then brings the bat home down the line into his guard. The face
 rides the handle from the ball (`riding`). The swing's version argument is the
 cover strokes' for them and the loft's for this (`Game.shoot`); `?loftv=1` or
-`2` asks for one, and is not practice, since the six is the same. It is
+`2` asks for one, and is not practice, since the six is the same; with
+`?straight=1`, which is, any swipe not badly mistimed is taken as perfect, so
+every ball is the six. It is
 `loftedV2` in the batter tests' `PLAYS` (`lofted` is version one), and
-`cover-drive.html` has it as Straight six.
+`cover-drive.html` has both as Straight six v1 and v2.
+
+## The straight drive, version two
+
+The straight drive along the ground comes in two versions, two in ten and
+eight in ten (`STRAIGHT_ODDS`, `straightVersionOf` off the innings' seed and
+the ball with a constant of its own), and both are the same four: only the
+picture changes. Version one is the classic (`STROKES.STRAIGHT`). Version two
+(`STRAIGHT_DRIVE_V2`, its clock `STRAIGHT_V2_CLOCK`) is Astra's study of
+Tendulkar's drive (the branch `codex/straight-drive-v2`, its own clock 0 to 1350
+ms with the ball at 420), read from the two recordings the owner sent, the
+World Cup final in 2011 from behind the bowler and Trent Bridge in 2011 side on
+in slow motion, and brought onto the game's clock (`studyTime`): the study's
+pick-up to the ball is the swing's 110 ms, the ball to its guard the other 830.
+The game's guard is close to the study's pick-up, so the swing goes straight
+to the plant, at 56 ms, with the front boot floated on the way; given the
+study's pick-up as a key as well, a third of its time to the plant whipped the
+elbows past the batter tests' speed. The front foot is planted as the blade
+passes level and stays there, and the back foot pivots on its toe (carried
+across with him at a ball off the stumps, as every drive's is). The hands lead
+the bat down close to the pad and the ball is met beside the front pad, under
+his eyes, `STRAIGHT_V2_MEETS_AT` (36 cm) further down the pitch than the classic
+meets it and judged the same: the bat vertical to the bowler, its handle 6
+degrees ahead of the blade side on, the top elbow high, the back heel still
+down. Then the arms lift it up the line, the face to the bowler and the heel
+peeling up only now, to a compact high finish at 302: the gloves by the helmet,
+the toe 39 degrees forward of vertical and below the hands, no wrap. Held to
+530, lowered, gathered with the front foot drawn back, and home at 940.
+
+Every key gives the blade's whole rotation (`straightBlade`, the study's way of
+authoring it), so `apply` leaves its face alone from the swing until it is home,
+starting from the bat as it was drawn when the swing began (`swingBat`) and
+ending on the guard as `apply` draws it at rest. The study's fit of the hands
+(`STRAIGHT_V2_FIT`: wrist sockets 93 mm off the handle, a narrower top-elbow
+opening) is eased in with the swing and out on the way home (`straightFit`).
+Its head is not: the study drew his head and helmet at 85% and 18 mm higher,
+which would be a visible change in the game. `scripts/straight-drive-clearance.mjs`
+is the study's mesh-against-mesh sweep (66 pairs of rendered surfaces, every
+millisecond, off, middle and leg) on the game's batter: nothing crosses that
+does not already cross with him stood in his guard (the helmet with the chest
+and the front shoulder, the handle with the bottom cuff), except the helmet
+with both upper arms from the lift through the hold (`KNOWN`), which the study
+cleared only with the smaller head; moving the hands or standing him up made
+it worse. The classic drive has more crossings by the same sweep.
+
+It is asked of the swing as version 3 (`straightSwing`; 2, every caller's
+default, is the classic), so a replay, the reel, the Dressing Room and the
+previews that swing a straight drive without a version still play the classic.
+`?sdv=1` or `2` asks for one, and is not practice; with `?straight=1` every
+ball is the straight drive's own, for looking at it. It is `straight2` in the
+batter tests' `PLAYS` and takes every shared check there except the long-armed
+drives' "one arm straight through the ball", its finish being compact.
+`cover-drive.html` has it as Straight drive v2, and `stroke-versions.html` is
+the same viewer opened on every version of the straight drive, both along the
+ground, both sixes and the straight charge, and every version of the flick
+(`node scripts/cover-drive-artifact.mjs out.html stroke-versions.html` builds
+it into one file).
 
 ## The hook
 
@@ -1937,11 +2034,29 @@ and in Survival;
 ## The pull
 
 The pull (`this.pulling`: the leg-side input at a ball met above
-`PULL_HEIGHT`) comes in two versions (`PullVersion`), each played half the
-time (`PULL_ODDS`, `pullVersionOf` off the innings' seed and the ball, mixed
-apart from the cover strokes' and the loft's rolls), both scored the same;
-`?pullv=1` or `2` asks for one and is not practice. The swing's version
-argument is the pull's for the leg-side input (`Game.shoot`). Both were built
+`PULL_HEIGHT`) comes in three versions (`PullVersion`), played by the owner's
+odds: twenty in a hundred, forty and forty (`PULL_ODDS`, `pullVersionOf` off
+the innings' seed and the ball, mixed apart from the cover strokes' and the
+loft's rolls), all scored the same; `?pullv=1`, `2` or `3` asks for one and is
+not practice, and `?pull=1` bowls the bouncer on middle stump every ball, any
+fair swipe perfect, which is. The swing's version argument is the pull's for
+the leg-side input (`Game.shoot`), version three asked for as four
+(`pullSwing`), since three there is the back-foot flick.
+
+Version three (`src/entities/pull.ts`) is Astra's study, a `StudyStroke` on its
+own clock as the cover drives' are. Every pose from the top of the backlift is
+the study's (`tests/cross-studies.test.ts`); two things are the game's. The
+study's ball is outside off stump, which here is hooked, so the ball is met
+sixteen milliseconds later in the same swing, where the middle of the blade is
+on middle stump at the height the game's bouncer comes at (`PULL_CLOCK.meet`,
+`PULL_V3_MEETS_AT`), rather than all of him moved a foot across to it. And the
+clock is hurried (`src/entities/studyClock.ts`): 200 ms to the ball and 1350 to
+home, as version two's, where the study takes 568 and 2070. The helmet is full
+size, so it sits a little higher than the study's and goes 12 mm further
+forward in the wrap, clear of the blade. `node
+scripts/straight-drive-clearance.mjs --pull3` sweeps it mesh against mesh.
+
+Versions one and two were built
 from a net session filmed from the bowler's end, square on the off side and
 close on the arms.
 
@@ -2117,6 +2232,75 @@ Scored as version two is (`flicked`, `FLICK`): four at the most. It is
 `flick3` in the batter tests' `PLAYS` and shared checks, with
 `describe('the flick, version three')`; `tests/flick.test.ts` holds the
 length rule; `cover-drive.html` has it (`?stroke=flick3`).
+
+## The Supla shot: version one of the flick, for six
+
+Version one of the flick is two pictures: for four or less the flick it always
+was, untouched, and hit for six the Supla shot (`src/entities/supla.ts`) or, half the
+time, the pick-up below,
+Astra's rig (the branch `codex/supla-shot`) read frame by frame from a clip
+filmed at the bowler's end. The owner's rule is that the runs pick the rig, so
+`suplaShot` in `ShotResolver.ts` reads the score's own rule before the score is
+made, as `loftedDrive` does for the straight six: middled (PERFECT, on the
+mode's own grade) on a line a flick suits, and in a Test only `inTheSlot`.
+`tests/supla-shot.test.ts` holds the two together over real balls in both
+resolvers: a six off version one is always one of the two, and either is always six. The score itself is not touched. Not in the tutorial.
+
+It is asked of the swing as a flick swung `lofted`, which every path that
+plays a swing back already carries (the scene, a replay, a Knockout room).
+The back boot goes across, he dips and cocks the bat, whips it through the
+ball with the wrists, wraps it behind the helmet and only then hops onto a
+wider stance. From the top of the backlift on every pose, foot and elbow is the
+study's at the study's own speed (120 ms to the ball, 230 more to the wrap,
+1620 in all from the swipe); it wants 540 ms before that, and gets 120
+(`suplaTime`), since it can only begin at the swipe: the ball is met at 240, as
+the slog sweep's is. Three things are the game's. `suplaMeeting` takes the
+hands down to the game's ball, 44 cm down the pitch (`SUPLA_MEETS_AT`), which is
+at the thigh, the shin or, for a yorker, the toes on the full, where the clip's
+was at the hip: only the five keys round the ball move. `WRAP_CLEAR` takes the
+wrap 5 cm further off his head, because the study drew the head at 85% and at
+the game's size the blade came through the back of the helmet. And the study's
+fit of the hands, hips and elbows (`Fit`, handed to `apply`) is eased in and
+out. `node scripts/straight-drive-clearance.mjs --supla` is its mesh sweep:
+nothing but the helmet against the back arm, as the straight drive has.
+`?supla=1` bowls its ball every time and takes any fair swipe at it as perfect;
+practice. `stroke-versions.html` has it beside the flick.
+
+## The pick-up six: the flick's other six
+
+Half of version one's sixes are the Supla shot and half the pick-up
+(`src/entities/pickup.ts`; `FlickSix`, `FLICK_SIX_ODDS` and `flickSixOf` in
+`Batter.ts`, rolled off the seed and the ball as the other versions are), as the
+owner asked. Only the picture differs: `suplaShot` still says when a flick is a
+six, and `Game.flickSix` which of the two it is. It is asked of the swing as a
+flick swung `lofted` at `version` 2, the Supla shot at 1 (`FLICK_SIXES`).
+
+It was read from a clip of Rohit Sharma's off Willey at Bristol in 2018, one
+ball shown three times: the bowler's end at full speed gives the time, the leg
+side in slow motion (a frame is 8 ms) how far down the pitch everything is, and
+the view from behind the stumps how far across. A long stride planted 128 ms
+before the ball, the bat upright at the ball 62 cm down the pitch
+(`PICKUP_MEETS_AT`) with his head over to off, both arms long after it, the back
+shin level behind him at +248, the hands held in front of his face at +352 with
+the blade across the front of the helmet, never wrapped, and the back foot down
+in front of him at +528 (`PICKUP`). The clip has him run on; the two steps home
+are authored. The ball is met at 240 ms from the swipe, as the Supla shot's is.
+`pickupMeeting` takes the five keys round the ball to the game's own, and the
+back boot's ankle is kept within the leg's length of the hip (`LEG`), so it is
+drawn along rather than stretched. The hands are held further from his face than
+the clip has them, since the game's helmet is bigger than a man's.
+`node scripts/straight-drive-clearance.mjs --pickup` is its mesh sweep, and
+`tests/pickup-six.test.ts` holds the odds and the shape. `?pickup=1` is its
+drill, as `?supla=1` is the other's.
+
+Off the spinner it is another bargain, as the owner asked: never the Supla shot,
+always the pick-up, and four rather than six (`pickupFour`, beside `suplaShot`
+in `ShotResolver.ts`, read by the rig, the Blast and the Test alike). The
+outcome is marked `pickedUp`: it clears the infield, pitches and runs away
+(`flightOf`), and Super10's field does not stop it. It is a rare ball, his leg
+break finishing on the stumps or down leg with the meter not full, since the
+rest of his are swept, slog-swept or pulled. Version two of the flick is still
+one in four there. `?pickup=spin` bowls that ball every time.
 
 ## Alive in his guard
 
@@ -2689,7 +2873,20 @@ mode, and is practice. It is `lateCut` in the batter tests' `PLAYS`, and
 
 ## The slog sweep
 
-The slog sweep (`SLOG_SWEEP`, its clock `SLOG_CLOCK`, in
+It comes in two versions, three in ten and seven, scored the same (`SLOG_ODDS`,
+`slogVersionOf`); `?slogv=1` or `2` asks for one and is not practice, and
+`?slog=1` bowls its ball every time with the meter full, any fair swipe
+perfect, which is. Version two (`src/entities/slog.ts`) is Astra's study: down
+on a planted back knee, the chest turned right round over it and the bat
+wrapped behind the helmet. It is asked of the swing as version four
+(`slogSwing`), and is brought on to the game's ball as the pull's version three
+is: met seventeen milliseconds after the study's, where its own swing brings
+the blade up to the spinner's height (`SLOG_V2_CLOCK.meet`,
+`SLOG_V2_MEETS_AT`), all of him going across for the line, on a clock hurried
+to version one's 240 ms and 1340. Its trousers are cut for the lunge
+(`Fit.backKnee`, `ConnectedTrousers.update`). `--slog2` sweeps it.
+
+Version one (`SLOG_SWEEP`, its clock `SLOG_CLOCK`, in
 `src/entities/Batter.ts`) is the meter's stroke at the spinner, rebuilt from
 a broadcast recording in three angles. A long lunge down the pitch, the bat
 high behind the back shoulder, then down behind him and through flat out in
@@ -4206,8 +4403,9 @@ he gathered as for an edge.
 Which balls (`qualifies`): a stroke on `REPLAY_STROKES` — the cover drive,
 the pull (the hook and the pull off the spinner with it), the square cut (at
 pace or off the spinner), the late cut, the two scoops, the lofted straight
-drive in either version (`straight`), the on drive's six (`on`), the flick
-versions two and three (off the back foot), the back-foot punch (`punch`),
+drive in either version (`straight`), the on drive's six (`on`), the straight
+drive along the ground in its version two (`drive`), the flick
+versions two and three (off the back foot), the Supla shot (`supla`), the pick-up six (`pickup`), the back-foot punch (`punch`),
 the helicopter (`heli`, from the bowler's end and low at mid-on, the cut
 to the field once the bat is round and out to the off side), the orthodox sweep, the slog sweep and the charge — for four or six however
 it was timed, short of a miss; the lofted drives and the charge are only
@@ -4216,9 +4414,11 @@ that still went for four or six is replayed too (`mistimed`, from above:
 `keepForReplay` names it, the owner wanting the camera on those as well).
 The meter's strokes are replayed for four as well: for six alone a scoop's
 replay was so rare the owner never saw one. Which one a ball was is decided
-in `Game.shoot` beside the swing it keeps (`stroke` on `Kept`); a well-timed
-drive along the ground down the ground and flick version one are not
-replayed. A batter bowled (`bowled`, played on, beaten
+in `Game.shoot` beside the swing it keeps (`stroke` on `Kept`); the classic
+straight drive and the on drive along the ground, well timed, and flick
+version one for four are not replayed. A new rig on a stroke that is not on
+the list is not either: the new straight drive and the Supla shot went live
+without theirs, and the owner had to ask where they were. A batter bowled (`bowled`, played on, beaten
 or leaving it) is replayed too, from the bowler's end: opened on the
 bowler's last strides (`BOWLED_LEAD`, his action wound on through the
 replay's frames), the ball seen all the way to the stumps, and held on the
@@ -4309,7 +4509,7 @@ drives a cover drive for four on `?cover=1&replay=1`, photographs the replay
 through and skips a second with a tap (`MODE=super10` for Super10,
 `MODE=marathon` for the Test Marathon, `ANGLE=<id>` for one camera, `DUE=1` for the replays a player would get
 rather than every one, `EXTRA=&…` for more of the link, `STROKE=pull` for the pull at a bouncer, `STROKE=straight` for the straight
-six, `STROKE=cut` for the square cut at `?latecut=1`'s ball, `STROKE=bowled`
+six, `STROKE=cut` for the square cut at `?latecut=1`'s ball, `STROKE=drive` for the new straight drive, `STROKE=supla` for the Supla shot, `STROKE=pickup` for the pick-up six, `STROKE=bowled`
 for late cuts at that ball until one is bowled, `STROKE=punch` for cover swipes at that ball until a back-foot punch goes
 for four). The lab has the
 straight six, the on drive's six, the flick, the sweep and the slog sweep

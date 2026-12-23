@@ -315,6 +315,8 @@ export function fieldRules(outcome: ShotOutcome, angle: number, field: FieldSet,
       ? { ...outcome, runs: 0, isWicket: true, wicketType: 'CAUGHT', aerial: true, quality: 0, feedback: 'CAUGHT!', stretched: true }
       : { ...outcome, runs: 4, aerial: true, feedback: 'FOUR!', stretched: true };
   }
+  // The pick-up off the spinner goes over them all: four, as the owner asked.
+  if (outcome.pickedUp) return outcome;
   const middled = outcome.timingGrade === 'PERFECT';
   const deep = nearest(field, angle, true), ring = nearest(field, angle, false);
   if (outcome.runs === 6) {

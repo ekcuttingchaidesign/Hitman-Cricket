@@ -20,7 +20,7 @@ import type { ShotOutcome, ShotType, TimingGrade, TimingSide, WicketType } from 
  */
 export interface HowSwing {
   shot: ShotType; charging: boolean; lofted: boolean; sweeping: boolean; levelled: boolean;
-  version: 1 | 2 | 3; meets: number; cutting: boolean; spinPulling: boolean; helicopter: boolean;
+  version: 1 | 2 | 3 | 4; meets: number; cutting: boolean; spinPulling: boolean; helicopter: boolean;
 }
 export interface BallHow {
   /** The stroke, or null for a ball left alone. */
@@ -93,9 +93,9 @@ export function readHow(raw: unknown, char: string | undefined): BallHow | null 
   let swing: HowSwing | null = null;
   if (told.s !== undefined) {
     if (!SHOTS.includes(told.s as ShotType)) return null;
-    const bits = within(told.f, 0, (1 << FLAGS.length) - 1, 0) | 0, version = within(told.v, 1, 3, 2) | 0;
+    const bits = within(told.f, 0, (1 << FLAGS.length) - 1, 0) | 0, version = within(told.v, 1, 4, 2) | 0;
     swing = {
-      shot: told.s as ShotType, version: (version === 1 || version === 3 ? version : 2), meets: within(told.m, -3, 3, 1),
+      shot: told.s as ShotType, version: (version === 1 || version === 3 || version === 4 ? version : 2), meets: within(told.m, -3, 3, 1),
       ...Object.fromEntries(FLAGS.map((flag, i) => [flag, !!(bits & 1 << i)])) as Record<typeof FLAGS[number], boolean>,
     };
   }

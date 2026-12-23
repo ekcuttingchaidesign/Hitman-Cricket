@@ -850,11 +850,11 @@ describe('the orthodox sweep', () => {
   });
 
   it('is not the stroke he plays at one turning away, if he times it', () => {
-    // He works it away instead, and it is scored as the leg-side stroke has
-    // always been scored: the six and the four are back, and so is the risk.
+    // He works it away instead: timed, the pick-up, four and never six off the
+    // spinner (`pickupFour`); a shade off, the four it always was, and the risk.
     for (const delta of [0, 60, 100]) expect(swept(away(), delta), `${delta}ms`).toBe(false);
     expect(played(away(), 0).sweptFlat).toBeUndefined();
-    expect(played(away(), 0).runs).toBe(6);
+    expect(played(away(), 0)).toMatchObject({ runs: 4, pickedUp: true });
     expect(played(away(), 60).runs).toBe(4);
   });
 
@@ -1249,24 +1249,22 @@ describe('the cover drive drill', () => {
 });
 
 describe('the versions of the cover strokes', () => {
-  it('are played four in ten, two in ten and four in ten', () => {
-    const counts = { 1: 0, 2: 0, 3: 0 };
+  it('are played four in ten, three in ten, one in twenty and one in four', () => {
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
     for (let i = 0; i < 1000; i++) counts[coverVersionOf((i + .5) / 1000)]++;
-    expect(counts).toEqual({ 1: 400, 2: 200, 3: 400 });
+    expect(counts).toEqual({ 1: 400, 2: 300, 3: 50, 4: 250 });
     expect(Object.values(COVER_ODDS).reduce((a, b) => a + b)).toBeCloseTo(1, 9);
   });
 
   it('are rolled the same for the same ball of the same innings, and near enough by the odds', () => {
-    const counts = { 1: 0, 2: 0, 3: 0 };
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
     for (let seed = 1; seed <= 40; seed++) for (let ball = 0; ball < 250; ball++) {
       const roll = coverRoll(seed, ball);
       expect(roll).toBeGreaterThanOrEqual(0); expect(roll).toBeLessThan(1);
       expect(coverRoll(seed, ball)).toBe(roll);
       counts[coverVersionOf(roll)]++;
     }
-    expect(counts[1] / 10000).toBeCloseTo(.4, 1);
-    expect(counts[2] / 10000).toBeCloseTo(.2, 1);
-    expect(counts[3] / 10000).toBeCloseTo(.4, 1);
+    for (const [version, odds] of Object.entries(COVER_ODDS)) expect(Math.abs(counts[Number(version) as 1 | 2 | 3 | 4] / 10000 - odds), `version ${version}`).toBeLessThan(.02);
     expect(coverRoll(7, 3)).not.toBe(coverRoll(8, 3));
   });
 
