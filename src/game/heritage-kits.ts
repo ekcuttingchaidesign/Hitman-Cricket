@@ -22,7 +22,7 @@ const bar = (x: number, w: number, colour: string): Mark => ({ shape: 'bar', x, 
 const piped = (colour: string, line: string): Mark[] => [bar(0, .05, line), bar(0, .03, colour)];
 const print = (heritage: HeritagePattern, rest: Partial<KitPrint>): KitPrint => ({ chest: [], back: [], heritage, ...rest });
 
-const WHITE = '#FFFFFF', GOLD = '#C9A64B', TEAL = '#0B4A52', INK = '#14121A', CORAL = '#E8506A';
+const WHITE = '#FFFFFF', GOLD = '#C9A64B', TEAL = '#0B4A52', INK = '#14121A', CORAL = '#E8506A', GOLD_THREAD = '#E9B93C';
 
 export const HERITAGE_KITS: readonly HeritageKit[] = [
   {
@@ -36,12 +36,12 @@ export const HERITAGE_KITS: readonly HeritageKit[] = [
     print: print({ kind: 'paving', stripe: '#A3143F', edge: '#F3C531' }, { number: '#F9D24A', numberEdge: '#0C2257', collar: { colour: '#F3C531', inner: '#A3143F' }, hem: { colour: '#F3C531', cuff: true, line: '#A3143F' }, leg: piped('#A3143F', '#F3C531') }),
   },
   {
-    id: 'late', name: 'Late Show', line: 'Plain red, with a black band down each arm, a white collar and white cuffs tipped in black.',
+    id: 'devils', name: 'Rage Devils', line: 'Plain red, with a black band down each arm, white collar and cuffs, and a thread of gold.',
     shirt: '#CF1020', helmet: INK, trousers: '#F6F3EC', trim: WHITE, number: WHITE, glow: '#FF5A5A', guard: 'sterling', back: '7',
     print: print({ kind: 'knit', dark: '#C60E1E' }, {
-      chest: [{ shape: 'bar', x: 0, y: .39, w: .042, h: .13, lean: 0, colour: WHITE }, { shape: 'bar', x: 0, y: .39, w: .03, h: .124, lean: 0, colour: INK }],
-      number: WHITE, numberEdge: INK, collar: { colour: WHITE, edges: ['#CF1020', INK] }, hem: { colour: WHITE, cuff: true, ring: '#CF1020', tip: INK },
-      shoulder: [{ to: 1.2, colour: INK }, { to: 1.45, colour: WHITE }, { to: 1.85, colour: '#CF1020' }, { to: 2.1, colour: WHITE }],
+      chest: [{ shape: 'bar', x: 0, y: .39, w: .042, h: .13, lean: 0, colour: WHITE }, { shape: 'bar', x: 0, y: .39, w: .03, h: .124, lean: 0, colour: INK }, { shape: 'bar', x: 0, y: .386, w: .008, h: .116, lean: 0, colour: GOLD_THREAD }],
+      number: WHITE, numberEdge: INK, collar: { colour: WHITE, edges: ['#CF1020', INK] }, hem: { colour: WHITE, cuff: true, ring: GOLD_THREAD, tip: INK },
+      shoulder: [{ to: .16, colour: GOLD_THREAD }, { to: 1.2, colour: INK }, { to: 1.45, colour: WHITE }, { to: 1.85, colour: '#CF1020' }, { to: 2.1, colour: WHITE }],
       leg: [bar(0, .085, '#CF1020'), bar(0, .055, INK)],
     }),
   },
