@@ -2,7 +2,7 @@
  * The heritage kits' all-over patterns (`HERITAGE_KITS` in
  * `src/game/heritage-kits.ts`), painted by `paintKitPrint` under everything
  * else on the shirt. Each is one idea drawn round the whole shirt and down
- * both sleeves: a street's wavy paving, shadow ribs, a mill's gingham, a
+ * both sleeves: scales climbing from a hem, a street's wavy paving, shadow ribs, a mill's gingham, a
  * cut across stripes, powder off the shoulders, strings struck, a tailor's
  * check.
  * Drawn from a seed of their own, so a kit is the same every time.
@@ -13,6 +13,7 @@
  * goes round repeats a whole number of times, so it meets itself.
  */
 export type HeritagePattern =
+  | { kind: 'mail'; scale: string; line: string; pop: string; side: string; pipe: string }
   | { kind: 'ribs'; dark: string }
   | { kind: 'paving'; stripe: string; edge: string }
   | { kind: 'gingham'; dark: string; cross: string }
@@ -50,6 +51,28 @@ function ribs(ctx: Ctx, across: number, tall: number, dark: string) {
     const x = (i + o) * step, top = tall - .075 - .05 * Math.abs(Math.cos(x / across * TAU));
     shape(ctx, [[x, -.02], [x + w * step, -.02], [x + w * step, top], [x, top]], dark);
   }
+}
+
+/**
+ * The cuffs' scales climbing the shirt from its hem: packed at the foot,
+ * turning from `colour` to `pop` as they shrink away into the white. A royal
+ * robe's ermine was tried here and read as Christmas trees, and scales
+ * dropped at random as crumbs.
+ */
+function mail(ctx: Ctx, across: number, count: number, top: number, colour: string, edge: string, pop: string) {
+  const step = across / count, row = step * .52, rows = Math.round(top / row);
+  for (let j = rows; j >= -1; j--) for (let i = 0; i < count; i++) {
+    const t = Math.max(0, j) / rows, size = step * .56 * (1 - .72 * Math.max(0, (t - .45) / .55));
+    round(across, (i + (j & 1 ? .5 : 0)) * step, step, x => {
+      ctx.beginPath(); ctx.ellipse(x, j * row, size, size * 1.05, 0, 0, TAU);
+      ctx.fillStyle = t > .5 ? pop : colour; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = step * .085; ctx.stroke();
+    });
+  }
+}
+
+/** A panel under each arm, from the hem to the armhole, piped down both edges. */
+function sides(ctx: Ctx, across: number, tall: number, colour: string, pipe: string) {
+  for (const x of [across / 4, across * 3 / 4]) for (const [w, c] of [[.037, pipe], [.026, colour]] as const) shape(ctx, [[x - w, -.02], [x + w, -.02], [x + w, tall], [x - w, tall]], c);
 }
 
 /** Gingham: equal bands of shadow both ways, a deeper square where they cross. */
@@ -148,6 +171,8 @@ export function paintHeritage(ctx: Ctx, p: HeritagePattern, part: 'torso' | 'sle
   switch (p.kind) {
     // The body alone: the shoulders and the sleeves are plain cloth.
     case 'ribs': if (body) ribs(ctx, across, tall, p.dark); break;
+    // The body alone: the sleeves have their cuffs.
+    case 'mail': if (body) { mail(ctx, across, 24, .165, p.scale, p.line, p.pop); sides(ctx, across, tall, p.side, p.pipe); } break;
     case 'paving': paving(ctx, across, tall, body ? 8 : 4, p.stripe, p.edge, !body); break;
     case 'gingham': gingham(ctx, across, tall, body ? 26 : 12, p.dark, p.cross); break;
     case 'cut': cut(ctx, across, tall, body ? 14 : 6, p.stripe, p.blade, body ? .015 : -.4, body ? .19 : -.4); break;

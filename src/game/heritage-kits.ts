@@ -22,13 +22,13 @@ const bar = (x: number, w: number, colour: string): Mark => ({ shape: 'bar', x, 
 const piped = (colour: string, line: string): Mark[] => [bar(0, .05, line), bar(0, .03, colour)];
 const print = (heritage: HeritagePattern, rest: Partial<KitPrint>): KitPrint => ({ chest: [], back: [], heritage, ...rest });
 
-const WHITE = '#FFFFFF', GOLD = '#C9A64B', TEAL = '#0B4A52', INK = '#14121A';
+const WHITE = '#FFFFFF', GOLD = '#C9A64B', TEAL = '#0B4A52', INK = '#14121A', CORAL = '#E8506A';
 
 export const HERITAGE_KITS: readonly HeritageKit[] = [
   {
-    id: 'majesty', name: 'His Majesty', line: 'Clean white, with deep teal scales at the collar and cuffs and coral over the shoulders.',
+    id: 'majesty', name: 'His Majesty', line: 'Clean white, with green scales climbing from the hem and turning pink as they go.',
     shirt: '#FBFAF7', helmet: TEAL, trousers: '#FBFAF7', trim: TEAL, number: TEAL, glow: '#5FC7C4', guard: 'sterling', back: '7',
-    print: { chest: [], back: [], number: TEAL, collar: { colour: TEAL, inner: '#E8506A' }, hem: { colour: TEAL, cuff: true, scales: '#1C6C74' }, shoulder: '#E8506A', leg: piped(TEAL, '#E8506A') },
+    print: print({ kind: 'mail', scale: '#0E6E70', line: '#FBFAF7', pop: CORAL, side: '#0E5F65', pipe: CORAL }, { number: TEAL, numberEdge: CORAL, collar: { colour: TEAL, inner: CORAL }, hem: { colour: TEAL, cuff: true, scales: '#2A8C8E', line: CORAL }, shoulder: CORAL, leg: [bar(0, .085, CORAL), bar(0, .055, '#0E5F65')] }),
   },
   {
     id: 'rambla', name: 'La Rambla', line: 'Blue and garnet stripes that sway like the wavy paving of the street they are named after.',
@@ -36,7 +36,7 @@ export const HERITAGE_KITS: readonly HeritageKit[] = [
     print: print({ kind: 'paving', stripe: '#A3143F', edge: '#F3C531' }, { number: '#F9D24A', numberEdge: '#0C2257', collar: { colour: '#F3C531', inner: '#A3143F' }, hem: { colour: '#F3C531', cuff: true, line: '#A3143F' }, leg: piped('#A3143F', '#F3C531') }),
   },
   {
-    id: 'loom', name: 'Power Loom', line: 'Red gingham off a cotton mill, with a black collar and a black helmet.',
+    id: 'loom', name: 'Checkmate', line: 'Red check from collar to cuff, with a black collar and a black helmet.',
     shirt: '#DB2A23', helmet: INK, trousers: '#F6F3EC', trim: INK, number: WHITE, glow: '#FF5A5A', guard: 'sterling', back: '7',
     print: print({ kind: 'gingham', dark: '#B51F1B', cross: '#8A1513' }, { number: WHITE, numberEdge: INK, collar: { colour: INK }, leg: piped('#DB2A23', INK) }),
   },
