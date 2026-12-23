@@ -1999,9 +1999,9 @@ export function pullVersionOf(seed: number, ball: number): PullVersion {
   const roll = coverRoll(seed ^ 0x2c9e4a7, ball);
   return roll < PULL_ODDS[1] ? 1 : roll < PULL_ODDS[1] + PULL_ODDS[2] ? 2 : 3;
 }
-/** The slog sweep's two versions: one up over his head (`SLOG_SWEEP`), two Astra's study, turned right round over the knee (`slog.ts`). Half each, scored the same. */
+/** The slog sweep's two versions: one up over his head (`SLOG_SWEEP`), two Astra's study, turned right round over the knee (`slog.ts`). The owner's odds, scored the same. */
 export type SlogVersion = 1 | 2;
-export const SLOG_ODDS: Record<SlogVersion, number> = { 1: .5, 2: .5 };
+export const SLOG_ODDS: Record<SlogVersion, number> = { 1: .3, 2: .7 };
 export function slogVersionOf(seed: number, ball: number): SlogVersion {
   return coverRoll(seed ^ 0x7a41e93, ball) < SLOG_ODDS[1] ? 1 : 2;
 }

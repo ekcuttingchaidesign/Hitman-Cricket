@@ -241,7 +241,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Stride', studyMoment(SLOG_V2_CLOCK, SLOG_STUDY.load)], ['Down', studyMoment(SLOG_V2_CLOCK, SLOG_STUDY.drop)], ['Contact', SLOG_V2_CONTACT_MS], ['Through', studyMoment(SLOG_V2_CLOCK, 670)], ['Round', studyMoment(SLOG_V2_CLOCK, 758)], ['Wrap', studyMoment(SLOG_V2_CLOCK, SLOG_STUDY.wrap)], ['Finish', studyFinish(SLOG_V2_CLOCK)], ['Unwrap', studyMoment(SLOG_V2_CLOCK, 1620)], ['Home', studyMoment(SLOG_V2_CLOCK, 2020)]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .016 },
     facts: ['spinner, on the stumps', `${SLOG_V2_TOTAL_MS} ms`],
-    note: 'Version two, half the time: Astra\'s study of the slog sweep, read frame by frame from a slow replay. A long stride down the pitch and down on the back knee, the bat high behind the back shoulder; the hands lead the blade past the front pad and the ball is met at 240 ms, well out in front. Then the chest turns right round over the planted knee as the front toe comes up, and the blade wraps behind his helmet with both hands high, held. Every pose from the knee going down on is the study\'s own, at its own speed from the ball to the finish; the wait for the ball, the hold and the way home are quicker than the study\'s, to sit beside version one. The meter\'s stroke, and scored exactly as version one.',
+    note: 'Version two, seven times in ten: Astra\'s study of the slog sweep, read frame by frame from a slow replay. A long stride down the pitch and down on the back knee, the bat high behind the back shoulder; the hands lead the blade past the front pad and the ball is met at 240 ms, well out in front. Then the chest turns right round over the planted knee as the front toe comes up, and the blade wraps behind his helmet with both hands high, held. Every pose from the knee going down on is the study\'s own, at its own speed from the ball to the finish; the wait for the ball, the hold and the way home are quicker than the study\'s, to sit beside version one. The meter\'s stroke, and scored exactly as version one.',
   },
   slog: {
     label: 'Slog sweep v1', shot: 'LEG', charging: false, single: true, sweeping: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ + SLOG_MEETS_AT },
@@ -249,7 +249,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Lunge', SLOG_CLOCK.lift], ['Down', SLOG_CLOCK.down], ['Contact', SWEEP_CONTACT_MS], ['Through', SLOG_CLOCK.through], ['Carry', SLOG_CLOCK.carry], ['Over', SLOG_CLOCK.over], ['Finish', SLOG_CLOCK.finish], ['Home', SLOG_CLOCK.up + SLOG_HOLD_MS]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .016 },
     facts: ['spinner, on the stumps', `${STROKE_DURATION_MS + SLOG_HOLD_MS} ms`],
-    note: 'Version one, half the time: the slog sweep, the meter\'s stroke at the spinner: a long lunge down the pitch onto the back knee, the bat high behind the back shoulder, then down and through flat out in front of the front pad, the arms long, and on round over the leg side and behind his head.',
+    note: 'Version one, three times in ten: the slog sweep, the meter\'s stroke at the spinner: a long lunge down the pitch onto the back knee, the bat high behind the back shoulder, then down and through flat out in front of the front pad, the arms long, and on round over the leg side and behind his head.',
   },
   cover: {
     label: 'Cover drive', shot: 'COVER_LONG_OFF', charging: false, ball: { x: LINE_X.OFF, y: .54, z: GAME.contactZ },

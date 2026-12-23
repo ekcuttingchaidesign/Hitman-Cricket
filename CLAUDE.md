@@ -2783,7 +2783,7 @@ mode, and is practice. It is `lateCut` in the batter tests' `PLAYS`, and
 
 ## The slog sweep
 
-It comes in two versions, half each and scored the same (`SLOG_ODDS`,
+It comes in two versions, three in ten and seven, scored the same (`SLOG_ODDS`,
 `slogVersionOf`); `?slogv=1` or `2` asks for one and is not practice, and
 `?slog=1` bowls its ball every time with the meter full, any fair swipe
 perfect, which is. Version two (`src/entities/slog.ts`) is Astra's study: down

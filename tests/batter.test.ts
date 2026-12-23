@@ -772,16 +772,16 @@ describe('the pull', () => {
     // and turned on round until his back is to the bowler.
     expect(at(720).pose.yaw).toBeLessThan(-2.5);
   });
-  it('plays the pull\'s versions by the owner\'s odds and the slog sweep\'s half each, the same ball the same way every time', () => {
+  it('plays the pull\'s versions by the owner\'s odds and the slog sweep\'s, the same ball the same way every time', () => {
     const pulls = [0, 0, 0], slogs = [0, 0]; let n = 0;
-    expect(PULL_ODDS).toEqual({ 1: .2, 2: .4, 3: .4 }); expect(SLOG_ODDS).toEqual({ 1: .5, 2: .5 });
+    expect(PULL_ODDS).toEqual({ 1: .2, 2: .4, 3: .4 }); expect(SLOG_ODDS).toEqual({ 1: .3, 2: .7 });
     for (let seed = 1; seed < 200; seed++) for (let ball = 0; ball < 60; ball++) {
       n++; pulls[pullVersionOf(seed * 7919, ball) - 1]++; slogs[slogVersionOf(seed * 7919, ball) - 1]++;
       expect(pullVersionOf(seed * 7919, ball)).toBe(pullVersionOf(seed * 7919, ball));
       expect(slogVersionOf(seed * 7919, ball)).toBe(slogVersionOf(seed * 7919, ball));
     }
     [.2, .4, .4].forEach((odds, i) => expect(Math.abs(pulls[i] / n - odds), `pull ${i + 1}`).toBeLessThan(.03));
-    slogs.forEach((many, i) => expect(Math.abs(many / n - .5), `slog ${i + 1}`).toBeLessThan(.03));
+    [.3, .7].forEach((odds, i) => expect(Math.abs(slogs[i] / n - odds), `slog ${i + 1}`).toBeLessThan(.03));
   });
   it('swings version one\'s bat as version two does, without the turn', () => {
     // The first build's body, standing where he hit it, with the bat swung
