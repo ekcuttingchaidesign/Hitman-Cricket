@@ -66,6 +66,8 @@ describe('every switch the game reads', () => {
     follow: 'the batter\'s follow-through turned off: his trunk, hips and head settling after a stroke, only how he is drawn',
     day: 'the time of day an innings is lit as, morning to evening: only the light, no ball is bowled differently',
     polish: 'the picture\'s finish turned off: the dark under his boots, the light along his edges and the corners let fall away',
+    gfx: 'the shaded stands, the sectioned crowd, the joined parts and the sharper picture turned off: only how the ground is drawn',
+    sharp: 'how many pixels the ground is drawn at on a phone: only the picture',
     actions: 'what the batter does after a ball, on demand, at no ball and counting nothing',
     demo: 'made-up rows on the boards, in this browser only',
     feedback: 'the feedback sheet',

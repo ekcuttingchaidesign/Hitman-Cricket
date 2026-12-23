@@ -99,8 +99,8 @@ export function skyline(anisotropy: number) {
 export const SCREEN = { width: 11.5, height: 4.3, bottom: EAVES + 1.85, z: CENTRE_Z + 37.6 } as const;
 
 /** Builds the arena's stands onto `world`; the rest of it is `Arena`, which `GameScene` hangs in its own frame. */
-export function arenaStands(world: THREE.Object3D, screen = true): StadiumLights {
-  const lights = stadium(world, { towers: false, roofLamps: false, commentary: !screen, lively: true });
+export function arenaStands(world: THREE.Object3D, screen = true, fine = false): StadiumLights {
+  const lights = stadium(world, { towers: false, roofLamps: false, commentary: !screen, lively: true, fine });
   // The ring of fire's glow: one every few degrees, round the whole roof.
   for (let degrees = 0; degrees < 360; degrees += LAMPS.every) {
     const a = THREE.MathUtils.degToRad(degrees);

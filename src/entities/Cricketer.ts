@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { compactRigidParts } from './compactParts';
+import { JoinedParts } from './joinedParts';
 import { BendingLimb } from './BendingLimb';
 import { ConnectedJersey } from './ConnectedJersey';
 import { ConnectedTrousers } from './ConnectedTrousers';
@@ -441,6 +442,23 @@ export class Cricketer {
   private padUp = new THREE.Vector3();
 
   /**
+   * His head, hands, boots and trim in one mesh (`joinedParts.ts`), for the
+   * men the game draws a dozen of. Once he has everything he wears on: what
+   * is hidden now is left out. Only on the clean build, whose limbs are the
+   * clothes' business.
+   */
+  join() {
+    if (this.joined || !this.garments) return;
+    this.joined = new JoinedParts(this.root, [this.torso, this.hips, this.head, ...this.hands, ...this.legs.map(leg => leg.end), ...this.pads ?? []]);
+    const taken = new Set(this.joined.taken);
+    this.dressable = this.dressable.filter(mesh => !taken.has(mesh));
+  }
+  private joined?: JoinedParts;
+  private painted: (role: string) => THREE.MeshStandardMaterial | null = () => null;
+  /** The joined parts painted again off the kit he is in. */
+  repaint() { this.joined?.paint(this.painted); }
+
+  /**
    * Put the figure in a different kit.
    *
    * Survive is played in whites, and the alternative to this was building a
@@ -460,6 +478,7 @@ export class Cricketer {
       const role = mesh.userData.role as DressRole | undefined;
       if (role) mesh.material = swatch[role];
     }
+    this.painted = role => (swatch[role as DressRole] as THREE.MeshStandardMaterial | undefined) ?? null; this.repaint();
     if (this.garments) this.garments.jersey.mesh.material = [print ? printed(kit.shirt, print, 'shirt') : swatch.shirt, swatch.skin];
     if (this.garments && print) this.garments.trousers.mesh.material = printed(kit.trousers, print, 'trousers');
     if (this.garments) for (const sleeve of this.garments.sleeves) sleeve.mesh.material = [swatch.shirt, swatch.skin];
@@ -529,7 +548,7 @@ export class Cricketer {
     const trunk = new THREE.Quaternion().setFromUnitVectors(UP, spine.clone().applyQuaternion(roll)).multiply(trunkYaw);
     const chestForward = new THREE.Vector3(0, 0, 1).applyQuaternion(trunkYaw);
 
-    this.hips.position.copy(hip);
+    this.hips.position.copy(hip); this.joined?.around(hip);
     this.hips.quaternion.copy(hipYaw).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), pose.lean * .5));
     this.torso.position.copy(chest);
     this.torso.quaternion.copy(trunk);

@@ -4687,6 +4687,52 @@ not as the answer to the fielders' and the stadium's look. Looked at with close
 crops and measured off the pixels (the turf beside a boot about a quarter
 darker): by eye at a phone's size the boot's dark is soft enough to miss.
 
+## Drawing less, and drawing it sharper
+
+The owner asked whether the picture could go further without costing frames
+(23 December 2026). Measured, a phone was drawing six thousand spectators and
+seeing a tenth of them, and the men in the field were over a hundred draw
+calls of small parts; so those were cut, and what they freed was spent on
+sharpness and on shade in the stands. `?gfx=0` turns the lot off, for holding
+the two side by side, and is not practice. No full-screen pass, as before.
+
+- **The crowd in sections** (`src/scene/crowd.ts`, in `tests/crowd.test.ts`):
+  sixteen round the ring, body and head in one mesh, each dropped by three.js
+  when the camera drawing cannot see it. A replay's and the catch camera's own
+  view decides, so nobody is missing from any angle: seventy-two views were
+  held pixel for pixel against every section drawn. Each section is drawn once
+  before it may be dropped, so a replay's first look uploads nothing, and its
+  bounds are padded for people up out of their seats (`RISES`). A celebration
+  sends only the sections that got up (`Seating`).
+- **The men's small parts in one mesh** (`src/entities/joinedParts.ts`,
+  `Cricketer.join`): head, cap, hands, boots, trim, the keeper's gear, moved by
+  the rig's groups as bones, their colours in the vertices, one material for
+  every man. A change of kit makes a new buffer and never writes over the old
+  one. In a batter's moment each part goes grey exactly where the material it
+  stands for would have (`standsFor`, `repaint`; the grey itself is
+  `src/scene/mute.ts`): given a rule of its own it greyed an arm and left the
+  hand, or a shirt and left the cap. The batter is not joined.
+- **Shade in the stands** (`src/scene/shade.ts`): how much sky each corner of
+  the scenery and each seat sees, worked out once as the ground is built (a
+  tenth of a second or so on a desktop) and kept in the vertices, so the back
+  rows sit in the dark under a roof and it costs nothing a frame. Only
+  materials with no finish take it: the lamps, the lit walls and the sponsors'
+  boards stay as bright as they say. `SHADE` is how dark; at .42 and .85 the
+  back rows went to mud.
+- **Two pixels to one and a half on a phone** (`src/scene/sharpness.ts`, in
+  `tests/sharpness.test.ts`): a phone that drops frames at two goes back to one
+  and a half, and keeps it only if that is quicker (one held at thirty to save
+  its battery is not), remembered for a fortnight (`hitman-sharp-slow`). It
+  changes only between balls (`GameScene.between`, from READY), and a full
+  meter's ball is always at one and a half, its flash being read back off the
+  GPU. Under `?debug=1` it stays at one and a half, since software drawing is
+  slow at any size; `?sharp=2` (or `1.5`) holds one, and is not practice.
+
+A frame at the guard, shadows included, went from 207 draw calls to 139 at the
+stadium by day and 291 to 176 at the canopy by night, and from 491,000
+triangles to 274,000 at the stadium. That was counted in a headless browser:
+the frame rate on a phone is the owner's to read, on `?perf=1`.
+
 ## Shaders compiled before the first ball
 
 Every material in the scene is compiled when an innings has been dressed and

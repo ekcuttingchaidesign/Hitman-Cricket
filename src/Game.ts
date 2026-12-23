@@ -4106,6 +4106,7 @@ export class Game {
     else if (phase === 'READY' || phase === 'RESULT') this.freeHitTold = false;
     this.hud.phase(phase, this.isPrimed, this.specials);
     this.presence?.changed();
+    if (phase === 'READY') this.scene.between(this.charged);
     if (phase === 'READY' && this.marathon) this.tellLevel();
     if (phase === 'READY' && this.super10 && this.lesson < 0) this.super10Over(true);
     // As the bowler sets off: the surge's offer goes, the map goes back into

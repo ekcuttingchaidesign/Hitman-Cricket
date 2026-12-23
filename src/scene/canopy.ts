@@ -122,7 +122,7 @@ const SCREEN = { width: 9.2, height: 3.5, bottom: 8.35 } as const;
 const TOWERS = [[-21, 70], [21, 70], [-25, -46], [25, -46]] as const;
 const MAST = 22;
 
-export function canopyStands(world: THREE.Object3D): StadiumLights {
+export function canopyStands(world: THREE.Object3D, fine = false): StadiumLights {
   const warm = {
     wall: new THREE.MeshStandardMaterial({ color: CANOPY.wall, roughness: .9, emissive: 0xffd49a, emissiveIntensity: 0 }),
     soffit: new THREE.MeshStandardMaterial({ color: CANOPY.soffit, roughness: .85, emissive: 0x9c8466, emissiveIntensity: 0 }),
@@ -132,7 +132,9 @@ export function canopyStands(world: THREE.Object3D): StadiumLights {
   const spots: THREE.Vector3[] = [];
   // Glass that can be seen through: the boxes' balustrade and the decks', with the people behind them showing.
   const glass = new THREE.MeshStandardMaterial({ color: 0xcfe0ea, roughness: .15, metalness: .1, transparent: true, opacity: .3, depthWrite: false });
+  const roof = canopies(spots);
   const lights = stadium(world, {
+    fine, over: roof.meshes.map(mesh => mesh.geometry),
     commentary: false, towers: false, roofLamps: false, crowd: CROWD,
     section: (b, seat, frame) => tiers(b, seat, frame, span, spots),
     end: {
@@ -146,7 +148,6 @@ export function canopyStands(world: THREE.Object3D): StadiumLights {
       },
     },
   });
-  const roof = canopies(spots);
   roof.meshes.forEach(mesh => world.add(mesh));
   const screen = bigScreen();
   // The arena's city behind it, after dark only: by day the trees and the sky are what is behind the stands.

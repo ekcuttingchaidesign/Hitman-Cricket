@@ -46,6 +46,9 @@ const BROADCAST_HAZE = Math.hypot(BROADCAST.eye[1] - 1, BROADCAST.eye[2] - 1) - 
 import { facesBatter, type CameraId } from '../game/camera';
 import { batSheet } from '../entities/batSkins';
 import { Puff, type Burst } from './puff';
+import { muted, muting } from './mute';
+import { partsGlow, partsMaterial } from '../entities/joinedParts';
+import { SHARP, Sharpness, foundSlow, rememberSlow } from './sharpness';
 import { ContactShadows } from './polish';
 import { pushAt, type Contact } from '../game/contact';
 
@@ -55,20 +58,7 @@ const ARENA_FIREWORKS = { six: 3000, milestone: 4500 } as const;
 const KIT_GLOW = 0.32;
 /** Where a beaten ball runs out of steam: just short of the stumps. */
 const BEATEN_STOP = (GAME.releaseZ - 0.3) / (GAME.releaseZ - GAME.contactZ);
-/**
- * The world going quiet around a hundred.
- *
- * Everything but the batter drains towards grey for the second and a half he
- * holds the bat up, so the one thing left in colour is him. It is done inside
- * each material's own shader rather than as a pass over the finished frame: a
- * pass would grey him too, or need a second render to keep him out, and this
- * is one blend at the end of a shader that already runs. At nought it changes
- * nothing, which is every frame but these.
- */
-const MUTE = /* glsl */`
-  gl_FragColor.rgb = mix(gl_FragColor.rgb,
-    vec3(dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722))) * .80 + .04, uMute * .9);
-`;
+/** A material made to go grey with the rest of the ground: see `mute.ts`. */
 function mutable(material: THREE.Material, amount: { value: number }) {
   if (material.userData.mutable) return;
   material.userData.mutable = true;
@@ -76,9 +66,7 @@ function mutable(material: THREE.Material, amount: { value: number }) {
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     shader.uniforms.uMute = amount;
-    // At the very end of main, after tone mapping and the colour space: the
-    // grey is taken of the colour as it will be seen.
-    shader.fragmentShader = `uniform float uMute;\n${shader.fragmentShader.replace(/\}\s*$/, `${MUTE}}`)}`;
+    shader.fragmentShader = muted(shader.fragmentShader);
   };
   const key = material.customProgramCacheKey.bind(material);
   material.customProgramCacheKey = () => `${key()}|mute`;
@@ -246,6 +234,17 @@ export class GameScene {
   private dust = new Puff(); private chips = new Puff(); private dusted = false;
   /** The picture's finish (`polish.ts`): the dark under his boots and the corners let fall away. Off on `?polish=0`. */
   private readonly polished = new URLSearchParams(location.search).get('polish') !== '0';
+  /**
+   * The crowd drawn only where the camera looks and the stands shaded
+   * (`crowd.ts`, `shade.ts`), the men's small parts joined (`joinedParts.ts`)
+   * and the sharper picture they pay for (`sharpness.ts`). `?gfx=0` is all of
+   * it as it was.
+   */
+  private readonly fine = new URLSearchParams(location.search).get('gfx') !== '0';
+  private sharpness: Sharpness | null = null;
+  /** What the next frame is to be drawn at, once `between` has asked for a change. */
+  private sharpAsked = 0;
+  private drawnAt = 0;
   private contact = new ContactShadows();
   private readonly vignette = document.createElement('div');
   /** How far the camera pushes in on the ball just struck, in degrees, and the game's own field of view to come back to. */
@@ -397,7 +396,7 @@ export class GameScene {
   /** Painted once at start-up; the scene's traversal finds materials, not their maps. */
   private textures: THREE.Texture[] = [];
   /** How grey everything but the batter is: see `MUTE`. */
-  private mute = { value: 0 };
+  private readonly mute = muting;
   private celebratedAt = -Infinity;
   /** The stands on their feet for a boundary or a milestone; the stadium's only, the bowl has none. */
   private crowd?: CrowdCelebration;
@@ -408,7 +407,12 @@ export class GameScene {
     // Alpha, so a pass of him alone can be lifted off a clear background: see `cutout`.
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     const mobile = window.matchMedia('(pointer: coarse)').matches;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+    if (mobile && this.fine) {
+      // Under ?debug=1 it stays where it was: the checks draw in software, which no size makes quick.
+      const link = new URLSearchParams(location.search), named = Number(link.get('sharp')) || (link.get('debug') === '1' ? SHARP.low : 0);
+      this.sharpness = new Sharpness(devicePixelRatio, { slow: foundSlow(), held: named ? THREE.MathUtils.clamp(named, 1, 3) : null, found: rememberSlow });
+    }
+    this.renderer.setPixelRatio(this.sharpAsked = this.sharpness?.ratio ?? Math.min(devicePixelRatio, mobile ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -461,6 +465,7 @@ export class GameScene {
     this.bowlerHolder.add(this.bowler.root);
     this.world.add(this.batter.root, this.bowlerHolder, ...this.field.fielders.map(f => f.root), this.keeper.root);
     this.keeper.root.visible = false;
+    if (this.fine) for (const figure of [this.bowler.figure, this.keeper.figure, ...this.field.fielders.map(f => f.figure)]) figure.join();
     this.ball = new THREE.Mesh(SHAPES.ball, soft(BALL.blast.color, 0.34));
     this.ball.scale.setScalar(0.115); this.ball.castShadow = true; this.world.add(this.ball);
     (this.ball.material as THREE.MeshStandardMaterial).emissive.setHex(BALL.blast.glow);
@@ -506,6 +511,8 @@ export class GameScene {
     // while the ball is still in the air, and the eye wants to follow it.
     for (const mesh of [this.ball, ...this.trail, ...this.streak, ...this.fire]) [mesh.material].flat().forEach(m => his.add(m));
     this.greyable(this.scene);
+    // The joined parts are painted with which of them grey, which is only now decided.
+    for (const figure of [this.bowler.figure, this.keeper.figure, ...this.field.fielders.map(f => f.figure)]) figure.repaint();
     this.relight(); this.finish();
     // After the greying is wired, so a hundred never greys the swoosh.
     this.swish = this.createSwish();
@@ -717,7 +724,7 @@ export class GameScene {
     const group = new THREE.Group(); group.name = `Stands: ${name}`;
     this.world.add(group);
     const screen = screenFrom(location.search);
-    const lights = buildGround(name, group, { screen, rich: this.polished });
+    const lights = buildGround(name, group, { screen, rich: this.polished, fine: this.fine });
     const stands: Stands = { group, lamps: lights?.lamps ?? null, warm: lights?.warm ?? [] };
     if (name === 'arena') {
       this.arena = new Arena(this.scene, screen, this.anisotropy);
@@ -733,6 +740,7 @@ export class GameScene {
     if (lights) {
       stands.crowd = lights.createCrowd?.(this.reducedMotion);
       if (stands.crowd) this.textures.push(...stands.crowd.textures);
+      if (this.sharpness) stands.crowd?.sharpened(this.renderer.getPixelRatio() / SHARP.low);
       // A glow on every lamp the ground has, in its own group, so they go with it.
       const glow = glows(lights.roof, lights.towers, lights.spots);
       group.add(...glow.points); this.night.push(...glow.points); this.textures.push(glow.texture);
@@ -861,7 +869,7 @@ export class GameScene {
   /** Everything under `root` but him and the ball made greyable for his hundred: the scene at first, and stands built later. */
   private greyable(root: THREE.Object3D) {
     root.traverse(object => {
-      if (object instanceof THREE.Mesh) [object.material].flat().forEach(m => { if (!this.his.has(m)) mutable(m, this.mute); });
+      if (object instanceof THREE.Mesh) [object.material, object.userData.standsFor ?? []].flat().forEach(m => { if (!this.his.has(m)) mutable(m, this.mute); });
     });
   }
   private get lighting() { return this.now === 'night' && this.current === 'arena' ? ARENA_NIGHT : (this.polished ? RICH : LIGHTING)[this.now]; }
@@ -915,6 +923,20 @@ export class GameScene {
    * off the main thread (`compileAsync`, KHR_parallel_shader_compile) it does
    * so; elsewhere it is one wait at the start of the innings, not mid-ball.
    */
+  /**
+   * Between balls: how sharp the next one is drawn (`sharpness.ts`). `special`
+   * is a full meter. The change is made on the next frame, just before it is
+   * drawn, or the canvas would stand empty until then.
+   */
+  between(special: boolean) { if (this.sharpness) this.sharpAsked = this.sharpness.next(special); }
+  private sharpen() {
+    const now = performance.now(), gap = now - this.drawnAt; this.drawnAt = now;
+    // Not while the flash lifts him off the picture: that second is slow at any size, and is drawn at the small one.
+    if (!this.cut && this.renderer.getPixelRatio() === this.sharpness!.ratio) this.sharpness!.frame(gap);
+    if (this.sharpAsked === this.renderer.getPixelRatio()) return;
+    this.renderer.setPixelRatio(this.sharpAsked);
+    for (const { crowd } of this.built.values()) crowd?.sharpened(this.sharpAsked / SHARP.low);
+  }
   prewarm() {
     try {
       const renderer = this.renderer as THREE.WebGLRenderer & { compileAsync?: (scene: THREE.Object3D, camera: THREE.Camera) => Promise<unknown> };
@@ -1175,6 +1197,7 @@ export class GameScene {
    */
   private kitsUnderLights() {
     const night = this.now === 'night';
+    partsGlow.value = night ? KIT_GLOW : 0;
     const roots = [this.batter.root, this.bowler.root, ...this.field.fielders.map(f => f.root), this.keeper.root];
     for (const root of roots) root.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;
@@ -2300,6 +2323,7 @@ export class GameScene {
     this.mute.value = Math.max(muteAt(now - this.celebratedAt, this.celebratedFor), powerAt(now - this.poweredAt));
     this.batter.drape(); this.bowler.figure.drape(); if (this.keeper.root.visible) this.keeper.figure.drape();
     for (const fielder of this.field.fielders) if (fielder.root.visible) fielder.figure.drape();
+    if (this.sharpness) this.sharpen();
     if (this.cut) this.drawCutout();
     this.renderer.render(this.scene, this.camera);
     this.performanceReadout?.update(this.renderer);
@@ -2496,6 +2520,7 @@ export class GameScene {
     const geometries = new Set<THREE.BufferGeometry>(); const mats = new Set<THREE.Material>();
     this.scene.traverse(object => { if (object instanceof THREE.Mesh) {
       if (object instanceof THREE.InstancedMesh) object.dispose();
+      if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose();
       geometries.add(object.geometry); (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => mats.add(m));
     } });
     // The shared character primitives outlive any one scene; the rest is ours.
@@ -2504,7 +2529,7 @@ export class GameScene {
     // them out from under the next scene to be built.
     Object.values(SHAPES).forEach(shape => geometries.delete(shape));
     FIGURE_ASSETS.shapes.forEach(shape => geometries.delete(shape));
-    FIGURE_ASSETS.materials.forEach(material => mats.delete(material));
+    FIGURE_ASSETS.materials.forEach(material => mats.delete(material)); mats.delete(partsMaterial());
     // The sky's own, and what was painted for the ground.
     geometries.delete(this.sky.mesh.geometry); mats.delete(this.sky.mesh.material as THREE.Material); this.sky.dispose();
     this.environment.dispose(); this.textures.forEach(t => t.dispose()); this.wornPitch?.dispose();

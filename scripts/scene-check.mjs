@@ -46,17 +46,20 @@ const executablePath = process.env.CHROMIUM_PATH || undefined;
  * into its vertices so a fist and a pad are one mesh each, cost nothing over
  * the old glove: about 415 to 423 by day and 430 to 455 by night, the spread
  * being the phase the thirty frames land in (a ball in flight is the least,
- * the shot resolving the most), which this check does not pin. Lower this
+ * the shot resolving the most), which this check does not pin. The crowd in
+ * sections and the men's small parts joined (`crowd.ts`, `joinedParts.ts`)
+ * brought it to 140 to 190 on every ground. Lower this
  * whenever a change brings it down, so the saving stays banked.
  */
-const BUDGET = 460;
+const BUDGET = 240;
 /**
  * Super10 at the canopy: the canopy's night plus what only Super10 puts up —
  * the LED stumps' own materials, the brand's screen, and its field, more men
  * in the picture than the Blast's. It came in at 452 on the phone and in the
- * desktop column alike, and up to 462 as a shot resolves.
+ * desktop column alike, and up to 462 as a shot resolves; about 170 since
+ * the men and the crowd were cut (above).
  */
-const SUPER10_BUDGET = 470;
+const SUPER10_BUDGET = 240;
 /**
  * The arena (`src/scene/arena.ts`) is the stadium at night less its towers'
  * glow, and more by its own pieces: the ring of lamps, the ribbon, the city,
@@ -64,7 +67,7 @@ const SUPER10_BUDGET = 470;
  * stumps given their own materials to light up. Measured from the stadium's
  * night plus those.
  */
-const ARENA_BUDGET = 475;
+const ARENA_BUDGET = 240;
 /**
  * The bowl, the ground before it, is kept and can still be asked for with
  * `?ground=bowl`, so it is still drawn here and held to the budget it shipped
@@ -75,7 +78,7 @@ const GROUNDS = [
   // Every ground asked for by name: the Blast's is a third each on a coin.
   ['stadium', 'day', '&ground=stadium&lights=day', BUDGET],
   ['stadium', 'night', '&ground=stadium&lights=night', BUDGET],
-  ['bowl', 'day', '&ground=bowl&lights=day', 590],
+  ['bowl', 'day', '&ground=bowl&lights=day', 260],
   // Super10's arena, night only whatever the link says: the stadium's bowl
   // without its towers, and its own rings of light, city and big screen.
   ['arena', 'night', '&ground=arena&lights=day', ARENA_BUDGET],

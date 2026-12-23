@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Milestone } from '../game/milestone';
+import type { Seating } from './crowd';
 
 /** How long the stands take to sit back down. */
 const SETTLE_MS = 450;
@@ -78,8 +79,7 @@ export class CrowdCelebration {
   private torchLevel = 0;
   private night = false;
 
-  constructor(private world: THREE.Object3D, private bodies: THREE.InstancedMesh,
-    private heads: THREE.InstancedMesh, private seats: THREE.Matrix4[], private reducedMotion: boolean) {
+  constructor(private world: THREE.Object3D, private crowd: Seating, private seats: THREE.Matrix4[], private reducedMotion: boolean) {
     // Animate only the spectators visible across the far end, capped for phones.
     const visible: number[] = [];
     for (let i = 0; i < seats.length; i++) {
@@ -109,7 +109,6 @@ export class CrowdCelebration {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.visible = false; mesh.count = 0;
       this.signs.push(mesh); world.add(mesh);
     }
-    bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage); heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     // A phone held up over every so many heads in the stands in front of him,
     // at arm's length above the seat.
     // Only the stands the camera looks at: spread over all of them, most were out of sight.
@@ -125,10 +124,10 @@ export class CrowdCelebration {
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute('phase', new THREE.BufferAttribute(phases, 1));
     this.torches = new THREE.Points(geometry, new THREE.ShaderMaterial({
-      uniforms: { time: { value: 0 }, level: { value: 0 }, still: { value: reducedMotion ? 1 : 0 } },
+      uniforms: { size: { value: 1 }, time: { value: 0 }, level: { value: 0 }, still: { value: reducedMotion ? 1 : 0 } },
       vertexShader: `
         attribute float phase;
-        uniform float time, level, still;
+        uniform float size, time, level, still;
         varying float glow;
         void main() {
           vec4 view = modelViewMatrix * vec4(position, 1.0);
@@ -140,7 +139,7 @@ export class CrowdCelebration {
           float cycle = fract(time / (1.4 + phase * 1.6) + phase * 37.0);
           float flash = cycle < .07 ? pow(1.0 - cycle / .07, 2.0) : 0.0;
           glow = still > .5 ? 0.0 : taking * flash;
-          gl_PointSize = (3.0 + 11.0 * flash) * 320.0 / -view.z;
+          gl_PointSize = size * (3.0 + 11.0 * flash) * 320.0 / -view.z;
           gl_Position = projectionMatrix * view;
         }`,
       fragmentShader: `
@@ -159,6 +158,8 @@ export class CrowdCelebration {
     this.torches.frustumCulled = false; this.torches.visible = false;
     world.add(this.torches);
   }
+  /** The flashes are so many pixels across, so they are told how many the ground is drawn at: `ratio` times what they were drawn for. */
+  sharpened(ratio: number) { (this.torches.material as THREE.ShaderMaterial).uniforms.size.value = ratio; }
   /** After dark the phones come out: see `TORCHES`. */
   setNight(night: boolean) { this.night = night; if (!night) this.torches.visible = false; }
 
@@ -204,7 +205,7 @@ export class CrowdCelebration {
       const wave = this.reducedMotion ? 0 : Math.sin(age * .009 - n * .63);
       const lift = takingPart ? envelope * (.28 + (this.reducedMotion ? 0 : Math.max(0, wave) * .17)) : 0;
       this.local.makeTranslation(0, lift, 0); this.matrix.copy(base).multiply(this.local);
-      this.bodies.setMatrixAt(i, this.matrix); this.heads.setMatrixAt(i, this.matrix);
+      this.crowd.place(i, this.matrix);
       if (!takingPart) continue;
       for (const side of [-1, 1]) {
         this.position.set(side * .19, lift + .1, 0);
@@ -217,7 +218,7 @@ export class CrowdCelebration {
         this.arms.setMatrixAt(this.arms.count++, this.matrix);
       }
     }
-    this.bodies.instanceMatrix.needsUpdate = true; this.heads.instanceMatrix.needsUpdate = true; this.arms.instanceMatrix.needsUpdate = true;
+    this.crowd.moved(); this.arms.instanceMatrix.needsUpdate = true;
     this.signs.forEach(m => {m.count = 0; m.visible = true;});
     const count = this.moment === 'hit-four' && this.strength < .6 ? Math.ceil(this.holders.length * .6) : this.holders.length;
     for (let n = 0; n < count; n++) {
@@ -249,8 +250,8 @@ export class CrowdCelebration {
 
   reset() {
     if (this.moment) {
-      for (const i of this.selected) {this.bodies.setMatrixAt(i, this.seats[i]); this.heads.setMatrixAt(i, this.seats[i]);}
-      this.bodies.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true;
+      for (const i of this.selected) this.crowd.place(i, this.seats[i]);
+      this.crowd.moved();
     }
     this.moment = null; this.started = -Infinity; this.settling = false; this.arms.visible = false; this.signs.forEach(m => {m.visible = false;});
     this.torches.visible = false;

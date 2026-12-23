@@ -101,7 +101,7 @@ const WING_LAMP = 2.3;
 /** A home crowd in its colours, which stand out from the cream of the stand: the stadium's summer whites were the stand's own colour. */
 const CROWD = [0x1f3b73, 0x2f7d4a, 0xc8342b, 0x2b6cb0, 0xf2c230, 0xf4f1ea, 0x1b1f24, 0x7a2d5c, 0x2aa198, 0xf4f1ea, 0xe8762c] as const;
 
-export function pavilionStands(world: THREE.Object3D): StadiumLights {
+export function pavilionStands(world: THREE.Object3D, fine = false): StadiumLights {
   // Lit only at night (`warm` on the lights): the verandahs' back walls, their ceilings and eaves, and the lamps and windows.
   const warm = {
     back: new THREE.MeshStandardMaterial({ color: PAVILION.back, roughness: .9, emissive: 0x8a6438, emissiveIntensity: 0 }),
@@ -110,7 +110,7 @@ export function pavilionStands(world: THREE.Object3D): StadiumLights {
   };
   const spots: THREE.Vector3[] = [];
   const lights = stadium(world, {
-    commentary: false, towers: false, crowd: CROWD,
+    commentary: false, towers: false, crowd: CROWD, fine,
     end: {
       skip: pavilionSkips,
       build: (b, seat, l) => {

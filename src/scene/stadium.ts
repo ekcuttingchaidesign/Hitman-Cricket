@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Batch, mat, soft } from './build';
 import { CrowdCelebration } from './CrowdCelebration';
+import { sectionedCrowd, wholeCrowd } from './crowd';
+import { Shade } from './shade';
 import { crowdLife, livelyCrowd, type CrowdLife } from './crowdLife';
 
 /**
@@ -86,6 +88,14 @@ export interface StandsOptions {
    * aisle and a navy band between the tiers. Still one batch and one crowd.
    */
   rich?: boolean;
+  /**
+   * The crowd cut into sections, so only the stands the camera sees are drawn
+   * (`crowd.ts`), and the stands and the people in them shaded where little of
+   * the sky reaches (`shade.ts`).
+   */
+  fine?: boolean;
+  /** What stands over the ground that is not in the batch, in the light's way when `fine`: the canopy's shells. */
+  over?: readonly THREE.BufferGeometry[];
   /** A crowd that is never still (`crowdLife.ts`): its own materials, moved in their shaders. */
   lively?: boolean;
 }
@@ -161,7 +171,7 @@ export interface StadiumLights {
 
 /** Builds the stadium onto `world`, the stage's own frame: the bowler's end is +z. */
 export function stadium(world: THREE.Object3D, options: StandsOptions = {}): StadiumLights {
-  const { end, section: own, rich = false, crowd: shirts = rich ? HOME_CROWD : CROWD, towers = true, roofLamps = true, commentary: box = true, lively = false } = options;
+  const { end, section: own, rich = false, crowd: shirts = rich ? HOME_CROWD : CROWD, towers = true, roofLamps = true, commentary: box = true, lively = false, fine = false, over = [] } = options;
   const b = new Batch();
   const lights: StadiumLights = { lamps: lampFinish(), roof: [], towers: [] };
   const seats: THREE.Matrix4[] = [];
@@ -192,7 +202,13 @@ export function stadium(world: THREE.Object3D, options: StandsOptions = {}): Sta
   b.finish(STADIUM.soffit, soffitFinish());
   // The stands stand beyond the shadow map's edge, so they cast nothing that
   // could land on the field: they are left out of the shadow pass altogether.
-  b.build(world, { casts: false });
+  const shade = fine ? new Shade() : null;
+  const shades = new Float32Array(seats.length).fill(1);
+  if (shade) {
+    b.shades(shade); over.forEach(geometry => shade.add(geometry));
+    seats.forEach((seat, i) => { const e = seat.elements; shades[i] = shade.at(e[12], e[13], e[14], 0, 1, 0); });
+  }
+  b.build(world, { casts: false, shade });
 
   // Recognisable seated silhouettes, still two draws for the whole audience.
   // The head shares each body's transform and stays shadow-free in the stands.
@@ -201,6 +217,13 @@ export function stadium(world: THREE.Object3D, options: StandsOptions = {}): Sta
   body.setDrawRange(0, body.groups[2].start);
   // A lively crowd has materials of its own, which its shader moves: the shared ones are drawn on boxes too.
   const bodyFinish = lively ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, flatShading: true }) : mat(0xffffff);
+  if (fine) {
+    const material = new THREE.MeshStandardMaterial({ roughness: .85, flatShading: true, vertexColors: true });
+    if (lively) { lights.life = crowdLife(); lights.seats = seats; livelyCrowd([material], lights.life); }
+    const seating = sectionedCrowd(world, seats, colours, shades, material);
+    lights.createCrowd = reducedMotion => new CrowdCelebration(world, seating, seats, reducedMotion);
+    return lights;
+  }
   const headFinish = lively ? new THREE.MeshStandardMaterial({ color: 0xe0b692, roughness: .72 }) : soft(0xe0b692);
   if (lively) { lights.life = crowdLife(); lights.seats = seats; livelyCrowd([bodyFinish, headFinish], lights.life); }
   const crowd = new THREE.InstancedMesh(body, bodyFinish, seats.length);
@@ -209,7 +232,7 @@ export function stadium(world: THREE.Object3D, options: StandsOptions = {}): Sta
   seats.forEach((matrix, i) => heads.setMatrixAt(i, matrix));
   crowd.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
   world.add(crowd, heads);
-  lights.createCrowd = reducedMotion => new CrowdCelebration(world, crowd, heads, seats, reducedMotion);
+  lights.createCrowd = reducedMotion => new CrowdCelebration(world, wholeCrowd(crowd, heads), seats, reducedMotion);
   return lights;
 }
 

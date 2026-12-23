@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Shade } from './shade';
 
 /**
  * The scenery's toolkit: the club colours, one material per colour, and the
@@ -13,6 +14,12 @@ const materials = new Map<number, THREE.MeshStandardMaterial>();
 export function mat(color: number) {
   if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true }));
   return materials.get(color)!;
+}
+/** `mat`'s, darkened by the shade baked into its vertices (`shade.ts`). */
+function shadedMat(color: number) {
+  const key = color + 0x2000000;
+  if (!materials.has(key)) materials.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, vertexColors: true }));
+  return materials.get(key)!;
 }
 /** Forgets every material handed out, once a scene has disposed of them. */
 export function forgetMaterials() { materials.clear(); }
@@ -47,6 +54,9 @@ export class Batch {
   /** Draws everything laid down in `color` in `material` instead of the faceted scenery one: glass, say. */
   finish(color: number, material: THREE.Material) { this.finishes.set(color, material); }
 
+  /** Everything laid down so far, put in the light's way. */
+  shades(shade: Shade) { for (const list of this.parts.values()) for (const geometry of list) shade.add(geometry); }
+
   /** Any geometry, moved by `frame` (where it stands on the ground) and kept under its colour. */
   add(geometry: THREE.BufferGeometry, color: number, frame: THREE.Matrix4 = Batch.here) {
     geometry.applyMatrix4(frame);
@@ -70,12 +80,16 @@ export class Batch {
    * One mesh a colour, under `parent`. `casts: false` for scenery that stands
    * outside the sun's shadow map, where a shadow costs a draw call in the
    * shadow pass and lands on nothing anybody sees. Handed back, for a caller
-   * that has to find its pieces again.
+   * that has to find its pieces again. `shade`: each piece darkened where it
+   * sees little of the sky, but for what has a finish of its own (the lamps,
+   * the glass, the warm ceilings), which is lit as it says.
    */
-  build(parent: THREE.Object3D, { casts = true } = {}) {
+  build(parent: THREE.Object3D, { casts = true, shade = null as Shade | null } = {}) {
     const meshes: THREE.Mesh[] = [];
     for (const [color, list] of this.parts) {
-      const mesh = new THREE.Mesh(mergeGeometries(list), this.finishes.get(color) ?? mat(color));
+      const geometry = mergeGeometries(list), finish = this.finishes.get(color);
+      if (shade && !finish) shade.bake(geometry);
+      const mesh = new THREE.Mesh(geometry, finish ?? (shade ? shadedMat(color) : mat(color)));
       mesh.castShadow = casts; mesh.receiveShadow = true;
       parent.add(mesh);
       meshes.push(mesh);
