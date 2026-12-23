@@ -18,16 +18,17 @@
  * before a Test Marathon at 11:20 PM and the Blast it offers, the chip's
  * deadline, the board while the week is closed, an innings across midnight,
  * and `?sunday=1`'s keys.
+ * And the share pictures (section AC), through a share sheet stood in.
  * Photographs go to test-results/week/.
  */
 import { chromium } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 const base = (process.argv[2] ?? 'http://127.0.0.1:5201').replace(/\/$/, '');
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const SHOTS = 'test-results/week';
-/** `PART=week`, `PART=sunday` or `PART=crown` walks that part of it, so they can run side by side. */
+/** `PART=week`, `PART=sunday`, `PART=crown` or `PART=share` walks that part of it, so they can run side by side. */
 const PART = process.env.PART ?? '';
 const runs = part => !PART || PART === part;
 mkdirSync(SHOTS, { recursive: true });
@@ -308,6 +309,61 @@ if (runs('week')) {
   await page.locator('#room-week').scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
   await page.screenshot({ path: `${SHOTS}/6-rival-room.png` });
   check(!(await page.locator('#week-end .ew').count()), 'and nothing is left on the end card under it');
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+
+// The share pictures (Figma AC), sent through a share sheet stood in: the winner's, second's, none from fourth, and the ways on without a sheet.
+if (runs('share')) {
+  const sheet = async on => on.addInitScript(() => {
+    window.__sent = []; window.__opened = []; window.__late = false;
+    navigator.canShare = () => !window.__noFiles;
+    navigator.share = async data => {
+      if (window.__late) { window.__late = false; throw new DOMException('late', 'NotAllowedError'); }
+      const file = data.files?.[0], bytes = file && new Uint8Array(await file.arrayBuffer());
+      const picture = file && await createImageBitmap(file);
+      let text = ''; for (let i = 0; bytes && i < bytes.length; i += 30000) text += String.fromCharCode(...bytes.subarray(i, i + 30000));
+      window.__sent.push({ text: data.text, type: file?.type, w: picture?.width, h: picture?.height, body: btoa(text) });
+    };
+    window.open = url => { window.__opened.push(url); return null; };
+    Object.defineProperty(navigator, 'userActivation', { get: () => ({ isActive: false }) });
+  });
+  const { context, page, errors } = await crease(`Sha${run}`, me.id, '&weekend=1', null, sheet);
+  const keys = page.locator('.weekend-preview button');
+  const sent = async n => { for (let i = 0; i < 100 && await page.evaluate(() => window.__sent.length) < n; i++) await page.waitForTimeout(200); return page.evaluate(() => window.__sent.at(-1)); };
+  const up = async at => {
+    await keys.nth(at).click();
+    await page.waitForSelector('#week-over', { state: 'attached', timeout: 15_000 });
+    await page.waitForTimeout(300);
+    await page.locator('#week-over').click({ position: { x: 200, y: 300 } });
+  };
+  const away = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('#week-over', { state: 'detached', timeout: 5000 }).catch(() => {}); };
+  for (const [at, shot, words] of [[0, 'winner', /^Slogger of the Week on Hitman Cricket, 454 pts\. Beat me this week: https:\/\/hitmancricket\.in$/], [1, 'second', /^2nd in the Weekly Slogger/]]) {
+    await up(at);
+    await page.locator('#week-over-share').click();
+    const one = await sent(at + 1);
+    check(one?.type === 'image/jpeg' && one.w === 1080 && one.h === 1918 && words.test(one.text), `SHARE sends ${shot}'s picture, a story's size, with the words and the site`, JSON.stringify({ ...one, body: one?.body?.length }));
+    if (one) writeFileSync(`${SHOTS}/14-card-${shot}.jpg`, Buffer.from(one.body, 'base64'));
+    if (shot === 'second') await page.screenshot({ path: `${SHOTS}/14-second-keys.png` });
+    await away();
+  }
+  // A tap the phone calls too old: nothing is saved behind the player's back, and the next tap sends it.
+  await up(2);
+  await page.evaluate(() => { window.__late = true; });
+  await page.locator('#week-over-share').click();
+  check(await page.waitForSelector('#week-over-share.is-again', { timeout: 20_000 }).then(() => true, () => false), 'a picture too late for its tap asks for the tap again');
+  await page.locator('#week-over-share').click();
+  check((await sent(3))?.text.startsWith('3rd in'), 'and the next one sends it');
+  await away();
+  await up(3);
+  check(!(await page.locator('#week-over-share').count()), 'no picture from fourth down');
+  await away();
+  await page.evaluate(() => { window.__noFiles = true; });
+  await up(0);
+  await page.locator('#week-over-share').click();
+  await page.waitForTimeout(500);
+  const link = await page.evaluate(() => window.__opened.at(-1) ?? '');
+  check(link.startsWith('https://wa.me/?text=Slogger%20of%20the%20Week'), 'where no file can leave the browser, WhatsApp with the words', link);
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }

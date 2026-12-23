@@ -5141,7 +5141,7 @@ export class Game {
     };
     const mine = {
       week: result.week, endsAt: weekEnd(result.week), points: ask.points, innings: ask.points, finish: 0, best: 0, finished: 6, counted: [], today: [],
-      days: 3, place: ask.place, of: ask.of, behind: null, crown: { named: true, days: 3, career: true, can: true }, crowns: 0, top3: 0,
+      days: 3, place: ask.place, of: ask.of, behind: null, crown: { named: true, days: 3, career: true, can: true }, crowns: ask.place === 1 ? 2 : 0, top3: 2,
     };
     const view = weekEndView({ result, mine, you: { handle: 'you', name: named?.name ?? 'You', avatar: named?.avatar ?? 0, look: { kit: worn.outfit.id, bat: worn.bat.id } } });
     if (view) this.showWeekOver(view, true);
@@ -5155,9 +5155,9 @@ export class Game {
       play: () => { done(); if (preview) return; this.mark('week-over-play', 'Played on from the week’s end'); this.hud.closeModes(); this.choose(this.weekMode()); },
       close: () => { done(); },
       see: () => { done(); void this.openWeek(1, 'over'); },
-      share: () => {
-        if (!preview) this.mark('week-over-share', 'Shared Slogger of the Week');
-        void this.hud.shareWeek(`I'm Slogger of the Week on Hitman Cricket: ${view.stat?.toLowerCase() ?? ''}. Beat me this week: https://hitmancricket.in`);
+      share: (card, picture) => {
+        if (!preview) this.mark(card.kind === 'winner' ? 'week-over-share' : 'week-over-share-podium', card.kind === 'winner' ? 'Shared Slogger of the Week' : 'Shared a top three finish in the week');
+        return this.hud.shareWeek(card, picture);
       },
     });
   }

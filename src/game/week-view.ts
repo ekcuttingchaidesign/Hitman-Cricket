@@ -727,6 +727,8 @@ export interface WeekEndView {
   /** The winner's own screen: 454 PTS · 3 DAYS · +31 CLEAR, and the two beside them. */
   stat: string | null;
   sides: WeekEndBatter[];
+  /** What the week came to as their share picture says it (`WeekCard.ts`), with the count for good on the end; null where there is no picture. */
+  card: string | null;
   newWeek: string;
 }
 
@@ -757,10 +759,12 @@ export function weekEndView({ result, mine, you }: WeekEndInput): WeekEndView | 
     newWeek: 'A NEW WEEK IS ON · EVERYONE STARTS AT 0',
   };
   if (me.crowned) {
+    const crowns = Math.max(1, mine.crowns);
     const others = podium.filter(p => !p.crowned);
     const clear = Math.max(0, result.points - Math.max(0, ...others.map(p => p.points)));
     return {
       ...base, kind: 'winner', line: '', pill: null, sides: others.slice(0, 2),
+      card: `${result.points} PTS · ${plural(result.days ?? mine.days, 'DAY', 'DAYS')} · ${crowns === 1 ? 'FIRST' : ordinal(crowns)} CROWN`,
       stat: `${result.points} PTS · ${plural(result.days ?? mine.days, 'DAY', 'DAYS')}${clear ? ` · +${clear} CLEAR` : ''}`,
     };
   }
@@ -769,11 +773,12 @@ export function weekEndView({ result, mine, you }: WeekEndInput): WeekEndView | 
     const line = place === 1 ? `${mine.points} PTS · ${days} · TOP OF ${mine.of} BATTERS`
       : place === 2 && above ? `${mine.points} PTS · ${days} · ${Math.max(0, above.points - mine.points)} SHORT OF ${above.name.toUpperCase()}`
       : `${mine.points} PTS · ${days} · OF ${mine.of} BATTERS`;
-    return { ...base, kind: 'podium', line, pill: null, stat: null, sides: [] };
+    const top3 = Math.max(1, mine.top3);
+    return { ...base, kind: 'podium', line, pill: null, stat: null, sides: [], card: `${mine.points} PTS · ${days} · ${top3 === 1 ? 'FIRST TOP 3' : `TOP 3 ×${top3}`}` };
   }
   const third = podium[2]?.points ?? mine.points;
   const gap = Math.max(1, third - mine.points);
   const behind = Math.max(0, mine.of - place);
   const pill = gap <= TOP_POINTS || behind === 0 ? `${gap} PTS FROM THE PODIUM` : `AHEAD OF ${behind} ${behind === 1 ? 'BATTER' : 'BATTERS'}`;
-  return { ...base, kind: 'field', line: `OF ${mine.of} BATTERS · ${mine.points} PTS · ${days}`, pill, stat: null, sides: [] };
+  return { ...base, kind: 'field', line: `OF ${mine.of} BATTERS · ${mine.points} PTS · ${days}`, pill, stat: null, sides: [], card: null };
 }

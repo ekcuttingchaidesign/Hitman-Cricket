@@ -21,7 +21,9 @@ import { ALL_OUTFITS } from '../game/dressing';
 import { SUPER10_KITS } from '../game/super10-kits';
 import type { StillAsk, StillRenderer } from '../game/recap-render';
 import type { WeekEndBatter, WeekEndView } from '../game/week-view';
+import { WEEK_CARD, WEEK_CARD_BATTER, WEEK_CARD_POSE, weekCard, weekCardImage, type WeekShareView } from '../game/WeekCard';
 import { dieCut } from './die-cut';
+import { icon } from './Kit';
 import { escape } from './Leaderboard';
 
 const art = (file: string) => new URL(`../assets/entry/${file}`, import.meta.url).href;
@@ -59,7 +61,7 @@ function sloggerCard(view: WeekEndView): string {
     </div>`;
 }
 
-const playKeys = `<div class="wo-keys"><button id="week-over-play" class="k-cta k-cta--primary is-wide" type="button"><span class="k-cta-face"><span>PLAY THIS WEEK</span></span></button></div>`;
+const playKeys = (share = false) => `<div class="wo-keys">${share ? `<button id="week-over-share" class="wo-share is-square" type="button" aria-label="Share your finish as a picture">${icon('share')}</button>` : ''}<button id="week-over-play" class="k-cta k-cta--primary is-wide" type="button"><span class="k-cta-face"><span>PLAY THIS WEEK</span></span></button></div>`;
 
 /** The screen's markup and the figures to render into it, in the order they are wanted. */
 export function weekEndMarkup(view: WeekEndView): { html: string; figures: Figure[] } {
@@ -105,7 +107,7 @@ export function weekEndMarkup(view: WeekEndView): { html: string; figures: Figur
         <p class="wo-line">${escape(view.line)}</p>
         ${sloggerCard(view)}
         <p class="wo-new">${escape(view.newWeek)}</p>
-        ${playKeys}
+        ${playKeys(!!view.card)}
       </div>`,
     };
   }
@@ -125,7 +127,7 @@ export function weekEndMarkup(view: WeekEndView): { html: string; figures: Figur
       ${view.pill ? `<span class="wo-pill">${escape(view.pill)}</span>` : ''}
       <div class="wo-pitch">${fig(figures.length - 1, figures[figures.length - 1])}<span class="wo-you"><b>YOU</b><small>${view.you.points} PTS</small></span></div>
       <p class="wo-new">${escape(view.newWeek)}</p>
-      ${playKeys}
+      ${playKeys()}
     </div>`,
   };
 }
@@ -134,7 +136,8 @@ export interface WeekEndHandlers {
   play: () => void;
   close: () => void;
   see: () => void;
-  share: () => void;
+  /** SHARE: the picture, being made or made already, and what it says. Answers whether the phone wants the tap again, the picture having come too late for the first. */
+  share: (card: WeekShareView, picture: Promise<Blob>) => Promise<boolean>;
   /** Builds the still renderer when the first figure is wanted; the checks hand in none to skip the 3D. */
   renderer?: (() => Promise<StillRenderer>) | null;
 }
@@ -153,6 +156,12 @@ export function showWeekEnd(host: HTMLElement, view: WeekEndView, on: WeekEndHan
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) layer.classList.add('is-done');
   fitName(layer);
   let closed = false;
+  // The picture is made as the screen plays: a phone will not open its share sheet long after the tap.
+  const card = weekCard(view);
+  let drawn: (batter: HTMLCanvasElement | null) => void = () => {};
+  const picture = card && new Promise<HTMLCanvasElement | null>(resolve => { drawn = resolve; })
+    .then(batter => weekCardImage(card, batter, [view.you, ...card.sides].map((one, i) => kitColour(one.look?.kit, PLACE_COLOURS[i]))));
+  picture?.catch(error => console.error('The week’s share picture could not be made.', error));
   const close = () => {
     if (closed) return;
     closed = true;
@@ -173,13 +182,17 @@ export function showWeekEnd(host: HTMLElement, view: WeekEndView, on: WeekEndHan
     if (target.id === 'week-over-play') { close(); on.play(); }
     else if (target.id === 'week-over-go') { close(); on.close(); }
     else if (target.id === 'week-over-see') { close(); on.see(); }
-    else if (target.id === 'week-over-share') on.share();
+    else if (target.id === 'week-over-share' && card && picture && !target.classList.contains('is-busy')) {
+      target.classList.add('is-busy');
+      target.classList.remove('is-again');
+      void on.share(card, picture).then(again => target.classList.toggle('is-again', again)).finally(() => target.classList.remove('is-busy'));
+    }
   });
 
   let stills: StillRenderer | null = null;
   void (async () => {
-    if (on.renderer === null) return;
     try {
+      if (on.renderer === null) return;
       for (const [i, one] of figures.entries()) {
         if (closed || !one.batter.look) continue;
         stills ??= await (on.renderer ?? (async () => (await import('../game/recap-render')).createStillRenderer()))();
@@ -193,10 +206,20 @@ export function showWeekEnd(host: HTMLElement, view: WeekEndView, on: WeekEndHan
         if (!box || closed) continue;
         box.replaceChildren(dieCut(still, Math.max(4, Math.round(still.height * .009))));
         box.classList.add('is-drawn');
+        if (i === 0 && card) {
+          // The winner's at a stroke's finish, bigger than the screen wants him; a place's as he stands.
+          const tall = Math.round(WEEK_CARD_BATTER[card.kind] * WEEK_CARD.pixels / WEEK_CARD.width);
+          const large = await stills.render({
+            ...(card.kind === 'winner' ? WEEK_CARD_POSE : POSES[one.pose]), kit: one.batter.look.kit, bat: one.batter.look.bat, finish: 'studio', width: Math.round(tall * .8), height: tall, margin: 4, dist: .8,
+          });
+          drawn(dieCut(large, Math.max(4, Math.round(large.height * .009))));
+        }
       }
     } catch (error) {
       console.error('A batter on the week’s end could not be drawn.', error);
     } finally {
+      // Nothing drawn, or the screen gone first: their face stands in.
+      drawn(null);
       stills?.dispose();
       stills = null;
     }

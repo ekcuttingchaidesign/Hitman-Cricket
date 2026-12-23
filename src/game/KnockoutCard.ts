@@ -1,4 +1,5 @@
 import { avatarSrc } from '../config/board';
+import { display, load, pill, tracked, ui } from './card-paint';
 import { ordinal } from './knockout-points';
 
 /**
@@ -77,38 +78,6 @@ export const KNOCKOUT_CARD = { width: 402, height: 714, pixels: 1080 } as const;
 const markArt = new URL('../assets/knockout/mark.webp', import.meta.url).href;
 const crownArt = new URL('../assets/knockout/crown.svg', import.meta.url).href;
 const grainArt = new URL('../assets/entry/grain.webp', import.meta.url).href;
-
-const UI = "Satoshi, 'Segoe UI', Arial, sans-serif";
-const ui = (weight: number, size: number) => `${weight} ${size}px ${UI}`;
-const display = (size: number) => `400 ${size}px Jaro, Impact, sans-serif`;
-
-const cache = new Map<string, Promise<HTMLImageElement | null>>();
-function load(src: string) {
-  let found = cache.get(src);
-  if (!found) {
-    found = new Promise<HTMLImageElement | null>(resolve => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => resolve(null);
-      image.src = src;
-    });
-    cache.set(src, found);
-  }
-  return found;
-}
-
-type Ctx = CanvasRenderingContext2D;
-
-/** Tracked capitals, where the canvas can space letters; drawn untracked where it cannot. */
-function tracked(c: Ctx, em: number, size: number) {
-  (c as Ctx & { letterSpacing?: string }).letterSpacing = `${(em * size).toFixed(2)}px`;
-}
-
-function pill(c: Ctx, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath();
-  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
-}
 
 /** The picture, as a JPEG a story takes whole. */
 export async function knockoutCardImage(finish: KnockoutFinish, link: string): Promise<Blob> {

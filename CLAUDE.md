@@ -421,9 +421,26 @@ week's record (`look`), and the settled result carries the podium's
 (`src/ui/WeekEnd.ts`, `.wo-*` in `week.css`). A tap skips to the end, Escape
 puts it away. No points last week, no screen. `?weekend=1` is a row of keys
 (WINNER, 2ND, 3RD, 4TH, 23RD) putting it up over a made-up week in the
-player's own kit, remembering nothing; `week-check` walks all five. Still to
-come: a passed player's name on the end card (UP 1 for now), and the
-winner's share as a picture (section AC; SHARE sends words and the link).
+player's own kit, remembering nothing; `week-check` walks all five. On a short
+screen the batters and the monument are drawn in a smaller unit (`--m`) and
+the words keep their size. Still to come: a passed player's name on the end
+card (UP 1 for now).
+
+SHARE on that screen sends a picture (section AC, `1452:7236`;
+`src/game/WeekCard.ts`, what it says `weekCard`, in `tests/week-card.test.ts`),
+painted in a canvas as the Knockout finish is (`card-paint.ts` is what the two
+share) at 1080 by 1918: the winner's banners with their batter at the cover
+drive's finish (`WEEK_CARD_POSE`, near enough to read in a chat's thumbnail,
+where the screen has the bat aloft), their points, days and which crown it is;
+or second's or third's place as a monument in their kit's colour, said in
+their name, with nothing of who won and TOP 3 ×N. Fourth onwards has none.
+Beat me this week, the site and its QR code are on it, and never a handle. It
+is made while the screen plays, off the screen's own renderer, since a phone
+will not open its share sheet long after a tap; one that is late asks for the
+tap again (`is-again`) rather than saving a file nobody asked for. Saved where
+the sheet will not open, WhatsApp's link with the words where no file can leave
+the browser (`shareWeek` in the HUD). `?weekend=1` shares a made-up week's;
+`PART=share` walks it in `week-check`.
 
 What the race leaves on a player (Figma section AB, `1450:7086`;
 `src/ui/WeekCrown.ts`) is in. For good: a gold pill, 3× SLOGGER OF THE WEEK,

@@ -30,6 +30,7 @@ import { feedbackGiven } from '../game/feedback';
 import { RATED_NAME, type RatedThing } from '../game/rating';
 import { canShareImage, cardFacts, prepareShareAssets, scorecardImage } from '../game/ShareCard';
 import { knockoutCardFile, knockoutCardImage, knockoutShareText, type KnockoutFinish } from '../game/KnockoutCard';
+import { weekCardFile, type WeekShareView } from '../game/WeekCard';
 import type { ChallengeRow } from '../game/challenge-api';
 import type { ResultView, RivalryView, RoomView } from '../game/Challenge';
 import { animate, stagger } from 'animejs';
@@ -5657,14 +5658,30 @@ ${knockoutRulesMarkup()}
   weekOver(view: WeekEndView, on: WeekEndHandlers): () => void {
     return showWeekEnd(this.viewport, view, on);
   }
-  /** The Slogger of the Week's share: the week in a line of text, through the phone's sheet or WhatsApp. */
-  async shareWeek(text: string) {
-    if (navigator.share) {
-      try { await navigator.share({ text }); return; } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-      }
+  /**
+   * A finished week out as a picture (AC, `WeekCard.ts`): the share sheet with
+   * the picture and the words, the picture saved where the sheet will not
+   * open, and WhatsApp's own link with the words where no file can leave the
+   * browser. Answers true where the phone wants the tap again: the picture
+   * took longer than a tap is good for, and is ready now.
+   */
+  async shareWeek(card: WeekShareView, making: Promise<Blob>): Promise<boolean> {
+    const words = () => { window.open(`https://wa.me/?text=${encodeURIComponent(card.words)}`, '_blank', 'noopener'); return false; };
+    if (!canShareImage()) return words();
+    let picture: Blob;
+    try { picture = await making; } catch { return words(); }
+    try {
+      await navigator.share({ files: [new File([picture], weekCardFile(), { type: 'image/jpeg' })], text: card.words });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return false;
+      if (error instanceof DOMException && error.name === 'NotAllowedError' && !navigator.userActivation?.isActive) return true;
+      const href = URL.createObjectURL(picture);
+      const link = document.createElement('a');
+      link.href = href; link.download = weekCardFile();
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    return false;
   }
   /** What Test Survival's share key sends: only a win has one. */
   private surviveShare = '';
