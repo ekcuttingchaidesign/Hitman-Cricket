@@ -29,8 +29,8 @@ import { grassDetail } from './grassDetail';
 import { Fireworks } from './fireworks';
 import type { Delivery, ShotOutcome, ShotType } from '../game/types';
 import type { Cutout } from '../ui/Milestone';
-import { OUTFITS, type BatSkin, type Outfit } from '../game/dressing';
-import { SUPER10_GLOVES, type GloveDesign } from '../entities/gloves';
+import { OUTFITS, shirtsClash, type BatSkin, type Outfit } from '../game/dressing';
+import { SUPER10_GLOVES, guardWith, type GloveDesign } from '../entities/gloves';
 import type { KitPrint } from '../entities/kitPrint';
 import { SUPER10_KITS, super10Number, type Super10Kit } from '../game/super10-kits';
 import type { CameraPose } from '../game/ShotReel';
@@ -1561,7 +1561,7 @@ export class GameScene {
       this.sidePrint = side.print;
       this.led.colourway(super10.stumps);
     } else {
-      this.pickSide(outfit.id);
+      this.pickSide(outfit);
       this.sidePrint = null;
       this.led.colourway('violet');
     }
@@ -1569,7 +1569,6 @@ export class GameScene {
     this.shirt = super10 ? super10Number(0) : null;
     this.batter.printKit(super10?.print ?? null, this.shirt);
     this.mated = null;
-    this.batter.wearGloves(this.look.guard);
     this.wearLook();
     this.hold(bat);
   }
@@ -1593,7 +1592,6 @@ export class GameScene {
   teammate(mate: { guard: GloveDesign<string>; bat: BatSkin; number: string } | null) {
     if (!this.look || this.super10Kit) return;
     this.mated = mate; this.shirt = mate?.number ?? null;
-    this.batter.wearGloves(mate?.guard ?? this.look.guard);
     this.wearLook();
     this.hold(mate?.bat ?? this.look.bat);
   }
@@ -1614,6 +1612,9 @@ export class GameScene {
     if (!this.look) return;
     const { outfit } = this.look;
     this.batter.wear(this.inWhites ? { helmet: outfit.helmet } : outfit);
+    // A weekly kit's own gloves and pads go on with it; in whites the kit is not seen, and the guard is the one picked.
+    const guard = (this.mated ?? this.look).guard;
+    this.batter.wearGloves(this.inWhites || !('gloves' in outfit) ? guard : guardWith(outfit, guard));
     // A room kit with a print (the Diwali kit) wears it, but not in whites; a Super10 kit's is put on in `dressBatter`.
     // A Blast teammate's number goes on his back over the kit's print, or over plain cloth where it has none.
     const print = !this.inWhites && 'print' in outfit ? outfit.print ?? null : null;
@@ -1634,9 +1635,10 @@ export class GameScene {
   private sidePrint: KitPrint | null = null;
   /** The fielding side's kit, as a Dressing Room id, for the checks. */
   fieldingKit: string | null = null;
-  private pickSide(except: string) {
+  private pickSide(his: Pick<Outfit, 'id' | 'shirt'>) {
     // Never a printed or limited kit: the Diwali kit is the batter's to wear, not the fielders'.
-    const choices = OUTFITS.filter(o => o.id !== except && !o.print && !o.limited);
+    // Nor one whose shirt could be taken for his: Redline batted against a side in Crimson.
+    const choices = OUTFITS.filter(o => o.id !== his.id && !o.print && !o.limited && !shirtsClash(o.shirt, his.shirt));
     const outfit = choices[Math.floor(Math.random() * choices.length)];
     this.fieldingKit = outfit.id;
     this.sideKit = this.kitOf(outfit);

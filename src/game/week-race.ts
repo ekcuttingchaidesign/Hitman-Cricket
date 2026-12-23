@@ -1,4 +1,5 @@
 import { weekOf } from './knockout-points.js';
+import { DAYS_A_WEEK } from './week-rewards.js';
 
 /**
  * The Weekly Slogger Leaderboard: what an innings is worth to the week, and
@@ -331,10 +332,13 @@ export interface WeekMeta {
   /** Weeks won, and finishes in the top three, for good. */
   crowns: number;
   top3: number;
+  /** Weeks batted on three days or more, for good, and the last one counted: what the weekly rewards are earned on (`week-rewards.ts`). */
+  weeks: number;
+  stamped: string;
 }
 
 export function emptyMeta(now: number): WeekMeta {
-  return { since: now, careers: {}, best: {}, crowns: 0, top3: 0 };
+  return { since: now, careers: {}, best: {}, crowns: 0, top3: 0, weeks: 0, stamped: '' };
 }
 
 export function cleanMeta(raw: unknown, now: number): WeekMeta {
@@ -345,7 +349,17 @@ export function cleanMeta(raw: unknown, now: number): WeekMeta {
     const v = o && typeof o === 'object' ? (o as Record<string, unknown>)[m] : undefined;
     return v === undefined ? [] : [[m, num(v)]];
   })) as Partial<Record<WeekMode, number>>;
-  return { since: num(r.since) || now, careers: modes(r.careers), best: modes(r.best), crowns: num(r.crowns), top3: num(r.top3) };
+  return { since: num(r.since) || now, careers: modes(r.careers), best: modes(r.best), crowns: num(r.crowns), top3: num(r.top3), weeks: num(r.weeks), stamped: typeof r.stamped === 'string' ? r.stamped : '' };
+}
+
+/**
+ * The meta with this week counted among those batted on three days or more,
+ * once: the innings that brings the third day counts it, and no later one of
+ * the same week, nor one that lands late for a week before it.
+ */
+export function stampWeek(meta: WeekMeta, record: WeekRecord): WeekMeta {
+  if (record.void || record.days.length < DAYS_A_WEEK || record.week <= meta.stamped) return meta;
+  return { ...meta, weeks: meta.weeks + 1, stamped: record.week };
 }
 
 /**

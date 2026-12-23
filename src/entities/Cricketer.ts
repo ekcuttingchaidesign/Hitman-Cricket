@@ -4,7 +4,7 @@ import { BendingLimb } from './BendingLimb';
 import { ConnectedJersey } from './ConnectedJersey';
 import { ConnectedTrousers } from './ConnectedTrousers';
 import { clothMaterial } from './characterMaterials';
-import { printable, printTextures, TORSO_SHARE, type KitPrint } from './kitPrint';
+import { printable, printTextures, setShoulder, TORSO_SHARE, type KitPrint } from './kitPrint';
 import { jerseyGeometry } from './garment';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Point, UP, segment, solveJoint } from './rig';
@@ -182,6 +182,7 @@ function printed(color: number, print: KitPrint, part: 'shirt' | 'trousers') {
     cloth = clothMaterial(new THREE.MeshStandardMaterial({ color, roughness: part === 'shirt' ? .82 : .8 }));
     const uniforms = printable(cloth, part === 'shirt' ? TORSO_SHARE : 1);
     uniforms.uKitPrintOn.value = 1; uniforms.uKitPrint.value = printTextures(print)[part];
+    if (part === 'shirt') setShoulder(uniforms, print);
     kept.set(`${part}|${color}`, cloth);
   }
   return cloth;

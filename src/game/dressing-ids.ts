@@ -3,8 +3,11 @@
  * check what a Rival Match player says they wear without pulling in the
  * catalogue and the careers behind it (`dressing.ts` has the rest).
  */
-export const OUTFIT_IDS = ['home', 'papaya', 'diwali', 'diwali-blue', 'diwali-ivory', 'diwali-green', 'diwali-yellow', 'crimson', 'forest', 'gold', 'violet', 'electric', 'lagoon'] as const;
-export const BAT_IDS = ['plain', 'boom', 'rage', 'venom', 'lonewolf', 'meg', 'icecold', 'roar', 'savage', 'reign', 'inferno', 'hitman', 'goldenarrow', 'dhoom', 'chainreaction', 'angaar', 'chakri'] as const;
+/** The Weekly Slogger's rewards (`week-rewards.ts`): kits and bats earned by the weeks batted, top three finishes and weeks won, never by a career. */
+export const WEEKLY_OUTFIT_IDS = ['sakura', 'candy', 'vendetta', 'blueblood', 'oktober', 'gunpowder', 'retro', 'metal', 'imperial', 'solaris', 'emerald', 'outlaw', 'ghost', 'cyclone', 'redline', 'devils', 'prism', 'rambla', 'miami', 'majesty'] as const;
+export const WEEKLY_BAT_IDS = ['laced', 'panther', 'undisputed', 'phoenix', 'dragonfire', 'fullthrottle', 'mwah', 'hyperdrive', 'micdrop', 'spartan', 'kraken', 'samurai', 'phantom', 'trident', 'glitch', 'flex', 'threesixty', 'ace', 'koi', 'supernova', 'aura'] as const;
+export const OUTFIT_IDS = ['home', 'papaya', 'diwali', 'diwali-blue', 'diwali-ivory', 'diwali-green', 'diwali-yellow', 'crimson', 'forest', 'gold', 'violet', 'electric', 'lagoon', ...WEEKLY_OUTFIT_IDS] as const;
+export const BAT_IDS = ['plain', 'boom', 'rage', 'venom', 'lonewolf', 'meg', 'icecold', 'roar', 'savage', 'reign', 'inferno', 'hitman', 'goldenarrow', 'dhoom', 'chainreaction', 'angaar', 'chakri', ...WEEKLY_BAT_IDS] as const;
 /** The guards — gloves and pads in one colourway — the one he is built wearing first (`src/entities/gloves.ts` has the designs). None is earned: every one is free to wear. */
 export const GUARD_IDS = ['sterling', 'glacier', 'fern', 'evergreen', 'carbon', 'blaze', 'midnight', 'volt'] as const;
 export type OutfitId = typeof OUTFIT_IDS[number];

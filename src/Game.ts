@@ -126,6 +126,8 @@ import { LevelUp } from './ui/LevelUp';
 import { BATS, FREE_BAT, FREE_BATS, batSteps, nextUp, outfitSteps, FREE_OUTFIT, FREE_OUTFITS, FREE_SUPER10, OUTFITS, WELCOME_BAT, batOf, batOwned, earned, isSuper10Kit, outfitOf, outfitOwned, super10KitFor, super10KitOf, super10Owned, type BatId, type BatSkin, type DressingRecord, type Outfit, type OutfitId } from './game/dressing';
 import type { DressingRoom } from './ui/DressingRoom';
 import type { UnlockItem, UnlockMoment } from './ui/Unlock';
+import { heldRewards, noteRewards, type RewardNews } from './game/week-rewards-store';
+import { REWARDS, rewardKept, rewardsBy } from './game/week-rewards';
 import { onDressingWrite, readDressing, seenKey, writeDressing } from './game/dressing-store';
 import { gloveOf, type GloveDesign, type GuardId } from './entities/gloves';
 import { fetchSaved, sendSaved } from './game/dressing-api';
@@ -214,6 +216,8 @@ const readStored = (key: string) => { try { return localStorage.getItem(key); } 
 const writeStored = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* Then it is not kept. */ } };
 /** The week whose end screen this browser has shown (`weekOverDue`): once a week, never again for it. */
 const WEEK_OVER_KEY = 'hitman-week-over';
+/** The week whose Champion's Locker this browser has opened, for its Slogger. */
+const CHAMPION_KEY = 'hitman-champion-locker';
 /** The longest the name sheet says SAVING… before it treats the board as away. */
 const PROFILE_PATIENCE_MS = 8000;
 /**
@@ -1616,7 +1620,7 @@ export class Game {
       if (this.dressing || this.disposed) return;
       this.dressing = new DressingRoom(this.hud.viewport, {
         shelf: 'kit', kit: look.outfit.id, bat: look.bat.id, guard: look.guard.id, wearing: look.outfit.id, holding: look.bat.id, wearingGuard: look.guard.id,
-        wearingSuper10: this.super10Pick(), super10: SUPER10_SHELF,
+        wearingSuper10: this.super10Pick(), super10: SUPER10_SHELF, weekly: !NO_BOARD, reward: this.dressingPreview?.weekly?.champion ? 'miami' : undefined,
         record: this.dressingRecord(), pictures: {},
       }, {
         wear: (shelf, id) => {
@@ -1637,6 +1641,8 @@ export class Game {
           this.closeDressing();
           this.hud.closeModes();
           if (mode === 'rivals') { void this.showChallenges(); return; }
+          // A weekly reward's key goes to the mode of the race they play.
+          if (mode === null) { this.choose(this.weekMode()); return; }
           this.choose(mode === 'survival' ? 'SURVIVE' : mode === 'marathon' ? 'MARATHON' : mode === 'super10' && SUPER10_OPEN ? 'SUPER10' : 'CLASSIC');
         },
         claim: (shelf, id) => {
@@ -1659,6 +1665,11 @@ export class Game {
   }
   /** One of `?dressing=1`'s keys. */
   private previewDressing(scenario: DressingScenario) {
+    if (scenario === 'week' || scenario === 'monday') {
+      this.unlock?.close(); this.unlock = null;
+      this.playUnlocks([scenario === 'monday' ? this.lockerMoment(1) : { moment: { kind: 'bat', bat: batOf('phoenix') } }], true);
+      return;
+    }
     if (scenario === 'kit' || scenario === 'bat' || scenario === 'two') {
       const kits = OUTFITS.filter(o => !FREE_OUTFITS.includes(o.id)), bats = BATS.filter(b => !FREE_BATS.includes(b.id));
       const items: UnlockItem[] = [];
@@ -1706,7 +1717,12 @@ export class Game {
           // Over the room, the room puts it on too.
           this.dressing?.update(shelf === 'kit' ? { kit: id as OutfitId, wearing: id as OutfitId, shelf } : { bat: id as BatId, holding: id as BatId, shelf });
         },
-        done: () => { this.unlock?.close(); this.unlock = null; if (!this.hud.viewport.querySelector('#modes.hidden')) this.hud.modesFill(this.modeSelectView()); },
+        done: () => {
+          this.unlock?.close(); this.unlock = null;
+          if (!this.hud.viewport.querySelector('#modes.hidden')) this.hud.modesFill(this.modeSelectView());
+          // The champion's top three may have earned something too: it follows.
+          if (!preview && items.some(one => one.locker)) this.weekRewardsDue();
+        },
       });
     });
   }
@@ -1840,7 +1856,7 @@ export class Game {
     // The card's NEW stays until the room has been opened and Boom, waiting there, unlocked.
     // Super10's kits count where they are on the shelf.
     const super10 = SUPER10_SHELF ? { earned: got.super10.length, of: SUPER10_KITS.length } : { earned: 0, of: 0 };
-    return { earned: got.outfits.length + got.bats.length + super10.earned, of: OUTFITS.length + BATS.length + super10.of, visited: readDressing().visited && record.welcomed && !record.waiting?.length };
+    return { earned: got.outfits.length + got.bats.length + super10.earned, of: OUTFITS.length + BATS.length + super10.of + (NO_BOARD ? 0 : REWARDS.length), visited: readDressing().visited && record.welcomed && !record.waiting?.length };
   }
 
   /**
@@ -5091,6 +5107,40 @@ export class Game {
     if (post) forgetWeek();
   }
 
+  /** What the store says of the weekly rewards, taken up: what they own, and the room and its card if either is on screen. */
+  private takeRewards(news: RewardNews | undefined) {
+    if (!news || !noteRewards(this.player, news) || this.dressingPreview) return;
+    this.dressing?.update({ record: this.dressingRecord() });
+    if (this.hud.modesOpen) this.hud.modesFill(this.modeSelectView());
+  }
+
+  /** The Champion's Locker opening, `kept` of its six won for good: the last one kept on him or in his hands, with the rest of the set. */
+  private lockerMoment(kept: number): UnlockItem {
+    const last = rewardsBy('crowns')[Math.min(kept, 6) - 1], look = this.myLook();
+    const kit = outfitOf(last?.shelf === 'kit' ? last.id : 'prism'), bat = batOf(last?.shelf === 'bat' ? last.id : 'supernova');
+    return { moment: { kind: 'kit', from: { ...look.outfit, glow: '#FFC24B' }, to: { ...kit, glow: '#FFC24B' }, bat, guard: look.guard }, locker: { kept, bat: bat.id } };
+  }
+
+  /**
+   * What a week just closed brought, on Choose a mode once its end screen is
+   * put away: the Champion's Locker for its Slogger, once a week, and after
+   * it whatever a top three finish has earned (`celebrateUnlocks`).
+   */
+  private weekRewardsDue() {
+    if (!this.hud.modesOpen || this.hud.noticesOpen || this.weekOverUp || this.unlock || this.dressing || this.practising || this.demoing) return;
+    const counts = heldRewards(this.player), week = this.weekAnswers[0]?.last?.week;
+    if (counts.champion && week && readStored(CHAMPION_KEY) !== week) {
+      writeStored(CHAMPION_KEY, week);
+      const kept = rewardsBy('crowns').filter(one => rewardKept(one, counts)).map(one => seenKey(one.shelf, one.id)), held = readDressing();
+      // The pieces kept have their moment here, with the rest.
+      writeDressing({ ...held, seen: [...new Set([...held.seen, ...kept])], shown: [...new Set([...held.shown, ...kept])] });
+      this.dressingMark('champion-locker', 'The Champion’s Locker opened for the week’s Slogger');
+      this.playUnlocks([this.lockerMoment(counts.crowns)]);
+      return;
+    }
+    this.celebrateUnlocks();
+  }
+
   /** The week's card on Choose a mode: drawn as fetching, then from the store's answers. */
   private async askWeek() {
     if (NO_BOARD || !document.getElementById('modes-week')) return;
@@ -5103,7 +5153,7 @@ export class Game {
     const [answer, mine] = await Promise.all([fetchWeek(0), you ? fetchMyWeek(this.player, 0) : Promise.resolve(null)]);
     if (this.disposed) return;
     if (answer) this.noteWeek(0, answer);
-    if (mine) this.weekMine[0] = mine;
+    if (mine) { this.weekMine[0] = mine; this.takeRewards(mine.rewards); }
     draw(answer ? 'ready' : 'offline');
     this.refreshBell();
     if (!answer?.last || !you) return;
@@ -5112,9 +5162,14 @@ export class Game {
       const last = await fetchMyWeek(this.player, 1);
       if (this.disposed || !last) return;
       this.weekMine[1] = last;
+      // Asked after the week was settled, so its crown and its top three are in it, whichever answer came first above.
+      if (last.rewards) this.takeRewards({ ...last.rewards, days: this.weekMine[0]?.rewards?.days ?? 0, week: answer.board.week });
+      // And what is held from before it was settled is let go, or it would be read back as news.
+      forgetWeek();
       this.refreshBell();
     }
     this.weekOverDue(answer.last);
+    this.weekRewardsDue();
   }
 
   /**
@@ -5165,9 +5220,11 @@ export class Game {
   private showWeekOver(view: WeekEndView, preview = false) {
     this.weekOverUp?.();
     const done = () => { this.weekOverUp = null; };
+    // Put away, what the week brought follows; not over another screen it opened.
+    const after = () => { done(); if (!preview) this.weekRewardsDue(); };
     this.weekOverUp = this.hud.weekOver(view, {
       play: () => { done(); if (preview) return; this.mark('week-over-play', 'Played on from the week’s end'); this.hud.closeNotices(); this.hud.closeStats(); this.hud.closeModes(); this.choose(this.weekMode()); },
-      close: () => { done(); },
+      close: after,
       see: () => { done(); this.hud.closeNotices(); void this.openWeek(1, 'over'); },
       share: (card, picture) => {
         if (!preview) this.mark(card.kind === 'winner' ? 'week-over-share' : 'week-over-share-podium', card.kind === 'winner' ? 'Shared Slogger of the Week' : 'Shared a top three finish in the week');
@@ -8021,6 +8078,7 @@ export class Game {
       this.myCareer[mode] = {
         career: mine.career, name: mine.name, avatar: mine.avatar, granted: mine.granted ?? null,
       };
+      if (mine.week && 'rewards' in mine.week) this.takeRewards(mine.week.rewards);
       if (this.innings === innings) this.weekPosted(mine.week ?? null);
       // The boards held from before this innings no longer have it on them, so
       // the next open asks again rather than drawing a career one innings old.
@@ -9022,6 +9080,7 @@ export class Game {
       // Super10 arrived after the room, from nought for everybody, so its launch figure is nought.
       launch: { ...(held.launch ?? now), super10: 0 },
       welcomed: held.seen.includes(seenKey('bat', WELCOME_BAT)),
+      weekly: heldRewards(this.player),
     };
     // Earned and known, never shown: won before the room arrived, waiting there
     // for its key. One not yet seen is new, and goes up at the innings' end.
@@ -10069,13 +10128,17 @@ const WELCOME_KEYS: readonly { label: string; scenario: WelcomeScenario }[] = [
   { label: 'OFFLINE', scenario: 'offline' },
 ];
 /** A way `?dressing=1` shows the Dressing Room: the room at three points in a career, or an unlock. */
-type DressingScenario = 'new' | 'half' | 'all' | 'kit' | 'bat' | 'two';
+type DressingScenario = 'new' | 'half' | 'all' | 'kit' | 'bat' | 'two' | 'weeks' | 'champion' | 'week' | 'monday';
 const DRESSING_KEYS: readonly { label: string; scenario: DressingScenario }[] = [
   { label: 'NEW', scenario: 'new' }, { label: 'HALFWAY', scenario: 'half' }, { label: 'ALL', scenario: 'all' },
   { label: 'KIT UNLOCK', scenario: 'kit' }, { label: 'BAT UNLOCK', scenario: 'bat' }, { label: 'TWO', scenario: 'two' },
+  { label: '6 WEEKS', scenario: 'weeks' }, { label: '3RD DAY', scenario: 'week' }, { label: 'MONDAY', scenario: 'monday' }, { label: 'CHAMPION', scenario: 'champion' },
 ];
 /** The made-up careers `?dressing=1`'s room reads: nothing played, some of each shelf earned, and all of it. */
-function previewRecord(scenario: 'new' | 'half' | 'all'): DressingRecord {
+function previewRecord(scenario: 'new' | 'half' | 'all' | 'weeks' | 'champion'): DressingRecord {
+  // The weekly rewards: six weeks batted and two days into the seventh, and the week's Slogger in their week.
+  if (scenario === 'weeks') return { ...previewRecord('half'), weekly: { weeks: 6, top3: 0, crowns: 0, champion: false, days: 2 } };
+  if (scenario === 'champion') return { ...previewRecord('half'), weekly: { weeks: 2, top3: 2, crowns: 1, champion: true, days: 1 } };
   const blast = emptyBlast(), survive = emptySurvive(), marathon = emptyMarathon();
   if (scenario === 'half') {
     Object.assign(blast, { innings: 30, runs: 4000, balls: 2500, sixes: 182, highest: 112, hundreds: 1 });

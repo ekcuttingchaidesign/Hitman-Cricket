@@ -283,6 +283,14 @@ export const SUPER10_GLOVES: Record<Super10GuardId, GloveDesign<Super10GuardId>>
   },
 };
 
+/**
+ * The guard he goes out in with a kit on: the one picked in the room, or, while that is the free one, the gloves
+ * and pads that came with the kit, where it has its own (a weekly reward's).
+ */
+export function guardWith(kit: { gloves?: GuardId | GloveDesign<string> } | null | undefined, guard: GloveDesign<string>): GloveDesign<string> {
+  if (!kit?.gloves || guard.id !== DEFAULT_GLOVE) return guard;
+  return typeof kit.gloves === 'string' ? gloveOf(kit.gloves) : kit.gloves;
+}
 export const gloveOf = (id: string | null | undefined): GloveDesign => GLOVES.find(g => g.id === id) ?? GLOVES.find(g => g.id === DEFAULT_GLOVE)!;
 
 const UP = new THREE.Vector3(0, 1, 0);

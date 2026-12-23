@@ -1023,6 +1023,7 @@ Nothing is reported ball by ball. A thirty-ball innings that sent a hit per deli
 | `cams-got-it`, `cams-left-intro`, `-close`, `-band`, `-speed` | The batting cams' What's new card put away: by GOT IT at its end, or by the close key on the beat it was on. The card is one card, so `whatsnew-read-all` cannot tell these apart. |
 | `week-open-story` | The weekly board opened by SEE THIS WEEK under the Weekly Slogger's What's new. Against `whatsnew-read-all`, which is LATER, it is the story's take-up. |
 | `week-open-profile` | The weekly board opened by this week's card on My profile. |
+| `champion-locker` | The Champion's Locker opened for the week's Slogger, once a week. What is put on out of it, and out of the rest of the Weekly Locker, is under `dressing-wear-…` and `dressing-unlock-…` with the piece's id. |
 | `week-over-share`, `week-over-share-podium` | The week's share picture sent from its end screen: the Slogger of the Week's, or second's and third's. Against `week-over-winner` and `week-over-podium`, how many who got the screen sent it. |
 | `recap-story-shown`, `recap-story-later`, `recap-story-open` | The year recap's story told at PLAY, put away by LATER or the close key, or taken in by OPEN MY RECAP. The story is one card, so `whatsnew-read-all` cannot tell LATER from the end of any other update. |
 | `recap-card-seen`, `recap-card-open` | The recap's card on Choose a mode on screen (once a visit), and tapped. Seen against open is the card's take-up. |

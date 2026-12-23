@@ -88,7 +88,7 @@ check(await card.isVisible(), 'carries the Dressing Room card');
 // Off production Super10's six kits are on the shelf too: the Panthers and the Vipers earned.
 // The five Diwali kits and five Diwali bats are free and on the shelf till the end of 11 November 2026 in India, ten more of each.
 const diwaliUp = Date.now() < Date.UTC(2026, 10, 11, 18, 30);
-check(await text(page, '#modes-dressing-line') === (diwaliUp ? '22 of 36 earned' : '12 of 26 earned'), 'which says how much of the room is earned, Boom not yet among it', await text(page, '#modes-dressing-line'));
+check(await text(page, '#modes-dressing-line') === (diwaliUp ? '22 of 77 earned' : '12 of 67 earned'), 'which says how much of the room is earned, the week’s forty-one in it, Boom not yet among it', await text(page, '#modes-dressing-line'));
 check(await card.locator('.ms-tag').isVisible(), 'with NEW on it before the room is opened');
 const order = await page.locator('.ms-content > *, .ms-doors > *').evaluateAll(all => all.map(one => one.id || one.className.split(' ')[0]));
 check(order.indexOf('modes-week') >= 0 && order.indexOf('modes-week') < order.indexOf('ms-rivals') && order.indexOf('modes-stats') === order.indexOf('modes-dressing') - 1,
@@ -119,7 +119,7 @@ check(await page.evaluate(() => window.__cricket.unlocking()) === 'bat:boom', 'a
 await shoot(page, '2-boom');
 await page.locator('#unlock-take').click();
 await page.waitForTimeout(500);
-check(await page.locator('#unlock-overlay').count() === 0 && await text(page, '#dressing-name') === 'BOOM', 'TAKE IT IN puts it in his hand, in the room', await text(page, '#dressing-name'));
+check(await page.locator('#unlock-overlay').count() === 0 && await text(page, '#dressing-name') === 'BOOM', 'EQUIP IT puts it in his hand, in the room', await text(page, '#dressing-name'));
 check(await page.locator('.dr-item[data-id="boom"] .dr-badge.is-on').count() === 1 && !(await page.locator('.dr-item[data-id="boom"]').evaluate(one => one.classList.contains('is-ready'))),
   'with the tick on it, no longer waiting');
 await page.locator('#dressing-tab-kit').click();

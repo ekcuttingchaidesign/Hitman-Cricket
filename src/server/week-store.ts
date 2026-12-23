@@ -1,9 +1,10 @@
 import { isPlayerId } from './board-store.js';
 import { handleOf } from '../game/handle.js';
 import { weekOf } from '../game/knockout-points.js';
+import { DAYS_A_WEEK } from '../game/week-rewards.js';
 import {
   CROWN_FROM, GRACE_MS, cleanMeta, cleanWeek, countedAt, countedOf, crownCheck, dayOf, gainOf, isWeekMode, noteBest, packWeek, pointsFor,
-  pointsOfPacked, scoreOf, settle, settles, weekBefore, weekEnd,
+  pointsOfPacked, scoreOf, settle, settles, stampWeek, weekBefore, weekEnd,
   type CrownCheck, type WeekGain, type WeekMeta, type WeekMode, type WeekRecord, type WeekResult, type WeekStanding,
 } from '../game/week-race.js';
 
@@ -82,6 +83,8 @@ export interface WeekPost {
   /** What the innings did to the week, part by part. */
   gain: WeekGain;
   crown: CrownCheck;
+  /** What the weekly rewards are read off, with this innings in (`week-rewards.ts`). */
+  rewards?: { weeks: number; top3: number; crowns: number; days: number; week: string };
   /** Who this innings went past: how many, and the nearest few under the new place, by handle; null when nobody. */
   passed?: { count: number; players: { handle: string; name: string; avatar: number }[] } | null;
 }
@@ -125,7 +128,8 @@ export async function recordWeekInnings(store: WeekStore, input: {
     avatar: Number.isFinite(input.avatar) ? input.avatar : 0,
     look: input.look ? { kit: input.look.kit, bat: input.look.bat } : before.look ?? null,
   };
-  await store.write(week, input.playerId, record, noted.meta, ranked ? packWeek(record) : null);
+  const meta = stampWeek(noted.meta, record);
+  await store.write(week, input.playerId, record, meta, ranked ? packWeek(record) : null);
   const [place, of] = ranked ? await Promise.all([store.place(week, input.playerId), store.count(week)]) : [null, null];
   // Everybody between the new place and the old one has just been gone past: their Notifications say by whom. Never the reason an innings fails.
   let passed: WeekPost['passed'] = null;
@@ -156,7 +160,8 @@ export async function recordWeekInnings(store: WeekStore, input: {
     of,
     was,
     gain,
-    crown: crownCheck(record, noted.meta),
+    crown: crownCheck(record, meta),
+    rewards: { weeks: meta.weeks, top3: meta.top3, crowns: meta.crowns, days: record.days.length, week },
     passed,
   };
 }
@@ -226,6 +231,8 @@ export interface PlayerWeek {
   /** Weeks won and finishes in the top three, for good. */
   crowns: number;
   top3: number;
+  /** What the weekly rewards are read off, whichever week this is; `until` is when their reign as Slogger ends, 0 where they are not the reigning one. */
+  rewards?: { weeks: number; top3: number; crowns: number; days: number; week: string; until: number };
   /** Who last went past them this week and is still above them; a handle, never an id. */
   passed?: { handle: string; name: string; avatar: number; at: number } | null;
 }
@@ -243,8 +250,10 @@ async function passedBy(store: WeekStore, week: string, playerId: string, place:
 
 export async function readWeekStanding(store: WeekStore, week: string, playerId: string, now: number): Promise<PlayerWeek | null> {
   if (!isPlayerId(playerId)) return null;
-  const [rawRecord, rawMeta, place, of] = await Promise.all([
-    store.read(week, playerId), store.meta(playerId), store.place(week, playerId), store.count(week),
+  // The Slogger reigning now, whichever week is asked for: the last one settled.
+  const on = weekAgo(now, 0);
+  const [rawRecord, rawMeta, place, of, reign] = await Promise.all([
+    store.read(week, playerId), store.meta(playerId), store.place(week, playerId), store.count(week), store.result(weekBefore(on)),
   ]);
   const record = cleanWeek(rawRecord, week);
   const meta = rawMeta == null ? null : cleanMeta(rawMeta, now);
@@ -264,6 +273,7 @@ export async function readWeekStanding(store: WeekStore, week: string, playerId:
     crown: crownCheck(record, meta),
     crowns: meta?.crowns ?? 0,
     top3: meta?.top3 ?? 0,
+    rewards: { weeks: meta?.weeks ?? 0, top3: meta?.top3 ?? 0, crowns: meta?.crowns ?? 0, days: s.days, week, until: reign?.winner === handleOf(playerId) ? weekEnd(on) + GRACE_MS : 0 },
     passed,
   };
 }
@@ -342,7 +352,9 @@ export async function voidWeek(store: WeekStore, week: string, playerId: string,
   const handle = handleOf(playerId);
   const podium = !!result?.podium.some(p => p.handle === handle), crown = result?.winner === handle;
   const record: WeekRecord = { ...held, void: true };
-  await store.write(week, playerId, record, cleanMeta(rawMeta, now), null);
+  // The week is not one of those batted any more, and whatever it brought goes back with it.
+  const meta = cleanMeta(rawMeta, now), counted = held.days.length >= DAYS_A_WEEK && week <= meta.stamped;
+  await store.write(week, playerId, record, counted ? { ...meta, weeks: Math.max(0, meta.weeks - 1) } : meta, null);
   if (!result) return { record, crown, podium };
   const ranked = (await store.slice(week, 0, 3 + leftOut.size)).filter(r => !leftOut.has(r.id)).slice(0, 3);
   const ids = ranked.map(r => r.id);

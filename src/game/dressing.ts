@@ -11,6 +11,9 @@ import { SUPER10_KITS, SUPER10_KIT_IDS, SUPER10_LADDER, type Super10Kit, type Su
  */
 import { FREE_BAT, FREE_BATS, FREE_GUARD, FREE_OUTFIT, FREE_OUTFITS, LIMITED_UNTIL, isBat, isGuard, isOutfit, onShelf, type BatId, type GuardId, type OutfitId } from './dressing-ids';
 import type { KitPrint } from '../entities/kitPrint';
+import type { GloveDesign } from '../entities/gloves';
+import { NO_WEEKS, REWARDS, rewardKept, rewardLent, rewardLine, rewardOf, rewardText, type WeekCounts } from './week-rewards';
+import { WEEKLY_BATS, WEEKLY_KITS } from './weekly-shelf';
 
 export { isBat, isGuard, isOutfit, onShelf, LIMITED_UNTIL, type BatId, type GuardId, type OutfitId };
 
@@ -30,6 +33,8 @@ export interface Outfit {
   short: string;
   /** A print over its colours (`kitPrint.ts`), as the Super10 kits have; the room's kits are plain but for the Diwali kit. */
   print?: KitPrint;
+  /** The gloves and pads that come with it, a weekly kit's: worn while the guard picked in the room is the free one (`guardWith`). */
+  gloves?: GuardId | GloveDesign<string>;
   /** A kit on the shelf for a while only (`LIMITED_UNTIL`): the tag on its tile and the line over its foot. */
   limited?: { tag: string; line: string };
 }
@@ -105,6 +110,9 @@ export interface BatSkin {
   limited?: { tag: string; line: string };
 }
 
+/** A weekly reward's two lines, off what it takes. */
+function said(id: string) { const one = rewardOf(id)!; return { line: rewardLine(one), short: rewardLine(one) }; }
+
 /** Every kit there has ever been, the limited ones past their time too: `outfitOf` reads them all. */
 export const ALL_OUTFITS: readonly Outfit[] = [
   // Production's kit to the last colour (`BATTER_KITS.home`): the room is where it is shown off, not changed.
@@ -123,6 +131,8 @@ export const ALL_OUTFITS: readonly Outfit[] = [
   { id: 'violet', name: 'Thanos Eclipse', shirt: '#5232A6', helmet: '#5435A8', trousers: '#ECE8E3', pads: '#E9E4DE', trim: '#5232A6', number: '#FFFFFF', glow: '#8B5CFF', line: 'A double hundred in a Test Marathon.', short: 'A Test double hundred' },
   { id: 'electric', name: 'Electric', shirt: '#0A64D6', helmet: '#176DD3', trousers: '#0B56C0', pads: '#1A4A95', trim: '#F08A2C', number: '#FFFFFF', glow: '#2F8BFF', line: '150 in a Blast, and 5,000 Blast runs.', short: '150 and 5,000 Blast runs' },
   { id: 'lagoon', name: 'Lagoon', shirt: '#0597B0', helmet: '#0197B0', trousers: '#0F2A52', pads: '#183868', trim: '#2B4F86', number: '#FFFFFF', glow: '#1FD1E6', line: '500 finished innings.', short: '500 innings' },
+  // The Weekly Slogger's, on a tab of their own.
+  ...WEEKLY_KITS.map(kit => ({ ...kit, ...said(kit.id) })),
 ];
 
 /** Every bat there has ever been, the limited ones past their time too: `batOf` reads them all. */
@@ -147,17 +157,18 @@ export const ALL_BATS: readonly BatSkin[] = [
   { id: 'reign', name: 'Reign', grip: '#1E3A8A', glow: '#F5C542', line: '10,000 career runs. Long may it last.', short: '10,000 runs', stickers: true },
   { id: 'inferno', name: 'Inferno', grip: '#FF5A1F', glow: '#FF6A1F', line: 'Star everywhere. Then prove it again.', short: 'Star in every mode', stickers: true },
   { id: 'hitman', name: 'Hitman', grip: '#C8FF1E', glow: '#B6FF2E', line: 'Top of the game.', short: 'Hitman tier', stickers: true },
+  ...WEEKLY_BATS.map(bat => ({ ...bat, ...said(bat.id), stickers: true })),
 ];
 
-/** The kits on the shelf, the limited ones only while they are up (as the page loaded). */
-export const OUTFITS: readonly Outfit[] = ALL_OUTFITS.filter(o => onShelf(o.id));
+/** The kits on the kit shelf, the limited ones only while they are up (as the page loaded). The weekly rewards are on a tab of their own, and join this one as they are won (`DressingRoom.ts`). */
+export const OUTFITS: readonly Outfit[] = ALL_OUTFITS.filter(o => onShelf(o.id) && !rewardOf(o.id));
 /** The shelf at `now`. */
-export const outfitsAt = (now: number) => ALL_OUTFITS.filter(o => onShelf(o.id, now));
+export const outfitsAt = (now: number) => ALL_OUTFITS.filter(o => onShelf(o.id, now) && !rewardOf(o.id));
 
 /** The bats on the shelf, the limited ones only while they are up (as the page loaded). */
-export const BATS: readonly BatSkin[] = ALL_BATS.filter(b => onShelf(b.id));
+export const BATS: readonly BatSkin[] = ALL_BATS.filter(b => onShelf(b.id) && !rewardOf(b.id));
 /** The bat shelf at `now`. */
-export const batsAt = (now: number) => ALL_BATS.filter(b => onShelf(b.id, now));
+export const batsAt = (now: number) => ALL_BATS.filter(b => onShelf(b.id, now) && !rewardOf(b.id));
 
 export { FREE_OUTFIT, FREE_OUTFITS, FREE_BAT, FREE_BATS, FREE_GUARD };
 /**
@@ -207,6 +218,8 @@ export interface DressingRecord {
    * when the player comes for it rather than all at once after an innings.
    */
   waiting?: readonly string[];
+  /** The weeks batted, the top threes and the weeks won, which the weekly rewards are read off; none where they are not known. */
+  weekly?: WeekCounts;
 }
 
 /** The modes a Dressing Room goal can be set in: Super10's kits are its own (`super10-kits.ts`), and its runs, sixes and innings count toward the rest below. */
@@ -225,6 +238,16 @@ export const done = (s: Step) => s.now >= s.of;
 /** How far along a list is, all its lines together, nought to one. */
 export const shareOf = (steps: readonly Step[]) => steps.length ? steps.reduce((a, s) => a + Math.min(1, s.now / s.of), 0) / steps.length : 1;
 
+/** What a weekly reward takes: one count to reach, and for a champion's piece the week won that lends it first. */
+export function weeklySteps(id: string, r: DressingRecord): Step[] | null {
+  const one = rewardOf(id), counts = r.weekly ?? NO_WEEKS;
+  if (!one) return null;
+  const keep: Step = { text: rewardText(one), now: counts[one.by], of: one.of };
+  return one.by === 'crowns' && one.of > 1 ? [{ text: 'Win a week, wear it for 7 days', now: counts.champion || rewardKept(one, counts) ? 1 : 0, of: 1 }, keep] : [keep];
+}
+/** A weekly reward they can put on now: kept for good, or the reigning Slogger's till Monday. */
+const weeklyOwned = (id: string, r: DressingRecord) => { const one = rewardOf(id)!, counts = r.weekly ?? NO_WEEKS; return rewardKept(one, counts) || rewardLent(one, counts); };
+
 /** What a kit takes; null for the ones that come free (`FREE_OUTFITS`). */
 export function outfitSteps(id: OutfitId, r: DressingRecord): Step[] | null {
   switch (id) {
@@ -241,6 +264,7 @@ export function outfitSteps(id: OutfitId, r: DressingRecord): Step[] | null {
       { text: 'Score 5,000 runs in the Blast', now: r.careers.classic.runs, of: 5000, mode: 'blast' },
     ];
     case 'lagoon': return [{ text: 'Play 500 finished innings', now: innings(r), of: 500 }];
+    default: return weeklySteps(id, r);
   }
 }
 
@@ -286,6 +310,7 @@ export function batSteps(id: BatId, r: DressingRecord): Step[] | null {
         { text: 'Then a quarter more, since launch', now: since(r, m), of: Math.round(at('hitman', m) / 4), mode: STEP_MODE[m] },
       ];
     }
+    default: return weeklySteps(id, r);
   }
 }
 
@@ -316,15 +341,16 @@ export const FREE_SUPER10: Super10KitId = 's10-purple';
 export const kitSteps = (id: KitId, r: DressingRecord) => isSuper10Kit(id) ? super10Steps(id, r) : outfitSteps(id, r);
 
 /** A kit is theirs while it is on the shelf (a limited one only till its time) and its steps are done. */
-export const outfitOwned = (id: OutfitId, r: DressingRecord, now = Date.now()) => onShelf(id, now) && (outfitSteps(id, r) ?? []).every(done);
+export const outfitOwned = (id: OutfitId, r: DressingRecord, now = Date.now()) => onShelf(id, now) && (rewardOf(id) ? weeklyOwned(id, r) : (outfitSteps(id, r) ?? []).every(done));
 /** A bat is theirs while it is on the shelf (a limited one only till its time) and its steps are done. */
-export const batOwned = (id: BatId, r: DressingRecord, now = Date.now()) => onShelf(id, now) && (batSteps(id, r) ?? []).every(done);
+export const batOwned = (id: BatId, r: DressingRecord, now = Date.now()) => onShelf(id, now) && (rewardOf(id) ? weeklyOwned(id, r) : (batSteps(id, r) ?? []).every(done));
 export const super10Owned = (id: Super10KitId, r: DressingRecord) => (super10Steps(id, r) ?? []).every(done);
 
-/** Everything on the shelves this record has earned, the free ones included. */
+/** Earned for good: everything on the shelves this record has won, the free ones included; never what the reigning Slogger has on loan. */
 export function earned(r: DressingRecord, now = Date.now()): { outfits: OutfitId[]; bats: BatId[]; super10: Super10KitId[] } {
+  const lent = new Set<string>(REWARDS.filter(one => rewardLent(one, r.weekly ?? NO_WEEKS)).map(one => one.id));
   return {
-    outfits: ALL_OUTFITS.filter(o => outfitOwned(o.id, r, now)).map(o => o.id), bats: ALL_BATS.filter(b => batOwned(b.id, r, now)).map(b => b.id),
+    outfits: ALL_OUTFITS.filter(o => outfitOwned(o.id, r, now) && !lent.has(o.id)).map(o => o.id), bats: ALL_BATS.filter(b => batOwned(b.id, r, now) && !lent.has(b.id)).map(b => b.id),
     super10: SUPER10_KITS.filter(kit => super10Owned(kit.id, r)).map(kit => kit.id),
   };
 }
@@ -344,4 +370,11 @@ export function super10KitFor(pick: Super10KitId | null | undefined, r: Dressing
 export function nextUp<T extends string>(ids: readonly T[], steps: (id: T) => Step[] | null): T | null {
   const open = ids.filter(id => !(steps(id) ?? []).every(done));
   return open.sort((a, b) => shareOf(steps(b)!) - shareOf(steps(a)!))[0] ?? null;
+}
+
+/** Whether two shirts are near enough in colour to be taken for one side's: the batter's and the fielders' never are. */
+export function shirtsClash(one: string, other: string): boolean {
+  const rgb = (hex: string) => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+  const a = rgb(one), b = rgb(other);
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 75;
 }

@@ -6,7 +6,7 @@ import { batSheet } from '../entities/batSkins';
 import { GAME } from '../config/gameplay';
 import type { ShotType } from '../game/types';
 import type { BatSkin, Outfit } from '../game/dressing';
-import { SUPER10_GLOVES, type GloveDesign } from '../entities/gloves';
+import { SUPER10_GLOVES, guardWith, type GloveDesign } from '../entities/gloves';
 import type { Super10Kit } from '../game/super10-kits';
 
 /** A kit the stage can put on him: one of the room's own, or a Super10 team's, printed. */
@@ -15,7 +15,7 @@ const printOf = (kit: StageKit) => kit.print ?? null;
 /** Whether it is a Super10 team's kit: the room's own may carry a print too (the Diwali kit), but never gloves of their own. */
 const teamKit = (kit: StageKit): kit is Super10Kit => 'guard' in kit;
 /** A Super10 team's kit is shown with its own gloves and pads, and the opener's number on the back. */
-export const guardFor = (kit: StageKit, guard?: GloveDesign<string>): GloveDesign<string> | undefined => teamKit(kit) ? SUPER10_GLOVES[kit.guard] : guard;
+export const guardFor = (kit: StageKit, guard?: GloveDesign<string>): GloveDesign<string> | undefined => teamKit(kit) ? SUPER10_GLOVES[kit.guard] : guard && guardWith(kit, guard);
 const SHOWN_NUMBER = '10';
 
 /**
@@ -149,7 +149,11 @@ class ShowBat {
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, this.reveal);
       shader.fragmentShader = 'uniform float uReveal; uniform vec3 uGlow; uniform vec3 uWillow;\n' + shader.fragmentShader
+        // Until its sheet has loaded there is no map to read, and the blade is bare.
         .replace('#include <map_fragment>', `
+          #ifndef USE_MAP
+          float scanGlow = 0.0;
+          #else
           vec4 sampledDiffuseColor = texture2D(map, vMapUv);
           float toe = 1.0 - vMapUv.y;
           float shown = smoothstep(uReveal + .004, uReveal - .004, toe);
@@ -163,7 +167,8 @@ class ShowBat {
           float dist = toe - uReveal;
           float band = smoothstep(.16, 0.0, dist) * smoothstep(-.05, 0.0, dist);
           float trail = smoothstep(-.22, 0.0, dist) * step(dist, 0.0);
-          float scanGlow = band * (.25 + 1.6 * lines) + trail * lines * .35 + smoothstep(.012, 0.0, abs(dist)) * 2.0;`)
+          float scanGlow = band * (.25 + 1.6 * lines) + trail * lines * .35 + smoothstep(.012, 0.0, abs(dist)) * 2.0;
+          #endif`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uGlow * scanGlow;');
     };
     return material;
@@ -418,9 +423,9 @@ export class DressingStage {
    * Small pictures of every kit and bat, off the same models, for the shelf.
    * Drawn by a renderer of its own, made for the job and let go after it.
    */
-  async thumbnails(outfits: readonly StageKit[], bats: readonly BatSkin[], holding: BatSkin, guards: readonly GloveDesign[] = [], wearing?: GloveDesign): Promise<Record<string, string>> {
+  async thumbnails(outfits: readonly StageKit[], bats: readonly BatSkin[], holding: BatSkin, guards: readonly GloveDesign[] = [], wearing?: GloveDesign, size = 84): Promise<Record<string, string>> {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(2); renderer.setSize(84, 84); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.setPixelRatio(2); renderer.setSize(size, size); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight('#ffffff', '#30261c', 1.3));
     const key = new THREE.DirectionalLight('#ffffff', 2.2); key.position.set(1, 2, 3); scene.add(key);
     const rim = new THREE.DirectionalLight('#9cc4ff', 1.4); rim.position.set(-2, 1, -2); scene.add(rim);
@@ -438,7 +443,8 @@ export class DressingStage {
     // The holder's offset stands him on the origin, a little off the ground: head and shoulders from there.
     for (const outfit of outfits) {
       this.put(outfit);
-      const gloves = guardFor(outfit);
+      // A weekly kit's own gloves and pads with it, which stand in only for the free guard.
+      const gloves = guardFor(outfit, 'gloves' in outfit ? wearing : undefined);
       if (gloves) this.batter.wearGloves(gloves);
       out[`kit:${outfit.id}`] = shot(this.holder, new THREE.Vector3(.02, 1.28, 0), 2.1, .55);
     }

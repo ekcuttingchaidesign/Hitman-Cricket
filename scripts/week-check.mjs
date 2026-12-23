@@ -21,6 +21,9 @@
  * And the share pictures (section AC), through a share sheet stood in.
  * And the week on Notifications (section AE): gone past, Sunday's final hours,
  * Monday's result for a player and for the winner, and `?weekbell=1`'s keys.
+ * And the week's kits and bats: the third day's innings unlocking a bat, the
+ * locker in the Dressing Room, and the winner's Monday, the store's counts for
+ * them stood in, since the server's clock cannot be moved.
  * Photographs go to test-results/week/.
  */
 import { chromium } from '@playwright/test';
@@ -30,7 +33,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const base = (process.argv[2] ?? 'http://127.0.0.1:5201').replace(/\/$/, '');
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const SHOTS = 'test-results/week';
-/** `PART=week`, `PART=sunday`, `PART=crown`, `PART=share` or `PART=bell` walks that part of it, so they can run side by side. */
+/** `PART=week`, `PART=sunday`, `PART=crown`, `PART=share`, `PART=bell` or `PART=rewards` walks that part of it, so they can run side by side. */
 const PART = process.env.PART ?? '';
 const runs = part => !PART || PART === part;
 mkdirSync(SHOTS, { recursive: true });
@@ -75,7 +78,7 @@ check(!onBoard.board.rows.some(row => row.name === `Bot${run}`), 'and its player
 const browser = await chromium.launch({ executablePath });
 
 async function crease(name, playerId, query = '', at = null, ready = null) {
-  const context = await browser.newContext({ timezoneId: 'Asia/Kolkata', viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const context = await browser.newContext({ timezoneId: 'Asia/Kolkata', viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: Number(process.env.SCALE ?? 2) });
   await ready?.(context);
   const page = await context.newPage();
   const errors = [];
@@ -247,7 +250,9 @@ if (runs('crown')) {
     await page.evaluate(() => document.getElementById('board').click());
     const row = page.locator(`.lb-screen [data-handle="${winner}"]`).first();
     await row.locator('.crown-mark').waitFor({ timeout: 8000 }).catch(() => {});
-    check(await page.locator('.lb-screen .crown-mark').count() === 1 && await row.locator('.crown-mark').count() === 1, 'the Blast’s board badges the winner’s face and nobody else’s');
+    // In the top three their face is on the podium and again on the chip it folds to.
+    const whose = await page.locator('.lb-screen .crown-mark').evaluateAll(all => all.map(one => one.closest('[data-handle]')?.dataset.handle));
+    check(whose.length > 0 && whose.every(one => one === winner) && await row.locator('.crown-mark').count() === 1, 'the Blast’s board badges the winner’s face and nobody else’s');
     await row.click();
     await page.waitForSelector('.ps-layer .wk-honours', { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(500);
@@ -610,6 +615,88 @@ if (runs('sunday')) {
   }
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
+}
+
+// The week's kits and bats: what the store counts is stood in for, the screens are the game's.
+if (runs('rewards')) {
+  const who = `Kit${run}`, { id } = await seed(who, 82, 4);
+  const mine = await (await fetch(`${base}/api/board?week=1&player=${id}`)).json();
+  check(mine.rewards?.weeks === 0 && mine.rewards?.days === 1, 'the store’s own count: one day in, no week yet', JSON.stringify(mine.rewards));
+  // Somebody well past what they will make: an innings that takes the top of the board leaves what it unlocks in the room.
+  await post('/api/score', { playerId: rivals[0].id, name: `Kab${run}`, avatar: 1, innings: blastOf(150) });
+  const look = page => page.evaluate(() => window.__cricket.snapshot().look);
+  // The third day: that innings brings the first bat, over the end card, and EQUIP IT puts it in his hands.
+  const third = async () => {
+    await new Promise(done => setTimeout(done, 10_500));
+    const { context, page, errors, snap } = await crease(who, id, '', null, on => on.route('**/api/innings', async route => {
+      const answer = await route.fetch(), body = await answer.json();
+      if (body.week?.rewards) Object.assign(body.week.rewards, { weeks: 1, days: 3 });
+      await route.fulfill({ response: answer, json: body });
+    }));
+    await walkOut(page, snap);
+    await write(page, [...Array(10).fill(4), ...Array(20).fill(0)]);
+    for (let i = 0; i < 40 && (await snap()).phase !== 'INNINGS_END'; i++) await page.waitForTimeout(300);
+    await page.waitForSelector('.ul-overlay.is-revealed', { timeout: 45_000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+    const words = (await text(page, '.ul-overlay')).replace(/\s+/g, ' ');
+    check(/LACED/i.test(words) && /1 week batted/.test(words) && /EQUIP IT/.test(words), 'the third day’s innings unlocks Laced', words);
+    await page.screenshot({ path: `${SHOTS}/16-unlock.png` });
+    await page.evaluate(() => document.getElementById('unlock-take')?.click());
+    await page.waitForFunction(() => /laced/.test(window.__cricket.snapshot().look ?? ''), null, { timeout: 8000 }).catch(() => {});
+    check((await look(page)).split('/')[1] === 'laced', 'EQUIP IT puts it in his hands', await look(page));
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  };
+  // The winner's Monday: the end of the week, then the locker, once; and the room says till Monday.
+  const monday = async () => {
+    const before = new Date(mine.endsAt - 14 * 86_400_000 + 19_800_000).toISOString().slice(0, 10);
+    const stand = async on => {
+      await on.route(url => url.pathname === '/api/board' && url.searchParams.has('week'), async route => {
+        const url = new URL(route.request().url()), answer = await route.fetch(), body = await answer.json();
+        const rewards = { weeks: 1, top3: 1, crowns: 1, days: 1, week: mine.week, until: mine.endsAt + 120_000 };
+        if (!url.searchParams.has('player')) body.last = { week: before, winner: handleOf(id), name: who, avatar: 4, points: 454, days: 3, look: null, reason: null, podium: [], ranked: 12, crownable: 3, at: 0 };
+        else Object.assign(body, url.searchParams.has('ago') ? { week: before, points: 454, place: 1, of: 12, days: 3, crowns: 1, rewards } : { rewards });
+        await route.fulfill({ response: answer, json: body });
+      });
+      // The weeks batted are old news: only the crown is new.
+      await on.addInitScript(week => localStorage.setItem('hitman-week-over', week), before);
+    };
+    const { context, page, errors } = await crease(who, id, '', null, stand);
+    await page.locator('#start').click({ force: true });
+    await page.waitForSelector('.ul-overlay.is-revealed', { timeout: 45_000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const words = (await text(page, '.ul-overlay')).replace(/\s+/g, ' ');
+    check(/SLOGGER OF THE WEEK/i.test(words) && /Supernova is yours\. All six till Monday\./.test(words) && /SUIT UP/.test(words), 'Monday, the winner: the Champion’s Locker', words);
+    await page.screenshot({ path: `${SHOTS}/16b-champion.png` });
+    // Put away, what the weeks and the top three brought follows it, one at a time, and then nothing.
+    const followed = [];
+    for (let i = 0; i < 6; i++) {
+      await page.evaluate(() => document.getElementById('unlock-later')?.click());
+      await page.waitForTimeout(400);
+      if (!await page.waitForSelector('.ul-overlay.is-revealed', { timeout: 15_000 }).then(() => true, () => false)) break;
+      followed.push(await text(page, '#unlock-words .ul-name'));
+    }
+    // Laced, unlocked in the other browser, comes over with the rest of the room and is not told twice; where it has not arrived yet it is.
+    check(/^(LACED,)?GLITCH$/i.test(followed.join()), 'and put away, what the top three earned follows it', followed.join());
+    check(!(await page.locator('.ul-overlay').count()), 'and it can be put away');
+    const press = async sel => { await page.waitForSelector(sel, { timeout: 20_000 }).catch(() => {}); await page.evaluate(s => document.querySelector(s)?.click(), sel); };
+    await press('#modes-dressing'); await press('#dressing-tab-weekly'); await press('#dressing-items [data-id="miami"]');
+    await page.waitForTimeout(500);
+    const foot = (await text(page, '#dressing-foot')).replace(/\s+/g, ' ');
+    check(/TILL MONDAY/i.test(foot) && /WEAR IT/.test(foot), 'in the room the six are his to wear, till Monday', foot);
+    await page.screenshot({ path: `${SHOTS}/16c-till-monday.png` });
+    await press('#dressing-key');
+    await page.waitForFunction(() => /miami/.test(window.__cricket.snapshot().look ?? ''), null, { timeout: 8000 }).catch(() => {});
+    check(/^miami\//.test(await look(page)), 'and WEAR IT puts one on', await look(page));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(2500);
+    await page.locator('#start').click({ force: true, timeout: 10_000 }).catch(() => {});
+    await page.waitForTimeout(6000);
+    check(!/Champion/i.test(await text(page, '.ul-overlay')), 'the locker is shown once a week');
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  };
+  await third(); await monday();
 }
 
 await browser.close();

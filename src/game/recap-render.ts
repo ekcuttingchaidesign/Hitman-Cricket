@@ -16,7 +16,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Bowler } from '../entities/Bowler';
 import { COVER_V3_MEETS_AT, Batter, CHARGE_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, PULL_MEETS_AT } from '../entities/Batter';
 import { PULL_V3_MEETS_AT } from '../entities/pull';
-import { GLOVES, SUPER10_GLOVES } from '../entities/gloves';
+import { GLOVES, SUPER10_GLOVES, guardWith } from '../entities/gloves';
 import { batSheet } from '../entities/batSkins';
 import { GAME } from '../config/gameplay';
 import { ALL_BATS, ALL_OUTFITS } from './dressing';
@@ -139,7 +139,7 @@ export function createStillRenderer(): StillRenderer {
       const outfit = ALL_OUTFITS.find(o => o.id === kitId) ?? ALL_OUTFITS[0];
       batter.wear(outfit);
       batter.printKit('print' in outfit ? outfit.print ?? null : null, null);
-      batter.wearGloves(GLOVES.find(g => g.id === guardId) ?? GLOVES[0]);
+      batter.wearGloves(guardWith(outfit, GLOVES.find(g => g.id === guardId) ?? GLOVES[0]));
     }
     const bat = ALL_BATS.find(b => b.id === batId) ?? ALL_BATS[0];
     batter.holdBat(bat.grip, await batSheet(bat.id));

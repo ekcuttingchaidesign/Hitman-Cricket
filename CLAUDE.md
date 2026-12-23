@@ -552,6 +552,56 @@ phase in the report. The dev server wants the start but not the time, since the
 checks write an innings in seconds; a script that posts an innings for the week
 posts its start first (`seed` in `week-check`).
 
+What the race gives is kits and bats (Figma section 12B, `1768:14553`;
+`src/game/week-rewards.ts`, every case in `tests/week-rewards.test.ts`):
+forty-one of them, twenty kits and twenty-one bats, on the ladder the owner
+ranked on 23 December 2026. No week needs a new asset: each has one place on a
+ladder that goes on for years. Three ladders (`REWARDS`). **Weeks batted**, on
+three days or more, in any order and never set back by a missed week: one for
+each of the first ten, then one every second week to the forty-second. **Top
+three finishes**, a win among them: nine, from the first to the twentieth.
+**Weeks won**: the Champion's six, all six the reigning Slogger's to wear till
+Monday and one kept for good for each week won, in order. To add one, put it
+on the shelf and give it the next place; to move one, change `WEEKS`, `TOP3` or
+`CROWNS` there.
+
+Nothing owned is stored: it is worked out from the three counts every time
+(`rewardKept`, `rewardLent`), so taking a week off a cheat (`voidWeek`) takes
+back what it brought. The store counts the weeks (`weeks` and `stamped` on
+`WeekMeta`, `stampWeek`: on the third day's innings, once a week) and answers
+the counts as `rewards` on an innings' `week` and on `&player=`, with `until`
+for whoever reigns; the browser keeps its last copy (`week-rewards-store.ts`,
+`hitman-week-rewards`), so the room opens with no signal. The count began with
+this update: weeks batted before it are not in it. The days are the race's, so
+Survival and Super Knockout are not among them.
+
+The kits and bats are `src/game/weekly-shelf.ts`, their ids `WEEKLY_OUTFIT_IDS`
+and `WEEKLY_BAT_IDS`; the kits' prints are `src/entities/weeklyPrint.ts` and
+`heritagePrint.ts`, painted in code, a texture and no draw call each. They are
+in `ALL_OUTFITS` and `ALL_BATS` and never in `OUTFITS` or `BATS`, the career's
+shelves. A kit is worn where the room's kits are (never a Test or Super10), a
+bat everywhere; a kit's own gloves and pads stand in for the free guard and
+give way to one the player picked (`guardWith`). Redline was drawn
+as Crimson, which the shelf already had. The fielding side is never in a shirt that could be
+taken for his (`shirtsClash`: Redline came up against a side in Crimson).
+
+On screen, WEEKLY is the Dressing Room's fourth tab: the rail is the ladder of
+the piece in front, opening on the next one (the reigning Slogger's on their six), the grid key the Weekly Locker
+(`src/ui/WeeklyLocker.ts`, `src/weekly-locker.css`): this week's days as
+stumps, the three ladders, and the Champion's Locker, first and in gold in the
+champion's week. A piece won is on its own shelf too, before what is locked.
+One won is an unlock like any other, over the end card on the third day's
+innings; a bat's key is EQUIP IT everywhere (it was TAKE IT IN, and PICK IT UP
+on the shelf). The Slogger's Monday is the Champion's Locker, once a week
+(`weekRewardsDue`, `hitman-champion-locker`), after the week's end screen and
+before what else the week brought. The tiles are one sheet
+(`src/assets/weekly/pictures.webp`, `scripts/weekly-pictures.mjs <dev
+server>`): run it again when a piece, the order or the batter's look changes.
+`?dressing=1` has keys for it: 6 WEEKS, 3RD DAY, MONDAY and CHAMPION, over
+made-up counts. `PART=rewards` walks the third day and the Monday in
+`week-check` (`SCALE=1` for a slow machine), the store's counts stood in for,
+since its clock cannot be moved.
+
 On the live site `?debug=1` and `?seed=` do nothing (`LIVE_SITE` in
 `src/Game.ts`): the debug hooks write an innings ball by ball and it counted, and
 a fixed seed is the same balls learnt by heart. They work everywhere else.

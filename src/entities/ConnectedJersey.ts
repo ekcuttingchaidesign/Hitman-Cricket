@@ -67,6 +67,20 @@ export class ConnectedJersey {
       setPrint(print, this.armOffset(arm) + (row - 1) * 24 + i, i / 24 * Math.PI * 2, this.sourceRows[row] / 20, 1);
     }
     geometry.setAttribute('kitPrint', print);
+    // How far each vertex is from the line over the shoulder, in steps round
+    // the ring, and how far down that line it is: 1 at the collar, 4 at the
+    // armhole's top and on down the sleeve, nought where there is no line.
+    // The armhole's loop runs up its far side and back over the top, whose
+    // middle is its fifteenth.
+    const shoulder = new THREE.BufferAttribute(new Float32Array(count * 2), 2);
+    for (let j = 0; j <= 16; j++) for (let i = 0; i < 24; i++) {
+      shoulder.setXY(j * 24 + i, Math.min(Math.abs(i - 6), Math.abs(i - 18)), j >= 13 ? 17 - j : 0);
+    }
+    for (let arm = 0; arm < 2; arm++) for (let row = 1; row <= this.rows; row++) for (let i = 0; i < 24; i++) {
+      const off = Math.abs(i - 15);
+      shoulder.setXY(this.armOffset(arm) + (row - 1) * 24 + i, Math.min(off, 24 - off), 4 + this.sourceRows[row]);
+    }
+    geometry.setAttribute('kitShoulder', shoulder);
     geometry.setIndex([...shirt, ...skin]);
     geometry.addGroup(0, shirt.length, 0); geometry.addGroup(shirt.length, skin.length, 1);
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);

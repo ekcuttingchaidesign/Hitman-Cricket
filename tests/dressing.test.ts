@@ -1,3 +1,4 @@
+import { rewardOf } from '../src/game/week-rewards';
 import { describe, expect, it } from 'vitest';
 import { emptyBlast, emptyMarathon, emptySuper10, emptySurvive } from '../src/game/career';
 import { ALL_BATS, ALL_OUTFITS, FREE_BATS, FREE_OUTFITS, batsAt, batOf, OUTFITS, batOwned, batSteps, done, earned, isSuper10Kit, kitSteps, nextUp, onShelf, outfitOf, outfitOwned, outfitSteps, outfitsAt, ready, shareOf, super10KitFor, super10Owned, super10Steps, type DressingRecord } from '../src/game/dressing';
@@ -27,10 +28,12 @@ describe('a look as it travels', () => {
 
 describe('the Dressing Room shelves', () => {
   it('has thirteen kits and twelve bats, each named once, the bats from the easiest to Hitman', () => {
-    expect(ALL_OUTFITS.map(o => o.id)).toEqual(['home', 'papaya', 'diwali', 'diwali-blue', 'diwali-ivory', 'diwali-green', 'diwali-yellow', 'crimson', 'forest', 'gold', 'violet', 'electric', 'lagoon']);
-    expect(ALL_BATS.map(b => b.id)).toEqual(['plain', 'boom', 'goldenarrow', 'dhoom', 'chainreaction', 'angaar', 'chakri', 'rage', 'venom', 'lonewolf', 'meg', 'icecold', 'roar', 'savage', 'reign', 'inferno', 'hitman']);
-    expect(new Set(ALL_BATS.map(b => b.name)).size).toBe(17);
-    expect(new Set(ALL_OUTFITS.map(o => o.name)).size).toBe(13);
+    const own = <T extends { id: string }>(list: readonly T[]) => list.filter(one => !rewardOf(one.id));
+    expect(own(ALL_OUTFITS).map(o => o.id)).toEqual(['home', 'papaya', 'diwali', 'diwali-blue', 'diwali-ivory', 'diwali-green', 'diwali-yellow', 'crimson', 'forest', 'gold', 'violet', 'electric', 'lagoon']);
+    expect(own(ALL_BATS).map(b => b.id)).toEqual(['plain', 'boom', 'goldenarrow', 'dhoom', 'chainreaction', 'angaar', 'chakri', 'rage', 'venom', 'lonewolf', 'meg', 'icecold', 'roar', 'savage', 'reign', 'inferno', 'hitman']);
+    // And the Weekly Slogger's twenty-one bats and twenty kits, no name used twice.
+    expect(new Set(ALL_BATS.map(b => b.name)).size).toBe(17 + 21);
+    expect(new Set(ALL_OUTFITS.map(o => o.name)).size).toBe(13 + 20);
   });
 
   it('gives a new player OG Navy, Papaya, Plain and the Midnight Panthers, and nothing else', () => {

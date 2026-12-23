@@ -2,6 +2,8 @@ import { cta } from './Kit';
 import { escape } from './Leaderboard';
 import type { BatSkin } from '../game/dressing';
 import type { DressingStage, Moment, StageKit } from '../scene/DressingStage';
+import { DAYS_A_WEEK, rewardOf, rewardsBy } from '../game/week-rewards';
+import { championRow, nameOf, stumpsMarkup } from './WeeklyLocker';
 
 /**
  * An unlock, celebrated: the stage plays the moment (`DressingStage.play`),
@@ -11,10 +13,16 @@ import type { DressingStage, Moment, StageKit } from '../scene/DressingStage';
  */
 export interface UnlockItem {
   moment: Moment;
+  /**
+   * The Champion's Locker, opened for the week's Slogger on Monday: how many
+   * of its six they have won for good, and the bat he holds aloft, put on with
+   * the kit by SUIT UP.
+   */
+  locker?: { kept: number; bat: string };
 }
 
 export interface UnlockHandlers {
-  /** TAKE IT IN or WEAR IT NOW: it goes on, and goes out to bat. */
+  /** EQUIP IT or WEAR IT NOW: it goes on, and goes out to bat. */
   wear(shelf: 'kit' | 'bat', id: string): void;
   /** The last one put away. */
   done(): void;
@@ -24,11 +32,18 @@ type Bit = { x: number; y: number; vx: number; vy: number; r: number; vr: number
 
 export function unlockWords(item: UnlockItem): { eyebrow: string; name: string; line: string; key: string; glow: string } {
   const thing: StageKit | BatSkin = item.moment.kind === 'bat' ? item.moment.bat : item.moment.to;
+  if (item.locker) {
+    const six = rewardsBy('crowns'), last = six[item.locker.kept - 1];
+    return {
+      eyebrow: 'Slogger of the week', name: 'CHAMPION’S LOCKER', key: 'SUIT UP', glow: '#FFC24B',
+      line: item.locker.kept >= six.length ? 'All six are yours.' : `${last ? `${nameOf(last)} is yours. ` : ''}All six till Monday.`,
+    };
+  }
   return {
     eyebrow: item.moment.kind === 'bat' ? 'New bat unlocked' : 'New kit unlocked',
     name: thing.name.toUpperCase(),
     line: thing.line,
-    key: item.moment.kind === 'bat' ? 'TAKE IT IN' : 'WEAR IT NOW',
+    key: item.moment.kind === 'bat' ? 'EQUIP IT' : 'WEAR IT NOW',
     glow: thing.glow,
   };
 }
@@ -47,7 +62,7 @@ export class UnlockMoment {
     this.root.id = 'unlock-overlay'; this.root.className = 'ul-overlay';
     this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-modal', 'true'); this.root.setAttribute('aria-live', 'polite');
     this.root.innerHTML = `<canvas class="ul-fx" aria-hidden="true"></canvas><div class="ul-flash" aria-hidden="true"></div>
-      <p class="ul-scanning" aria-hidden="true">UNLOCKING…</p><div class="ul-words" id="unlock-words"></div>`;
+      <p class="ul-scanning" aria-hidden="true">UNLOCKING…</p><div class="wl-over" id="unlock-over"></div><div class="ul-words" id="unlock-words"></div>`;
     this.root.prepend(stage.canvas);
     host.appendChild(this.root);
     this.fx = this.root.querySelector('.ul-fx')!;
@@ -69,10 +84,13 @@ export class UnlockMoment {
 
   private start() {
     const item = this.items[this.index], words = unlockWords(item);
+    // One the weeks brought has the three stumps over it, the bails going on as it lands.
+    const id = item.moment.kind === 'bat' ? item.moment.bat.id : item.moment.to.id;
+    this.root.querySelector('#unlock-over')!.innerHTML = !item.locker && rewardOf(id)?.by === 'weeks' ? stumpsMarkup(DAYS_A_WEEK) : '';
     this.root.classList.remove('is-revealed');
     this.root.style.setProperty('--glow', words.glow);
     this.root.setAttribute('aria-label', words.eyebrow);
-    this.root.querySelector('#unlock-words')!.innerHTML = `<span class="ul-eyebrow">${escape(words.eyebrow)}</span><h2 class="ul-name${words.name.length > 12 ? ' is-long' : ''}">${escape(words.name)}</h2>`
+    this.root.querySelector('#unlock-words')!.innerHTML = `<span class="ul-eyebrow">${escape(words.eyebrow)}</span><h2 class="ul-name${item.locker ? ' is-locker' : words.name.length > 12 ? ' is-long' : ''}">${escape(words.name)}</h2>${item.locker ? championRow(item.locker.kept) : ''}`
       + `<p class="ul-line">${escape(words.line)}</p>${cta({ kind: 'primary', label: words.key, id: 'unlock-take', wide: true })}`
       + `<button type="button" class="ul-later" id="unlock-later">${this.index < this.items.length - 1 ? 'NEXT' : 'LATER'}</button>`;
     this.bits = [];
@@ -98,7 +116,8 @@ export class UnlockMoment {
     const target = (event.target as HTMLElement).closest<HTMLElement>('button');
     if (!target || !this.root.classList.contains('is-revealed')) return;
     const m = this.items[this.index].moment;
-    if (target.id === 'unlock-take') this.handlers.wear(m.kind, m.kind === 'bat' ? m.bat.id : m.to.id);
+    const locker = this.items[this.index].locker;
+    if (target.id === 'unlock-take') { if (locker) this.handlers.wear('bat', locker.bat); this.handlers.wear(m.kind, m.kind === 'bat' ? m.bat.id : m.to.id); }
     else if (target.id !== 'unlock-later') return;
     this.index += 1;
     if (this.index < this.items.length) this.start();

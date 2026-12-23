@@ -101,7 +101,7 @@ describe('the Dressing Room screen', () => {
     expect(worn).toContain('WEARING');
     const owned = footMarkup(view({ shelf: 'bat', bat: 'savage' }));
     expect(owned).toContain('Nobody messes with Savage');
-    expect(owned).toContain('PICK IT UP');
+    expect(owned).toContain('EQUIP IT');
   });
 
   it('puts an item earned before the room arrived up for its key, not straight on', () => {
@@ -113,7 +113,7 @@ describe('the Dressing Room screen', () => {
     const foot = footMarkup(view({ shelf: 'bat', bat: 'savage', record }));
     expect(foot).toContain('Ready to unlock');
     expect(foot).toContain('UNLOCK SAVAGE');
-    expect(foot).not.toContain('PICK IT UP');
+    expect(foot).not.toContain('EQUIP IT');
     // Looked at from another item, it comes before anything still to be played for.
     expect(footMarkup(view({ shelf: 'bat', bat: 'plain', holding: 'plain', record }))).toMatch(/id="dressing-next" data-id="savage".*Ready to unlock/s);
   });
