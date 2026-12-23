@@ -13,8 +13,8 @@ import type { WeekHeld } from '../server/week-guard';
 import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../server/week-store';
 import { ordinal as placeWord, weekOf } from './knockout-points';
 import {
-  BEST_BONUS, CROWN_FROM, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, gainOf, pointsFor,
-  nextBand, weekEnd, type WeekGain, type WeekInnings, type WeekMode, type WeekRecord, type WeekResult,
+  BEST_BONUS, CROWN_FROM, DAYS_TO_CROWN, DAY_MS, FINISH_BONUS, FINISH_CAP, GRACE_MS, PER_DAY, PER_WEEK, POINTS_TABLES, TOP_POINTS, dayOf, gainOf, pointsFor,
+  nextBand, weekEnd, weekStart, type WeekGain, type WeekInnings, type WeekMode, type WeekRecord, type WeekResult,
 } from './week-race';
 
 /** How long last week's Slogger stands as a banner over the new week. */
@@ -38,6 +38,22 @@ export function timeLeft(endsAt: number, now: number): { text: string; urgent: b
   const days = Math.floor(minutes / 1440), hours = Math.floor((minutes % 1440) / 60), mins = minutes % 60;
   if (days >= 1) return { text: `${days}D ${hours}H LEFT`, urgent: false };
   return { text: `${hours}H ${mins}M LEFT`, urgent: true };
+}
+
+/** A moment by the clock of whoever is looking: 11:59 PM in India, 2:29 PM in New York. `zone` is the device's own unless a test names one. */
+export function clockTime(at: number, zone?: string): string {
+  return new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone }).replace(/\s/g, ' ');
+}
+/** Its day there: SUN. */
+function clockDay(at: number, zone?: string): string {
+  return new Date(at).toLocaleDateString('en-US', { weekday: 'short', timeZone: zone });
+}
+/** A week's last minute, as a deadline is said: 11:59 PM, by the player's own clock. */
+export function deadline(endsAt: number, zone?: string): string { return clockTime(endsAt - 60_000, zone); }
+
+/** The two minutes after a week closes, before its Slogger is named: innings that ended in it are still landing. */
+export function closing(endsAt: number, now: number): boolean {
+  return now >= endsAt && now < endsAt + GRACE_MS;
 }
 
 const pts = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
@@ -83,6 +99,7 @@ export interface WeekCardInput {
   you: string | null;
   state: 'ready' | 'loading' | 'offline';
   now: number;
+  zone?: string;
 }
 
 export function weekCardView(input: WeekCardInput): WeekCardView {
@@ -95,7 +112,8 @@ export function weekCardView(input: WeekCardInput): WeekCardView {
       : { ...base, state: 'loading', title: 'WEEKLY SLOGGER', line: 'Fetching this week’s race…' };
   }
   const { rows, endsAt } = answer.board;
-  const clock = timeLeft(endsAt, now);
+  const shut = closing(endsAt, now);
+  const clock = shut ? { text: 'CLOSED', urgent: true } : timeLeft(endsAt, now);
   const podium = rows.slice(0, 3).map(row => ({ avatar: row.avatar, name: row.name, crowned: !!answer.last?.winner && row.handle === answer.last.winner }));
   const launch = launchWeek(answer);
   const common = { ...base, left: clock.text, urgent: clock.urgent, podium };
@@ -119,6 +137,9 @@ export function weekCardView(input: WeekCardInput): WeekCardView {
     };
   }
   const title = `YOU'RE ${ordinal(place)}`;
+  if (shut) {
+    return { ...common, state: 'ranked', title, line: `Slogger of the Week at ${clockTime(endsAt + GRACE_MS, input.zone)}`, progress: null };
+  }
   if (place === 1) {
     const second = rows[1];
     const line = !second ? `${pts(points)} so far. 3 batters make it a race.`
@@ -156,9 +177,11 @@ export interface WeekScreenView {
   state: 'ready' | 'loading' | 'offline';
   /** The chip under the title on this week's tab; on a closed week, CROWNED or the reason there was none. */
   clock: { text: string; urgent: boolean; closed: boolean };
+  /** The two minutes between a week closing and its Slogger being named (AD4). */
+  closing: boolean;
   rows: WeekBoardRow[];
   /** Last week's Slogger, over the first two days of the new week; or the closed week's result. */
-  banner: { tone: 'gold' | 'grey'; title: string; line: string } | null;
+  banner: { tone: 'gold' | 'grey' | 'red'; title: string; line: string } | null;
   /** Nobody on this week yet. */
   empty: { title: string; line: string } | null;
   dock: { avatar: number | null; sentence: string; detail: string; score: string; ghost: boolean; mine: boolean } | null;
@@ -178,10 +201,11 @@ export interface WeekScreenInput {
   /** The key at the foot: PLAY THE BLAST, or nothing mid-innings. */
   play: string | null;
   now: number;
+  zone?: string;
 }
 
 /** "Sun 20 Dec, 11:59 PM", in India, for the closing line. */
-function closing(endsAt: number): string {
+function closedOn(endsAt: number): string {
   const at = new Date(endsAt - 60_000 + 330 * 60_000);
   const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][at.getUTCDay()];
   const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][at.getUTCMonth()];
@@ -196,7 +220,10 @@ export function topGain(standing: PlayerWeek | null): number {
 }
 
 function tabLine(ago: WeekAgo, input: WeekScreenInput): string {
-  if (ago === 0) return timeLeft(weekEnd(weekOf(input.now)), input.now).text.toLowerCase();
+  if (ago === 0) {
+    const endsAt = weekEnd(weekOf(input.now - GRACE_MS));
+    return closing(endsAt, input.now) ? 'Closed' : timeLeft(endsAt, input.now).text.toLowerCase();
+  }
   const result = input.results[ago];
   if (result === undefined) return '';
   if (!result || !result.winner) return 'No crown';
@@ -204,7 +231,9 @@ function tabLine(ago: WeekAgo, input: WeekScreenInput): string {
 }
 
 export function weekScreenView(input: WeekScreenInput): WeekScreenView {
-  const { ago, answer, standing, you, now } = input;
+  const { ago, answer, you, now } = input;
+  // A standing on another week than the board's (one of the two answered as the week turned) is not this board's.
+  const standing = answer && input.standing && input.standing.week !== answer.board.week ? null : input.standing;
   const tabs = WEEK_TABS.map(one => ({
     ago: one, on: one === ago,
     label: one === 0 ? 'THIS WEEK' : one === 1 ? 'LAST WEEK' : '2 WEEKS AGO',
@@ -215,20 +244,27 @@ export function weekScreenView(input: WeekScreenInput): WeekScreenView {
     sub: `${plural(row.days, 'day')} batted${row.hundreds ? ` · ${plural(row.hundreds, '100-pointer')}` : ''}`,
     you: !!you && row.handle === you.handle,
   }));
-  const closed = !!answer?.board.closed;
+  // The board may have been answered before the week closed: the clock says so, not only the store.
+  const shut = !!answer && ago === 0 && closing(answer.board.endsAt, now);
+  const closed = !!answer && !shut && (answer.board.closed || now >= answer.board.endsAt);
   const clock = answer ? timeLeft(answer.board.endsAt, now) : { text: '', urgent: false };
   const result = answer?.result ?? null;
   let banner: WeekScreenView['banner'] = null;
-  if (closed && answer) {
+  if (shut && answer) {
+    banner = {
+      tone: 'red', title: 'THE WEEK IS CLOSED',
+      line: `An innings that ended by ${deadline(answer.board.endsAt, input.zone)} still counts as it lands. Slogger of the Week at ${clockTime(answer.board.endsAt + GRACE_MS, input.zone)}.`,
+    };
+  } else if (closed && answer) {
     banner = result?.winner
-      ? { tone: 'gold', title: `SLOGGER OF THE WEEK · ${result.name}`, line: `${pts(result.points)} · crowned automatically · ${closing(answer.board.endsAt)}` }
+      ? { tone: 'gold', title: `SLOGGER OF THE WEEK · ${result.name}`, line: `${pts(result.points)} · crowned automatically · ${closedOn(answer.board.endsAt)}` }
       : result ? { tone: 'grey', title: 'NO CROWN THIS WEEK', line: result.reason === 'few' ? 'Fewer than three batters could be crowned: three days batted and a career a week old.' : result.reason === 'void' ? 'The crown was taken back.' : 'Nobody batted that week.' }
       : null;
   } else if (answer?.last?.winner && now - (answer.board.endsAt - 7 * DAY_MS) < SLOGGER_BANNER_MS) {
     banner = { tone: 'gold', title: `SLOGGER OF THE WEEK · ${answer.last.name}`, line: `${pts(answer.last.points)} last week` };
   }
   const empty = answer && !rows.length
-    ? closed ? { title: 'NOBODY BATTED', line: 'No innings counted that week.' }
+    ? closed || shut ? { title: 'NOBODY BATTED', line: 'No innings counted that week.' }
       : { title: 'NEW WEEK. EVERYONE’S ON 0.', line: 'Nobody has batted yet this week. Your first innings takes the top.' }
     : null;
 
@@ -238,13 +274,19 @@ export function weekScreenView(input: WeekScreenInput): WeekScreenView {
     dock = { avatar: null, sentence: 'Your innings aren’t in the race', detail: 'Claim a name and this week’s innings count', score: '', ghost: true, mine: false };
     key = { id: 'week-claim', label: 'CLAIM A NAME' };
   } else if (answer) {
-    const place = standing?.place ?? null;
-    const points = standing?.points ?? 0;
-    if (closed) {
+    const row = mineOf(answer.board.rows, you.handle);
+    const place = standing?.place ?? row?.place ?? null;
+    const points = standing?.points ?? row?.points ?? 0;
+    if (shut) {
+      dock = place
+        ? { avatar: you.avatar, sentence: `The week is closed · you’re <em>#${place}</em>`, detail: `${pts(points)} · the new week has started`, score: String(points), ghost: false, mine: !!standing }
+        : { avatar: you.avatar, sentence: 'The week is closed', detail: 'The new week has started: everyone’s on 0', score: '', ghost: false, mine: false };
+      if (input.play) key = { id: 'week-play', label: 'PLAY THE NEW WEEK' };
+    } else if (closed) {
       if (place) {
         const third = rows[2];
         const off = place <= 3 ? 'On the podium' : third ? `${third.points - points} off the podium` : '';
-        dock = { avatar: you.avatar, sentence: `You finished <em>#${place}</em>${off ? ` · ${off}` : ''}`, detail: `Crowned automatically · ${closing(answer.board.endsAt)}`, score: String(points), ghost: false, mine: true };
+        dock = { avatar: you.avatar, sentence: `You finished <em>#${place}</em>${off ? ` · ${off}` : ''}`, detail: `Crowned automatically · ${closedOn(answer.board.endsAt)}`, score: String(points), ghost: false, mine: true };
       } else {
         dock = { avatar: you.avatar, sentence: 'You didn’t bat that week', detail: 'Best two innings a day, best five a week', score: '', ghost: false, mine: false };
       }
@@ -252,7 +294,7 @@ export function weekScreenView(input: WeekScreenInput): WeekScreenView {
     } else {
       if (place) {
         const gain = topGain(standing);
-        const ends = clock.urgent ? ' · ends 11:59 PM' : '';
+        const ends = clock.urgent ? ` · ends ${deadline(answer.board.endsAt, input.zone)}` : '';
         let detail: string;
         if (place === 1) {
           const second = rows[1];
@@ -268,7 +310,7 @@ export function weekScreenView(input: WeekScreenInput): WeekScreenView {
       if (input.play) key = { id: 'week-play', label: input.play };
     }
   }
-  return { ago, tabs, state: answer ? 'ready' : input.state, clock: { ...clock, closed }, rows, banner, empty, dock, key };
+  return { ago, tabs, state: answer ? 'ready' : input.state, clock: { ...clock, closed }, closing: shut, rows, banner, empty, dock, key };
 }
 
 // ── The player's week (S6) ──────────────────────────────────────────────────
@@ -312,13 +354,14 @@ export function yourWeekView(standing: PlayerWeek, now: number): YourWeekView {
 }
 
 /** How points work, line by line, off the tables themselves. */
-export function weekRules(): string[] {
+export function weekRules(now = Date.now(), zone?: string): string[] {
+  const last = weekEnd(weekOf(now)) - 60_000, there = `${clockDay(last, zone)} ${clockTime(last, zone)}`;
   const table = (mode: WeekMode) => `${MODE_NAMES[mode]}: ${[...POINTS_TABLES[mode]].reverse().map(([from, p]) => `${from}+ = ${p}`).join(', ')}`;
   return [
     `Your best ${PER_DAY} innings a day and best ${PER_WEEK} a week count, in the Blast, the Test Marathon and Super10.`,
     table('classic'), table('marathon'), table('super10'),
     `+${FINISH_BONUS} for every innings you finish, up to +${FINISH_CAP}. +${BEST_BONUS} for a new best, once a mode.`,
-    `The week ends Sunday 11:59 PM, India time. The top batter who has batted on ${DAYS_TO_CROWN} days is crowned Slogger of the Week.`,
+    `The week ends Sunday 11:59 PM, India time${there === 'Sun 11:59 PM' ? '' : ` (${there} where you are)`}. The top batter who has batted on ${DAYS_TO_CROWN} days is crowned Slogger of the Week.`,
     'Level on points: more days batted, then more 100-point innings, then whoever got there first.',
   ];
 }
@@ -349,6 +392,50 @@ export function wouldGain(standing: PlayerWeek, mode: WeekMode, runs: number, no
   return gainOf(heldRecord(standing), { mode, total: Math.max(0, Math.floor(runs)), at: Math.max(now, 1), newBest: false }).gain;
 }
 
+/** From 11:30 PM on the last night the chip says when an innings has to be over by to count (AD8). */
+export const LATE_CHIP_MS = 30 * 60_000;
+
+/** About how long an innings takes, in minutes: long enough before the week closes, one is told before its first ball that it will count for the next (AD7). */
+export const TAKES_MIN: Record<WeekMode, number> = { classic: 6, super10: 15, marathon: 40 };
+
+/**
+ * The player's week as it stands now: once the week it was read on has closed,
+ * an innings still going is the new week's, which everybody starts on 0.
+ */
+export function standingAt(standing: PlayerWeek, now: number): PlayerWeek {
+  if (now < standing.endsAt) return standing;
+  const week = weekOf(now);
+  return {
+    ...standing, week, endsAt: weekEnd(week), points: 0, innings: 0, finish: 0, best: 0, finished: 0, counted: [], today: [],
+    days: 0, place: null, behind: null, crown: { ...standing.crown, days: 0, can: false },
+  };
+}
+
+/** Before the first ball of an innings that will likely outlast the week (AD7): said once, and it stops nobody. */
+export interface WeekLateView {
+  eyebrow: string;
+  title: string;
+  line: string;
+  /** PLAY A BLAST INSTEAD, while one would still be over in time. */
+  blast: boolean;
+  bat: string;
+}
+
+export function weekLateView(mode: WeekMode, now: number, zone?: string): WeekLateView | null {
+  const endsAt = weekEnd(weekOf(now)), left = endsAt - now;
+  // A Blast is short enough that the chip's own minutes say it.
+  if (mode === 'classic' || left > TAKES_MIN[mode] * 60_000) return null;
+  const blast = left > TAKES_MIN.classic * 60_000;
+  const name = mode === 'marathon' ? 'A Test Marathon' : 'Super10';
+  return {
+    eyebrow: `WEEKLY SLOGGER · ${clockDay(now, zone).toUpperCase()} ${clockTime(now, zone)}`,
+    title: 'THIS ONE COUNTS FOR NEXT WEEK',
+    line: `${name} takes about ${TAKES_MIN[mode]} minutes, so it will likely end after ${deadline(endsAt, zone)}. An innings counts for the week it ends in.${blast ? ` A Blast takes about ${TAKES_MIN.classic}.` : ''}`,
+    blast,
+    bat: mode === 'marathon' ? 'BAT THE MARATHON ANYWAY' : 'BAT SUPER10 ANYWAY',
+  };
+}
+
 /** Hours and minutes left, small: 5h left, 40m left. */
 function hoursLeft(ms: number): string {
   const minutes = Math.max(1, Math.ceil(ms / 60_000));
@@ -359,8 +446,8 @@ function hoursLeft(ms: number): string {
 export interface WeekChip {
   lead: string;
   rest: string;
-  /** Red only in the final hours; quiet for practice. */
-  tone: 'live' | 'final' | 'quiet';
+  /** Red only in the final hours, and red all through in the last half hour; quiet for practice. */
+  tone: 'live' | 'final' | 'late' | 'quiet';
   /** What the innings is worth now, kept so a band crossed can pop. */
   points: number;
   /** Among the five as it stands: a band crossed only pops when it adds to the week. */
@@ -374,16 +461,19 @@ export interface WeekChipInput {
   now: number;
   /** An innings from a link that changes the game: it counts for nothing. */
   practice?: boolean;
+  zone?: string;
 }
 
-export function weekChip({ standing, mode, runs, now, practice }: WeekChipInput): WeekChip | null {
+export function weekChip({ standing: held, mode, runs, now, practice, zone }: WeekChipInput): WeekChip | null {
   if (practice) return { lead: '', rest: 'Practice · no points', tone: 'quiet', points: 0, counts: false };
-  if (!standing) return null;
+  if (!held) return null;
+  const standing = standingAt(held, now);
   const gain = wouldGain(standing, mode, runs, now);
   const points = gain.points;
   const chip = (lead: string, rest: string, tone: WeekChip['tone'] = 'live'): WeekChip => ({ lead, rest, tone, points, counts: gain.kept });
   const left = standing.endsAt - now;
-  if (left > 0 && left <= FINAL_HOURS_MS && standing.place !== null) {
+  if (left <= LATE_CHIP_MS) return chip('', `Finish by ${deadline(standing.endsAt, zone)} to count this week · ${Math.max(1, Math.floor((left - 1) / 60_000))}m`, 'late');
+  if (left <= FINAL_HOURS_MS && standing.place !== null) {
     if (standing.place === 1) return chip('You lead', hoursLeft(left), 'final');
     if (standing.behind !== null) return chip(`${pts(standing.behind)} to #${standing.place - 1}`, hoursLeft(left), 'final');
   }
@@ -433,9 +523,13 @@ export interface EndWeekInput {
   /** A player with no name: the innings is kept, but not on the board. */
   guest: boolean;
   now: number;
+  /** When the innings began and ended by this device's clock: one that began in the week before opens the new one (AD9). */
+  began?: number | null;
+  ended?: number | null;
+  zone?: string;
 }
 
-export function endWeekView({ post, sending, guest, now }: EndWeekInput): EndWeekView | null {
+export function endWeekView({ post, sending, guest, now, began, ended, zone }: EndWeekInput): EndWeekView | null {
   if (!post) {
     return sending ? {
       state: 'sending', left: '', big: '', lines: [], note: null, boxes: [], place: null, move: null, total: '', hot: false,
@@ -449,7 +543,9 @@ export function endWeekView({ post, sending, guest, now }: EndWeekInput): EndWee
   }
   const g = post.gain;
   const plus = (n: number) => `+${n}`;
-  const left = timeLeft(post.endsAt, now).text;
+  const turned = began != null && ended != null && began < weekStart(post.week) && ended >= weekStart(post.week);
+  // Landed in the grace, it is the closed week's; ended after it, it opens the new one.
+  const left = turned ? 'NEW WEEK' : now >= post.endsAt ? 'CLOSED' : timeLeft(post.endsAt, now).text;
   if (guest) {
     const lines = [{ label: `${post.runs} runs`, value: String(g.points) }];
     if (g.finish) lines.push({ label: 'Finished', value: String(g.finish) });
@@ -469,12 +565,13 @@ export function endWeekView({ post, sending, guest, now }: EndWeekInput): EndWee
   const boxes: EndWeekView['boxes'] = g.five.map((points, i) => ({ points, fresh: i === g.fresh }));
   while (boxes.length < PER_WEEK) boxes.push({ points: null, fresh: false });
   const move: EndWeekView['move'] = post.place === null ? null
+    : turned ? { text: `ENDED ${clockTime(ended!, zone)}`, tone: 'new' }
     : post.was === null ? { text: 'ON THE BOARD', tone: 'new' }
     : post.was > post.place ? { text: `▲ UP ${post.was - post.place}`, tone: 'up' }
     : { text: 'NO CHANGE', tone: 'still' };
   return {
     state: 'named', left, big: plus(g.gained), lines, note, boxes,
-    place: post.place === null ? null : `#${post.place} THIS WEEK`, move, total: `${post.total} PTS`, hot: g.best > 0,
+    place: post.place === null ? null : `#${post.place} THIS WEEK`, move, total: turned && post.place !== null ? '' : `${post.total} PTS`, hot: g.best > 0,
   };
 }
 
@@ -486,7 +583,7 @@ export interface PauseWeekView {
 
 export function pauseWeekView(standing: PlayerWeek | null, mode: WeekMode, runs: number, now: number): PauseWeekView | null {
   if (!standing) return null;
-  const gain = wouldGain(standing, mode, runs, now);
+  const gain = wouldGain(standingAt(standing, now), mode, runs, now);
   if (gain.points < 10) return null;
   return { line: `${runs} runs so far = ${pts(gain.points)}`, finish: `+${gain.gained}` };
 }
@@ -501,7 +598,7 @@ export interface CoverWeekLine {
   first: boolean;
 }
 
-export function coverWeekLine(answer: WeekAnswer | null, standing: PlayerWeek | null, now: number): CoverWeekLine | null {
+export function coverWeekLine(answer: WeekAnswer | null, standing: PlayerWeek | null, now: number, zone?: string): CoverWeekLine | null {
   if (!answer) return null;
   const rows = answer.board.rows;
   const last = answer.last;
@@ -514,6 +611,9 @@ export function coverWeekLine(answer: WeekAnswer | null, standing: PlayerWeek | 
     };
   }
   if (!rows.length) return null;
+  if (closing(answer.board.endsAt, now)) {
+    return { label: 'WEEKLY SLOGGER · CLOSED', line: `Slogger of the Week at ${clockTime(answer.board.endsAt + GRACE_MS, zone)}`, podium: top, first: true };
+  }
   const left = answer.board.endsAt - now;
   const final = left > 0 && left <= FINAL_HOURS_MS;
   if (final && standing?.place && standing.place > 1 && standing.behind !== null) {

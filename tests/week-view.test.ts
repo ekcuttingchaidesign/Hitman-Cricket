@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../src/server/week-store';
-import { DAY_MS, weekBefore, weekEnd, weekStart, type WeekResult } from '../src/game/week-race';
+import { DAY_MS, GRACE_MS, cleanWeek, gainOf, weekBefore, weekEnd, weekStart, type WeekResult } from '../src/game/week-race';
 import {
   chipPop, coverWeekLine, endWeekView, weekDates, weekEndView, weekNumber, ordinal, pauseWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, wouldGain,
-  yourWeekView,
+  LATE_CHIP_MS, standingAt, weekLateView, yourWeekView,
 } from '../src/game/week-view';
 
 const WEEK = '2026-12-14';
@@ -26,6 +26,11 @@ const standing = (extra: Partial<PlayerWeek> = {}): PlayerWeek => ({
   counted: [], today: [], days: 3, place: 3, of: 9, behind: 14, crown: { named: true, days: 3, career: true, can: true }, crowns: 2, top3: 4, ...extra,
 });
 const BOARD = [row(1, 'Kabir', 300), row(2, 'Riya', 265), row(3, 'You', 251), row(4, 'Dev', 200)];
+
+const screen = (extra: Partial<Parameters<typeof weekScreenView>[0]> = {}) => weekScreenView({
+  ago: 0, answer: answer(BOARD), state: 'ready', standing: standing(), you: { handle: 'h3', avatar: 3 },
+  results: { 1: result('Riya'), 2: result(null) }, play: 'PLAY THE BLAST', now: NOW, ...extra,
+});
 
 describe('the words', () => {
   it('ordinals', () => {
@@ -92,11 +97,6 @@ describe('the card on Choose a mode', () => {
 });
 
 describe('the board', () => {
-  const screen = (extra: Partial<Parameters<typeof weekScreenView>[0]> = {}) => weekScreenView({
-    ago: 0, answer: answer(BOARD), state: 'ready', standing: standing(), you: { handle: 'h3', avatar: 3 },
-    results: { 1: result('Riya'), 2: result(null) }, play: 'PLAY THE BLAST', now: NOW, ...extra,
-  });
-
   it('three tabs, this week’s clock and each past week’s winner', () => {
     const view = screen();
     expect(view.tabs.map(t => [t.label, t.line, t.on])).toEqual([
@@ -115,9 +115,10 @@ describe('the board', () => {
   });
   it('on the last day it says when the week ends (S1)', () => {
     const late = weekEnd(WEEK) - 6 * 3_600_000;
-    const view = screen({ now: late, answer: answer(BOARD, {}, WEEK, late) });
+    const view = screen({ now: late, answer: answer(BOARD, {}, WEEK, late), zone: 'Asia/Kolkata' });
     expect(view.clock.urgent).toBe(true);
     expect(view.dock?.detail).toContain('ends 11:59 PM');
+    expect(screen({ now: late, answer: answer(BOARD, {}, WEEK, late), zone: 'America/New_York' }).dock?.detail).toContain('ends 1:29 PM');
   });
   it('a full week: a 100-point innings only adds what it beats', () => {
     const counted = [100, 85, 70, 55, 40].map(points => ({ mode: 'classic' as const, total: 0, points, day: '2026-12-14', at: points }));
@@ -320,5 +321,80 @@ describe('the week’s end: Monday’s one screen (P2 to P6)', () => {
     expect(weekEndView({ result: settled(), mine: mine(2, 423), you: null })).toBeNull();
     expect(weekEndView({ result: settled(), mine: standing({ week: LAST, points: 0, place: null }), you: you('hk') })).toBeNull();
     expect(weekEndView({ result: settled(), mine: mine(2, 423, { week: WEEK }), you: you('hk') })).toBeNull();
+  });
+});
+
+describe('Sunday night (AD)', () => {
+  const zone = 'Asia/Kolkata', end = weekEnd(WEEK), at = (minutes: number) => end + minutes * 60_000;
+
+  it('the chip in the last half hour: when to be done by, all red, whatever the innings is worth (AD8)', () => {
+    const chip = (now: number, extra: Partial<PlayerWeek> = {}, where = zone) => weekChip({ standing: standing(extra), mode: 'classic', runs: 86, now, zone: where })!;
+    expect(chip(at(-20))).toMatchObject({ rest: 'Finish by 11:59 PM to count this week · 19m', tone: 'late' });
+    expect(chip(at(-20), { place: null, behind: null }).tone).toBe('late');
+    expect(chip(at(-0.2)).rest).toContain('· 1m');
+    expect(chip(end - LATE_CHIP_MS - 1000).tone).toBe('final');
+    expect(chip(at(-20), {}, 'America/New_York').rest).toBe('Finish by 1:29 PM to count this week · 19m');
+  });
+  it('an innings still going at midnight is measured against the new week, everybody on 0', () => {
+    const full = standing({ counted: [100, 85, 70, 55, 40].map(points => ({ mode: 'classic' as const, total: 0, points, day: '2026-12-14', at: points })) });
+    expect(standingAt(full, at(-1))).toBe(full);
+    expect(standingAt(full, at(1))).toMatchObject({ week: '2026-12-21', points: 0, counted: [], place: null, endsAt: weekEnd('2026-12-21') });
+    expect(weekChip({ standing: full, mode: 'classic', runs: 45, now: at(1), zone })).toMatchObject({ lead: '10 PTS', tone: 'live', counts: true });
+    expect(pauseWeekView(full, 'classic', 45, at(1))?.finish).toBe('+12');
+  });
+  it('a Marathon or a Super10 that will outlast the week is told before the first ball, with a Blast offered (AD7)', () => {
+    expect(weekLateView('marathon', at(-41), zone)).toBeNull();
+    expect(weekLateView('marathon', at(-40), zone)).toEqual({
+      eyebrow: 'WEEKLY SLOGGER · SUN 11:20 PM', title: 'THIS ONE COUNTS FOR NEXT WEEK', blast: true, bat: 'BAT THE MARATHON ANYWAY',
+      line: 'A Test Marathon takes about 40 minutes, so it will likely end after 11:59 PM. An innings counts for the week it ends in. A Blast takes about 6.',
+    });
+    expect(weekLateView('super10', at(-16), zone)).toBeNull();
+    expect(weekLateView('super10', at(-15), zone)).toMatchObject({ blast: true, bat: 'BAT SUPER10 ANYWAY' });
+    expect(weekLateView('classic', at(-1), zone)).toBeNull();
+    // Too late for a Blast as well, and none is offered.
+    const last = weekLateView('marathon', at(-5), zone)!;
+    expect(last.blast).toBe(false);
+    expect(last.line).not.toContain('Blast');
+    expect(weekLateView('marathon', at(1), zone)).toBeNull();
+    expect(weekLateView('marathon', at(-20), 'America/New_York')).toMatchObject({ eyebrow: 'WEEKLY SLOGGER · SUN 1:10 PM' });
+  });
+  it('the board for the two minutes it is closed, however early the store answered (AD4)', () => {
+    for (const asked of [at(-1), at(1)]) {
+      const view = screen({ now: at(1), answer: answer(BOARD, {}, WEEK, asked), zone });
+      expect(view.closing).toBe(true);
+      expect(view.clock.closed).toBe(false);
+      expect(view.tabs[0]).toMatchObject({ line: 'Closed', on: true });
+      expect(view.banner).toEqual({ tone: 'red', title: 'THE WEEK IS CLOSED', line: 'An innings that ended by 11:59 PM still counts as it lands. Slogger of the Week at 12:02 AM.' });
+      expect(view.dock).toMatchObject({ sentence: 'The week is closed · you’re <em>#3</em>', detail: '251 pts · the new week has started', score: '251' });
+      expect(view.key?.label).toBe('PLAY THE NEW WEEK');
+    }
+    expect(screen({ now: at(-1), answer: answer(BOARD, {}, WEEK, at(-1)), zone }).closing).toBe(false);
+    expect(screen({ now: end + GRACE_MS, answer: answer(BOARD, {}, WEEK, at(1)), zone }).closing).toBe(false);
+  });
+  it('a standing already on the new week is not the old board’s: the place is read off its row', () => {
+    const view = screen({ now: at(1), answer: answer(BOARD, {}, WEEK, at(1)), standing: standing({ week: '2026-12-21', place: 1, points: 12 }), you: { handle: 'h4', avatar: 0 }, zone });
+    expect(view.dock).toMatchObject({ sentence: 'The week is closed · you’re <em>#4</em>', score: '200', mine: false });
+  });
+  it('the card on Choose a mode and the cover say it is closed', () => {
+    const closed = answer(BOARD, {}, WEEK, at(1));
+    expect(weekCardView({ answer: closed, standing: standing(), you: 'h3', state: 'ready', now: at(1), zone }))
+      .toMatchObject({ title: "YOU'RE 3RD", line: 'Slogger of the Week at 12:02 AM', left: 'CLOSED', urgent: true });
+    expect(coverWeekLine(closed, standing(), at(1), zone)).toMatchObject({ label: 'WEEKLY SLOGGER · CLOSED', line: 'Slogger of the Week at 12:02 AM', first: true });
+  });
+  it('the end card: an innings across midnight opened the new week (AD9), one that landed in the grace is the closed week’s', () => {
+    const next = '2026-12-21', gain = gainOf(cleanWeek(null, next), { mode: 'marathon', total: 194, at: at(4), newBest: false }).gain;
+    const posted: WeekPost = {
+      week: next, endsAt: weekEnd(next), mode: 'marathon', runs: 194, points: gain.points, kept: true, newBest: false, total: gain.gained, gained: gain.gained,
+      days: 1, place: 1, of: 1, was: null, gain, crown: { named: true, days: 1, career: true, can: false },
+    };
+    const said = { sending: false, guest: false, zone };
+    expect(endWeekView({ ...said, post: posted, now: at(4), began: at(-35), ended: at(4) }))
+      .toMatchObject({ left: 'NEW WEEK', place: '#1 THIS WEEK', move: { text: 'ENDED 12:04 AM', tone: 'new' }, total: '' });
+    expect(endWeekView({ ...said, post: posted, now: at(4), began: at(1), ended: at(4) })).toMatchObject({ left: '6D 23H LEFT', move: { text: 'ON THE BOARD' } });
+    expect(endWeekView({ ...said, post: { ...posted, week: WEEK, endsAt: end }, now: at(1), began: at(-35), ended: at(-0.1) })).toMatchObject({ left: 'CLOSED' });
+  });
+  it('the rules give the deadline in the player’s own time where it is not India’s', () => {
+    expect(weekRules(NOW, zone).join(' ')).not.toContain('where you are');
+    expect(weekRules(NOW, 'America/New_York').join(' ')).toContain('India time (Sun 1:29 PM where you are)');
   });
 });

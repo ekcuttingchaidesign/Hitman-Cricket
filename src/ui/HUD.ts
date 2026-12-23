@@ -76,12 +76,12 @@ import {
 import { battingCardMarkup, battingOf, injuryRingMarkup, injuryWord, overChartMarkup, super10ChartMarkup, wormChartMarkup } from './EndCard';
 import { modeSelectMarkup, modeSelectParts, type ModeSelectView } from './ModeSelect';
 import {
-  coverPodiumMarkup, endWeekMarkup, pauseWeekMarkup, weekCardParts, weekChipMarkup, weekPopMarkup, weekRulesMarkup, weekScreenMarkup,
+  coverPodiumMarkup, endWeekMarkup, pauseWeekMarkup, weekCardParts, weekChipMarkup, weekLateMarkup, weekPopMarkup, weekRulesMarkup, weekScreenMarkup,
   yourWeekMarkup,
 } from './WeekBoard';
 import { showWeekEnd, type WeekEndHandlers } from './WeekEnd';
 import {
-  weekRules, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekEndView, type WeekCardView, type WeekChip, type WeekScreenView, type YourWeekView,
+  weekRules, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekEndView, type WeekCardView, type WeekChip, type WeekLateView, type WeekScreenView, type YourWeekView,
 } from '../game/week-view';
 import { ModeHero, type HeroMode } from './ModeHero';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
@@ -1656,6 +1656,35 @@ ${knockoutRulesMarkup()}
       this.weekPopTimer = 0;
       if (this.weekChipNow) slot.innerHTML = weekChipMarkup(this.weekChipNow);
     }, ms);
+  }
+  /**
+   * The card before the first ball of an innings that will likely outlast the
+   * week (Figma AD7), over the ground with the chip out of sight: `done` is
+   * told whether a Blast was picked instead.
+   */
+  weekLate(view: WeekLateView, done: (blast: boolean) => void) {
+    this.closeWeekLate();
+    const layer = document.createElement('div');
+    layer.className = 'wk-late-layer';
+    layer.id = 'week-late';
+    layer.innerHTML = weekLateMarkup(view);
+    this.viewport.append(layer);
+    this.viewport.classList.add('week-late-open');
+    const finish = (blast: boolean) => { if (!layer.isConnected) return; this.closeWeekLate(); done(blast); };
+    const blast = layer.querySelector<HTMLElement>('#week-late-blast'), bat = layer.querySelector<HTMLElement>('#week-late-bat')!;
+    if (blast) blast.onclick = () => finish(true);
+    bat.onclick = () => finish(false);
+    (blast ?? bat).focus({ preventScroll: true });
+  }
+  closeWeekLate() { document.getElementById('week-late')?.remove(); this.viewport.classList.remove('week-late-open'); }
+  /** `?sunday=1`'s chip and end card's widget, on a ground of their own; a tap puts them away. */
+  sundayPiece(piece: { chip: WeekChip } | { end: EndWeekView }) {
+    document.getElementById('sunday-piece')?.remove();
+    const layer = document.createElement('div');
+    layer.id = 'sunday-piece';
+    layer.innerHTML = 'chip' in piece ? weekChipMarkup(piece.chip) : endWeekMarkup(piece.end);
+    layer.onclick = () => layer.remove();
+    this.viewport.append(layer);
   }
   private weekChipNow: WeekChip | null = null;
   private weekPopTimer = 0;
@@ -5422,15 +5451,15 @@ ${knockoutRulesMarkup()}
     this.viewport.append(row);
   }
   /** `?weekend=1`'s keys: one a finish, in the same row as Level Up's preview. The week's end goes over them. */
-  weekOverKeys(labels: readonly string[], pick: (at: number) => void) {
+  weekOverKeys(labels: readonly string[], pick: (at: number) => void, what = 'the week’s end') {
     const row = document.createElement('div');
     row.className = 'rate-preview levelup-preview weekend-preview';
     row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'Preview the week’s end');
+    row.setAttribute('aria-label', `Preview ${what}`);
     labels.forEach((label, at) => {
       const key = document.createElement('button');
       key.type = 'button'; key.className = 'rate-preview-key'; key.textContent = label;
-      key.setAttribute('aria-label', `Preview the week’s end, ${label.toLowerCase()}`);
+      key.setAttribute('aria-label', `Preview ${what}, ${label.toLowerCase()}`);
       key.addEventListener('click', () => pick(at));
       row.append(key);
     });

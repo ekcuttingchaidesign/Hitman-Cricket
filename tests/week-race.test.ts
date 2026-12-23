@@ -6,7 +6,7 @@ import {
   noteBest, packWeek, pointsFor, scoreOf, settle, settles, weekBefore, weekCounted, weekEnd, weekStart,
   type WeekEntry, type WeekMeta, type WeekRecord,
 } from '../src/game/week-race';
-import { leftOutOf, memoryWeek, readWeek, readWeekBoard, readWeekStanding, recordWeekInnings, settleWeek } from '../src/server/week-store';
+import { leftOutOf, memoryWeek, readWeek, readWeekBoard, readWeekStanding, weekAgo, recordWeekInnings, settleWeek } from '../src/server/week-store';
 
 /**
  * The Weekly Slogger Leaderboard (`week-race.ts`, `week-store.ts`): the
@@ -274,6 +274,22 @@ describe('the store', () => {
     expect(back.board.week).toBe(WEEK);
     expect(back.board.closed).toBe(true);
     expect(back.result).toEqual(now.last);
+  });
+
+  it('for the two minutes after it closes, this week is still the closed one until it is settled: innings that ended in it land on the board, and nobody is crowned', async () => {
+    const store = memoryWeek();
+    for (let i = 0; i < 3; i++) for (let d = 0; d < 3; d++) await post(store, i, 160 - i * 20, on(d, i));
+    const grace = weekEnd(WEEK) + 60_000;
+    // One that ended at 23:59:30 and landed a minute and a half later is the closed week's; one that ended after midnight is the new one's.
+    expect((await post(store, 3, 180, grace, { endedAt: weekEnd(WEEK) - 30_000 }))!.week).toBe(WEEK);
+    expect((await post(store, 4, 180, grace, { endedAt: weekEnd(WEEK) + 30_000 }))!.week).toBe('2026-12-21');
+    const shut = await readWeek(store, () => store, 0, grace);
+    expect(shut.board).toMatchObject({ week: WEEK, closed: true, of: 4 });
+    expect(shut.result).toBeNull();
+    expect(weekAgo(grace, 1)).toBe('2026-12-07');
+    const open = await readWeek(store, () => store, 0, weekEnd(WEEK) + GRACE_MS);
+    expect(open.board).toMatchObject({ week: '2026-12-21', closed: false, of: 1 });
+    expect(open.last?.winner).toBe(handleOf(ids[0]));
   });
 });
 

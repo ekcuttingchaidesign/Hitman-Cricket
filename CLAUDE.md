@@ -426,6 +426,27 @@ come: the podium's batters drawn in their kits on the weekly board (faces for
 now), a passed player's name on the end card (UP 1 for now), and the
 winner's share as a picture (section AC; SHARE sends words and the link).
 
+Sunday night (Figma section AD, `1454:7239`: AD4, AD7, AD8, AD9) is in. From
+11:30 PM in India the chip says only when to finish by, all red (`LATE_CHIP_MS`,
+tone `late`). A Test Marathon begun in the week's last 40 minutes or a Super10
+in its last 15 (`TAKES_MIN`) is told before its first ball, ahead of the walk-on
+and the coachmarks, that it will likely count for next week, with PLAY A BLAST
+INSTEAD while a Blast would still be over in time (`weekLateView`, `weekLate` in
+the HUD and `src/Game.ts`): once a visit for a mode, a named player's alone,
+never a Rival Match, and it stops nobody. For the two minutes after midnight
+"this week" is still the closed one in every answer (`weekAgo` in
+`week-store.ts` reads `GRACE_MS` behind), and the board, the card on Choose a
+mode and the cover say it is closed and that the Slogger is named at 12:02
+(`closing`); the board left open draws itself again at each turn
+(`watchWeek`). The browser sends when the innings ended (`endedAt`), so one that
+ended by 11:59 PM and landed in those two minutes counts for its week. An
+innings across midnight is measured against the new week, from 0 (`standingAt`),
+and its end card says NEW WEEK and when it ended. Every deadline is said in the
+player's own time (`clockTime`), never India's to somebody elsewhere; the tests
+name the zone. `?sunday=1` is a row of keys putting each up over a made-up week,
+and the card before the first ball needs it under `?debug=1`. `PART=sunday`
+walks only this half of `week-check`.
+
 The week has a referee (`src/server/week-guard.ts`, `tests/week-guard.test.ts`).
 An innings is worth points only if the store saw it start: the browser says so
 as it begins, named or not (`InningsStart` in `src/game/week-start.ts`, begun

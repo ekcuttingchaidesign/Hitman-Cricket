@@ -44,10 +44,11 @@
 .wk-yours #week-how{align-self:flex-start;margin:calc(var(--u) * 6) calc(var(--u) * 4) 0;font:700 calc(var(--u) * 12)/1.4 var(--f-ui);letter-spacing:.08em}
 
 /* ── In the game (Figma R) ─────────────────────────────────────────────── */
-.wk-crown{width:calc(var(--u) * 14);height:auto;flex:none}
+img.wk-crown{display:block;width:calc(var(--u) * 14);height:auto;margin:0;flex:none}
 
 /* The live chip under the scoreboard (R4, R6), and its one pop (R5). */
-.week-chip-slot{margin-top:calc(var(--u) * 8);pointer-events:none}
+/* As wide as the scoreboard and no wider: a longer line runs on past it rather than pushing it out into the keys. */
+.week-chip-slot{width:0;min-width:100%;margin-top:calc(var(--u) * 8);pointer-events:none}
 .week-chip-slot.hidden{display:none}
 .wk-chip{display:inline-flex;align-items:center;gap:calc(var(--u) * 8);height:calc(var(--u) * 26);max-width:calc(var(--u) * 300);padding:0 calc(var(--u) * 12) 0 calc(var(--u) * 10);
   border:1px solid #f5b83d73;border-radius:999px;background:#0d1016d9;box-shadow:0 4px 12px #00000059;box-sizing:border-box;
@@ -56,6 +57,9 @@
 .wk-chip b{font-weight:800;color:var(--wk-gold)}
 .wk-chip.is-final{border-color:#ff5a68a6}
 .wk-chip.is-final b{color:#ff6b78}
+/* The last half hour of the week (AD8): the whole line red. */
+.wk-chip.is-late{border-color:#ff5a4d;background:#0e1115e0;color:#ff7a6e;font-weight:700}
+.week-late-open .week-chip-slot{visibility:hidden}
 .wk-chip.is-quiet{border-color:#ffffff26;color:#ffffffa6}
 .wk-chip.is-quiet .wk-crown{opacity:.5;filter:grayscale(1)}
 .wk-chip.is-pop{border-color:#ffd36b;background:linear-gradient(180deg,#ffd76a,#f0a81f);color:var(--c-ink);animation:wk-pop .5s cubic-bezier(.3,1.6,.5,1) both}
@@ -245,3 +249,28 @@
 .wo-you small{font:800 calc(var(--u) * 9)/1 var(--f-ui);letter-spacing:.08em}
 .wo.is-field .wo-new{animation-delay:2s}
 .wo.is-field .wo-keys{animation-delay:2.2s}
+
+/* ── Sunday night (Figma AD) ───────────────────────────────────────────── */
+/* The board while the week is closed and its Slogger not yet named (AD4): red in the lights, and the note at the head of the list. */
+.lb-screen.is-closing .lb-bg::after{content:'';position:absolute;inset:0 0 auto;height:calc(var(--u) * 560);background:linear-gradient(180deg,#ff3b3042,#ff3b300d 55%,#ff3b3000)}
+.lb-banner.is-red{margin:calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 6);padding:calc(var(--u) * 12) calc(var(--u) * 14) calc(var(--u) * 12) calc(var(--u) * 12);border:1px solid #ff5a4d73;border-radius:calc(var(--u) * 14);background:#ff5a4d1a}
+.lb-banner.is-red .lb-banner-icon{width:calc(var(--u) * 36);height:calc(var(--u) * 36);border-radius:calc(var(--u) * 10);background:#ff5a4d29;color:var(--wk-gold);font-size:calc(var(--u) * 18)}
+.lb-banner.is-red b{font-size:calc(var(--u) * 12);letter-spacing:.05em;color:#ff5a4d}
+.lb-banner.is-red small{color:#f5efe6cc}
+/* The card before the first ball (AD7). */
+.wk-late-layer{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;background:#05070aa8;animation:wk-late-in .2s ease-out both}
+.wk-late{display:flex;flex-direction:column;gap:calc(var(--u) * 14);padding:calc(var(--u) * 24) calc(var(--u) * 20) max(calc(var(--u) * 28),env(safe-area-inset-bottom,0px));box-sizing:border-box;
+  border:1px solid #ffffff14;border-bottom:0;border-radius:calc(var(--u) * 28) calc(var(--u) * 28) 0 0;background:linear-gradient(180deg,#1b2027,#0f1216);color:var(--c-text);font-family:var(--f-ui);
+  animation:wk-late-up .32s cubic-bezier(.2,.9,.25,1) both}
+.wk-late-eyebrow{display:flex;align-items:center;gap:calc(var(--u) * 6);font:700 calc(var(--u) * 11)/1.3 var(--f-ui);letter-spacing:.08em;color:var(--wk-gold)}
+.wk-late h3{margin:0;font:400 calc(var(--u) * 26)/1.15 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.wk-late p{margin:0;font:500 calc(var(--u) * 13)/1.4 var(--f-ui);color:#a3b3bd}
+.wk-late .k-cta{width:100%}
+@keyframes wk-late-in{from{opacity:0}}
+@keyframes wk-late-up{from{transform:translateY(40%)}}
+@media (prefers-reduced-motion:reduce){.wk-late-layer,.wk-late{animation:none}}
+/* `?sunday=1`'s chip and widget, looked at on their own. */
+#sunday-piece{position:absolute;inset:0;z-index:50;display:grid;align-content:center;justify-items:center;padding:0 calc(var(--u) * 20);background:#0b0c0ef2}
+#sunday-piece .ew{width:100%}
+/* Out of the way of the board’s own key. */
+.modal-open .weekend-preview{display:none}

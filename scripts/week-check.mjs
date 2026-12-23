@@ -13,6 +13,10 @@
  * place. Then a player with no name gets the guest's widget with CLAIM A NAME,
  * the cover turns over to the week's line (R3), Survival shows no chip, and
  * a Rival Match has the chip and the widget on its room.
+ * Then Sunday night (section AD), on a page whose clock is moved: the card
+ * before a Test Marathon at 11:20 PM and the Blast it offers, the chip's
+ * deadline, the board while the week is closed, an innings across midnight,
+ * and `?sunday=1`'s keys.
  * Photographs go to test-results/week/.
  */
 import { chromium } from '@playwright/test';
@@ -21,6 +25,8 @@ import { mkdirSync } from 'node:fs';
 const base = (process.argv[2] ?? 'http://127.0.0.1:5201').replace(/\/$/, '');
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const SHOTS = 'test-results/week';
+/** `PART=week` or `PART=sunday` walks half of it, so the two can run side by side. */
+const PART = process.env.PART ?? '';
 mkdirSync(SHOTS, { recursive: true });
 
 let failures = 0;
@@ -61,11 +67,18 @@ check(!onBoard.board.rows.some(row => row.name === `Bot${run}`), 'and its player
 
 const browser = await chromium.launch({ executablePath });
 
-async function crease(name, playerId, query = '') {
-  const context = await browser.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+async function crease(name, playerId, query = '', at = null) {
+  const context = await browser.newContext({ timezoneId: 'Asia/Kolkata', viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  // The page's clock put at another moment, and moved on from there with `moveTo`.
+  const moveTo = when => page.evaluate(to => { window.__shift += to - Date.now(); }, when);
+  await page.addInitScript(when => {
+    const real = Date.now.bind(Date);
+    window.__shift = when === null ? 0 : when - real();
+    Date.now = () => real() + window.__shift;
+  }, at);
   await page.addInitScript(({ who, id }) => {
     localStorage.setItem('hitman-seen', new Date(Date.now() - 172_800_000).toISOString().slice(0, 10));
     localStorage.setItem('hitman-shots-intro', 'done');
@@ -81,7 +94,7 @@ async function crease(name, playerId, query = '') {
   await page.addStyleTag({ content: '#debug{display:none!important}' });
   const anyway = page.getByRole('button', { name: /PLAY ANYWAY/i });
   if (await anyway.count()) { await anyway.first().click(); await page.waitForTimeout(600); }
-  return { context, page, errors, snap: () => page.evaluate(() => window.__cricket.snapshot()) };
+  return { context, page, errors, moveTo, snap: () => page.evaluate(() => window.__cricket.snapshot()) };
 }
 async function walkOut(page, snap, mode = 'classic') {
   await page.locator('#start').click({ force: true });
@@ -102,7 +115,7 @@ async function write(page, balls) {
 const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
 
 // The named player: the chip, the pause card, the end card's widget.
-{
+if (PART !== 'sunday') {
   // The store takes a player's innings ten seconds apart.
   await new Promise(done => setTimeout(done, 10_500));
   const { context, page, errors, snap } = await crease(`You${run}`, me.id);
@@ -141,7 +154,7 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
 }
 
 // The start never gets through: the card says the week missed it, the innings counts everywhere else.
-{
+if (PART !== 'sunday') {
   const { context, page, errors, snap } = await crease(`Off${run}`, newId());
   await page.route('**/api/live', route => (route.request().postData() ?? '').includes('"start"') ? route.abort() : route.continue());
   await walkOut(page, snap);
@@ -156,7 +169,7 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
 }
 
 // A player with no name: the guest's widget.
-{
+if (PART !== 'sunday') {
   const { context, page, errors, snap } = await crease(null, newId());
   await walkOut(page, snap);
   check(!(await page.locator('#week-chip .wk-chip').count()), 'no chip for a player with no name');
@@ -172,7 +185,7 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
 }
 
 // The cover turns over to the week's line; Survival has no chip.
-{
+if (PART !== 'sunday') {
   const { context, page, errors, snap } = await crease(`Riy${run}`, rivals[1].id);
   let seen = false;
   for (let i = 0; i < 60 && !seen; i++) {
@@ -193,7 +206,7 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
 }
 
 // A Rival Match counts toward the week too: the chip while it is batted, and the widget on its room.
-{
+if (PART !== 'sunday') {
   const { context, page, errors, snap } = await crease(`Kab${run}`, rivals[0].id);
   await page.locator('#start').click({ force: true });
   await page.waitForSelector('#mode-challenge', { state: 'visible', timeout: 10_000 }).catch(() => {});
@@ -215,7 +228,7 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
 }
 
 // The week's end (Figma P2 to P6), put up by `?weekend=1` over a made-up week in the player's kit.
-{
+if (PART !== 'sunday') {
   const { context, page, errors } = await crease(`You${run}`, me.id, "&weekend=1");
   const keys = page.locator('.weekend-preview button');
   check(await keys.count() === 5, "?weekend=1 has a key a finish", String(await keys.count()));
@@ -238,10 +251,117 @@ const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
     check(await page.locator('#week-over .wo-fig.is-drawn').count() > 0, `and draws the batter in a kit, ${shot}`);
     await page.screenshot({ path: `${SHOTS}/7-over-${shot}.png` });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
+    await page.waitForSelector('#week-over', { state: 'detached', timeout: 5000 }).catch(() => {});
     check(!(await page.locator('#week-over').count()), `Escape puts it away, ${shot}`);
   }
   check(await page.evaluate(() => localStorage.getItem('hitman-week-over')) === null, 'and the preview remembers nothing');
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+
+// Sunday night (Figma AD). This week's Monday 00:00 in India, and the next.
+const ZONE = 330 * 60_000, DAY = 86_400_000, MINUTE = 60_000;
+const today = Math.floor((Date.now() + ZONE) / DAY);
+const opened = (today - (today + 3) % 7) * DAY - ZONE, closes = opened + 7 * DAY;
+if (PART !== 'week') {
+  const { context, page, errors, snap, moveTo } = await crease(`Mee${run}`, rivals[2].id, '&sunday=1', closes - 39 * MINUTE);
+  await walkOut(page, snap, 'marathon');
+  await page.waitForSelector('#week-late', { timeout: 8000 }).catch(() => {});
+  const card = (await page.locator('#week-late').textContent().catch(() => '')).replace(/\s+/g, ' ');
+  check(/SUN 11:2\d PM/.test(card) && card.includes('THIS ONE COUNTS FOR NEXT WEEK') && card.includes('11:59 PM'), 'a Marathon at 11:20 PM on Sunday is told first that it counts for next week', card);
+  await page.waitForTimeout(6000);
+  check((await snap()).phase === 'READY', 'and the bowler waits while the card is up', (await snap()).phase);
+  check(!(await page.locator('#week-chip .wk-chip').isVisible().catch(() => false)), 'with the week’s chip out of sight');
+  await page.screenshot({ path: `${SHOTS}/8-late-marathon.png` });
+  await page.locator('#week-late-blast').click();
+  await page.waitForTimeout(1500);
+  check(!(await page.locator('#week-late').count()) && await page.evaluate(() => localStorage.getItem('hitman-last-mode')) === 'CLASSIC', 'PLAY A BLAST INSTEAD walks out to a Blast');
+  await moveTo(closes - 20 * MINUTE);
+  await write(page, [6, 6, 6, 6, 6, 6, 6]);
+  await page.waitForTimeout(2800);
+  const chip = await text(page, '#week-chip');
+  check(/Finish by 11:59 PM to count this week · 1[89]m/.test(chip) && await page.locator('#week-chip .is-late').count() === 1, 'from 11:30 PM the chip says when to finish by, in red', chip);
+  const wide = await page.evaluate(() => { const at = sel => document.querySelector(sel).getBoundingClientRect(); return { board: at('.score-bug').right, keys: at('#sound').left }; });
+  check(wide.board < wide.keys, 'and it does not push the scoreboard out into the keys', JSON.stringify(wide));
+  await page.screenshot({ path: `${SHOTS}/9-late-chip.png` });
+  await moveTo(closes + MINUTE);
+  await write(page, [1]);
+  await page.waitForTimeout(400);
+  check(/10 PTS/.test(await text(page, '#week-chip')), 'past midnight it is measured against the new week, from 0', await text(page, '#week-chip'));
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+if (PART !== 'week') {
+  const { context, page, errors, snap } = await crease(`Mee${run}`, rivals[2].id, '&sunday=1', closes - 30 * MINUTE);
+  await walkOut(page, snap, 'marathon');
+  await page.locator('#week-late-bat').click({ timeout: 8000 }).catch(() => {});
+  let bowled = false;
+  for (let i = 0; i < 60 && !bowled; i++) { bowled = (await snap()).phase !== 'READY'; await page.waitForTimeout(250); }
+  check(bowled && !(await page.locator('#week-late').count()), 'BAT THE MARATHON ANYWAY goes on, and nobody is stopped');
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+if (PART !== 'week') {
+  const { context, page, errors } = await crease(`Mee${run}`, rivals[2].id, '', closes + 20_000);
+  await page.locator('#start').click({ force: true });
+  await page.waitForSelector('#modes-week.is-ranked', { timeout: 15_000 }).catch(() => {});
+  const card = await page.locator('#modes-week').textContent();
+  check(card.includes('CLOSED') && card.includes('12:02 AM'), 'the card on Choose a mode says the week is closed', card.replace(/\s+/g, ' '));
+  await page.locator('#modes-week').screenshot({ path: `${SHOTS}/10-closed-card.png` });
+  await page.locator('#modes-week-open').click({ force: true });
+  await page.waitForSelector('.lb-screen.is-closing .lb-banner.is-red', { timeout: 10_000 }).catch(() => {});
+  const board = (await page.locator('#board-overlay').textContent()).replace(/\s+/g, ' ');
+  check(board.includes('THE WEEK IS CLOSED') && board.includes('Slogger of the Week at 12:02 AM') && board.includes('PLAY THE NEW WEEK') && /The week is closed · you’re #\d/.test(board), 'the board between midnight and 12:02', board.slice(0, 400));
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${SHOTS}/11-closed-board.png` });
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+// The board left open over midnight closes by itself.
+if (PART !== 'week') {
+  const { context, page, errors } = await crease(`Mee${run}`, rivals[2].id, '', closes - 25_000);
+  await page.locator('#start').click({ force: true });
+  await page.waitForSelector('#modes-week.is-ranked', { timeout: 15_000 }).catch(() => {});
+  await page.locator('#modes-week-open').click({ force: true });
+  await page.waitForSelector('.lb-screen.is-week', { timeout: 8000 }).catch(() => {});
+  const before = await page.locator('.lb-screen.is-closing').count();
+  await page.waitForSelector('.lb-screen.is-closing', { timeout: 40_000 }).catch(() => {});
+  check(!before && await page.locator('.lb-screen.is-closing').count() === 1, 'the board left open says the week is closed as midnight goes by', String(before));
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+// An innings begun two minutes before this week opened and finished four minutes into it.
+if (PART !== 'week') {
+  const { context, page, errors, snap, moveTo } = await crease(`Kab${run}`, rivals[0].id, '', opened - 2 * MINUTE);
+  await walkOut(page, snap);
+  await write(page, Array(10).fill(4));
+  await moveTo(opened + 4 * MINUTE);
+  await write(page, Array(20).fill(4));
+  await page.waitForSelector('#week-end .ew-big', { timeout: 20_000 }).catch(() => {});
+  const end = await page.locator('#week-end').textContent();
+  check(end.includes('NEW WEEK') && /ENDED 12:0\d AM/.test(end), 'an innings across midnight says it opened the new week', end);
+  await page.locator('#week-end').scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+  await page.screenshot({ path: `${SHOTS}/12-new-week.png` });
+  check(!errors.length, 'no page errors', errors.join(' | '));
+  await context.close();
+}
+if (PART !== 'week') {
+  const { context, page, errors } = await crease(`You${run}`, me.id, '&sunday=1');
+  const keys = page.locator('.weekend-preview button');
+  check(await keys.count() === 5, '?sunday=1 has a key a moment', String(await keys.count()));
+  const want = [['late-marathon', '#week-late', /BAT THE MARATHON ANYWAY/], ['late-super10', '#week-late', /BAT SUPER10 ANYWAY/], ['chip', '#sunday-piece', /Finish by 11:59 PM/], ['board', '.lb-screen.is-closing', /THE WEEK IS CLOSED/], ['end', '#sunday-piece', /NEW WEEK.*ENDED 12:04 AM/]];
+  for (const [at, [shot, sel, said]] of want.entries()) {
+    await keys.nth(at).click();
+    await page.waitForSelector(sel, { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(600);
+    const words = (await page.locator(sel).textContent().catch(() => '')).replace(/\s+/g, ' ');
+    check(said.test(words), `the preview’s ${shot}`, words.slice(0, 200));
+    await page.screenshot({ path: `${SHOTS}/13-preview-${shot}.png` });
+    if (sel === '#week-late') await page.locator('#week-late-bat').click();
+    else if (sel === '#sunday-piece') await page.locator(sel).click({ position: { x: 200, y: 200 } });
+    else await page.locator('#board-close').click();
+    await page.waitForTimeout(400);
+  }
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }

@@ -133,13 +133,13 @@ import { mergeDressing, sameDressing, type SavedDressing } from './game/dressing
 import type { ModeSelectView } from './ui/ModeSelect';
 import { fetchMyWeek, fetchWeek, forgetWeek } from './game/week-api';
 import {
-  chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekEndView, weekScreenView, yourWeekView, type WeekAgo,
+  chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekEndView, weekLateView, weekScreenView, yourWeekView, type WeekAgo,
   type WeekEndView,
 } from './game/week-view';
 import type { WeekHeld } from './server/week-guard';
 import type { PlayerWeek, WeekAnswer, WeekPost } from './server/week-store';
 import { InningsStart } from './game/week-start';
-import { isWeekMode, weekEnd, type WeekMode, type WeekResult } from './game/week-race';
+import { GRACE_MS, cleanWeek, gainOf, isWeekMode, weekEnd, type WeekMode, type WeekResult } from './game/week-race';
 import { RECENT_MS, coverParallax, type CoverBoard } from './ui/Cover';
 import { HEADLINE_MS, answeredBy, noteAnswered, readAnswered } from './game/answered';
 import { surviveLine as surviveResult } from './ui/SurviveBoard';
@@ -187,7 +187,7 @@ import { HOLD_MS, READY_MS, heldOf } from './ui/KnockoutHeld';
 import { swingFourthOf } from './game/free-hit';
 import { matchPlan, seatBallOf } from './game/knockout-replay';
 import { lastCard, mineIn, pointsNote, pointsWord, resultsOf } from './game/knockout-told';
-import { LIVE_RULES } from './game/knockout-points';
+import { LIVE_RULES, weekOf } from './game/knockout-points';
 import { KNOCKOUT, KnockoutRoom, chipOf, cutLine, freeHitOf, knockoutScreen, overLine, type BallNews, type Play, type Seat, type SeatBall, type SeatSpec, sampleTrack, storyFrom, trackOf, type TrackMood } from './game/knockout';
 import { KnockoutMoment, ordinal, type MomentView } from './ui/KnockoutMoment';
 import type { RingView, WatchHeader } from './ui/KnockoutWatch';
@@ -1030,6 +1030,7 @@ export class Game {
     if (this.rateKeys) this.hud.rateKeys(RATE_KEYS, thing => this.previewRating(thing));
     if (this.levelUpKeys) this.hud.levelUpKeys(LEVEL_UP_KEYS, (tier, mode) => this.previewLevelUp(tier, mode));
     if (this.topSpotKeys) this.hud.topSpotKeys(TOP_SPOT_KEYS, mode => this.previewTopSpot(mode));
+    if (SUNDAY_ASKED) this.hud.weekOverKeys(['11:20 PM', '11:46 PM', '11:40 PM', '12:01 AM', '12:04 AM'], at => this.previewSunday(at), 'Sunday night');
     if (this.weekOverKeys) this.hud.weekOverKeys(WEEK_OVER_KEYS.map(one => one.label), at => this.previewWeekOver(at));
     if (this.welcomeKeys) this.hud.welcomeKeys(WELCOME_KEYS, scenario => this.previewWelcome(scenario));
     if (this.dressingKeys) this.hud.dressingKeys(DRESSING_KEYS, scenario => this.previewDressing(scenario));
@@ -2992,7 +2993,7 @@ export class Game {
     this.scene.whites(false);
     this.light(blastLights());
     this.scene.prewarm();
-    this.told = { swing: false }; this.bannerUntil = 0; this.keeperHeld = 0; this.hud.closeIntro();
+    this.told = { swing: false }; this.bannerUntil = 0; this.keeperHeld = 0; this.hud.closeIntro(); this.hud.closeWeekLate();
     this.scene.overcast(false, true); this.hud.levelBanner(null);
     this.hud.start(false, false);
     document.body.classList.remove('s10-solid');
@@ -3447,7 +3448,7 @@ export class Game {
     }
     // A restart is an innings walked out on, and reads as nothing else: it is
     // the only way here that is not the cover, the tutorial, or the card.
-    if (!['START', 'INNINGS_END'].includes(this.phase) && this.lesson < 0) { this.mark('innings-restart', 'Innings restarted'); this.markQuit(); }
+    if (!['START', 'INNINGS_END'].includes(this.phase) && this.lesson < 0 && !this.weekSwapping) { this.mark('innings-restart', 'Innings restarted'); this.markQuit(); }
     // A match with friends, and its key under the end screens (BACK TO ROOM): batting done, the way on is the room, where the
     // next match is started. A restart with batting still to do is running away (5A), and the way on is Play with friends.
     if (this.matchPlay && !this.matchPlay.fresh) {
@@ -3529,7 +3530,7 @@ export class Game {
     // Every shader the innings will want compiled now, not on its first ball (`GameScene.prewarm`).
     this.scene.prewarm();
     // Under a clear sky, with nothing yet told.
-    this.told = { swing: false }; this.bannerUntil = 0; this.keeperHeld = 0; this.hud.closeIntro();
+    this.told = { swing: false }; this.bannerUntil = 0; this.keeperHeld = 0; this.hud.closeIntro(); this.hud.closeWeekLate();
     this.scene.overcast(false, true); this.hud.levelBanner(null);
     this.hud.start(this.surviving, this.marathoning);
     document.body.classList.toggle('s10-solid', this.super10);
@@ -3552,7 +3553,9 @@ export class Game {
     // The coachmarks and the chase's card wait for the walk-on, where there is one.
     // A challenge's card goes first, and the coachmarks follow it on LET'S BAT (`afterCard`).
     const told = () => { if (this.marathoning) this.introduce(); else if (!this.cardFirst) this.teachShots(); this.startChase(); };
-    if (this.introAsked && !this.walkedIn.has(this.mode) && !this.demoing && !this.challenge.playing && !this.matchPlay) this.walkOn(told); else told();
+    const out = () => { if (this.introAsked && !this.walkedIn.has(this.mode) && !this.demoing && !this.challenge.playing && !this.matchPlay) this.walkOn(told); else told(); };
+    // On the week's last night, an innings that will likely outlast it is said so first (AD7).
+    if (!this.weekLate(out)) out();
     // A match with friends: the first look at the room, and the first check-in.
     if (this.matchPlay) { this.matchStep(); this.matchWaitLine(); }
   };
@@ -4863,6 +4866,33 @@ export class Game {
     return readPlayer() && this.player ? handleOf(this.player) : null;
   }
 
+  /** The week held is over and settled: everything held is a week out, and is let go for the store to say again. */
+  private weekTurned() {
+    const held = this.weekAnswers[0];
+    if (!held || Date.now() < held.board.endsAt + GRACE_MS) return;
+    this.weekAnswers = {}; this.weekMine = {}; this.weekResults = {};
+    forgetWeek();
+  }
+
+  private weekTurnTimer = 0;
+  /**
+   * The board left open over Sunday midnight: drawn again as the week closes,
+   * and again once its Slogger is named, the edge's copy of the old week let
+   * run out a few times over.
+   */
+  private watchWeek(tries = 6) {
+    window.clearTimeout(this.weekTurnTimer);
+    const held = this.weekAnswers[0], now = Date.now();
+    if (!held || this.weekAgo !== 0 || !this.hud.weekOpen) return;
+    const ends = held.board.endsAt, turn = now < ends ? ends : ends + GRACE_MS;
+    const late = now >= turn;
+    if (turn - now > 3_600_000 || (late && tries <= 0)) return;
+    this.weekTurnTimer = window.setTimeout(() => {
+      if (this.disposed || this.weekAgo !== 0 || !this.hud.weekOpen) return;
+      void this.openWeek(0, 'turn').then(() => this.watchWeek(late ? tries - 1 : tries));
+    }, late ? 15_000 : turn - now + 1500);
+  }
+
   /** What the race's results say about the tabs: a week's own result, and the one before it. */
   private noteWeek(ago: WeekAgo, answer: WeekAnswer) {
     this.weekAnswers[ago] = answer;
@@ -4888,6 +4918,9 @@ export class Game {
   /** Where the widget stands: the end card, or a Rival Match's room. */
   private weekWhere: 'card' | 'room' = 'card';
   private weekWaitTimer = 0;
+  /** When this innings began and ended by this device's clock: one across Sunday midnight opens the new week, and one that ended in the week still counts for it. */
+  private weekBegan: number | null = null;
+  private weekEnded: number | null = null;
 
   /**
    * The mode in the Weekly Slogger race this innings is batted in, or null:
@@ -4908,6 +4941,7 @@ export class Game {
    */
   private startWeek() {
     this.weekPoints = 0; this.weekPopDue = null;
+    this.weekBegan = Date.now(); this.weekEnded = null;
     const mode = this.raceMode();
     // The store sees it start, named or not, or the week takes nothing from it (`server/week-guard.ts`).
     if (mode && this.player && this.canRegister && !this.practising) this.inningsStart.begin(this.player, mode); else this.inningsStart.stop();
@@ -4922,6 +4956,66 @@ export class Game {
       this.weekPoints = chip?.points ?? 0;
       this.hud.weekChip(chip);
     });
+  }
+
+  /** Told once a visit for a mode and a week, so a restart is not asked again. */
+  private readonly weekLateTold = new Set<string>();
+  /** A Blast picked in place of an innings not yet begun: no restart, no innings walked out on. */
+  private weekSwapping = false;
+  /**
+   * Sunday night, before the first ball of a Test Marathon or a Super10 that
+   * will likely end after the week does (AD7): the bowler held while a card
+   * says it counts for next week and offers a Blast. It never stops anybody.
+   * A named player's alone, and not in a Rival Match, whose other player is
+   * waiting, nor under `?debug=1`, whose checks run at any hour, unless
+   * `?sunday=` asks. Says whether it is up; `then` goes on with the innings.
+   */
+  private weekLate(then: () => void): boolean {
+    const mode = this.raceMode();
+    if (!mode || !readPlayer() || !this.canRegister || this.practising || this.challenge.playing || (this.debug && !SUNDAY_ASKED)) return false;
+    const now = Date.now(), view = weekLateView(mode, now), told = `${weekEnd(weekOf(now))}:${mode}`;
+    if (!view || this.weekLateTold.has(told)) return false;
+    this.weekLateTold.add(told);
+    this.mark('week-late', 'Told an innings will likely count for next week');
+    this.bannerUntil = Number.POSITIVE_INFINITY;
+    this.hud.weekLate(view, blast => {
+      this.bannerUntil = this.elapsed;
+      this.mark(blast ? 'week-late-blast' : 'week-late-bat', blast ? 'Played a Blast before the week closed' : 'Batted on for next week');
+      if (!blast) { then(); return; }
+      this.weekSwapping = true;
+      try { this.choose('CLASSIC'); } finally { this.weekSwapping = false; }
+    });
+    return true;
+  }
+
+  /** `?sunday=1`'s keys: the week's last night, each piece by itself over a made-up week. Nothing is sent or remembered. */
+  private previewSunday(at: number) {
+    const week = '2026-12-21', ends = weekEnd(week), minutes = (n: number) => ends + n * 60_000;
+    const named = readPlayer(), handle = this.weekHandle() ?? 'you';
+    const row = (place: number, name: string, avatar: number, points: number, days: number): WeekAnswer['board']['rows'][number] =>
+      ({ place, handle: place === 3 ? handle : `sunday-${place}`, name, avatar, points, days, hundreds: 0, crownable: days > 2, crowns: 0 });
+    const standing: PlayerWeek = {
+      week, endsAt: ends, points: 269, innings: 257, finish: 12, best: 0, finished: 6, counted: [], today: [], days: 3, place: 3, of: 9, behind: 9,
+      crown: { named: true, days: 3, career: true, can: true }, crowns: 0, top3: 0,
+    };
+    if (at < 2) { this.hud.weekLate(weekLateView(at ? 'super10' : 'marathon', minutes(at ? -14 : -40))!, () => undefined); return; }
+    if (at === 2) { this.hud.sundayPiece({ chip: weekChip({ standing, mode: 'classic', runs: 86, now: minutes(-20) })! }); return; }
+    if (at === 3) {
+      const rows = [row(1, 'Riya', 1, 414, 5), row(2, 'Kabir', 2, 278, 4), row(3, named?.name ?? 'You', named?.avatar ?? 0, 269, 3),
+        row(4, 'Ishan', 3, 230, 2), row(5, 'Meera', 4, 198, 2), row(6, 'Shreyas', 5, 160, 2), row(7, 'Arjun', 1, 125, 1), row(8, 'Dev', 2, 92, 1), row(9, 'Sana', 3, 70, 1)];
+      this.weekAgo = 0;
+      this.hud.weekBoard(weekScreenView({
+        ago: 0, answer: { board: { week, endsAt: ends, closed: true, rows, of: rows.length }, result: null, last: null }, state: 'ready', standing,
+        you: { handle, avatar: named?.avatar ?? 0 }, results: {}, play: 'PLAY THE BLAST', now: minutes(1),
+      }));
+      return;
+    }
+    const next = weekOf(minutes(5)), gain = gainOf(cleanWeek(null, next), { mode: 'marathon', total: 194, at: minutes(4), newBest: false }).gain;
+    const post: WeekPost = {
+      week: next, endsAt: weekEnd(next), mode: 'marathon', runs: 194, points: gain.points, kept: true, newBest: false, total: gain.gained, gained: gain.gained,
+      days: 1, place: 1, of: 1, was: null, gain, crown: { named: true, days: 1, career: true, can: false },
+    };
+    this.hud.sundayPiece({ end: endWeekView({ post, sending: false, guest: false, now: minutes(4), began: minutes(-35), ended: minutes(4) })! });
   }
 
   /** After each ball: the chip moved on, and a band crossed that adds to the week owed its pop at the dead ball (R5). */
@@ -4948,13 +5042,14 @@ export class Game {
     window.clearTimeout(this.weekWaitTimer);
     if (this.phase !== 'INNINGS_END') return;
     this.weekPostFor = this.innings;
-    this.hud.weekEnd(post && isWeekMode(post.mode) ? endWeekView({ post, sending: false, guest: !readPlayer(), now: Date.now() }) : null, this.weekWhere);
+    this.hud.weekEnd(post && isWeekMode(post.mode) ? endWeekView({ post, sending: false, guest: !readPlayer(), now: Date.now(), began: this.weekBegan, ended: this.weekEnded }) : null, this.weekWhere);
     if (post) forgetWeek();
   }
 
   /** The week's card on Choose a mode: drawn as fetching, then from the store's answers. */
   private async askWeek() {
     if (NO_BOARD || !document.getElementById('modes-week')) return;
+    this.weekTurned();
     const you = this.weekHandle();
     const draw = (state: 'ready' | 'loading' | 'offline') => this.hud.modesWeek(weekCardView({
       answer: this.weekAnswers[0] ?? null, standing: you ? this.weekMine[0] ?? null : null, you, state, now: Date.now(),
@@ -5025,9 +5120,12 @@ export class Game {
 
 
   /** The Weekly Slogger Leaderboard, on the week `ago` weeks back: drawn at once from what is held, then from the store. */
-  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over') {
-    if (from === 'tab') this.mark(`week-tab-${ago}`, 'A week’s tab on the weekly board');
+  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over' | 'turn') {
+    const turning = from === 'turn';
+    if (turning) { from = 'tab'; forgetWeek(); }
+    else if (from === 'tab') this.mark(`week-tab-${ago}`, 'A week’s tab on the weekly board');
     else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : 'the end card'}`);
+    this.weekTurned();
     this.weekAgo = ago;
     const handle = this.weekHandle();
     const you = handle ? { handle, avatar: readPlayer()?.avatar ?? 0 } : null;
@@ -5047,6 +5145,7 @@ export class Game {
     if (answer) this.noteWeek(ago, answer);
     if (mine) this.weekMine[ago] = mine;
     draw(answer ? 'ready' : this.weekAnswers[ago] ? 'ready' : 'offline');
+    if (!turning) this.watchWeek();
     // The tabs' lines want the weeks behind this one: one ask, after the board is up.
     if (ago === 0 && this.weekResults[2] === undefined) {
       const behind = await fetchWeek(1);
@@ -7767,7 +7866,7 @@ export class Game {
       : this.super10 ? super10From(this.score)
       : blastTally(this.score);
     const nonce = mintNonce();
-    const innings = this.innings;
+    const innings = this.innings, ended = this.weekEnded;
     // What he batted in, for the year recap: read now, as it was worn, not when
     // the answer lands. In Super10 that is the team's kit, gloves and pads and
     // all, never the room's.
@@ -7783,7 +7882,7 @@ export class Game {
     // own last word on the career and it is what the card would have drawn.
     const was = this.myCareer[mode]?.career ?? heldCareer(mode);
     let climbed = false;
-    const send = () => countInnings<AnyCareer>(this.player!, mode, tally, readPlayer(), nonce, look, this.scene.cameraId).then(mine => {
+    const send = () => countInnings<AnyCareer>(this.player!, mode, tally, readPlayer(), nonce, look, this.scene.cameraId, ended).then(mine => {
       if (this.disposed) return true;
       if (!mine?.career) return false;
       const granted = mine.granted ?? null;
@@ -8056,7 +8155,7 @@ export class Game {
     this.chaseCard();
     this.hud.cardAround(null);
     this.hud.weekChip(null); this.weekPopDue = null;
-    this.weekPostFor = null; this.inningsStart.stop();
+    this.weekPostFor = null; this.inningsStart.stop(); this.weekEnded = Date.now();
     // A Rival Match ends on its room, not the end card: the widget stands there.
     this.weekWhere = this.challenge.playing ? 'room' : 'card';
     this.hud.weekEnd(null, this.weekWhere === 'room' ? 'card' : 'room');
@@ -9815,7 +9914,7 @@ export class Game {
     return { state: 'batting', mode: this.surviving ? 'survive' : this.marathoning ? 'marathon' : this.super10 ? 'super10' : 'classic' };
   }
   dispose() {
-    this.presence?.stop(); this.stopLive?.(); this.inningsStart.stop();
+    this.presence?.stop(); this.stopLive?.(); this.inningsStart.stop(); window.clearTimeout(this.weekTurnTimer);
     onPlayerWritten(null);
     this.stopDressingSends?.(); window.clearTimeout(this.dressingTimer);
     this.disposed = true; cancelAnimationFrame(this.frameId); this.input?.dispose(); this.scene?.dispose(); this.audio.dispose();
@@ -9907,6 +10006,13 @@ const STAR_KEYS = new Set(['Enter', ' ', 'Escape', 'ArrowLeft', 'ArrowRight', 'A
 const CHASE_MODE_NAMES: Record<CareerMode, string> = { classic: 'The Blast', marathon: 'Test Marathon', survive: 'Test Survival', super10: 'Super10' };
 /** The board's name as the rank hero's eyebrow says it. */
 const HERO_MODE: Record<CareerMode, string> = { classic: 'THE BLAST', marathon: 'TEST MARATHON', survive: 'TEST SURVIVAL', super10: 'SUPER10' };
+/**
+ * `?sunday=1`: a row of keys, one a moment of the week's last night — the card
+ * before a Test Marathon at 11:20 PM and before a Super10 at 11:46, the chip
+ * at 11:40, the closed board at 12:01 and the end card's widget at 12:04 —
+ * each over a made-up week, for looking at on any day.
+ */
+const SUNDAY_ASKED = new URLSearchParams(location.search).get('sunday') === '1';
 /** `?weekend=1`'s keys: a finish each, on a made-up week. */
 const WEEK_OVER_KEYS = [
   { label: 'WINNER', place: 1, points: 454, of: 12 },

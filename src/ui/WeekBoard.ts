@@ -12,9 +12,9 @@
  */
 
 import { avatarSrc } from '../config/board';
-import type { CoverWeekLine, EndWeekView, PauseWeekView, WeekCardView, WeekChip, WeekScreenView, YourWeekView } from '../game/week-view';
+import type { CoverWeekLine, EndWeekView, PauseWeekView, WeekCardView, WeekChip, WeekLateView, WeekScreenView, YourWeekView } from '../game/week-view';
 import { boardScreenMarkup, type BoardEntry, type BoardScreen } from './Board';
-import { icon } from './Kit';
+import { cta, icon } from './Kit';
 import { escape } from './Leaderboard';
 import artBlast from '../assets/board/art-blast.webp';
 
@@ -72,7 +72,7 @@ export function weekCardParts(view: WeekCardView): { parts: Record<string, strin
 // ── The board (Q1, S1 to S5) ────────────────────────────────────────────────
 
 function tabsMarkup(view: WeekScreenView): string {
-  const tabs = view.tabs.map(tab => `<button type="button" role="tab" class="wk-tab${tab.on ? ' is-on' : ''}${!tab.ago && view.clock.urgent ? ' is-urgent' : ''}" aria-selected="${tab.on}" data-ago="${tab.ago}">
+  const tabs = view.tabs.map(tab => `<button type="button" role="tab" class="wk-tab${tab.on ? ' is-on' : ''}${!tab.ago && (view.clock.urgent || view.closing) ? ' is-urgent' : ''}" aria-selected="${tab.on}" data-ago="${tab.ago}">
           <b>${escape(tab.label)}</b><small>${tab.ago && tab.line && tab.line !== 'No crown' ? `<img src="${CROWN}" alt="">` : ''}${escape(tab.line)}</small></button>`).join('');
   // This week's time left is on its tab; a closed week says it is final, and crowned where somebody was.
   const chip = view.clock.closed ? `<span class="wk-clock is-final">${view.banner?.tone === 'gold' ? 'CROWNED · FINAL' : 'FINAL'}</span>` : '';
@@ -96,7 +96,7 @@ export function weekScreenMarkup(view: WeekScreenView): string {
     } : null,
     play: view.key, focus: 'top', rules: '',
     look: {
-      cls: 'week', colour: WEEK_GOLD, art: artBlast, name: 'Weekly Slogger', title: 'WEEKLY SLOGGER', ladder: '',
+      cls: view.closing ? 'week is-closing' : 'week', colour: WEEK_GOLD, art: artBlast, name: 'Weekly Slogger', title: 'WEEKLY SLOGGER', ladder: '',
       few: view.empty
         ? { none: view.empty.line, one: 'Only one batter this week. Any innings that counts takes second.', two: 'Only two batters this week. Any innings that counts takes third.' }
         : { none: 'Nobody batted that week.', one: 'Only one batter that week.', two: 'Only two batters that week.' },
@@ -154,6 +154,18 @@ export function weekPopMarkup(text: string): string {
   return `<span class="wk-chip is-pop" role="status">${crown()}<span class="wk-chip-text"><b>${escape(text)}</b></span></span>`;
 }
 
+/** Before the first ball of an innings that will likely outlast the week (AD7): a sheet over the ground, a Blast offered, and nobody stopped. */
+export function weekLateMarkup(view: WeekLateView): string {
+  const bat = cta({ kind: view.blast ? 'secondary' : 'primary', label: view.bat, id: 'week-late-bat', wide: true });
+  return `<section class="wk-late" role="dialog" aria-modal="true" aria-label="${escape(view.title)}">
+    <span class="wk-late-eyebrow">${crown()}${escape(view.eyebrow)}</span>
+    <h3>${escape(view.title)}</h3>
+    <p>${escape(view.line)}</p>
+    ${view.blast ? cta({ kind: 'primary', label: 'PLAY A BLAST INSTEAD', id: 'week-late-blast', wide: true }) : ''}
+    ${bat}
+  </section>`;
+}
+
 /** The end card's widget (R7, R8): what the innings did to the week. */
 export function endWeekMarkup(view: EndWeekView): string {
   const head = `<span class="ew-head">${crown()}<b>WEEKLY SLOGGER</b>${view.left ? `<span class="ew-left">${escape(view.left)}</span>` : ''}</span>`;
@@ -170,7 +182,7 @@ export function endWeekMarkup(view: EndWeekView): string {
       <span class="ew-foot"><span class="ew-claim-say">A name puts this innings in the race</span><button id="week-end-claim" class="ew-claim" type="button">CLAIM A NAME</button></span></div>`;
   }
   const boxes = view.boxes.map(b => b.points === null ? '<i class="ew-box is-open">+</i>' : `<i class="ew-box${b.fresh ? ' is-fresh' : ''}">${b.points}</i>`).join('');
-  const place = view.place ? `<span class="ew-place"><b>${escape(view.place)}</b><small>${view.move ? `<em class="is-${view.move.tone}">${escape(view.move.text)}</em> · ` : ''}${escape(view.total)}</small></span>`
+  const place = view.place ? `<span class="ew-place"><b>${escape(view.place)}</b><small>${view.move ? `<em class="is-${view.move.tone}">${escape(view.move.text)}</em>${view.total ? ' · ' : ''}` : ''}${escape(view.total)}</small></span>`
     : `<span class="ew-place"><small>${escape(view.total)} THIS WEEK</small></span>`;
   return `<div class="ew${view.hot ? ' is-hot' : ''}">${head}<span class="ew-mid">${big}<span class="ew-lines">${lines}${note}</span></span>
     <span class="ew-foot"><span class="ew-boxes" aria-label="Your best five">${boxes}</span>${place}</span></div>`;

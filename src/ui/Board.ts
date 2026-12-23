@@ -96,7 +96,7 @@ function opens(row: BoardEntry): string {
 /** The line at the head of the list that says what just happened. */
 export interface BoardBanner {
   icon: string;
-  tone: 'gold' | 'green' | 'grey';
+  tone: 'gold' | 'green' | 'grey' | 'red';
   title: string;
   line: string;
 }
@@ -275,7 +275,7 @@ export function rowMarkup(row: BoardEntry): string {
 const RESULT_WORD = { W: 'Won', D: 'Drew', L: 'Bowled out', R: 'Retired hurt' } as const;
 
 export function bannerMarkup(b: BoardBanner): string {
-  return `<div class="lb-banner" role="status"><span class="lb-banner-icon is-${b.tone}" aria-hidden="true">${escape(b.icon)}</span>
+  return `<div class="lb-banner${b.tone === 'red' ? ' is-red' : ''}" role="status"><span class="lb-banner-icon is-${b.tone}" aria-hidden="true">${escape(b.icon)}</span>
             <span class="lb-banner-text"><b>${escape(b.title)}</b><small>${escape(b.line)}</small></span></div>`;
 }
 

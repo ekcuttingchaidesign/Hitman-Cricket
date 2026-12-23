@@ -2,7 +2,7 @@ import { isPlayerId } from './board-store.js';
 import { handleOf } from '../game/handle.js';
 import { weekOf } from '../game/knockout-points.js';
 import {
-  CROWN_FROM, cleanMeta, cleanWeek, countedAt, countedOf, crownCheck, dayOf, gainOf, isWeekMode, noteBest, packWeek, pointsFor,
+  CROWN_FROM, GRACE_MS, cleanMeta, cleanWeek, countedAt, countedOf, crownCheck, dayOf, gainOf, isWeekMode, noteBest, packWeek, pointsFor,
   pointsOfPacked, scoreOf, settle, settles, weekBefore, weekEnd,
   type CrownCheck, type WeekGain, type WeekMeta, type WeekMode, type WeekRecord, type WeekResult, type WeekStanding,
 } from '../game/week-race.js';
@@ -348,9 +348,14 @@ export interface WeekAnswer {
  * the results of it and the week before. `settler` is the store that may
  * write, asked for only when a closed week has no result yet.
  */
-/** The week `ago` weeks back from now, held to the weeks that are kept. */
+/**
+ * The week `ago` weeks back from now, held to the weeks that are kept. For the
+ * grace after a week closes this week is still the one that has just closed:
+ * innings that ended in it are landing and its Slogger is not named yet, so
+ * the board stands on it until it is settled, and then the new week opens.
+ */
 export function weekAgo(now: number, ago: unknown): string {
-  return weekBefore(weekOf(now), Math.max(0, Math.min(WEEKS_KEPT_BACK, Math.floor(Number(ago)) || 0)));
+  return weekBefore(weekOf(now - GRACE_MS), Math.max(0, Math.min(WEEKS_KEPT_BACK, Math.floor(Number(ago)) || 0)));
 }
 
 export async function readWeek(read: WeekStore, settler: () => WeekStore, ago: number, now: number, leftOut?: ReadonlySet<string>): Promise<WeekAnswer> {

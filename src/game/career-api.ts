@@ -92,6 +92,8 @@ export async function countInnings<C extends AnyCareer>(
   look: { kit: string; bat: string; guard?: string } | null = null,
   /** The camera it was finished under, for the year recap. */
   camera: string | null = null,
+  /** When it ended by this device's clock: the week takes an innings that ended in it and landed in the two minutes after (`countedAt`). */
+  endedAt: number | null = null,
 ): Promise<MyCareer<C> | null> {
   const answer = await ask<{
     career: C; name: string; avatar: number; counted?: boolean;
@@ -100,7 +102,7 @@ export async function countInnings<C extends AnyCareer>(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      playerId, mode, innings, nonce, look, camera,
+      playerId, mode, innings, nonce, look, camera, endedAt,
       name: who?.name ?? '', avatar: who?.avatar ?? 0,
     }),
   });
