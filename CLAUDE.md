@@ -425,6 +425,26 @@ player's own kit, remembering nothing; `week-check` walks all five. Still to
 come: a passed player's name on the end card (UP 1 for now), and the
 winner's share as a picture (section AC; SHARE sends words and the link).
 
+What the race leaves on a player (Figma section AB, `1450:7086`;
+`src/ui/WeekCrown.ts`) is in. For good: a gold pill, 3× SLOGGER OF THE WEEK,
+and TOP 3 ×6 beside it, under the rung on My profile and on another player's
+(`honoursMarkup`; a count of nought says nothing). `crowns` and `top3` are the
+race's own record of a player (`WeekMeta`), carried on `/api/profile`
+(`week` on `ProfileStores`; the race out of reach never fails a profile), and
+on My profile off the player's standing. For their week only: the gold crown
+badge on last week's Slogger's face, at its lower left, painted wherever a face
+names them by the pass that paints the online dot (`paintCrown` in
+`LiveMarks.ts`), and on their own walk-on card with SLOGGER OF THE WEEK over
+the name; never on the weekly board, where the crown is on top already, and
+leading during a week earns nothing. Whose it is comes with the week's board
+(`reigningSlogger` in `week-api.ts`), so it is on nobody until a visit has
+asked for that, and goes two minutes after the week closes. This week is a card
+on My profile (`profileWeekView`, `#mp-week-open`): the place, the points and
+the best five; it opens the weekly board, whose back key is My profile again
+(`onBoardBack`, `leaveBoard` in the HUD). `?crown=1` puts the badge on the
+player and a count on every profile, for looking at them. `PART=crown` walks it
+in `week-check`.
+
 The weekly board's podium is the top three as batters (`src/ui/WeekPodium.ts`,
 Figma P1 and S1 to S5; `podium` on `BoardScreen` in place of the faces): each on
 a plinth in their kit's shirt colour, in the kit and bat they last batted in

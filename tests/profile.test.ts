@@ -180,6 +180,15 @@ describe('readOwnActivity', () => {
 });
 
 describe('readProfile', () => {
+  it('carries the weeks won and the top threes, none for a player the race has never placed, and stands without the race', async () => {
+    const on = await board();
+    const meta = async (id: string) => (id === B ? { since: 1, careers: {}, best: {}, crowns: 2, top3: 5 } : null);
+    expect(await readProfile({ ...on, week: { meta } }, handleOf(B), undefined)).toMatchObject({ crowns: 2, top3: 5 });
+    expect(await readProfile({ ...on, week: { meta } }, handleOf(C), undefined)).toMatchObject({ crowns: 0, top3: 0 });
+    expect(await readProfile(on, handleOf(B), undefined)).toMatchObject({ name: 'Bela', crowns: 0, top3: 0 });
+    expect(await readProfile({ ...on, week: { meta: () => Promise.reject(new Error('down')) } }, handleOf(B), undefined)).toMatchObject({ name: 'Bela', crowns: 0 });
+  });
+
   it('opens a named player by handle with their best and place, and counts the look', async () => {
     const on = await board();
     const profile = await readProfile(on, handleOf(B), handleOf(C));

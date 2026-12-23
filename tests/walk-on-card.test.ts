@@ -49,6 +49,13 @@ describe('the walk-on\'s player card', () => {
     expect(walkOnCard('marathon', { ...emptyMarathon(), innings: 3, runs: 210, balls: 300 }, who).rung).toBe('TEST DEBUTANT');
   });
 
+  it('says Slogger of the Week over the name of the reigning winner, and nothing of it otherwise', () => {
+    const career = { ...emptyBlast(), innings: 5, runs: 300 };
+    expect(walkOnCard('classic', career, who, true)).toMatchObject({ crowned: true, eyebrow: 'Slogger of the Week' });
+    expect(walkOnCard('classic', career, who)).not.toHaveProperty('crowned');
+    expect(walkOnCard('classic', career, who).eyebrow).toBeUndefined();
+  });
+
   it('calls a player with no name You, as the rest of the game does', () => {
     expect(walkOnCard('classic', emptyBlast(), { name: '', avatar: 0 }).name).toBe('You');
   });

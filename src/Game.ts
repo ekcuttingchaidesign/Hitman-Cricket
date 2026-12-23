@@ -131,8 +131,8 @@ import { gloveOf, type GloveDesign, type GuardId } from './entities/gloves';
 import { fetchSaved, sendSaved } from './game/dressing-api';
 import { mergeDressing, sameDressing, type SavedDressing } from './game/dressing-sync';
 import type { ModeSelectView } from './ui/ModeSelect';
-import { fetchMyWeek, fetchWeek, forgetWeek } from './game/week-api';
-import {
+import { fetchMyWeek, fetchWeek, forgetWeek, onReign, reigningSlogger } from './game/week-api';
+import { profileWeekView,
   chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekEndView, weekLateView, weekScreenView, withStanding, yourWeekView, type WeekAgo,
   type WeekEndView,
 } from './game/week-view';
@@ -1248,7 +1248,8 @@ export class Game {
     // a named player is looking, and never their own.
     this.hud.onPlayerFetch = handle => {
       const looking = readPlayer()?.name && this.player ? handleOf(this.player) : null;
-      return fetchProfile(handle, looking);
+      const asked = fetchProfile(handle, looking);
+      return CROWN_ASKED ? asked.then(profile => profile && { ...profile, ...CROWN_COUNT }) : asked;
     };
     // CHASE: their best is the target for the next innings of that mode, and
     // the store is told it was a chase when the innings is posted.
@@ -3594,7 +3595,7 @@ export class Game {
     this.walkedIn.add(this.mode);
     // Who is batting, as this browser last saw their career in this mode.
     const who = readPlayer();
-    const card = walkOnCard(this.careerMode, heldCareer(this.careerMode), { name: who?.name ?? '', avatar: who?.avatar ?? 0 });
+    const card = walkOnCard(this.careerMode, heldCareer(this.careerMode), { name: who?.name ?? '', avatar: who?.avatar ?? 0 }, this.reigning);
     this.walking = { start: this.elapsed, film, then, card, carded: false };
     this.bannerUntil = Number.POSITIVE_INFINITY;
     this.scene.walkOn(this.elapsed, film); this.scene.introAt(this.introPin);
@@ -3648,14 +3649,14 @@ export class Game {
     return asked === 'behind' || asked === 'front' || asked === 'side' ? asked : null;
   })();
   private arrive() {
-    const who = readPlayer(), base = walkOnCard(this.careerMode, heldCareer(this.careerMode), { name: who?.name ?? '', avatar: who?.avatar ?? 0 });
+    const who = readPlayer(), base = walkOnCard(this.careerMode, heldCareer(this.careerMode), { name: who?.name ?? '', avatar: who?.avatar ?? 0 }, this.reigning);
     const eyebrow = `${base.modeName} · ${this.score.runs}/${this.score.wickets}`;
     // Super10's next man is the kit's squad's, the Blast's and the Marathon's a teammate by his place; Survival brings the player back in.
     const mate = this.blastMate();
     const named = this.super10 ? this.lineup()[Math.min(this.score.wickets, 4)] : mate ? { card: NEW_BATSMAN, walkOut: mate.walkOut } : null;
     // A teammate is not the player: a face of his own off his name, never the player's, and no rung of the player's.
     const face = named ? mateFace(named.walkOut, base.avatar) : base.avatar;
-    const card: WalkOnCard = named ? { ...base, name: named.card, avatar: face, tier: 'debutant', rung: named.walkOut.split(' · ')[0], debut: true, figures: [], eyebrow }
+    const card: WalkOnCard = named ? { ...base, name: named.card, avatar: face, tier: 'debutant', rung: named.walkOut.split(' · ')[0], debut: true, crowned: false, figures: [], eyebrow }
       : { ...base, eyebrow };
     this.walking = { start: this.elapsed, film: 'arrive', then: () => {}, card, carded: false };
     this.bannerUntil = Number.POSITIVE_INFINITY;
@@ -4881,6 +4882,27 @@ export class Game {
     return readPlayer() && this.player ? handleOf(this.player) : null;
   }
 
+  /** The reigning Slogger of the Week's handle, whose face carries the gold badge; `?crown=1` puts it on the player. */
+  private get slogger(): string | null { return CROWN_ASKED ? this.weekHandle() : reigningSlogger(); }
+  private get reigning(): boolean { const you = this.weekHandle(); return !!you && you === this.slogger; }
+
+  /** The weekly race on My profile (AB1): from what is held, then from the store; nothing for a player with no name. */
+  private async askProfileWeek() {
+    const player = this.player;
+    const draw = () => {
+      const view = profileWeekView(this.weekMine[0] ?? null, Date.now());
+      this.hud.statsWeek(view && CROWN_ASKED ? { ...view, ...CROWN_COUNT } : view);
+    };
+    this.weekTurned();
+    if (NO_BOARD || !this.weekHandle()) { this.hud.statsWeek(null); return; }
+    draw();
+    // The board with it: whose week it is, for the badge.
+    const [mine] = await Promise.all([fetchMyWeek(player, 0), fetchWeek(0)]);
+    if (this.disposed || !mine || !this.statsPage || this.player !== player) return;
+    this.weekMine[0] = mine;
+    draw();
+  }
+
   /** A week's answer as held, the player's own row brought up to their standing (`withStanding`). */
   private weekHeldAnswer(ago: WeekAgo): WeekAnswer | null {
     const handle = this.weekHandle(), named = readPlayer(), worn = this.myLook();
@@ -5142,11 +5164,11 @@ export class Game {
 
 
   /** The Weekly Slogger Leaderboard, on the week `ago` weeks back: drawn at once from what is held, then from the store. */
-  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over' | 'story' | 'turn') {
+  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over' | 'story' | 'turn' | 'profile') {
     const turning = from === 'turn';
     if (turning) { from = 'tab'; forgetWeek(); }
     else if (from === 'tab') this.mark(`week-tab-${ago}`, 'A week’s tab on the weekly board');
-    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : from === 'story' ? 'the What’s new story' : 'the end card'}`);
+    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : from === 'story' ? 'the What’s new story' : from === 'profile' ? 'My profile' : 'the end card'}`);
     this.weekTurned();
     this.weekAgo = ago;
     const handle = this.weekHandle();
@@ -5989,6 +6011,9 @@ export class Game {
       this.hud.stats(view);
     });
     void this.askActivity();
+    void this.askProfileWeek();
+    // The week's card opens the weekly board in the page's place, and the board's way back is the page again.
+    this.hud.onStatsWeek = () => { this.hud.closeStats(); void this.openWeek(0, 'profile'); this.hud.onBoardBack = this.showStats; };
     // Super Knockout's tab, where matches with friends are played and the player has a name: what the store last said
     // at once, and asked again as the page opens.
     const me = this.friendsOpen ? this.matchMe() : null;
@@ -6235,7 +6260,7 @@ export class Game {
     // puts it away rather than pausing whatever is behind it, and the keys that
     // start an innings would otherwise start one under a sheet nobody closed.
     if (this.hud.boardOpen) {
-      if (key === 'ESCAPE' || key === 'B') { event.preventDefault(); this.hud.closeBoard(); }
+      if (key === 'ESCAPE' || key === 'B') { event.preventDefault(); this.hud.leaveBoard(); }
       return;
     }
     if (this.hud.claimOpen) {
@@ -9925,9 +9950,9 @@ export class Game {
     }, () => this.doing());
     this.presence.start();
     this.hud.ownHandle = () => (this.player ? handleOf(this.player) : null);
-    const marks = watchLive(document.body, liveNow, () => (this.player ? handleOf(this.player) : null));
-    const off = onLive(marks.repaint);
-    this.stopLive = () => { off(); marks.stop(); };
+    const marks = watchLive(document.body, liveNow, () => (this.player ? handleOf(this.player) : null), () => this.slogger);
+    const off = onLive(marks.repaint), unheard = onReign(marks.repaint);
+    this.stopLive = () => { off(); unheard(); marks.stop(); };
   }
   /** What this player is up to, as the live list tells it: batting a real innings, or only here. */
   private doing(): Doing {
@@ -10034,6 +10059,12 @@ const HERO_MODE: Record<CareerMode, string> = { classic: 'THE BLAST', marathon: 
  * at 11:40, the closed board at 12:01 and the end card's widget at 12:04 —
  * each over a made-up week, for looking at on any day.
  */
+/**
+ * `?crown=1` puts the reigning Slogger's badge on the player's own face, and a count of weeks won on every profile,
+ * for looking at them before anybody has won a week. Nothing is sent or kept.
+ */
+const CROWN_ASKED = new URLSearchParams(location.search).get('crown') === '1';
+const CROWN_COUNT = { crowns: 2, top3: 5 };
 const SUNDAY_ASKED = new URLSearchParams(location.search).get('sunday') === '1';
 /** `?weekend=1`'s keys: a finish each, on a made-up week. */
 const WEEK_OVER_KEYS = [

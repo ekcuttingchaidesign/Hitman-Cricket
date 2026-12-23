@@ -613,6 +613,29 @@ export function pauseWeekView(standing: PlayerWeek | null, mode: WeekMode, runs:
   return { line: `${runs} runs so far = ${pts(gain.points)}`, finish: `+${gain.gained}` };
 }
 
+/** The race on My profile (AB1): what has been won for good, and this week's place, points and best five. */
+export interface ProfileWeekView {
+  crowns: number;
+  top3: number;
+  title: string;
+  /** How many of the best five are filled, of how many. */
+  slots: number;
+  of: number;
+  line: string;
+}
+
+export function profileWeekView(standing: PlayerWeek | null, now: number): ProfileWeekView | null {
+  if (!standing) return null;
+  const { place, points, endsAt } = standing;
+  const slots = Math.min(PER_WEEK, standing.counted.length);
+  const left = now < endsAt ? timeLeft(endsAt, now).text.toLowerCase() : 'closed';
+  return {
+    crowns: standing.crowns, top3: standing.top3, slots, of: PER_WEEK,
+    title: place ? `#${place} this week · ${pts(points)}` : points ? `${pts(points)} this week` : 'Not on it yet',
+    line: `${slots} of ${PER_WEEK} · ${left}`,
+  };
+}
+
 /** The cover's weekly line (R3): who leads and where you are; the race first in its final hours, Monday's Slogger by name. */
 export interface CoverWeekLine {
   label: string;

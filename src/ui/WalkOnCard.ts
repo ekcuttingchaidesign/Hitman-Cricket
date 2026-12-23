@@ -1,7 +1,8 @@
-import type { WalkOnCard } from '../game/walk-on-card';
+import { SLOGGER, type WalkOnCard } from '../game/walk-on-card';
 import { tierBadge } from './Kit';
 import { escape, kitMarkup } from './Leaderboard';
 import { groundMarkup } from './PlayerSheet';
+import { CROWN_MARK } from './WeekCrown';
 
 /**
  * The walk-on's player card, drawn: a broadcast's lower third for the batter
@@ -24,9 +25,9 @@ export function walkOnCardMarkup(card: WalkOnCard): string {
       ${groundMarkup(card.tier)}
       <div class="woc-body">
         <div class="woc-head">
-          <span class="woc-face">${kitMarkup(card.avatar, card.name)}<span class="woc-badge">${tierBadge(card.tier, true, card.rung)}</span></span>
+          <span class="woc-face">${kitMarkup(card.avatar, card.name)}<span class="woc-badge">${tierBadge(card.tier, true, card.rung)}</span>${card.crowned ? CROWN_MARK : ''}</span>
           <div class="woc-who">
-            <span class="woc-eyebrow">${escape(card.eyebrow ?? `${card.modeName}${card.debut ? ' · First innings' : ''}`)}</span>
+            <span class="woc-eyebrow${card.eyebrow === SLOGGER ? ' is-slogger' : ''}">${escape(card.eyebrow ?? `${card.modeName}${card.debut ? ' · First innings' : ''}`)}</span>
             <span class="woc-name ps-name${card.name.length > 12 ? ' is-long' : ''}">${escape(card.name)}</span>
           </div>
           <span class="ps-pill woc-pill">${escape(card.rung)}</span>

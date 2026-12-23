@@ -82,7 +82,7 @@ export function knockoutStageMarkup(i: number, on: boolean): string {
 }
 
 /** The hero: the face, the name, SUPER KNOCKOUT and the matches played, the line about them, and three figures. */
-export function knockoutHeroMarkup(slide: KnockoutSlide, who: { name: string; avatar: number } | null, bio: string | null, i: number, on: boolean): string {
+export function knockoutHeroMarkup(slide: KnockoutSlide, who: { name: string; avatar: number } | null, bio: string | null, i: number, on: boolean, honours = ''): string {
   const view = knockoutStats(slide);
   const face = who ? kitMarkup(who.avatar, who.name) : '<span class="board-kit is-empty" aria-hidden="true"></span>';
   const line = bio ? `<p class="ps-bio">“${escape(bio)}”</p>`
@@ -91,7 +91,7 @@ export function knockoutHeroMarkup(slide: KnockoutSlide, who: { name: string; av
         <span class="ps-face">${face}</span>
         <h3 class="ps-name">${escape(who?.name ?? 'Guest')}</h3>
         <p class="ps-rung"><span class="ps-pill">SUPER KNOCKOUT</span><span>${escape(view.matches)}</span></p>
-        ${line}
+        ${honours}${line}
         <div class="ps-glance">${view.glance.map(one =>
     `<div class="ps-glance-one${one.place ? ' is-place' : ''}"><b>${escape(one.value)}</b><span>${escape(one.label)}</span></div>`).join('')}</div>
       </header>`;

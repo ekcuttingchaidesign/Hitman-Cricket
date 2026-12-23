@@ -21,6 +21,15 @@
 }
 @keyframes live-breathe{50%{box-shadow:0 0 0 2px var(--live-ink),0 0 0 5px color-mix(in srgb,var(--live-batting) 30%,transparent)}}
 
+/* The reigning Slogger of the Week's gold badge (src/ui/WeekCrown.ts; Figma "Weekly Leaderboard", AB3): the face's
+   lower left, clear of the live mark on the right and of the crown a board puts on top of its #1. */
+.crown-mark{position:absolute;left:-3px;bottom:-3px;display:grid;place-items:center;width:44%;height:44%;min-width:15px;min-height:15px;max-width:24px;max-height:24px;
+  border-radius:50%;background:var(--wk-gold);box-shadow:0 0 0 2px #0a0b0d;pointer-events:none}
+.crown-mark::after,.wk-crown-icon{content:"";width:58%;aspect-ratio:21/11.5;background:#111419;-webkit-mask:url('./assets/entry/crown.svg') center/100% 100% no-repeat;mask:url('./assets/entry/crown.svg') center/100% 100% no-repeat}
+.ps-face>.crown-mark{left:calc(var(--u) * -5);bottom:calc(var(--u) * 1);width:calc(var(--u) * 38);height:calc(var(--u) * 38);max-width:none;max-height:none;box-shadow:0 0 0 calc(var(--u) * 4) #0a0b0d}
+.woc-face>.crown-mark{left:calc(var(--u) * -8);bottom:calc(var(--u) * -6);width:calc(var(--u) * 21);height:calc(var(--u) * 21);max-width:none;max-height:none;box-shadow:0 0 0 calc(var(--u) * 2) #0a0b0d;animation:woc-pop .45s .5s cubic-bezier(.3,1.6,.5,1) both}
+.woc-eyebrow.is-slogger{color:var(--wk-gold)}
+
 /* A profile: the photo's ring takes the colour, and one line under the name. */
 .ps-face.is-live-online{--ring:var(--live-online)}
 .ps-face.is-live-batting{--ring:var(--live-batting)}

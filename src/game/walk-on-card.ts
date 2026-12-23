@@ -26,8 +26,13 @@ export interface WalkOnCard {
   debut: boolean;
   /** What the line over the name says, where it is not the mode (and First innings for a debut): the new batter's arrival puts the score there. */
   eyebrow?: string;
+  /** The reigning Slogger of the Week: the gold badge on the face, and their title over the name. */
+  crowned?: boolean;
   figures: readonly { label: string; value: string }[];
 }
+
+/** What stands over the reigning winner's name for their week. */
+export const SLOGGER = 'Slogger of the Week';
 
 /** Which four figures each mode puts on the card, and what the card calls each. */
 const PICKS: Record<CareerMode, readonly [label: string, shown: string][]> = {
@@ -41,6 +46,7 @@ export function walkOnCard(
   mode: CareerMode,
   career: BlastCareer | SurviveCareer | MarathonCareer | Super10Career,
   who: { name: string; avatar: number },
+  crowned = false,
 ): WalkOnCard {
   const facts = statsFacts(mode, career, who);
   const known = new Map<string, number>([['Innings', facts.innings], ...[...facts.hero, ...facts.figures].map(one => [one.label, one.value] as const)]);
@@ -52,6 +58,7 @@ export function walkOnCard(
     tier: facts.tier.key,
     rung: mode === 'marathon' ? `TEST ${facts.tier.short.toUpperCase()}` : facts.tier.name,
     debut: !facts.played,
+    ...(crowned ? { crowned, eyebrow: SLOGGER } : {}),
     figures: facts.played ? PICKS[mode].map(([label, shown]) => ({ label: shown, value: (known.get(label) ?? 0).toLocaleString('en-US') })) : [],
   };
 }

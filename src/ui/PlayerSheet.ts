@@ -11,6 +11,7 @@ import { escape, kitMarkup } from './Leaderboard';
 import { TILES } from './StatsSheet';
 import type { KnockoutStanding } from '../server/knockout-ledger';
 import { knockoutStats } from './KnockoutStats';
+import { honoursMarkup } from './WeekCrown';
 import KNOCKOUT_ART from '../assets/knockout/hero.webp';
 
 /**
@@ -178,7 +179,7 @@ function knockoutSheetMarkup(view: PlayerSheetView): string {
         <header class="ps-hero">
           <span class="ps-face" data-handle="${escape(view.seed.handle)}">${avatar === null ? '<span class="board-kit is-empty" aria-hidden="true"></span>' : kitMarkup(avatar, name)}</span>
           <h2 id="player-name" class="ps-name">${escape(name)}</h2>
-          ${line}${profile?.bio ? `<p class="ps-bio">“${escape(profile.bio)}”</p>` : ''}
+          ${line}${honoursMarkup(profile)}${profile?.bio ? `<p class="ps-bio">“${escape(profile.bio)}”</p>` : ''}
           ${glance}
         </header>
         ${switchMarkup(view)}
@@ -263,7 +264,7 @@ function heroMarkup(view: PlayerSheetView): string {
   return `<header class="ps-hero">
           ${face}
           <h2 id="player-name" class="ps-name">${escape(name)}</h2>
-          ${rung}${bio}
+          ${rung}${honoursMarkup(profile)}${bio}
           ${glanceMarkup(view, facts)}
         </header>`;
 }

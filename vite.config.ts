@@ -107,6 +107,7 @@ function boardEndpoints(): Plugin {
     boards: { classic: boards[''], survive: boards['survive:'], team: marathon.team, solo: marathon.solo, super10: super10.team, super10solo: super10.solo },
     careers,
     recap,
+    week: weekly,
   };
   return {
     name: 'hitman-board-dev',

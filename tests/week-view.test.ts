@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../src/server/week-store';
 import { DAY_MS, GRACE_MS, cleanWeek, gainOf, weekBefore, weekEnd, weekStart, type WeekResult } from '../src/game/week-race';
 import {
-  chipPop, coverWeekLine, endWeekView, weekDates, weekEndView, weekNumber, ordinal, pauseWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, withStanding, wouldGain,
+  chipPop, coverWeekLine, endWeekView, weekDates, weekEndView, weekNumber, ordinal, pauseWeekView, profileWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, withStanding, wouldGain,
   LATE_CHIP_MS, standingAt, weekLateView, yourWeekView,
 } from '../src/game/week-view';
+import { honoursMarkup } from '../src/ui/WeekCrown';
 
 const WEEK = '2026-12-14';
 /** Wednesday of that week, 6 PM in India. */
@@ -432,5 +433,27 @@ describe('Sunday night (AD)', () => {
   it('the rules give the deadline in the player’s own time where it is not India’s', () => {
     expect(weekRules(NOW, zone).join(' ')).not.toContain('where you are');
     expect(weekRules(NOW, 'America/New_York').join(' ')).toContain('India time (Sun 1:29 PM where you are)');
+  });
+});
+
+describe('the week on My profile', () => {
+  const five = [{}, {}, {}] as PlayerWeek['counted'];
+  it('says the place, the points and how many of the best five are in, beside what has been won', () => {
+    expect(profileWeekView(standing({ counted: five }), NOW)).toEqual({
+      crowns: 2, top3: 4, slots: 3, of: 5, title: '#3 this week · 251 pts', line: `3 of 5 · ${timeLeft(weekEnd(WEEK), NOW).text.toLowerCase()}`,
+    });
+  });
+  it('says so where they are not on it yet, and that a week over is closed', () => {
+    expect(profileWeekView(standing({ place: null, points: 0 }), NOW)).toMatchObject({ title: 'Not on it yet', slots: 0 });
+    expect(profileWeekView(standing({ counted: five }), weekEnd(WEEK) + 1)?.line).toBe('3 of 5 · closed');
+  });
+  it('is nothing until the store has said', () => {
+    expect(profileWeekView(null, NOW)).toBeNull();
+  });
+  it('shows a count only once there is one', () => {
+    expect(honoursMarkup({ crowns: 0, top3: 0 })).toBe('');
+    expect(honoursMarkup(null)).toBe('');
+    expect(honoursMarkup({ crowns: 0, top3: 1 })).not.toContain('SLOGGER');
+    expect(honoursMarkup({ crowns: 3, top3: 6 })).toMatch(/3× SLOGGER OF THE WEEK.*TOP 3 ×6/);
   });
 });

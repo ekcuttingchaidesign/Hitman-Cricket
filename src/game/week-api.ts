@@ -7,6 +7,7 @@
 
 import type { PlayerWeek, WeekAnswer } from '../server/week-store';
 import { API } from './board-api';
+import { GRACE_MS } from './week-race';
 import type { WeekAgo } from './week-view';
 
 const FRESH_MS = 20_000;
@@ -38,7 +39,24 @@ export async function fetchWeek(ago: WeekAgo = 0, force = false): Promise<WeekAn
   const body = await ask<unknown>(`${API}/api/board?week=1${ago ? `&ago=${ago}` : ''}`);
   if (!isAnswer(body)) return held?.answer ?? null;
   weeks[ago] = { at: Date.now(), answer: body };
+  if (ago === 0) {
+    // Last week's Slogger, until this one is settled: an old copy of a week already over says nobody.
+    reign = body.last?.winner ? { handle: body.last.winner, until: body.board.endsAt + GRACE_MS } : null;
+    for (const heard of listeners) heard();
+  }
   return body;
+}
+
+let reign: { handle: string; until: number } | null = null;
+const listeners = new Set<() => void>();
+/** The reigning Slogger of the Week's handle, as the week's board last said; null before it has, and once their week is over. */
+export function reigningSlogger(now = Date.now()): string | null {
+  return reign && now < reign.until ? reign.handle : null;
+}
+/** Told whenever the week's board has answered; answers the way to stop. */
+export function onReign(heard: () => void): () => void {
+  listeners.add(heard);
+  return () => { listeners.delete(heard); };
 }
 
 /** The player's own week, never cached at the edge; null with no player or no answer. */

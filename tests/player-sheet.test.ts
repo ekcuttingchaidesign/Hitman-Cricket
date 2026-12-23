@@ -6,7 +6,7 @@ import { EMPTY_KNOCKOUT_CAREER, type KnockoutStanding } from '../src/server/knoc
 
 const none = { career: null, granted: null, best: null, bestRank: null };
 const profile = (over: Partial<ProfilePayload['modes']> = {}): ProfilePayload => ({
-  handle: '0123456789abcdef', name: 'Kabir', avatar: 1, bio: 'Leg-side bully.', lastAt: null,
+  handle: '0123456789abcdef', name: 'Kabir', avatar: 1, bio: 'Leg-side bully.', lastAt: null, crowns: 0, top3: 0,
   modes: {
     classic: { career: { ...emptyBlast(), innings: 64, runs: 6210, highest: 187 }, granted: null, best: { runs: 187, place: 4, total: 900 }, bestRank: 3 },
     survive: none, marathon: none, super10: none, ...over,

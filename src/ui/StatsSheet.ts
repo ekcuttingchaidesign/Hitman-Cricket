@@ -9,6 +9,8 @@ import { recordMarkup, type RivalsRecord } from './Record';
 import { cta, icon, roadToHitman, tierBadge } from './Kit';
 import { groundMarkup, rungLine, rungName } from './PlayerSheet';
 import { activityMarkup } from './Activity';
+import { honoursMarkup, profileWeekMarkup } from './WeekCrown';
+import type { ProfileWeekView } from '../game/week-view';
 import type { OwnActivity } from '../game/profile-api';
 import { knockoutHeroMarkup, knockoutSlideMarkup, knockoutStageMarkup, knockoutTabMarkup, type KnockoutSlide } from './KnockoutStats';
 
@@ -71,6 +73,8 @@ export interface StatsSheetView {
   password?: { runs: number } | null;
   /** What their profile has collected — views, who chased and passed them, their bio — once the store has said. */
   activity?: OwnActivity | null;
+  /** The Weekly Slogger on them: weeks won for good, and this week's race; null until the store has said, and for a player with no name. */
+  week?: ProfileWeekView | null;
   /**
    * Super Knockout's tab, the last on the rail, where matches with friends are played: points and wins, no tiers
    * (`KnockoutStats.ts`). Its slide number is the one after the careers'.
@@ -99,6 +103,7 @@ export function statsSheetMarkup(view: StatsSheetView): string {
   const played = cards.some(card => card.facts.played);
   const who = view.who ?? null;
   const bio = view.activity?.bio ?? null;
+  const week = who ? view.week ?? null : null, honours = honoursMarkup(week);
   return `
     <div class="stats-sheet-inner st-page mp-page is-${where}${knockout && at === koAt ? ' on-knockout' : ''}" role="document">
       <div class="mp-stages" aria-hidden="true">${cards.map((card, i) => stageMarkup(card, i, i === at)).join('')}${knockout ? knockoutStageMarkup(koAt, at === koAt) : ''}</div>
@@ -107,8 +112,9 @@ export function statsSheetMarkup(view: StatsSheetView): string {
         <h2 class="st-title">MY PROFILE</h2>
         ${who ? `<button id="stats-edit" class="k-icon-button st-edit" type="button" aria-label="Edit your name, kit, batting hand and bio">${PENCIL}</button>` : ''}
       </header>
-      <div class="mp-heroes">${cards.map((card, i) => heroMarkup(card, who, bio, i, i === at)).join('')}${knockout ? knockoutHeroMarkup(knockout, who, bio, koAt, at === koAt) : ''}</div>
+      <div class="mp-heroes">${cards.map((card, i) => heroMarkup(card, who, bio, i, i === at, honours)).join('')}${knockout ? knockoutHeroMarkup(knockout, who, bio, koAt, at === koAt, honours) : ''}</div>
       <div id="mp-activity" class="mp-activity">${who ? activityMarkup(view.activity ?? null) : ''}</div>
+      ${week ? profileWeekMarkup(week) : ''}
       ${many ? switchMarkup(cards, at, !!knockout) : ''}
       <div id="stats-rail" class="stats-stage${many ? ' is-rail' : ''}"${many ? ' role="group" aria-label="Your careers, one a mode"' : ''}>${
   cards.map((card, i) => slideMarkup(card, i === 0, i === at, view.password ?? null)).join('')}${knockout ? knockoutSlideMarkup(knockout, at === koAt) : ''}</div>
@@ -136,7 +142,7 @@ function stageMarkup(card: StatsSlide, i: number, on: boolean): string {
  * the name, the rung and what is left to the next, their line about
  * themselves — or the way to write one — and three figures at a glance.
  */
-function heroMarkup(card: StatsSlide, who: { name: string; avatar: number } | null, bio: string | null, i: number, on: boolean): string {
+function heroMarkup(card: StatsSlide, who: { name: string; avatar: number } | null, bio: string | null, i: number, on: boolean, honours: string): string {
   const { facts } = card;
   const face = who ? kitMarkup(who.avatar, who.name) : '<span class="board-kit is-empty" aria-hidden="true"></span>';
   const line = bio ? `<p class="ps-bio">“${escape(bio)}”</p>`
@@ -147,7 +153,7 @@ function heroMarkup(card: StatsSlide, who: { name: string; avatar: number } | nu
         <span class="ps-face">${face}<span class="ps-badge">${tierBadge(facts.tier.key, true, facts.tier.name)}</span></span>
         <h3 class="ps-name">${escape(who?.name ?? 'Guest')}</h3>
         <p class="ps-rung"><span class="ps-pill">${escape(rungName(facts.mode, facts))}</span><span>${escape(rungLine(facts.mode, facts))}</span></p>
-        ${line}
+        ${honours}${line}
         <div class="ps-glance">
           ${glance(facts.ladder.measure.toLocaleString('en-US'), facts.mode === 'survive' ? 'balls faced' : `career ${measureName(facts.mode)}`)}
           ${glance(place(card.place), BOARD_NAME[facts.mode] ?? facts.modeName, card.place ? ' is-place' : '')}

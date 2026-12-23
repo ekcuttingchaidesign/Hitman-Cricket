@@ -81,7 +81,7 @@ import {
 } from './WeekBoard';
 import { showWeekEnd, type WeekEndHandlers } from './WeekEnd';
 import {
-  weekRules, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekEndView, type WeekCardView, type WeekChip, type WeekLateView, type WeekScreenView, type YourWeekView,
+  weekRules, type ProfileWeekView, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekEndView, type WeekCardView, type WeekChip, type WeekLateView, type WeekScreenView, type YourWeekView,
 } from '../game/week-view';
 import { ModeHero, type HeroMode } from './ModeHero';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
@@ -861,7 +861,7 @@ ${knockoutRulesMarkup()}
   private wireWeek(view: WeekScreenView) {
     const overlay = this.$('board-overlay');
     const shell = overlay.querySelector<HTMLElement>('.lb-screen')!;
-    const close = () => this.closeBoard();
+    const close = () => this.leaveBoard();
     this.$('board-close').onclick = close;
     overlay.onclick = event => { if (event.target === overlay) close(); };
     const sound = this.$('board-sound');
@@ -886,7 +886,7 @@ ${knockoutRulesMarkup()}
       tab.onclick = () => { const ago = Number(tab.dataset.ago) as WeekAgo; if (ago !== view.ago) this.onWeekTab?.(ago); };
     }
     document.getElementById('week-play')?.addEventListener('click', () => this.onWeekPlay?.());
-    document.getElementById('week-claim')?.addEventListener('click', () => { close(); this.onWeekClaim?.(); });
+    document.getElementById('week-claim')?.addEventListener('click', () => { this.closeBoard(); this.onWeekClaim?.(); });
     this.$('board-body').onscroll = () => this.foldBoard();
     // A row opens that player's profile, the player's own row and card their week.
     const open = (from: HTMLElement) => {
@@ -1242,6 +1242,8 @@ ${knockoutRulesMarkup()}
         return;
       }
       const first = !open.view.profile;
+      // The copy it opened on was right: drawn again, the sheet would take a key away from under a thumb already on it.
+      if (open.view.state === 'ready' && JSON.stringify(open.view.profile) === JSON.stringify(profile)) return;
       open.view.profile = profile;
       open.view.state = 'ready';
       if (first) open.view.mode = playedMode(profile, open.view);
@@ -1948,7 +1950,7 @@ ${knockoutRulesMarkup()}
     this.holdStats(view);
     overlay.innerHTML = statsSheetMarkup({
       ...view, careerKey: this.keyView, who: this.whoNow?.() ?? null, at: this.statsAt, where: 'page', offerRestore: this.offerRestore,
-      password: this.passwordNow?.() ?? null, activity: this.activity, knockout: this.koSlide,
+      password: this.passwordNow?.() ?? null, activity: this.activity, knockout: this.koSlide, week: this.weekOnMe,
     });
     this.wireActivity();
     // Seen, once an opening: against `password-open-stats`, how many tap it.
@@ -1989,6 +1991,13 @@ ${knockoutRulesMarkup()}
     this.koSlide = slide;
     if (this.statsView && !this.$('stats-overlay').classList.contains('hidden')) this.stats(this.statsView);
   }
+  /** The weekly race on the page: the weeks won and this week's card. */
+  private weekOnMe: ProfileWeekView | null = null;
+  statsWeek(view: ProfileWeekView | null) {
+    this.weekOnMe = view;
+    if (this.statsView && this.statsOpen) this.stats(this.statsView);
+  }
+  onStatsWeek: (() => void) | null = null;
   /** PLAY SUPER KNOCKOUT at the foot of the page, with its tab in front. */
   onStatsKnockout: (() => void) | null = null;
   /** What the player's profile has collected, once the store has said; null before, and for a player with no name. */
@@ -2010,6 +2019,7 @@ ${knockoutRulesMarkup()}
   private wireActivity() {
     const page = this.$('stats-overlay');
     for (const add of page.querySelectorAll<HTMLElement>('[data-bio-add]')) add.onclick = () => this.onProfileEdit?.();
+    document.getElementById('mp-week-open')?.addEventListener('click', () => this.onStatsWeek?.());
     const open = document.getElementById('mp-activity-open');
     if (!open || !this.activity) return;
     open.onclick = () => {
@@ -2956,7 +2966,16 @@ ${knockoutRulesMarkup()}
     if (chip) chip.outerHTML = profileChip(player);
   }
   /** Puts the sheet away and hands the screen back to whatever was under it. */
+  /** Where the board's own way back leads, once, when it was opened from a page that made room for it (My profile). */
+  onBoardBack: (() => void) | null = null;
+  /** The board put away by its back key or Escape, and not on the way to something else. */
+  leaveBoard() {
+    const back = this.onBoardBack;
+    this.closeBoard();
+    back?.();
+  }
   closeBoard() {
+    this.onBoardBack = null;
     this.dropPlayer();
     this.$('board-overlay').innerHTML = '';
     this.$('board-overlay').className = 'modal-overlay hidden';

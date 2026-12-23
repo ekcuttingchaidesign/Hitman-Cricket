@@ -887,6 +887,7 @@ export function upstashProfiles(redis: Redis): ProfileStores {
       super10: upstashCareer(redis, SUPER10_CAREER.scope),
     },
     recap: upstashRecap(redis),
+    week: upstashWeek(redis),
   };
 }
 

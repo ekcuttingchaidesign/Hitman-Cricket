@@ -16,6 +16,8 @@ import type { SurviveInnings } from '../game/survive-board.js';
 import type { SoloInnings, TeamInnings } from '../game/marathon-board.js';
 import { handleOf, isHandle } from '../game/handle.js';
 import { surviveResultOf, type SurviveResult } from '../game/chase.js';
+import { cleanMeta } from '../game/week-race.js';
+import type { WeekStore } from './week-store.js';
 import {
   READ_LIMIT, WINDOW_SECONDS, countView, noteEvent, readActivity, refusedBio, rememberHandle, saveBio,
   type Activity, type ActivityEvent, type PlayerStore, type ProfileMode,
@@ -55,6 +57,8 @@ export interface ProfileStores {
     marathon: CareerStore<MarathonCareer>;
     super10: CareerStore<Super10Career>;
   };
+  /** What the weekly race keeps of a player for good: weeks won and finishes in the top three (`week-store.ts`). */
+  week?: Pick<WeekStore, 'meta'>;
   /** The year recaps, for a player's own year (`?recap=<year>&player=`). */
   recap?: RecapStore;
 }
@@ -79,6 +83,9 @@ export interface ProfilePayload {
   bio: string | null;
   /** When their last innings anywhere was counted, or null. */
   lastAt: number | null;
+  /** Weeks won as Slogger of the Week, and finishes in a week's top three. */
+  crowns: number;
+  top3: number;
   modes: {
     classic: ProfileModeView<BlastCareer>;
     survive: ProfileModeView<SurviveCareer>;
@@ -158,13 +165,16 @@ export async function readProfile(
   const id = await stores.players.idOf(handle) ?? await findHandle(stores, handle);
   if (!id) return null;
   const { boards, careers } = stores;
-  const [classic, survive, marathon, super10, bio] = await Promise.all([
+  const [classic, survive, marathon, super10, bio, raced] = await Promise.all([
     modeView(careers.classic, BLAST_CAREER, [boards.classic], id),
     modeView(careers.survive, SURVIVE_CAREER, [boards.survive], id, row => surviveResultOf(row as unknown as SurviveInnings)),
     modeView(careers.marathon, MARATHON_CAREER, [boards.team, boards.solo], id),
     modeView(careers.super10, SUPER10_CAREER, [boards.super10, boards.super10solo], id),
     stores.players.readBio(id),
+    // The weekly count is an extra on a profile, never the reason one cannot be read.
+    stores.week ? stores.week.meta(id).catch(() => null) : null,
   ]);
+  const { crowns, top3 } = cleanMeta(raced, now);
   const held = [classic, survive, marathon, super10].map(one => one.held);
   const named = held.find(one => one?.name) ?? null;
   const row = named ? null : await firstRow(stores, id);
@@ -174,7 +184,7 @@ export async function readProfile(
   await countView(stores.players, { playerId: id, viewer }, now).catch(() => false);
   return {
     handle, name, avatar: named?.avatar ?? row?.avatar ?? 0, bio: bio?.text ?? null,
-    lastAt: at.length ? Math.max(...at) : null,
+    lastAt: at.length ? Math.max(...at) : null, crowns, top3,
     modes: { classic: classic.view, survive: survive.view, marathon: marathon.view, super10: super10.view },
   };
 }

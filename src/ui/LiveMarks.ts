@@ -1,4 +1,5 @@
 import type { LivePlayer } from '../game/live-api';
+import { CROWN_MARK } from './WeekCrown';
 
 /**
  * Who is around, painted onto every face that names a player: a green dot for
@@ -12,6 +13,9 @@ import type { LivePlayer } from '../game/live-api';
  * Rival Matches row; `data-mine` is the player's own), so one pass over the
  * page marks every screen, the ones drawn before the list arrived included.
  * The pass changes nothing that is already right, so it settles at once.
+ *
+ * The same pass puts the week's gold badge on the reigning Slogger of the
+ * Week's face, at the other side of its foot (`WeekCrown.ts`).
  */
 
 const MODE_WORD = { classic: 'The Blast', marathon: 'Test Marathon', survive: 'Test Survival', super10: 'Super10' } as const;
@@ -23,27 +27,38 @@ export function liveLine(player: Pick<LivePlayer, 'state' | 'mode'> | undefined)
   return player.mode ? `Batting now · ${MODE_WORD[player.mode]}` : 'Batting now';
 }
 
-export function paintLive(root: ParentNode, live: ReadonlyMap<string, LivePlayer>, own: string | null) {
+export function paintLive(root: ParentNode, live: ReadonlyMap<string, LivePlayer>, own: string | null, slogger: string | null = null) {
+  // My profile's own face carries no handle: it takes the week's badge and nothing about being online.
+  for (const face of root.querySelectorAll<HTMLElement>('.mp-hero .ps-face')) paintCrown(face, !!slogger && own === slogger);
   for (const el of root.querySelectorAll<HTMLElement>('[data-handle], [data-mine], [data-rival]')) {
     const handle = el.dataset.handle ?? el.dataset.rival ?? (el.dataset.mine ? own : null);
     const player = handle ? live.get(handle) : undefined;
-    if (el.classList.contains('ps-face')) { paintProfile(el, player); continue; }
+    if (el.classList.contains('ps-face')) { paintProfile(el, player); paintCrown(el, !!slogger && handle === slogger); continue; }
     const kit = el.classList.contains('board-kit') ? el : el.querySelector<HTMLElement>('.board-kit');
     if (!kit || kit.classList.contains('is-empty')) continue;
-    paintFace(kit, player?.state ?? null);
+    // On the weekly board itself the crown is on top of the face already.
+    paintFace(kit, player?.state ?? null, !!slogger && handle === slogger && !el.closest('.lb-screen.is-week'));
   }
 }
 
+/** The reigning Slogger's gold badge, at the lower left of whatever holds the face. */
+function paintCrown(holder: HTMLElement, crowned: boolean) {
+  const mark = holder.querySelector<HTMLElement>(':scope > .crown-mark');
+  if (crowned && !mark) holder.insertAdjacentHTML('beforeend', CROWN_MARK);
+  else if (!crowned) mark?.remove();
+}
+
 /** A dot or a badge beside a face, outside the face's own clipped circle. */
-function paintFace(kit: HTMLElement, state: LivePlayer['state'] | null) {
+function paintFace(kit: HTMLElement, state: LivePlayer['state'] | null, crowned: boolean) {
   let holder = kit.parentElement?.classList.contains('live-face') ? kit.parentElement : null;
-  if (!state && !holder) return;
+  if (!state && !crowned && !holder) return;
   if (!holder) {
     holder = document.createElement('span');
     holder.className = 'live-face';
     kit.replaceWith(holder);
     holder.append(kit);
   }
+  paintCrown(holder, crowned);
   let mark = holder.querySelector<HTMLElement>(':scope > .live-mark');
   if (!state) { mark?.remove(); return; }
   if (!mark) {
@@ -78,9 +93,9 @@ function paintProfile(face: HTMLElement, player: LivePlayer | undefined) {
  * Keeps a part of the page painted: after anything is drawn into it, and
  * whenever `repaint` is called with a new list. Answers the way to stop.
  */
-export function watchLive(root: HTMLElement, live: () => ReadonlyMap<string, LivePlayer>, own: () => string | null): { repaint(): void; stop(): void } {
+export function watchLive(root: HTMLElement, live: () => ReadonlyMap<string, LivePlayer>, own: () => string | null, slogger: () => string | null = () => null): { repaint(): void; stop(): void } {
   let queued = 0;
-  const run = () => { queued = 0; paintLive(root, live(), own()); };
+  const run = () => { queued = 0; paintLive(root, live(), own(), slogger()); };
   const repaint = () => { if (!queued) queued = window.setTimeout(run, 120); };
   const observer = new MutationObserver(repaint);
   observer.observe(root, { childList: true, subtree: true });

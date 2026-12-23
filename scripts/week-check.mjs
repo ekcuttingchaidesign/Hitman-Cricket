@@ -11,7 +11,8 @@
  * boxes once the innings is worth points (R9), and at the end the end card's
  * widget (R7, R8) saying what the week went up by, the five boxes and the
  * place. Then a player with no name gets the guest's widget with CLAIM A NAME,
- * the cover turns over to the week's line (R3), Survival shows no chip, and
+ * what the race leaves on a player (section AB) is walked with last week's
+ * winner stood in, the cover turns over to the week's line (R3), Survival shows no chip, and
  * a Rival Match has the chip and the widget on its room.
  * Then Sunday night (section AD), on a page whose clock is moved: the card
  * before a Test Marathon at 11:20 PM and the Blast it offers, the chip's
@@ -20,13 +21,15 @@
  * Photographs go to test-results/week/.
  */
 import { chromium } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 
 const base = (process.argv[2] ?? 'http://127.0.0.1:5201').replace(/\/$/, '');
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const SHOTS = 'test-results/week';
-/** `PART=week` or `PART=sunday` walks half of it, so the two can run side by side. */
+/** `PART=week`, `PART=sunday` or `PART=crown` walks that part of it, so they can run side by side. */
 const PART = process.env.PART ?? '';
+const runs = part => !PART || PART === part;
 mkdirSync(SHOTS, { recursive: true });
 
 let failures = 0;
@@ -36,6 +39,7 @@ const check = (ok, what, detail) => {
 };
 const letters = () => Array.from({ length: 5 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
 const run = letters();
+const handleOf = id => createHash('sha256').update(`hitman-handle:${id}`).digest('hex').slice(0, 16);
 const newId = () => `${Date.now().toString(36)}-${Array.from({ length: 16 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('')}`;
 const post = (path, body) => fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 /** A Blast of `runs` as the store takes it: sixes, then a four, twos and singles, thirty balls. */
@@ -67,8 +71,9 @@ check(!onBoard.board.rows.some(row => row.name === `Bot${run}`), 'and its player
 
 const browser = await chromium.launch({ executablePath });
 
-async function crease(name, playerId, query = '', at = null) {
+async function crease(name, playerId, query = '', at = null, ready = null) {
   const context = await browser.newContext({ timezoneId: 'Asia/Kolkata', viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await ready?.(context);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -115,7 +120,7 @@ async function write(page, balls) {
 const text = (page, sel) => page.locator(sel).innerText().catch(() => '');
 
 // The named player: the chip, the pause card, the end card's widget.
-if (PART !== 'sunday') {
+if (runs('week')) {
   // The store takes a player's innings ten seconds apart.
   await new Promise(done => setTimeout(done, 10_500));
   const { context, page, errors, snap } = await crease(`You${run}`, me.id);
@@ -173,7 +178,7 @@ if (PART !== 'sunday') {
 }
 
 // The start never gets through: the card says the week missed it, the innings counts everywhere else.
-if (PART !== 'sunday') {
+if (runs('week')) {
   const { context, page, errors, snap } = await crease(`Off${run}`, newId());
   await page.route('**/api/live', route => (route.request().postData() ?? '').includes('"start"') ? route.abort() : route.continue());
   await walkOut(page, snap);
@@ -188,7 +193,7 @@ if (PART !== 'sunday') {
 }
 
 // A player with no name: the guest's widget.
-if (PART !== 'sunday') {
+if (runs('week')) {
   const { context, page, errors, snap } = await crease(null, newId());
   await walkOut(page, snap);
   check(!(await page.locator('#week-chip .wk-chip').count()), 'no chip for a player with no name');
@@ -203,8 +208,69 @@ if (PART !== 'sunday') {
   await context.close();
 }
 
+// What the race leaves on a player (Figma AB): the badge on last week's winner, the count for good, this week on My profile.
+if (runs('crown')) {
+  const winner = handleOf(rivals[1].id), who = `Kin${run}`, { id: me } = await seed(who, 90, 2);
+  await post('/api/score', { playerId: rivals[1].id, name: `Riy${run}`, avatar: 2, innings: blastOf(130) });
+  const reign = (context, handle) => context.route(url => url.pathname === '/api/board' && url.searchParams.has('week') && !url.searchParams.has('player') && !url.searchParams.has('ago'), async route => {
+    const answer = await route.fetch(), body = await answer.json();
+    body.last = { week: '', winner: handle, name: 'Riya', avatar: 1, points: 454, reason: null, podium: [], ranked: 5, crownable: 3, at: 0 };
+    await route.fulfill({ response: answer, json: body });
+  });
+  const count = (context, handle) => context.route(url => url.pathname === '/api/profile' && url.searchParams.get('handle') === handle, async route => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...await answer.json(), crowns: 3, top3: 6 } });
+  });
+  // Somebody else is last week's Slogger.
+  {
+    const { context, page, errors } = await crease(who, me, '', null, async on => { await reign(on, winner); await count(on, winner); });
+    await page.evaluate(() => document.getElementById('cover-profile').click());
+    await page.waitForSelector('#mp-week-open', { timeout: 10_000 }).catch(() => {});
+    const card = await page.locator('#mp-week-open').innerText().catch(() => '');
+    check(/#\d+ this week · \d+ pts/.test(card) && /1 of 5 · .+ left/.test(card), 'My profile has this week: the place, the points and the best five', card);
+    check(!(await page.locator('.mp-page .crown-mark, .mp-page .wk-honours').count()), 'and no badge or count for a player who has won nothing');
+    await page.locator('#mp-week-open').click();
+    check(await page.waitForSelector('.lb-screen.is-week', { timeout: 5000 }).then(() => true, () => false), 'the card opens the weekly board');
+    await page.waitForTimeout(600);
+    check(!(await page.locator('.lb-screen.is-week .crown-mark').count()), 'where the crown is on top and there is no badge');
+    await page.locator('#board-close').click();
+    check(await page.waitForSelector('#mp-week-open', { timeout: 5000 }).then(() => true, () => false), 'and its back key is My profile again');
+    await page.locator('#stats-back').click();
+    await page.evaluate(() => document.getElementById('board').click());
+    const row = page.locator(`.lb-screen [data-handle="${winner}"]`).first();
+    await row.locator('.crown-mark').waitFor({ timeout: 8000 }).catch(() => {});
+    check(await page.locator('.lb-screen .crown-mark').count() === 1 && await row.locator('.crown-mark').count() === 1, 'the Blast’s board badges the winner’s face and nobody else’s');
+    await row.click();
+    await page.waitForSelector('.ps-layer .wk-honours', { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    const honours = await page.locator('.ps-layer .wk-honours').innerText().catch(() => '');
+    check(/3× SLOGGER OF THE WEEK\s*TOP 3 ×6/.test(honours) && await page.locator('.ps-layer .ps-face .crown-mark').count() === 1, 'their profile: the count, and the badge on the photo', honours);
+    await page.screenshot({ path: `${SHOTS}/7a-their-profile.png` });
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  }
+  // The player is.
+  {
+    const { context, page, errors } = await crease(who, me, '&intro=duel', null, on => reign(on, handleOf(me)));
+    await page.evaluate(() => document.getElementById('cover-profile').click());
+    check(await page.waitForSelector('.mp-hero.is-on .ps-face .crown-mark', { timeout: 10_000 }).then(() => true, () => false), 'the winner’s own profile has the badge');
+    await page.screenshot({ path: `${SHOTS}/7b-my-profile.png` });
+    await page.locator('#stats-back').click();
+    await page.locator('#start').click({ force: true });
+    await page.waitForSelector('#mode-classic', { state: 'visible', timeout: 10_000 });
+    await page.evaluate(() => { window.__cricket.introAt(0); document.getElementById('mode-classic').click(); });
+    for (let i = 0; i < 40 && !await page.locator('#walkon-card').count(); i++) { await page.evaluate(() => window.__cricket.introAt(4500)); await page.waitForTimeout(250); }
+    await page.waitForTimeout(900);
+    const eyebrow = await page.locator('.woc-eyebrow').innerText().catch(() => '');
+    check(/SLOGGER OF THE WEEK/i.test(eyebrow) && await page.locator('.woc-face .crown-mark').count() === 1, 'and their walk-on card says so, with the badge', eyebrow);
+    await page.screenshot({ path: `${SHOTS}/7c-walk-on.png` });
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  }
+}
+
 // The cover turns over to the week's line; Survival has no chip.
-if (PART !== 'sunday') {
+if (runs('week')) {
   const { context, page, errors, snap } = await crease(`Riy${run}`, rivals[1].id);
   let seen = false;
   for (let i = 0; i < 60 && !seen; i++) {
@@ -225,7 +291,7 @@ if (PART !== 'sunday') {
 }
 
 // A Rival Match counts toward the week too: the chip while it is batted, and the widget on its room.
-if (PART !== 'sunday') {
+if (runs('week')) {
   const { context, page, errors, snap } = await crease(`Kab${run}`, rivals[0].id);
   await page.locator('#start').click({ force: true });
   await page.waitForSelector('#mode-challenge', { state: 'visible', timeout: 10_000 }).catch(() => {});
@@ -247,7 +313,7 @@ if (PART !== 'sunday') {
 }
 
 // The week's end (Figma P2 to P6), put up by `?weekend=1` over a made-up week in the player's kit.
-if (PART !== 'sunday') {
+if (runs('week')) {
   const { context, page, errors } = await crease(`You${run}`, me.id, "&weekend=1");
   const keys = page.locator('.weekend-preview button');
   check(await keys.count() === 5, "?weekend=1 has a key a finish", String(await keys.count()));
@@ -282,7 +348,7 @@ if (PART !== 'sunday') {
 const ZONE = 330 * 60_000, DAY = 86_400_000, MINUTE = 60_000;
 const today = Math.floor((Date.now() + ZONE) / DAY);
 const opened = (today - (today + 3) % 7) * DAY - ZONE, closes = opened + 7 * DAY;
-if (PART !== 'week') {
+if (runs('sunday')) {
   const { context, page, errors, snap, moveTo } = await crease(`Mee${run}`, rivals[2].id, '&sunday=1', closes - 39 * MINUTE);
   await walkOut(page, snap, 'marathon');
   await page.waitForSelector('#week-late', { timeout: 8000 }).catch(() => {});
@@ -310,7 +376,7 @@ if (PART !== 'week') {
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }
-if (PART !== 'week') {
+if (runs('sunday')) {
   const { context, page, errors, snap } = await crease(`Mee${run}`, rivals[2].id, '&sunday=1', closes - 30 * MINUTE);
   await walkOut(page, snap, 'marathon');
   await page.locator('#week-late-bat').click({ timeout: 8000 }).catch(() => {});
@@ -320,7 +386,7 @@ if (PART !== 'week') {
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }
-if (PART !== 'week') {
+if (runs('sunday')) {
   const { context, page, errors } = await crease(`Mee${run}`, rivals[2].id, '', closes + 20_000);
   await page.locator('#start').click({ force: true });
   await page.waitForSelector('#modes-week.is-ranked', { timeout: 15_000 }).catch(() => {});
@@ -337,7 +403,7 @@ if (PART !== 'week') {
   await context.close();
 }
 // The board left open over midnight closes by itself.
-if (PART !== 'week') {
+if (runs('sunday')) {
   const { context, page, errors } = await crease(`Mee${run}`, rivals[2].id, '', closes - 25_000);
   await page.locator('#start').click({ force: true });
   await page.waitForSelector('#modes-week.is-ranked', { timeout: 15_000 }).catch(() => {});
@@ -350,7 +416,7 @@ if (PART !== 'week') {
   await context.close();
 }
 // An innings begun two minutes before this week opened and finished four minutes into it.
-if (PART !== 'week') {
+if (runs('sunday')) {
   const { context, page, errors, snap, moveTo } = await crease(`Kab${run}`, rivals[0].id, '', opened - 2 * MINUTE);
   await walkOut(page, snap);
   await write(page, Array(10).fill(4));
@@ -364,7 +430,7 @@ if (PART !== 'week') {
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }
-if (PART !== 'week') {
+if (runs('sunday')) {
   const { context, page, errors } = await crease(`You${run}`, me.id, '&sunday=1');
   const keys = page.locator('.weekend-preview button');
   check(await keys.count() === 5, '?sunday=1 has a key a moment', String(await keys.count()));

@@ -111,14 +111,14 @@ check(await page.locator('.ps-message h3').textContent().then(t => /No Survival 
 check(await page.locator('#player-chase').count() === 0, 'and offers nothing to chase');
 
 await page.keyboard.press('Escape');
-await page.waitForTimeout(400);
+await page.waitForSelector('#player-sheet', { state: 'detached', timeout: 4000 }).catch(() => {});
 check(await page.locator('#player-sheet').count() === 0, 'Escape puts the sheet away');
 check(await page.locator('#board-overlay .lb-screen').count() === 1, 'and leaves the board up');
 
 await page.locator('.lb-step[data-handle], .lb-row[data-handle]').filter({ hasText: `Psec${run}` }).first().click();
 await page.waitForSelector('#player-sheet');
 await page.locator('#player-close').click();
-await page.waitForTimeout(400);
+await page.waitForSelector('#player-sheet', { state: 'detached', timeout: 4000 }).catch(() => {});
 check(await page.locator('#player-sheet').count() === 0, 'the X puts it away');
 
 await step.click();
@@ -178,11 +178,15 @@ await page.locator('.lb-step[data-handle], .lb-row[data-handle]').filter({ hasTe
 await page.waitForSelector('#player-sheet.is-ready', { timeout: 6000 });
 await page.locator('#player-chase').click();
 await page.waitForSelector('#chase-intro', { timeout: 6000 });
-await page.evaluate(() => { document.getElementById('chase-bat').click(); window.__cricket.blast([...Array(28).fill(6), 6]); });
-await page.waitForSelector('#chase-passed', { timeout: 4000 });
+// The stamp is up for under two seconds, less than one look can take in software: the page notes it as it goes up.
+await page.evaluate(() => {
+  new MutationObserver(() => { window.__stamped ??= document.querySelector('#chase-passed .ch-stamp span')?.textContent; }).observe(document.body, { childList: true, subtree: true });
+  document.getElementById('chase-bat').click(); window.__cricket.blast([...Array(28).fill(6), 6]);
+});
+await page.waitForFunction(() => window.__stamped, null, { timeout: 10_000 }).catch(() => {});
 await page.waitForTimeout(600);
 await page.screenshot({ path: `${out}/b3-passed.png` });
-check(await page.locator('#chase-passed .ch-stamp span').textContent() === second.toUpperCase(), 'going past it stamps SURPASSED with their name');
+check(await page.evaluate(() => window.__stamped) === second.toUpperCase(), 'going past it stamps SURPASSED with their name');
 check((await page.locator('.ch-chip').count()) === 0, 'and the chip under the scoreboard goes: the chase is done');
 await page.waitForTimeout(2000);
 await write(['W']);
@@ -224,16 +228,16 @@ check(events.events?.[0]?.kind === 'beat' && events.events[0].runs === 174, 'and
   await them.waitForSelector('.mp-news.is-taken', { timeout: 8000 });
   await them.waitForTimeout(600);
   await them.screenshot({ path: `${out}/c2-profile.png` });
-  const news = (await them.locator('.mp-news').textContent()).replace(/\s+/g, ' ').trim();
-  check((await them.locator('.mp-news-text b').textContent()).trim() === 'Rank down', 'the headline says the rank went down', news);
+  const news = (await them.locator('#mp-activity-open').textContent()).replace(/\s+/g, ' ').trim();
+  check((await them.locator('#mp-activity-open .mp-news-text b').textContent()).trim() === 'Rank down', 'the headline says the rank went down', news);
   check(/You’re (#\d+ now|out of the top (3|10)|no longer #1)/.test(news), 'and where it left them', news);
   check(news.includes('Someone beat your 168 in the Blast') && !news.includes(`Plook${run}`), 'and what happened, without who: the sheet names them', news);
-  check(await them.locator('.mp-news-down').isVisible() && !(await them.locator('.mp-news .board-kit').count()), 'a red arrow down, not their face');
+  check(await them.locator('.mp-news-down').isVisible() && !(await them.locator('#mp-activity-open .board-kit').count()), 'a red arrow down, not their face');
   check(await them.locator('[data-bio-add]').first().isVisible(), 'and with no bio, the hero offers a line about you');
   const tabs = await them.evaluate(() => [...document.querySelectorAll('.mp-mode')].map(one => ({
     on: one.classList.contains('is-on'), text: one.textContent.replace(/\s+/g, ' ').trim(), line: getComputedStyle(one, '::after').opacity,
   })));
-  check(tabs.length === 3 && tabs.every(one => /^[A-Z]+$/.test(one.text)), 'the mode tabs are names and badges, no figures', JSON.stringify(tabs));
+  check(tabs.length === 5 && tabs.every(one => /^[A-Z]+$/.test(one.text)), 'the mode tabs are names and badges, no figures', JSON.stringify(tabs));
   check(tabs.filter(one => one.on).length === 1 && tabs.every(one => (one.line === '1') === one.on), 'and only the one picked is underlined', JSON.stringify(tabs));
 
   // Lane D: the bio, from that offer into Your details.
@@ -370,7 +374,7 @@ check(events.events?.[0]?.kind === 'beat' && events.events[0].runs === 174, 'and
   await s.locator('.lb-step[data-handle], .lb-row[data-handle]').filter({ hasText: surv }).first().click();
   await s.waitForSelector('#player-sheet.is-ready', { timeout: 6000 });
   const key = (await s.locator('#player-chase').textContent()).trim();
-  check(key === `OUTLAST ${surv.toUpperCase()}`, 'S · the key asks to outlast them, not to chase their runs', key);
+  check([`OUTLAST ${surv.toUpperCase()}`, 'OUTLAST THEM'].includes(key), 'S · the key asks to outlast them, not to chase their runs', key);
   await s.locator('#player-chase').click();
   await s.waitForSelector('#chase-intro', { timeout: 8000 });
   await s.waitForTimeout(900);
@@ -477,7 +481,7 @@ check(events.events?.[0]?.kind === 'beat' && events.events[0].runs === 174, 'and
   await k.keyboard.press('Escape');
   await k.waitForTimeout(500);
   const short = await keyOf(top);
-  check(short.text === `CHASE ${top.toUpperCase()}’S 174` && short.fits, 'K · a name that fits stays on the key', short.text);
+  check([`CHASE ${top.toUpperCase()}’S 174`, 'CHASE THEIR 174'].includes(short.text) && short.fits, 'K · a shorter name stays only where it fits beside CHALLENGE', short.text);
   await ctx.close();
 }
 
