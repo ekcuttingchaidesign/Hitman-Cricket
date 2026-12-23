@@ -1011,9 +1011,9 @@ Nothing is reported ball by ball. A thirty-ball innings that sent a hit per deli
 | `challenge-by-forfeit` | A result that was a walkout or a decline rather than two innings. How many matches never become matches. |
 | `challenge-players-2`, `…-3`, `…-4-plus` | How many were in the room when the result was read. Whether the forwarded link ever becomes a group. |
 | `rivals-list`, `rivals-head-to-head` | Rival Matches opened, and a friend's row tapped for the tally. Whether the record is looked at, and whether rivalries form. |
-| `modes-board` | The boards opened from the Leaderboards card on the mode screen, rather than from the cover's trophy. |
-| `super10-play-card` | Super10 played from its PLAY card on Choose a mode. |
-| `super10-play-poster` | Super10 played from its poster on Choose a mode's rail. |
+| `modes-week-all` | The boards opened from ALL BOARDS on the week's card, rather than from the cover's trophy. (`modes-board`, the Leaderboards tile, went with the homescreen's redesign.) |
+| `modes-tile-<mode>` | A mode's tile tapped on Choose a mode, which only brings it to the front; against the innings played, whether tiles or swipes choose. |
+| `super10-play-poster` | Super10 played from Choose a mode. (`super10-play-card` was its card there, gone with the redesign.) |
 | `super10-field-look`, `super10-field-look-innings` | The field map enlarged in a Super10 innings: every time, and once an innings (so the share of innings that ever enlarged it can be read). |
 | `replay-cover`, `replay-skipped-cover` (and `super10-…`) | A stroke replayed once the ball was dead (`replay.ts`), by its stroke, and the replays skipped; the share skipped is what `REPLAY_ODDS` is tuned by. |
 | `replay-cover-<camera>`, `replay-skipped-cover-<camera>` | The same, by the camera it was shown from (`REPLAY_ANGLES`: `midoff`, `spider-umpire`, `spider-legslip`, `leg-side`, `off-side`, `midon-ground`, `midoff-ground`, `sightscreen`, `umpire`), so the cameras that get skipped can be dropped. |

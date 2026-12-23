@@ -93,6 +93,10 @@ async function phone(name) {
     return true;
   };
   const done = async () => (await snap()).phase === 'INNINGS_END';
+  /** The match's verdict plays over the room the first time it is opened settled: a tap to its end, a tap away. */
+  const pastVerdict = async () => {
+    for (let i = 0; i < 20 && await page.locator('#verdict').count(); i++) { await page.locator('#verdict').click({ force: true, position: { x: 20, y: 20 }, timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400); }
+  };
   /** Presses a key in the room by what it does. */
   const act = async which => { await page.locator(`#room-keys [data-act="${which}"]`).first().click({ force: true }); await settle(); };
   const open = async url => {
@@ -101,7 +105,7 @@ async function phone(name) {
     const anyway = page.getByRole('button', { name: /PLAY ANYWAY/i });
     if (await anyway.count()) { await anyway.first().click(); await settle(1200); }
   };
-  return { page, advance, snap, settle, shot, until, ball, done, act, open, appears, name };
+  return { page, advance, snap, settle, shot, until, ball, done, act, open, appears, pastVerdict, name };
 }
 
 // ── Shashank makes a room ───────────────────────────────────────────────────
@@ -231,6 +235,7 @@ await b.shot('11-result');
 // only belong at the end of a Blast innings.
 const cardLink = b.page.locator('#room-card:not(.hidden)');
 check(await cardLink.count() > 0, 'the result offers the innings scorecard');
+await b.pastVerdict();
 if (await cardLink.count()) {
   await cardLink.first().click();
   await b.settle(900);
@@ -247,6 +252,7 @@ if (await cardLink.count()) {
 }
 
 await a.settle(5000);
+await a.pastVerdict();
 const aResult = await a.page.locator('#room-lead').innerText();
 check(/\bwins?\b|dead heat/i.test(aResult), 'Shashank\'s room turns into the result on its own', aResult);
 await a.shot('12-result-live');

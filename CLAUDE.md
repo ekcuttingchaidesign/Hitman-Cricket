@@ -341,7 +341,7 @@ nobody to take the top from.
 ## The Weekly Slogger Leaderboard (being built)
 
 The plan is `reports/Weekly leaderboard engagement strategy.md` and the Figma
-page "Weekly Leaderboard" (`1356:4879`; Choose a mode is W7, the owner's pick).
+page "Weekly Leaderboard" (`1356:4879`; the homescreen it lives on is `1702:15180`).
 Slice 1, the store, is in: what an innings is worth and how a week adds up is
 `src/game/week-race.ts` (each mode's table, best two a day, best five a week,
 +2 a finished innings to +100, +25 for a new best once a mode, ties on days
@@ -358,14 +358,12 @@ innings in a mode sets the best to beat rather than earning the +25.
 (the owner's own). A player who claims a name mid-week is ranked from their
 next innings; `&player=` takes `&ago=` too, for a closed week's own line.
 
-Slice 2, on screen, is in. Choose a mode is W7: the week's card under the rail
-(`weekCardMarkup` in `src/ui/WeekBoard.ts`, `#modes-week`: the top three on
-plinths, YOU'RE 3RD and what it is to the name above, the bar, the time left,
-ALL BOARDS for the boards there always were), then Super Knockout beside
-Rivals and the Leaderboards tile beside the Dressing Room (`.ms-pair`, in
-`src/week.css`); My profile's tile is gone, the avatar top right being the way
-there. In the recap's month its card takes Knockout's place and Rivals takes
-the row. The card opens the weekly board (`weekBoard` in the HUD), the
+Slice 2, on screen, is in. The week's card is on Choose a mode, under the
+modes (`weekCardMarkup` in `src/ui/WeekBoard.ts`, `#modes-week`, dressed in
+`src/modes.css` as the homescreen's design has it: YOU'RE 3RD, the week's
+points and what it is to the name above, a bar running to that player's face,
+the top three on plinths with the crown on last week's Slogger alone, the time
+left, and ALL BOARDS for the boards there always were). It opens the weekly board (`weekBoard` in the HUD), the
 leaderboard's own screen (`boardScreenMarkup` with `filters` in place of the
 pills) so the podium's fold, rows opening profiles and live marks are the
 boards'; its tabs are THIS WEEK, LAST WEEK and 2 WEEKS AGO, a closed week read
@@ -823,7 +821,7 @@ and lays a piece too tall for a short phone out bigger and scaled to fit
 KNOCKOUT opens the Knockout home over Choose a mode (`opens: 'knockout'`,
 `knockoutFromStory`), or only puts the stories away from the board in the
 middle of an innings; put away any other way off the cover, they land on
-Choose a mode with the Knockout poster in front. Under reduced motion each
+Choose a mode with Super Knockout in front. Under reduced motion each
 card stands as drawn: the bar in the drop, two watching, the points at what
 they are. `?whatsnew=knockout` (or `cams`, `rivals`) asks for an update's
 stories by name on any build, counted as that update's two; `?stories=1`
@@ -1360,8 +1358,8 @@ a mask, so one picture is the ink and the cream edge) against a marigold sun
 setting into an ink crease, on a pink sky. The What's new card
 (`RECAP_STORIES`, update key `recap`, `Story.sunset`) has देखो वो आ गया! over
 him and YOUR HITMAN RECAP IS HERE. printed on two plates, and holds with OPEN
-MY RECAP over LATER; the card stands under the rail on Choose a mode, above
-Super Knockout's (`#modes-recap`), where the first screen shows it: in My
+MY RECAP over LATER; the card stands under the modes on Choose a mode, above
+the week's (`#modes-recap`), where the first screen shows it: in My
 Profile's square beside Leaderboards it was under the fold on a phone. The
 story's sky is the design's, sun, batter and Hindi as one scene scaled as one
 to the room a screen leaves between the chrome and the crease
@@ -1414,10 +1412,8 @@ that before anything else. A record that took innings after the cutoff with
 no verdict (a deployment landing after midnight) is judged by its innings
 counted by the day up to the cutoff and the year's runs. A year with no
 cutoff of its own is judged by the line as it stands. The store not answering puts up no card and tells no story,
-so an outage never opens a door on nothing. The card takes Super
-Knockout's card's slot under the rail (`showRecapCard` in the HUD; the owner's
-word, 1 December 2026: two cards there pushed the recap's below the fold),
-Knockout staying on the rail as its poster. It opens the player's own season
+so an outage never opens a door on nothing. The card goes up between the
+modes and the week's card (`showRecapCard` in the HUD). It opens the player's own season
 (`ownSeason`): their year, name and face, the boards' places, the year's
 totals, what they have on in the Dressing Room, the next kit and bat there
 (`nextUp`), and their Knockout record; the game and the preview both make
@@ -1602,10 +1598,8 @@ Which run is told goes by the clock (`storiesAt`,
 update side by side (`rivals:1,diwali:2`), so Diwali's two showings do not
 spend Rivals'; a count of nine or more is the checks' seed and keeps every
 update's stories away, so `rivals:9` still works. `whatsnew-check` walks
-Rivals live on a clock set after Diwali week. The Dressing Room card on
-Choose a mode carries NEW DIWALI KITS in its NEW tag's place
-(`.ms-diwali`, `has-diwali`, `diwaliBadgeDue`) all Diwali week, till the
-end of 11 November, whether or not the room has been opened.
+Rivals live on a clock set after Diwali week. The Dressing Room's card said
+NEW DIWALI KITS all that week; the homescreen's redesign took that badge out.
 
 Every six on a big screen that week is the Diwali six (`src/scene/diwaliSix.ts`,
 `paintDiwaliSix`): "Happy" in Instrument Serif Italic written in by a spark
@@ -3168,7 +3162,7 @@ counts it. It keeps its own best in the browser (`hitman-best-super10`), so
 a Super10 total never moves the Blast's. Its star prompt asks about it by its logo after its first finished innings (`NEW_MODES`), with two follow-ups of its own, how ten overs felt and what made it (`tlength`, `tbest`); `?rate=1` has a SUPER10 key. The
 Pages tester build (`SUPER10_ONLY`) keeps nothing and its innings are
 practice, the card saying the mode is still being built. Super10 is played
-everywhere but the Survive-only build (`SUPER10_OPEN`): from its PLAY card on
+everywhere but the Survive-only build (`SUPER10_OPEN`): from
 Choose a mode, from PLAY SUPER10 under its story and by `?mode=super10`. It
 was off production only until its release, which the merge to production is.
 `scripts/super10-post-check.mjs` follows a named player's innings onto its
@@ -3314,7 +3308,7 @@ only reload the page (30 November 2026); every other mode's end card has a
 MODE key. Its icon is that key's grid drawn finer (`icon-modes.svg`, a 1.5
 stroke): a carousel of posters was tried and the owner kept the grid,
 cleaner. It lands on Choose a
-mode with the Knockout poster in front, the room let go. A practice room, a
+mode with Super Knockout in front, the room let go. A practice room, a
 match over and WINNER go straight there; out of a match still being played it
 asks first in the challenges' leave sheet (`knockoutLeave`, `#ko-leave`:
 LEAVE THE ROOM?, STAY the wide key), since leaving lets the seat go: the
@@ -3519,18 +3513,8 @@ RESULTS. `__cricket.knockout()` carries `ending` and `results`, and
 
 Everywhere there is a board (`KNOCKOUT_OPEN` in `src/Game.ts`: never the
 Pages builds or a build with no board; production since its release on 24
-November 2026, which the merge to production was) it is on Choose a mode too (Figma
-F1, K1 to K2b; `src/ui/KnockoutHome.ts`, `showKnockout` in the HUD): its
-poster on the rail between the Test Marathon and Test Survival, with
-Super10's poster moved to the head of the rail and Super10's PLAY card
-under it giving way to Super Knockout's card (the face-off, the mark, NEW
-and the format, a gold PLAY, an (i)), which moves as Super10's does, in
-Knockout's own language and in CSS alone (`.ms-ko-fx`): every five seconds
-the edge beats twice, as the bar's heart does in the drop, then a soft band
-of light, leaning at the brand's 12°, glides across the face-off at an even
-pace and PLAY glints softly as it passes (a hard white line and a pop on
-PLAY came first, and the owner wanted it smooth and subtle); embers drift up
-all the while; nothing moves under reduced motion. The card opens the home (K2,
+November 2026, which the merge to production was) it is one of the modes on Choose
+a mode (`showKnockout` in the HUD), whose PLAY (`#mode-knockout`) opens the home (Figma F1, K2; `src/ui/KnockoutHome.ts`,
 `#knockout-home`): the picture, the mark, the format in two lines, this
 browser's practice rooms, best finish and wins (`readTally`, `tallyRoom`,
 kept in `hitman-knockout`, since practice scores no points), and at the
@@ -3541,12 +3525,10 @@ MATCH and the hero until matches with friends were live; the owner had the
 two change places and the name changed (19 November 2026). How
 it works (K2b, `#knockout-rules`: the ladder off `KNOCKOUT.cuts`, the eight
 rules, while you bat) opens by itself the first time a browser chooses it
-(`hitman-knockout-rules`) and from either (i). PRACTICE walks out into
+(`hitman-knockout-rules`) and from the home's (i). PRACTICE walks out into
 the same practice room the switch does (`knockoutPicked`), so it is
-practice too; the rail remembers it as the last mode played. The poster and
-the card both say BETA (`.ms-beta`, a quiet outlined chip top right on the
-poster and beside the mark on the card; the owner's word, 24 November 2026),
-always, apart from the card's own tag, which the tally rewrites.
+practice too; Choose a mode remembers it as the last mode played, and says
+BETA beside its tag there (the owner's word, 24 November 2026), always.
 
 The home is a motion poster (Battle Royale page, section 55, the motion map;
 `src/ui/KnockoutPoster.ts`, `.ko-stage` and its layers in
@@ -4278,46 +4260,41 @@ board still say OPENER and NO. 2: a board row does not know the kit it was
 batted in. `super10-check` reads one of the Panthers' batters walking out at
 No. 2 and the same name on the card.
 
-## Choose a mode's rail, and Super10's PLAY card
+## Choose a mode: one mode in front, five tiles
 
-Choose a mode puts the Blast, the Test Marathon, Super10 and Test Survival on one
-swipeable rail of posters 240 wide (Super10's `#mode-super10-poster`, its PLAY
-card's picture raised a third of the card so his helmet stands clear above the
-logo, hidden with the card where Super10 cannot be played) (Figma 16E, `450:5037`; `#modes-rail` in
-`ModeSelect.ts`, `.ms-rail` in `src/super10-page.css`): CSS scroll snap, the
-first at the left gutter, the middle centred, the last at the right, a pager
-under it whose dot stretches in the colour of the poster settled on
-(`settledPoster`: the one most on screen), each picture drifting a fifth
-slower than its card (`--drift`). A tap on a card half off the side brings it
-in rather than playing it (a capture-phase listener in `wireRail`), so PLAY
-is only pressed on the card in front; a Playwright click scrolls its target
-into view first, so the checks' `#mode-survive` clicks still play. The rail
-opens on the mode played last (`hitman-last-mode`, written in `choose`, Super10
-too), the Blast for a new player, and the arrow keys move it on a desktop (`stepRail`).
-The Marathon's poster has no NEW tag any more. Survival's poster keeps `#mode-survive-line` (its rules, or its best result,
-the Not played chip stepping aside, `is-played`).
+The homescreen, redrawn with the Weekly Slogger's update (Figma "Weekly
+Leaderboard", `1702:15180`; `src/ui/ModeSelect.ts`, its dress `src/modes.css`).
+One mode at a time across the top: its picture, its logo, the format on a
+white tag, what it is, the player's best and place, and its own PLAY in its
+colours. Under it five tiles, the Blast, Super10, the Test Marathon, Super
+Knockout and Test Survival (`MODES`, the order the owner set on 23 December
+2026: the design has Super10 first), the one in front lit in gold.
 
-Under the rail, in the slot Survival's banner had, Super10's PLAY card
-(`#mode-super10`, `src/ui/Super10Card.ts`, Figma section 20 `616:5495`; the
-claude.ai artifact "Super10 PLAY Card" is the approved motion): the whole
-card plays Super10, NEW and the format for a browser that has not batted one,
-its best and its place once it has (`super10CardWords`, the best from the
-store's row as runs/wickets, `placeOnModes`). The picture is
-`src/assets/super10/picture.webp` and the logo `logo.svg` (the Volt
-colourway from `artifacts/super10-logo`). Every four seconds, while Choose a
-mode is open (`Super10Spark`, started in `modes` and stopped in `closeModes`),
-the bat in the picture charges with arcs on a canvas between the picture and
-the logo, an arc strikes the PLAY key, which flashes and pops, a ring goes
-out from it and a faint light crosses the whole card end to end over
-2.4 seconds, and sparks float off; the first
-time a browser sees the card (`hitman-super10-card`) it slams in with a ring
-of arcs round the logo, once. Every frame is drawn from one clock, the arcs
-redrawn every two frames as the stings' are; reduced motion stands it still.
-It is hidden where Super10 cannot be played (`showSuper10Tab`).
+`ModeHero` (`src/ui/ModeHero.ts`) moves between them. The heroes are one strip
+a screen to a mode (`#modes-rail`, CSS scroll snap), so a swipe carries the
+picture with the thumb; a tile goes straight to its mode, past none between,
+and plays its entrance (`is-arriving`); the arrow keys step (`stepMode`). A tile
+or a swipe never starts an innings: only PLAY does, and PLAY keeps the ids
+the picker always had (`#mode-classic`, `#mode-super10`, `#mode-marathon`,
+`#mode-knockout`, `#mode-survive`), so a check that clicks one still plays:
+Playwright scrolls its hero in first. It opens on the mode played last
+(`hitman-last-mode`, written in `choose`), the Blast for a new player. A mode
+that cannot be played takes its hero and its tile off together (`offer`).
+The stage is drawn 350 high with a phone's status bar in it, and stands on the
+strip's foot, so a browser with no bar to clear takes that off the top.
 
-It replaced the coming-soon card and its page (Super10Page, I'M EXCITED,
-GOT IT), which went at release. The store's count of I'M EXCITED stays
-(`countExcited`, `super10-excited` in `TALLIES`, `scripts/super10-report.ts`).
+Under them: the recap's card in its month, the week's card, Rivals across the
+row (how many matches wait on the player in the record's place, `challengesOpen`),
+then My profile (`#modes-stats`: the Blast career's runs in the material of
+its rung) beside the Dressing Room with how much of it is earned as a bar.
+The Leaderboards tile went: ALL BOARDS on the week's card is the way there.
+So did Super Knockout's card, the owner's call, the mode being a tile; and
+Super10's PLAY card with its lightning. No mode says NEW. The mode tiles'
+taps are counted as `modes-tile-<mode>`.
+
+Super10's coming-soon card went at release; the store's count of I'M EXCITED
+stays (`countExcited`, `super10-excited` in `TALLIES`,
+`scripts/super10-report.ts`).
 
 ## The action replay
 
@@ -5445,8 +5422,8 @@ the profile chip that always opens My Stats, the board widget quoting your best
 and place (asked of the store below the fifty), the leader, or a big score made
 in the last day, turning over every few seconds — and a poster that moves, the
 handover's section 11 motion poster, and stands still under reduced motion; Choose a mode (`src/ui/ModeSelect.ts`) — the Marathon and Blast
-posters with best and place, Survival's banner, the boards' podium, My Stats in
-the tier's material and Rivals, its figures drawn into keys bound once so ids
+posters then, one mode in front and five tiles since (its own section, above),
+its figures drawn into keys bound once so ids
 never go stale (`modesFill`); and the name screen (`Profile.ts`). No sound key
 on Choose a mode: that corner is the avatar. `scripts/entry-check.mjs` walks all
 three for a new player and a returning one and photographs them.

@@ -192,7 +192,7 @@ check(!over.room && !over.results && over.rings === 0 && over.key === 'LEADERBOA
   await other.waitForFunction(() => !!document.getElementById('ko-results'), null, { timeout: 60000 }).catch(() => {});
   check(await other.evaluate(() => !!document.getElementById('ko-results')), 'and the count runs out into the Results by itself');
   // CHANGE MODE (section 59): back from the Results the end screen has a way home under its keys, and it lands on
-  // Choose a mode with the Knockout poster in front, the room let go. Before it, the two led only to each other.
+  // Choose a mode with Super Knockout in front, the room let go. Before it, the two led only to each other.
   await other.locator('#ko-res-close').click();
   await other.waitForTimeout(300);
   const home = await other.evaluate(() => { const link = document.getElementById('ko-modes')?.getBoundingClientRect(), again = document.getElementById('ko-again')?.getBoundingClientRect();
@@ -200,10 +200,10 @@ check(!over.room && !over.results && over.rings === 0 && over.key === 'LEADERBOA
   check(home.link && home.under && home.words === 'CHANGE MODE', 'back from the Results, CHANGE MODE stands under the end screen\'s keys', JSON.stringify(home));
   await other.locator('#ko-modes').click();
   await other.waitForTimeout(800);
-  const landed = await other.evaluate(() => { const rail = document.getElementById('modes-rail')?.getBoundingClientRect(), poster = document.getElementById('mode-knockout-poster')?.getBoundingClientRect();
+  const landed = await other.evaluate(() => { const rail = document.getElementById('modes-rail')?.getBoundingClientRect(), poster = document.querySelector('.mh.is-knockout')?.getBoundingClientRect();
     return { modes: !!document.getElementById('modes')?.offsetParent, moment: !!document.getElementById('ko-moment'), room: !!window.__cricket.knockout?.(), up: document.body.classList.contains('ko-up'),
       front: !!rail && !!poster && Math.abs((poster.left + poster.right) / 2 - (rail.left + rail.right) / 2) < 40 }; });
-  check(landed.modes && !landed.moment && !landed.room && !landed.up && landed.front, 'CHANGE MODE lets the room go and lands on Choose a mode, the Knockout poster in front', JSON.stringify(landed));
+  check(landed.modes && !landed.moment && !landed.room && !landed.up && landed.front, 'CHANGE MODE lets the room go and lands on Choose a mode, Super Knockout in front', JSON.stringify(landed));
   await other.close();
 }
 // The room over, LEADERBOARD is its Results again; and PLAY AGAIN puts the end screen away for a new room.
@@ -394,10 +394,9 @@ await page.waitForTimeout(1500);
 await page.locator('#start').click({ force: true });
 await page.waitForSelector('#modes:not(.hidden)', { timeout: 20000 });
 await page.waitForTimeout(600);
-const rail = await page.evaluate(() => ({ order: [...document.querySelectorAll('#modes-rail .ms-poster:not(.hidden)')].map(e => e.dataset.mode).join(' '),
-  card: !document.getElementById('mode-knockout-card').classList.contains('hidden'), super10Card: !document.getElementById('mode-super10').classList.contains('hidden') }));
-check(rail.order === 'SUPER10 CLASSIC MARATHON KNOCKOUT SURVIVE', 'the rail is Super10, the Blast, the Marathon, Super Knockout, Survival', rail.order);
-check(rail.card && !rail.super10Card, "Super Knockout's card stands under the rail in Super10's card's place", JSON.stringify(rail));
+check(await page.evaluate(() => [...document.querySelectorAll('.mt-tile:not(.hidden)')].some(e => e.dataset.mode === 'KNOCKOUT')) && /BETA/.test(await page.locator('.mh.is-knockout').innerText()), 'Super Knockout is one of the modes, and says BETA');
+await page.locator('.mt-tile.is-knockout').click();
+await page.waitForTimeout(500);
 await snap(page, out + '/k1.png');
 await page.locator('#mode-knockout').click();
 await page.waitForTimeout(500);

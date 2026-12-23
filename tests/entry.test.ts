@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coverBoardLines, coverMarkup, profileChip } from '../src/ui/Cover';
-import { modeSelectMarkup, modeSelectParts, posterStat, rivalsLine, surviveLine } from '../src/ui/ModeSelect';
+import { modeSelectMarkup, modeSelectParts, posterStat, rivalsLine, surviveStat } from '../src/ui/ModeSelect';
 import { plateName, profileMarkup } from '../src/ui/Profile';
-import { super10CardWords } from '../src/ui/Super10Card';
 
 describe('the cover', () => {
   it('says GUEST on the chip until there is a name, and the name after', () => {
@@ -45,73 +44,62 @@ describe('Choose a mode', () => {
     expect(posterStat({ best: null, rank: null })).toBe('Not played');
   });
 
-  it('gives Survival its rules until it has a result', () => {
-    expect(surviveLine({ best: null, rank: null })).toBe('60 balls, one wicket. Chase or hold out.');
-    expect(surviveLine({ best: 'Survived all 60 · drew', rank: 14 })).toBe('Survived all 60 · drew · #14');
+  it("says Survival's best result", () => {
+    expect(surviveStat({ best: null, rank: null })).toBe('Not played');
+    expect(surviveStat({ best: 'Survived all 60 · drew', rank: 14 })).toBe('Survived all 60 · drew · #14');
   });
 
   it('says the record against friends, or invites', () => {
     expect(rivalsLine(null)).toBe('Same balls. Best score wins.');
     expect(rivalsLine({ won: 0, lost: 0, drawn: 0 })).toBe('Same balls. Best score wins.');
-    expect(rivalsLine({ won: 3, lost: 1, drawn: 0 })).toBe('3 won · 1 lost against friends');
-    expect(rivalsLine({ won: 3, lost: 1, drawn: 2 })).toBe('3 won · 1 lost · 2 drawn against friends');
+    expect(rivalsLine({ won: 3, lost: 1, drawn: 0 })).toBe('3 won · 1 lost');
+    expect(rivalsLine({ won: 3, lost: 1, drawn: 2 })).toBe('3 won · 1 lost · 2 drawn');
   });
 
   it('keeps the ids the game binds, drawn once', () => {
     const screen = modeSelectMarkup();
     for (const id of ['modes', 'modes-cancel', 'mode-marathon', 'mode-classic', 'mode-survive', 'mode-challenge',
-      'modes-challenges', 'modes-board', 'modes-week', 'modes-week-all', 'modes-profile', 'mode-key', 'mode-challenge-flag', 'modes-dressing']) {
+      'mode-super10', 'mode-knockout', 'modes-challenges', 'modes-week', 'modes-week-all', 'modes-profile', 'mode-key', 'modes-rivals-turn', 'modes-stats', 'modes-dressing']) {
       expect(screen).toContain(`id="${id}"`);
     }
   });
 
-  it("puts the four posters on one rail, the Blast first and Super10 third, with Super10's PLAY card under it", () => {
+  it('gives every mode a hero with its own PLAY and a tile, the Blast first, in one order', () => {
     const screen = modeSelectMarkup();
-    const order = ['mode-classic', 'mode-marathon', 'mode-super10-poster', 'mode-survive', 'mode-super10'].map(id => screen.indexOf(`id="${id}"`));
-    expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]))).toBe(true);
-    expect(screen).toContain('id="modes-rail"');
-    // Four, and Super Knockout's fifth drawn hidden, for where it is open (`showKnockout`).
-    expect(screen.match(/class="ms-poster /g)).toHaveLength(5);
-    expect(screen).toContain('class="ms-poster is-knockout hidden"');
-    expect(screen.indexOf('id="mode-knockout-poster"')).toBeGreaterThan(screen.indexOf('id="mode-marathon"'));
-    expect(screen.indexOf('id="mode-knockout-poster"')).toBeLessThan(screen.indexOf('id="mode-survive"'));
-    // Each poster has its dot in the pager under the rail.
-    expect(screen.match(/<i class="is-(blast|marathon|super10|survival)"><\/i>/g)).toHaveLength(4);
-    expect(screen).not.toContain('COMING SOON');
-    // The whole card plays it, its key saying so, with the canvas its motion is drawn on.
-    const card = screen.slice(screen.indexOf('id="mode-super10"'));
-    const markup = card.slice(0, card.indexOf('</button>'));
-    expect(markup).toContain('PLAY');
-    expect(markup).toContain('ms-super10-fx');
-    for (const id of ['mode-super10-tag', 'mode-super10-line']) expect(markup).toContain(`id="${id}"`);
+    const modes = ['CLASSIC', 'SUPER10', 'MARATHON', 'KNOCKOUT', 'SURVIVE'];
+    const of = (cls: string) => [...screen.matchAll(new RegExp(`class="${cls} [^"]*"[^>]*data-mode="([A-Z0-9]+)"`, 'g'))].map(found => found[1]);
+    expect(of('mh')).toEqual(modes);
+    expect(of('mt-tile')).toEqual(modes);
+    expect(screen.match(/class="mh-play"/g)).toHaveLength(5);
+    // Nothing is new any more, and Super Knockout is still a beta.
+    const marathon = screen.slice(screen.indexOf('class="mh is-marathon"'), screen.indexOf('class="mh is-knockout"'));
+    expect(marathon).not.toContain('NEW');
+    expect(screen.match(/>BETA</g)).toHaveLength(1);
   });
 
-  it("says NEW on Super10's card until it has a best, then the best and the place", () => {
-    expect(super10CardWords(null, null)).toEqual({ tag: 'NEW', line: '10 overs · 5 wickets' });
-    expect(super10CardWords('187/3', 12)).toEqual({ tag: 'BEST 187/3', line: '#12 on the board' });
-    expect(super10CardWords('187', null)).toEqual({ tag: 'BEST 187', line: '10 overs · 5 wickets' });
-  });
-
-  it('draws the podium first, second and third into its places', () => {
+  it('draws the player into it: bests, places, the runs and the rung', () => {
+    const none = { best: null, rank: null };
     const parts = modeSelectParts({
-      player: null, marathon: { best: null, rank: null }, blast: { best: null, rank: null }, survive: { best: null, rank: null },
-      super10: { best: '187/3', rank: 12 },
-      podium: [3, 1, 4], blastRank: null, rivals: null,
-      dressing: { earned: 3, of: 13, visited: false }, knockout: { played: 0, best: null, wins: 0 },
+      player: null, marathon: none, blast: { best: '158', rank: 2 }, survive: none, super10: { best: '187/3', rank: 12 }, rivals: null,
+      stats: { runs: 4120, tier: { key: 'emerging', name: 'EMERGING PLAYER' } },
+      dressing: { earned: 3, of: 13, visited: false }, knockout: { played: 3, best: 4, wins: 0 },
     });
-    expect(parts['modes-dressing-line']).toBe('3 of 13 earned');
-    expect(parts['modes-podium-faces']).toMatch(/is-2.*is-1.*is-3/s);
+    expect(parts).toMatchObject({
+      'mode-classic-stat': 'Best 158 · #2', 'mode-super10-stat': 'Best 187/3 · #12', 'mode-knockout-stat': 'Best #4', 'mode-survive-stat': 'Not played',
+      'modes-dressing-line': '3 of 13 earned', 'modes-stats-runs': '4,120', 'modes-stats-tier': 'EMERGING PLAYER',
+    });
     expect(parts['modes-profile']).toContain('is-guest');
-    expect(parts['mode-super10-tag']).toBe('BEST 187/3');
-    expect(parts['modes-board-rank']).toBe('TOP 50');
+    // Every part has its place on the screen.
+    const screen = modeSelectMarkup();
+    for (const id of Object.keys(parts)) expect(screen).toContain(`id="${id}"`);
   });
 
-  it('lays out W7: the week under the rail, Knockout beside Rivals, the boards beside the Dressing Room, no My profile tile', () => {
+  it('lays out the week, Rivals, My profile and the Dressing Room under the modes', () => {
     const screen = modeSelectMarkup();
-    const order = ['modes-week', 'mode-knockout-card', 'modes-challenges', 'modes-board', 'modes-dressing'].map(id => screen.indexOf(`id="${id}"`));
+    const order = ['modes-rail', 'modes-recap-slot', 'modes-week', 'modes-challenges', 'modes-stats', 'modes-dressing'].map(id => screen.indexOf(`id="${id}"`));
     expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]))).toBe(true);
-    expect(screen).not.toContain('id="modes-stats"');
-    expect(screen.match(/class="ms-pair /g)).toHaveLength(2);
+    // The boards are ALL BOARDS on the week's card.
+    expect(screen).not.toContain('id="modes-board"');
   });
 });
 

@@ -117,10 +117,10 @@ await page.locator('#recap-early-later').click();
 for (let i = 0; i < 20 && !(await shown('#modes')); i++) await page.waitForTimeout(250);
 check(!(await early()), 'LATER puts it away');
 check(await shown('#modes'), 'onto Choose a mode');
-check(await shown('#modes-recap'), 'where the recap card is up under the rail');
+check(await shown('#modes-recap'), 'where the recap card is up under the modes');
 const card = await sameCard();
 check(/RECAP IS HERE/.test(card.text) && !card.play && !/COMES IN|NEXT/.test(card.text), 'the same card everybody has, OPEN and all', JSON.stringify(card));
-check(!(await shown('#mode-knockout-card')), 'in Super Knockout\'s card\'s slot');
+check(await page.evaluate(() => document.getElementById('modes-recap-slot')?.nextElementSibling?.id) === 'modes-week', 'above the week\'s card');
 if (shots) await page.screenshot({ path: `${shots}/early-modes.png` });
 await page.locator('#modes-recap').click();
 await page.waitForSelector('.recap-early', { timeout: 5000 }).catch(() => undefined);
@@ -182,9 +182,8 @@ if (second === 'story') {
   await page.locator('#whatsnew-later').click();
   for (let i = 0; i < 20 && !(await shown('#modes')); i++) await page.waitForTimeout(250);
 }
-check(await shown('#modes-recap'), 'the recap card is up under the rail');
-check(!(await shown('#mode-knockout-card')), 'in Super Knockout\'s card\'s slot');
-check(await shown('#mode-knockout-poster'), 'Super Knockout is still on the rail');
+check(await shown('#modes-recap'), 'the recap card is up under the modes');
+check(await page.evaluate(() => document.getElementById('modes-recap-slot')?.nextElementSibling?.id) === 'modes-week', 'above the week\'s card');
 if (shots) await page.screenshot({ path: `${shots}/modes.png` });
 
 await page.locator('#modes-recap').click();

@@ -120,7 +120,6 @@ import type { StatsSheetView, StatsSlide } from './ui/StatsSheet';
 import { headline } from './ui/Activity';
 import type { BatterKit } from './entities/Batter';
 import { STORIES, markWhatsNewShown, whatsNewDue } from './game/whats-new';
-import { diwaliBadgeDue } from './game/diwali';
 import type { StoriesWhere } from './ui/WhatsNew';
 import { climbedTo, standingOf, tierMeasure, TIERS, type Granted } from './game/tier';
 import { LevelUp } from './ui/LevelUp';
@@ -1078,13 +1077,10 @@ export class Game {
     }
     this.hud.on('modes-challenges', () => { void this.showChallenges(); });
     this.hud.on('modes-dressing', () => this.openDressing('modes'));
-    // Super10's PLAY card: the whole card plays it.
-    this.hud.on('mode-super10', () => { track('super10-play-card', 'Played Super10 from its card on Choose a mode'); this.choose('SUPER10'); });
-    this.hud.on('mode-super10-poster', () => { track('super10-play-poster', 'Played Super10 from its poster on Choose a mode'); this.choose('SUPER10'); });
-    // Super Knockout's card and poster open its home; the card's (i) and the home's open how it works.
+    this.hud.on('mode-super10', () => { track('super10-play-poster', 'Played Super10 from Choose a mode'); this.choose('SUPER10'); });
+    this.hud.onModePicked = mode => track(`modes-tile-${mode.toLowerCase()}`, 'A mode’s tile tapped on Choose a mode');
+    // Super Knockout's PLAY opens its home.
     this.hud.on('mode-knockout', this.openKnockout);
-    this.hud.on('mode-knockout-poster', this.openKnockout);
-    this.hud.on('mode-knockout-info', () => { markRulesSeen(); this.hud.knockoutRules(true); });
     this.hud.on('ko-home-back', () => this.hud.knockoutHome(null));
     // PLAY WITH FRIENDS, live where matches can be kept: off production, with a board, in a window that can keep a name.
     this.hud.knockoutFriendsLive(this.friendsOpen);
@@ -1104,23 +1100,24 @@ export class Game {
     this.hud.on('ko-rules-back', () => this.hud.knockoutRules(false));
     this.hud.on('ko-quick', this.chooseKnockout);
     this.hud.on('ko-rules-quick', this.chooseKnockout);
-    // My Stats from Choose a mode: the avatar at the top and the tier card in the bento.
+    // My Stats from Choose a mode: the avatar at the top and My profile's tile.
     this.hud.on('modes-profile', this.showStats);
+    this.hud.on('modes-stats', this.showStats);
     this.hud.on('modes-bell', () => this.openNotices());
     // My profile's Rank down card opens Notifications on Board, which replaced its sheet.
     if (!NO_BOARD) this.hud.onActivityOpen = () => this.openNotices('board');
     this.hud.onNoticeKey = notice => this.noticeKey(notice);
     this.hud.onNoticeRow = notice => this.noticeRow(notice);
     this.hud.onNoticesBoard = () => { track('notices-board', 'The boards opened from an empty Notifications'); this.showBoard(); };
-    // In December the year recap's card stands under the rail, above Super
-    // Knockout's, where the first screen of Choose a mode shows it (`recap-door.ts`).
+    // In December the year recap's card stands under the modes, above the week's,
+    // where the first screen of Choose a mode shows it (`recap-door.ts`).
     // The card goes up once the store has answered with the player's year (`askYear`), or at once for `?recapdoor=`:
     // the same card for everybody, a player under the line finding out by opening it.
     if ((RECAP_ASKED || RECAP_EARLY_ASKED) && !NO_BOARD) this.hud.showRecapCard(true);
     this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
-    if (NO_BOARD) { document.getElementById('modes-board')?.remove(); document.getElementById('modes-week')?.remove(); }
+    if (NO_BOARD) document.getElementById('modes-week')?.remove();
     else {
       // The Weekly Slogger Leaderboard: the card opens this week's board, ALL BOARDS the boards there always were.
       this.hud.on('modes-week-open', () => void this.openWeek(0, 'modes'));
@@ -1141,10 +1138,6 @@ export class Game {
       this.hud.onWeekClaim = () => this.askProfile(false);
       this.hud.onWeekEndClaim = () => this.askProfile(false);
       this.hud.onWeekEndOpen = () => void this.openWeek(0, 'card');
-      this.hud.on('modes-board', () => {
-        this.mark('modes-board', 'The boards opened from the mode screen');
-        this.showBoard();
-      });
     }
     this.hud.on('challenge-list-ranking', () => { this.mark('rivals-ranking', 'The Rivals ranking opened'); this.hud.showRanking(); });
     this.hud.on('challenge-list-done', () => { this.hud.closeChallenge(); this.modes(); });
@@ -1574,6 +1567,7 @@ export class Game {
    * from the last sync. Places come after, from the store.
    */
   private modeSelectView(): ModeSelectView {
+    const career = heldCareer('classic') as BlastCareer, tier = standingOf('classic', career).tier;
     const marathon = heldCareer('marathon') as MarathonCareer;
     const survive = heldCareer('survive') as SurviveCareer;
     const at = this.board.findIndex(row => ownsHandle(row.handle, this.player));
@@ -1586,8 +1580,7 @@ export class Game {
       blast: { best: this.best > 0 ? String(this.best) : null, rank: at >= 0 ? at + 1 : null },
       survive: { best: surviveBest, rank: null },
       super10: { best: this.super10Best > 0 ? String(this.super10Best) : null, rank: null },
-      podium: this.board.slice(0, 3).map(row => row.avatar),
-      blastRank: at >= 0 ? at + 1 : null,
+      stats: { runs: career.runs, tier: { key: tier.key, name: tier.name } },
       rivals: this.rooms?.record ?? null,
       dressing: this.dressingCount(),
     };
@@ -1835,7 +1828,7 @@ export class Game {
     // The card's NEW stays until the room has been opened and Boom, waiting there, unlocked.
     // Super10's kits count where they are on the shelf.
     const super10 = SUPER10_SHELF ? { earned: got.super10.length, of: SUPER10_KITS.length } : { earned: 0, of: 0 };
-    return { earned: got.outfits.length + got.bats.length + super10.earned, of: OUTFITS.length + BATS.length + super10.of, visited: readDressing().visited && record.welcomed && !record.waiting?.length, diwali: diwaliBadgeDue() };
+    return { earned: got.outfits.length + got.bats.length + super10.earned, of: OUTFITS.length + BATS.length + super10.of, visited: readDressing().visited && record.welcomed && !record.waiting?.length };
   }
 
   /**
@@ -1856,7 +1849,6 @@ export class Game {
     this.hud.modesFill({
       ...view,
       blast: { best: view.blast.best, rank: blast?.rank ?? view.blast.rank },
-      blastRank: blast?.rank ?? view.blastRank,
       survive: row ? { best: surviveResult(row) === 'Drew the match' ? SURVIVED : surviveResult(row), rank: survive?.rank ?? null } : view.survive,
       marathon: team?.runs ? { best: String(team.runs), rank: marathon?.team?.rank ?? null } : view.marathon,
       super10: ten ? { best: `${ten.runs}/${ten.wickets}`, rank: super10?.rank ?? null } : view.super10,
@@ -4952,10 +4944,9 @@ export class Game {
   private async askWeek() {
     if (NO_BOARD || !document.getElementById('modes-week')) return;
     const you = this.weekHandle();
-    const avatar = readPlayer()?.avatar ?? null;
     const draw = (state: 'ready' | 'loading' | 'offline') => this.hud.modesWeek(weekCardView({
       answer: this.weekAnswers[0] ?? null, standing: you ? this.weekMine[0] ?? null : null, you, state, now: Date.now(),
-    }), avatar);
+    }));
     draw('loading');
     const [answer, mine] = await Promise.all([fetchWeek(0), you ? fetchMyWeek(this.player, 0) : Promise.resolve(null)]);
     if (this.disposed) return;
@@ -6122,8 +6113,8 @@ export class Game {
     // otherwise Enter starts an innings underneath a sheet nobody closed.
     if (this.hud.modesOpen) {
       if (key === 'ESCAPE') { event.preventDefault(); this.closePicker(); }
-      // On a desktop the arrow keys move the rail of posters, as a swipe does.
-      else if (key === 'ARROWLEFT' || key === 'ARROWRIGHT') { event.preventDefault(); this.hud.stepRail(key === 'ARROWRIGHT' ? 1 : -1); }
+      // On a desktop the arrow keys move between the modes, as a swipe does.
+      else if (key === 'ARROWLEFT' || key === 'ARROWRIGHT') { event.preventDefault(); this.hud.stepMode(key === 'ARROWRIGHT' ? 1 : -1); }
       return;
     }
     // The card opened from a match result goes back to it, rather than

@@ -228,53 +228,7 @@ body.ko-glass .stage.result-open .score-stack{display:block;z-index:9}
 #ko-leave.cc-layer{z-index:130}
 @media (prefers-reduced-motion:reduce){.ko-moment-keys,.ko-drain,.ko-modes-key{transition:none}}
 
-/*
-  Super Knockout's way in (Figma "Super Knockout · Final", F1; KnockoutHome.ts):
-  its poster on the rail (K1b), its card under the rail (K1), its home (K2) and
-  how it works (K2b). Sizes in design pixels (--u) of the 402-wide phone.
-*/
-.ms-poster.is-knockout{border:1.5px solid #0000;
-  background:linear-gradient(#3a0a10,#3a0a10) padding-box,linear-gradient(160deg,#ff6b5ee6,#ee2a2a99 55%,#ffb020cc) border-box}
-.ms-poster.is-knockout::before{background:linear-gradient(180deg,#3a0a1000 0%,#3a0a1000 42%,#3a0a10d1 72%,#3a0a10 100%)}
-.ms-rail .ms-poster.is-knockout .ms-art{object-position:50% 12%}
-.ms-tag.is-knockout{background:var(--ko-red)}
-/* BETA: a quiet outlined chip, top right on the poster and beside the mark on the card, never the loudest thing on either. */
-.ms-beta{position:absolute;z-index:2;padding:calc(var(--u) * 3) calc(var(--u) * 7);border-radius:8px;border:1px solid #ffffff8c;background:#0c0809a6;color:#fff;
-  font:800 calc(var(--u) * 9)/1.2 var(--f-ui);letter-spacing:.14em;white-space:nowrap;pointer-events:none}
-.ms-poster .ms-beta{top:calc(var(--u) * 12.5);right:calc(var(--u) * 12.5)}
-.ms-knockout .ms-beta{left:calc(var(--u) * 124);top:calc(var(--u) * 16)}
-.ms-poster .ms-logo.is-knockout{width:calc(var(--u) * 150);margin:0 0 calc(var(--u) * 2) calc(var(--u) * -2);filter:drop-shadow(0 2px 10px #00000099)}
-.ms-pager i.is-knockout.is-on{background:var(--ko-red)}
-
-/* The card under the rail: ink to plate red, the face-off fading in from the right, the mark, NEW, and the gold PLAY. */
-.ms-knockout{
-  position:relative;flex-shrink:0;width:100%;height:calc(var(--u) * 110);overflow:hidden;isolation:isolate;
-  border:1.5px solid #0000;border-radius:24px;
-  background:linear-gradient(90deg,#1a0508,#3b0a12) padding-box,linear-gradient(90deg,#ee2a2a99,#ee2a2a66 55%,#ffb020cc) border-box;
-  box-shadow:0 14px 30px #00000080,0 0 24px #ee2a2a26
-}
-.ms-knockout.hidden{display:none}
-.ms-knockout .ms-art{position:absolute;inset:auto;z-index:0;left:calc(var(--u) * 135);top:calc(var(--u) * -10);width:calc(var(--u) * 228);height:calc(var(--u) * 120);object-fit:cover}
-.ms-knockout::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(90deg,#1a0508 0%,#1a0508 36%,#1a050899 50%,#1a050800 66%)}
-.ms-knockout-open{position:absolute;inset:0;z-index:5;margin:0;padding:0;border:0;background:none;cursor:pointer;border-radius:inherit}
-.ms-knockout-mark{position:absolute;z-index:2;left:calc(var(--u) * 14);top:calc(var(--u) * 10);width:calc(var(--u) * 112);height:calc(var(--u) * 65);pointer-events:none}
-.ms-knockout-row{position:absolute;z-index:2;left:calc(var(--u) * 16);top:calc(var(--u) * 80);display:flex;align-items:center;gap:calc(var(--u) * 8);pointer-events:none}
-.ms-knockout-tag{padding:calc(var(--u) * 3) calc(var(--u) * 9);border-radius:8px;background:var(--ko-gold);color:#14050a;font:800 calc(var(--u) * 8)/1.2 var(--f-ui);letter-spacing:.06em;white-space:nowrap}
-.ms-knockout-line{color:#f1dcdceb;font:600 calc(var(--u) * 11)/1 var(--f-ui);white-space:nowrap}
-.ms-knockout-info{position:absolute;z-index:6;right:calc(var(--u) * 12);top:calc(var(--u) * 12);width:calc(var(--u) * 26);height:calc(var(--u) * 26);margin:0;padding:0;
-  border:1px solid #ffffff59;border-radius:50%;background:#00000066;cursor:pointer}
-/* The (i) is small to see and big to press: its tap area reaches past its ring. */
-.ms-knockout-info::after{content:'';position:absolute;inset:calc(var(--u) * -9)}
-.ms-knockout-info i{position:absolute;left:50%;top:calc(var(--u) * 6.5);width:calc(var(--u) * 3);height:calc(var(--u) * 3);margin-left:calc(var(--u) * -1.5);border-radius:50%;background:#fff}
-.ms-knockout-info b{position:absolute;left:50%;top:calc(var(--u) * 11.5);width:calc(var(--u) * 3);height:calc(var(--u) * 8);margin-left:calc(var(--u) * -1.5);border-radius:2px;background:#fff}
-.ms-knockout-play{position:absolute;z-index:2;right:calc(var(--u) * 13);bottom:calc(var(--u) * 12);display:flex;align-items:center;justify-content:center;gap:calc(var(--u) * 6);
-  width:calc(var(--u) * 104);height:calc(var(--u) * 36);box-sizing:border-box;border:1.5px solid #b87400;border-radius:18px;pointer-events:none;
-  background:linear-gradient(180deg,#ffe58a,#ffb020);color:#1a0508;font:400 calc(var(--u) * 16)/1 var(--f-display);letter-spacing:.06em;
-  box-shadow:0 3px 0 #7a4b00,0 0 calc(var(--u) * 14) #ffb02073}
-.ms-knockout-play svg{width:calc(var(--u) * 9);height:calc(var(--u) * 11)}
-.ms-knockout:active .ms-knockout-play{transform:translateY(2px);box-shadow:0 1px 0 #7a4b00}
-
+/* Super Knockout's way in (Figma "Super Knockout · Final", F1; KnockoutHome.ts): its home (K2) and how it works (K2b), opened from Choose a mode (`modes.css`). */
 /* The home (K2) and how it works (K2b): a scroll over the picture, the keys pinned at the thumb. */
 .modal-overlay.ko-screen{display:block;padding:0;overflow:hidden;background:#0c0809;font-family:var(--f-ui);color:#f5efe6;z-index:9}
 .ko-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(var(--u) * 170 + var(--pad-bottom))}
@@ -488,48 +442,6 @@ body.knockout-mode .score-bug.is-ready{animation:ko-ready .3s ease-out 1}
   #viewport.ko-fh-next.ko-live .ko-fh-edge{animation:ko-fh-on 1.3s ease-out both}
 }
 @keyframes ko-fh-on{0%{opacity:0}18%,55%{opacity:1}100%{opacity:.6}}
-
-/*
-  The card's motion (`knockoutCardMarkup`): one five-second loop, CSS on
-  transforms and opacity alone. The edge beats twice (the drop's heart), a
-  soft band of light glides across the face-off leaning at the brand's 12°,
-  PLAY glints softly as it passes, and embers drift up all the while. Nothing moves
-  under reduced motion; nothing runs while Choose a mode is shut, its screen
-  being out of the page's layout then.
-*/
-.ms-ko-fx{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;border-radius:inherit}
-.ms-ko-fx>i,.ms-ko-embers,.ms-ko-embers i,.ms-ko-glint{position:absolute;display:block;pointer-events:none;opacity:0}
-.ms-ko-beat{inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px #ff5a5a,inset 0 0 calc(var(--u) * 26) #ee2a2a8c}
-.ms-ko-cut{top:calc(var(--u) * -20);bottom:calc(var(--u) * -20);left:0;width:calc(var(--u) * 90);
-  background:linear-gradient(90deg,#fff0,#ffffff12 35%,#ffffff2e 50%,#ffffff12 65%,#fff0);transform:translateX(calc(var(--u) * -100)) skewX(-12deg)}
-.ms-ko-embers{inset:0;opacity:1}
-.ms-ko-embers i{bottom:calc(var(--u) * -6);width:calc(var(--u) * 3);height:calc(var(--u) * 3);border-radius:50%;background:#ffb040;box-shadow:0 0 calc(var(--u) * 6) #ff7a30}
-.ms-ko-embers i:nth-child(1){left:52%}.ms-ko-embers i:nth-child(2){left:61%;width:calc(var(--u) * 2);height:calc(var(--u) * 2)}
-.ms-ko-embers i:nth-child(3){left:69%}.ms-ko-embers i:nth-child(4){left:76%;width:calc(var(--u) * 2);height:calc(var(--u) * 2)}
-.ms-ko-embers i:nth-child(5){left:84%}.ms-ko-embers i:nth-child(6){left:91%;width:calc(var(--u) * 2);height:calc(var(--u) * 2)}
-.ms-ko-embers i:nth-child(7){left:44%;background:#ee2a2a}
-.ms-knockout-play{overflow:hidden}
-.ms-ko-glint{top:-20%;bottom:-20%;left:0;width:60%;background:linear-gradient(100deg,#fff0,#ffffff73,#fff0);transform:translateX(-120%) skewX(-12deg)}
-@media (prefers-reduced-motion:no-preference){
-  .ms-ko-beat{animation:ms-ko-beat 5s ease-in-out infinite}
-  .ms-ko-cut{animation:ms-ko-cut 5s linear infinite}
-  .ms-ko-glint{animation:ms-ko-glint 5s linear infinite}
-  .ms-ko-embers i{animation:ms-ko-ember 3.6s linear infinite}
-  .ms-ko-embers i:nth-child(2){animation-duration:4.2s;animation-delay:-1.1s}
-  .ms-ko-embers i:nth-child(3){animation-duration:3.2s;animation-delay:-2.3s}
-  .ms-ko-embers i:nth-child(4){animation-duration:4.6s;animation-delay:-.6s}
-  .ms-ko-embers i:nth-child(5){animation-duration:3.8s;animation-delay:-3s}
-  .ms-ko-embers i:nth-child(6){animation-duration:4.4s;animation-delay:-1.8s}
-  .ms-ko-embers i:nth-child(7){animation-duration:5s;animation-delay:-2.6s}
-}
-/* Lub-dub, then rest. */
-@keyframes ms-ko-beat{0%,30%,100%{opacity:0}4%{opacity:.9}8%{opacity:.25}12%{opacity:.7}20%{opacity:0}}
-/* After the beat, a soft band of light glides across the card at an even pace, two seconds end to end, fading in and out at the edges. */
-@keyframes ms-ko-cut{0%,24%{opacity:0;transform:translateX(calc(var(--u) * -100)) skewX(-12deg)}32%{opacity:1}
-  56%{opacity:1}64%,100%{opacity:0;transform:translateX(calc(var(--u) * 400)) skewX(-12deg)}}
-/* As the band reaches PLAY, about four fifths of the way across: a soft glint over it, no pop. */
-@keyframes ms-ko-glint{0%,50%{opacity:0;transform:translateX(-120%) skewX(-12deg)}54%{opacity:1}62%,100%{opacity:0;transform:translateX(320%) skewX(-12deg)}}
-@keyframes ms-ko-ember{0%{opacity:0;transform:translate(0,0)}12%{opacity:.85}70%{opacity:.5}100%{opacity:0;transform:translate(calc(var(--u) * -10),calc(var(--u) * -96))}}
 
 /* ── Watching the room after a knock-out (section 51, `KnockoutWatch.ts`) ─────────────────── */
 /* The room as story rings on the end screen: over the dark, under the far floodlights, once the sting has landed. */

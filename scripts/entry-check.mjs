@@ -124,32 +124,37 @@ const words = (page, selector) => page.locator(selector).innerText().then(t => t
   const { context, page, errors } = await open(NEW);
   check(await toModes(page), 'PLAY opens Choose a mode');
   check(await words(page, '#modes-title') === 'CHOOSE A MODE', 'under its new title', await words(page, '#modes-title'));
-  check(/^not played$/i.test(await words(page, '#mode-marathon-stat')), 'the Marathon poster says not played', await words(page, '#mode-marathon-stat'));
-  check(await page.locator('#mode-marathon .ms-tag').count() === 0, 'and carries no NEW tag: the mode is not new any more');
-  check(/60 balls, one wicket/.test(await words(page, '#mode-survive-line')), 'Survival gives its rules', await words(page, '#mode-survive-line'));
-  check(await page.locator('#modes-stats').count() === 0, 'with no My profile tile: the avatar top right is the way there (W7)');
-  check(await page.locator('#modes-week').isVisible(), 'and the Weekly Slogger card under the rail');
-  check(/Same balls/.test(await words(page, '#modes-rivals-line')), 'and Rivals invites', await words(page, '#modes-rivals-line'));
+  check(/^not played$/i.test(await words(page, '#mode-marathon-stat')), 'the Marathon says not played', await words(page, '#mode-marathon-stat'));
+  // One mode in front at a time, five tiles under it: a new player opens on the Blast.
+  const front = () => page.evaluate(() => {
+    const rail = document.getElementById('modes-rail'), at = rail.getBoundingClientRect().left;
+    const hero = [...rail.querySelectorAll('.mh')].find(one => Math.abs(one.getBoundingClientRect().left - at) < 2);
+    return { hero: hero?.dataset.mode ?? null, tiles: [...document.querySelectorAll('.mt-tile.is-on')].map(one => one.dataset.mode).join(' ') };
+  });
+  const isFront = async mode => { for (let i = 0; i < 20; i++) { const now = await front(); if (now.hero === mode && now.tiles === mode) return true; await page.waitForTimeout(100); } return false; };
+  check(await isFront('CLASSIC'), 'on the Blast, its tile lit', JSON.stringify(await front()));
+  check((await page.locator('.mt-tile').evaluateAll(all => all.map(one => one.dataset.mode))).join(' ') === 'CLASSIC SUPER10 MARATHON KNOCKOUT SURVIVE', 'the tiles are the Blast, Super10, the Marathon, Super Knockout, Survival');
   await page.screenshot({ path: 'test-results/entry/modes-new.png' });
-  // Super10's PLAY card: NEW for a new player, its motion drawn on its canvas, and a tap on it plays Super10.
-  check(await words(page, '#mode-super10-tag') === 'NEW' && /10 overs/.test(await words(page, '#mode-super10-line')),
-    "Super10's card says NEW and the format", `${await words(page, '#mode-super10-tag')} ${await words(page, '#mode-super10-line')}`);
-  let drawn = false;
-  for (let i = 0; i < 20 && !drawn; i++) {
-    await page.waitForTimeout(250);
-    drawn = await page.evaluate(() => {
-      const canvas = document.querySelector('#mode-super10 .ms-super10-fx');
-      const data = canvas?.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
-      return !!data && data.some((v, i) => i % 4 === 3 && v > 0);
-    });
+  for (const mode of ['SURVIVE', 'MARATHON', 'KNOCKOUT', 'SUPER10']) {
+    await page.locator(`.mt-tile[data-mode="${mode}"]`).click();
+    check(await isFront(mode), `the ${mode} tile brings it to the front and lights`, JSON.stringify(await front()));
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `test-results/entry/modes-${mode.toLowerCase()}.png` });
   }
-  check(drawn, 'and its bat charges on its canvas while Choose a mode is open');
+  check(!/NEW/.test(await words(page, '.mh.is-marathon')), 'the Marathon carries no NEW tag: the mode is not new any more');
+  check(/60 balls, one wicket/.test(await words(page, '.mh.is-survival')), 'Survival gives its rules', await words(page, '.mh.is-survival'));
+  await page.keyboard.press('ArrowLeft');
+  check(await isFront('CLASSIC'), 'the arrow keys move between them', JSON.stringify(await front()));
+  check(await page.locator('#modes').isVisible() && await page.locator('#profile-overlay:not(.hidden)').count() === 0, 'and a tile never starts an innings');
+  check(await page.locator('#modes-week').isVisible(), 'the Weekly Slogger card under them');
+  check(await words(page, '#modes-stats') === 'MY PROFILE 0 DEBUTANT', 'My profile says where they start', await words(page, '#modes-stats'));
+  check(/Same balls/.test(await words(page, '#modes-rivals-line')), 'and Rivals invites', await words(page, '#modes-rivals-line'));
   await page.locator('#mode-super10').click();
   await page.waitForTimeout(800);
   // A new player is asked who is batting first, as before any mode's first innings.
   const went = await page.evaluate(() => ({ s10: document.body.classList.contains('s10-solid'), gate: !document.querySelector('#profile-overlay')?.classList.contains('hidden') }));
   check(went.s10 || went.gate,
-    'a tap on it walks out to a Super10 innings, by the name screen for a new player', JSON.stringify(went));
+    'PLAY on Super10 walks out to its innings, by the name screen for a new player', JSON.stringify(went));
   check(errors.length === 0, 'with nothing thrown', errors.join(' | '));
   await context.close();
 }
@@ -158,12 +163,13 @@ const words = (page, selector) => page.locator(selector).innerText().then(t => t
 {
   const { context, page, errors } = await open(BACK);
   check(await toModes(page), "a returning player's PLAY opens Choose a mode too");
-  check(/^best 158/i.test(await words(page, '#mode-classic-stat')), 'the Blast poster carries their best', await words(page, '#mode-classic-stat'));
+  check(/^best 158/i.test(await words(page, '#mode-classic-stat')), 'the Blast carries their best', await words(page, '#mode-classic-stat'));
   check(/^best 194/i.test(await words(page, '#mode-marathon-stat')), "and the Marathon's", await words(page, '#mode-marathon-stat'));
-  check(/Survived all 60/.test(await words(page, '#mode-survive-line')), 'Survival their best result', await words(page, '#mode-survive-line'));
+  check(/Survived all 60/.test(await words(page, '#mode-survive-stat')), 'Survival their best result', await words(page, '#mode-survive-stat'));
   check(await page.locator('#modes-profile img').count() === 1, 'and the avatar at the top is their kit');
   await page.screenshot({ path: 'test-results/entry/modes-returning.png' });
-  await page.locator('#modes-profile').click();
+  check(await words(page, '#modes-stats') === 'MY PROFILE 2,140 EMERGING PLAYER' && await page.locator('#modes-stats.tier-emerging').count() === 1, 'My profile has their runs, in their rung’s material', await words(page, '#modes-stats'));
+  await page.locator('#modes-stats').click();
   await page.waitForTimeout(1200);
   check(await page.locator('#stats-overlay').isVisible(), 'which opens My Stats');
   check(errors.length === 0, 'with nothing thrown', errors.join(' | '));

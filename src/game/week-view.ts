@@ -65,10 +65,12 @@ export interface WeekCardView {
   urgent: boolean;
   /** Weeks the player has won: the crown ×2 beside the eyebrow. */
   crowns: number;
-  /** The mini podium, first to third; empty steps are drawn dashed. */
+  /** The mini podium, first to third, the reigning Slogger crowned wherever they stand; empty steps are drawn dashed. */
   podium: { avatar: number; name: string; crowned: boolean }[];
   /** How far the bar is filled towards the place above (1 at the top); none when the player is not ranked. */
   progress: number | null;
+  /** Whose face the bar runs to: the player in the place above. */
+  ahead: number | null;
   /** NEW beside the eyebrow: the race's first week. */
   fresh: boolean;
 }
@@ -85,7 +87,7 @@ export interface WeekCardInput {
 export function weekCardView(input: WeekCardInput): WeekCardView {
   const { answer, standing, you, now } = input;
   const crowns = standing?.crowns ?? 0;
-  const base = { crowns, podium: [], progress: null, fresh: false, left: '', urgent: false };
+  const base = { crowns, podium: [], progress: null, ahead: null, fresh: false, left: '', urgent: false };
   if (!answer) {
     return input.state === 'offline'
       ? { ...base, state: 'offline', title: 'WEEKLY SLOGGER', line: 'The week’s board is out of reach. Your innings still count.' }
@@ -93,7 +95,7 @@ export function weekCardView(input: WeekCardInput): WeekCardView {
   }
   const { rows, endsAt } = answer.board;
   const clock = timeLeft(endsAt, now);
-  const podium = rows.slice(0, 3).map(row => ({ avatar: row.avatar, name: row.name, crowned: row.crowns > 0 }));
+  const podium = rows.slice(0, 3).map(row => ({ avatar: row.avatar, name: row.name, crowned: !!answer.last?.winner && row.handle === answer.last.winner }));
   const launch = launchWeek(answer);
   const common = { ...base, left: clock.text, urgent: clock.urgent, podium };
   if (!you) {
@@ -119,15 +121,15 @@ export function weekCardView(input: WeekCardInput): WeekCardView {
   if (place === 1) {
     const second = rows[1];
     const line = !second ? `${pts(points)} so far. 3 batters make it a race.`
-      : answer.board.of < 3 ? `${points - second.points} clear of ${second.name}. One more batter makes it a race.`
-      : `${points - second.points} pts clear of ${second.name} · ${points} this week`;
+      : answer.board.of < 3 ? `${points - second.points} pts clear of ${second.name}. One more batter makes it a race.`
+      : `${pts(points)} this week · ${points - second.points} clear of ${second.name}`;
     return { ...common, state: 'ranked', fresh: launch, title, line, progress: 1 };
   }
   const above = rows[place - 2] ?? null;
   const behind = standing?.behind ?? (above ? above.points - points : 0);
   const who = above?.name ?? `#${place - 1}`;
-  const line = `${behind} pts to ${who} · ${points} this week`;
-  return { ...common, state: 'ranked', fresh: launch, title, line, progress: points + behind > 0 ? points / (points + behind) : 0 };
+  const line = `${pts(points)} this week · ${behind ? `${pts(behind)} to` : 'level with'} ${who}`;
+  return { ...common, state: 'ranked', fresh: launch, title, line, ahead: above?.avatar ?? null, progress: points + behind > 0 ? points / (points + behind) : 0 };
 }
 
 // ── The board ───────────────────────────────────────────────────────────────

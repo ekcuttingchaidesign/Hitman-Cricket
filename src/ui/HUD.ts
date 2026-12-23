@@ -83,7 +83,7 @@ import { showWeekEnd, type WeekEndHandlers } from './WeekEnd';
 import {
   weekRules, type EndWeekView, type PauseWeekView, type WeekAgo, type WeekEndView, type WeekCardView, type WeekChip, type WeekScreenView, type YourWeekView,
 } from '../game/week-view';
-import { Super10Spark } from './Super10Card';
+import { ModeHero, type HeroMode } from './ModeHero';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
 import { playKnockoutStory } from './KnockoutStory';
@@ -139,7 +139,6 @@ const REPLAY_TITLE = new URL('../assets/title.webp', import.meta.url).href;
 import type { OwnActivity } from '../game/profile-api';
 import wifiOff from '../assets/board/wifi-off.svg?raw';
 /** Each poster on Choose a mode's rail, by its mode, to its dot in the pager under it. */
-const POSTER_DOTS: Record<string, string> = { CLASSIC: 'blast', MARATHON: 'marathon', SUPER10: 'super10', KNOCKOUT: 'knockout', SURVIVE: 'survival' };
 /** OPENER to Opener and NO. 3 to No. 3: the batters' titles as a scorecard writes them. */
 const titleCase = (title: string) => title.charAt(0) + title.slice(1).toLowerCase();
 /** 1st, 2nd, 3rd, 12th. The board sheet spells them the same way. */
@@ -757,8 +756,7 @@ ${knockoutRulesMarkup()}
       </div>
       <dialog id="help-dialog"><button class="close-help hud-button" aria-label="Close instructions">×</button><p class="eyebrow">WELCOME TO HITMAN OVAL</p><h2>Make every ball count.</h2><p>Face 30 balls, with three wickets to spare. Read the ball's position as it approaches the crease and press a shot key just as it reaches your bat.</p><div class="touch-only"><p>Swipe directly on the field when the ball reaches your bat. A short, decisive swipe is enough.</p><ul><li>← Left: leg-side shot</li><li>↖ Up-left: long-on drive</li><li>↑ Up: straight drive</li><li>↗ Up-right: cover drive</li><li>→ Right: square cut, behind point</li><li>↓ Down: forward defensive</li><li>↙ Down-left: the scoop, over the keeper (meter full)</li><li>↘ Down-right: the reverse scoop, over the slips (meter full)</li></ul><p>One swipe per ball. A tap plays no shot. The same timing and wicket rules apply.</p></div><ul class="keyboard-only"><li><kbd>A</kbd> plays left to leg; <kbd>D</kbd> cuts it square off the back foot.</li><li><kbd>W</kbd> drives straight back toward the bowler.</li><li>Press <kbd>A</kbd> + <kbd>W</kbd> or <kbd>W</kbd> + <kbd>D</kbd> within 100 ms for a diagonal drive.</li><li><kbd>S</kbd> blocks it: bat down, no runs, and nothing can be caught off it. With the meter full, <kbd>S</kbd> + <kbd>A</kbd> scoops it over the keeper and <kbd>S</kbd> + <kbd>D</kbd> reverse-scoops it over the slips.</li><li>The arrow keys play the same shots: <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd>, and pair up the same way.</li><li>One swing per ball. Wait for the ball to come to you.</li><li>Perfect timing can score four or six. Mistimed contact can be caught; missing the stumps' line can mean Bowled or LBW.</li></ul><p class="help-note"><b>The square cut.</b> Swipe out to the off (or press <kbd>D</kbd>) and he rocks onto the back foot and cuts square of the wicket, behind point. It wants width: the further outside off the ball is, the better it plays, and there is nothing in it against a ball at the stumps. It is also the one stroke that answers a bouncer outside off — the ball sits up with room to free the arms at it. Middled, it goes behind point for six or four. Anything else feathers the edge through to the keeper, and a bouncer outside off is exactly where that happens.</p><p class="help-note"><b>Defending.</b> Swipe down (or press <kbd>S</kbd>) and the batter blocks it: the ball dies at his feet for a dot, and a dead bat cannot be caught. Leave it too late, though, and the ball goes past — on the stumps, that bowls you. Blocking costs your confidence nothing, but go three balls without scoring and you will hear about it from the field.</p><p class="help-note"><b>The confidence meter.</b> Boundaries, twos and threes fill it; a ball that beats the bat drains it, a single or a block leaves it where it stands, and a wicket empties it. Full, it pulses — and when a ball you can walk at is coming, the whole field lights up gold from the bowler's run-up. Drive that one — straight, or either diagonal — and time it well, and you charge down the pitch and hit it out of the ground. Miss it and the call tells you which half you got wrong, with the meter still charged.</p><p class="help-note"><b>The scoops.</b> With the meter full, swipe down and to the left (or press <kbd>S</kbd> + <kbd>A</kbd>) at a ball on middle or leg and he crouches, gets the face under it and ramps it over the keeper's shoulder; swipe down and to the right (<kbd>S</kbd> + <kbd>D</kbd>) at one on or outside off and he kneels and reverses it over the slips. Timed perfectly it is six, a shade under is four, held back is ones and twos. Poor timing is a top edge to the keeper, and a ball missed altogether has only your pads between it and the stumps. Neither works on a bouncer, and playing one at the wrong line is playing at air. Either way the meter is spent.</p><p class="help-note">Play with swipes on a phone, or A, W, D, S — or the arrow keys — on a keyboard. Use Pause to take a break or restart.</p><button id="help-done" class="primary-button">GOT IT ${icon('arrow')}</button></dialog>`;
     this.viewport = this.$('viewport'); this.score(new ScoreManager());
-    this.wireRail();
-    this.super10Spark = new Super10Spark(this.$('mode-super10'));
+    this.modeHero = new ModeHero(this.$('modes'), mode => this.onModePicked?.(mode));
     if (!document.fullscreenEnabled) this.$('fullscreen').classList.add('hidden');
     this.$('card-career').addEventListener('click', () => this.onStatsOpen?.());
     const dialog = this.$('help-dialog') as HTMLDialogElement;
@@ -912,10 +910,10 @@ ${knockoutRulesMarkup()}
   }
 
   /** The week's card on Choose a mode, drawn into its ids (`weekCardParts`). */
-  modesWeek(view: WeekCardView, avatar: number | null) {
+  modesWeek(view: WeekCardView) {
     const card = document.getElementById('modes-week');
     if (!card) return;
-    const { parts, cls, fill } = weekCardParts(view, avatar);
+    const { parts, cls, fill } = weekCardParts(view);
     for (const [id, html] of Object.entries(parts)) {
       const at = document.getElementById(id);
       if (at) at.innerHTML = html;
@@ -2650,23 +2648,17 @@ ${knockoutRulesMarkup()}
   private super10Tab = false;
   showSuper10Tab(on: boolean) {
     this.super10Tab = on;
-    this.$('mode-super10').classList.toggle('hidden', !on);
-    // Its poster on the rail goes with it, and its dot.
-    this.$('mode-super10-poster').classList.toggle('hidden', !on);
-    this.viewport.querySelector('.ms-pager .is-super10')?.classList.toggle('hidden', !on);
+    this.modeHero.offer('SUPER10', on);
   }
   /**
-   * The year recap's card under the rail (`#modes-recap`), in December once the
-   * player has a year to look back on. It takes Super Knockout's card's slot:
-   * Knockout is still on the rail as its poster, and two cards under the rail
-   * pushed the recap's below the fold (the owner's word, 1 December 2026).
+   * The year recap's card (`#modes-recap`), between the modes and the week, in
+   * December once the player has a year to look back on.
    * The same card for every player; one under the line finds out by opening
    * it (`openRecapEarly`).
    */
   showRecapCard(on: boolean) {
     this.recapCard = on;
     this.$('modes-recap-slot').classList.toggle('hidden', !on);
-    this.$('mode-knockout-card').classList.toggle('hidden', on || !this.knockoutOpen);
     this.recapCardSeen();
   }
   /**
@@ -2697,27 +2689,10 @@ ${knockoutRulesMarkup()}
     (layer.querySelector('#recap-early-play') as HTMLElement | null)?.focus({ preventScroll: true });
     return away;
   }
-  /**
-   * Super Knockout on Choose a mode (Figma "Super Knockout · Final", K1): its
-   * poster on the rail between the Marathon and Survival, Super10's poster
-   * moved to the front of the rail, and its card under the rail in Super10's
-   * card's place. Where it is not open the screen is as it was.
-   */
-  private knockoutOpen = false;
-  /** The year recap's card is up under the rail, in the Knockout card's slot. */
+  /** The year recap's card is up. */
   private recapCard = false;
-  showKnockout(on: boolean) {
-    this.knockoutOpen = on;
-    this.$('mode-knockout-poster').classList.toggle('hidden', !on);
-    this.viewport.querySelector('.ms-pager .is-knockout')?.classList.toggle('hidden', !on);
-    this.$('mode-knockout-card').classList.toggle('hidden', !on || this.recapCard);
-    if (!on) return;
-    this.$('mode-super10').classList.add('hidden');
-    const rail = this.$('modes-rail'), pager = this.viewport.querySelector('.ms-pager');
-    rail.prepend(this.$('mode-super10-poster'));
-    const dot = pager?.querySelector('.is-super10');
-    if (pager && dot) pager.prepend(dot);
-  }
+  /** Super Knockout on Choose a mode, where it is open (`KNOCKOUT_OPEN`). */
+  showKnockout(on: boolean) { this.modeHero.offer('KNOCKOUT', on); }
   /** Super Knockout's home (K2) over Choose a mode, with this browser's practice rooms; null puts it away. */
   private koPoster: KnockoutPoster | null = null;
   /** Super Knockout's home is up. */
@@ -5241,73 +5216,15 @@ ${knockoutRulesMarkup()}
 
   private keyPending: KeyView | null = null;
 
-  /** The rail's posters as they stand: the ones on offer, in order. */
-  private posters() { return [...this.$('modes-rail').querySelectorAll<HTMLElement>('.ms-poster:not(.hidden)')]; }
-  /**
-   * The poster the rail has settled on: the one most of which is on screen,
-   * the leftmost of a tie. At rest the first is whole and the next half-seen,
-   * so it is the first; swiped to the middle, the middle.
-   */
-  private settledPoster(): HTMLElement | null {
-    const rail = this.$('modes-rail').getBoundingClientRect();
-    let best: HTMLElement | null = null, most = -1;
-    for (const poster of this.posters()) {
-      const box = poster.getBoundingClientRect();
-      const seen = Math.min(box.right, rail.right) - Math.max(box.left, rail.left);
-      if (seen > most + 1) { most = seen; best = poster; }
-    }
-    return best;
-  }
-  /** Where the rail has to be scrolled to for `poster` to settle: its snap point, the first at the left gutter, the last at the right, any other in the middle. */
-  private railLeft(poster: HTMLElement) {
-    const rail = this.$('modes-rail');
-    const centred = poster.offsetLeft - (rail.clientWidth - poster.offsetWidth) / 2;
-    return Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, centred));
-  }
-  /**
-   * The rail of posters (Figma 16E): the pager's dot stretches in the colour of
-   * the poster settled on, each picture drifts a fifth slower than its card,
-   * and a tap on a card half off the side brings it in rather than playing it
-   * — PLAY is only ever pressed on the card in front of you.
-   */
-  private wireRail() {
-    const rail = this.$('modes-rail');
-    let frame = 0;
-    const follow = () => {
-      frame = 0;
-      const settled = this.settledPoster();
-      const middle = rail.getBoundingClientRect().left + rail.clientWidth / 2;
-      for (const poster of this.posters()) {
-        const box = poster.getBoundingClientRect();
-        poster.style.setProperty('--drift', String(Math.round((middle - (box.left + box.width / 2)) * 0.2)));
-        const dot = this.viewport.querySelector(`.ms-pager .is-${POSTER_DOTS[poster.dataset.mode ?? ''] ?? 'blast'}`);
-        dot?.classList.toggle('is-on', poster === settled);
-      }
-    };
-    rail.addEventListener('scroll', () => { frame ||= requestAnimationFrame(follow); }, { passive: true });
-    rail.addEventListener('click', event => {
-      const poster = (event.target as Element).closest<HTMLElement>('.ms-poster');
-      if (!poster || poster === this.settledPoster()) return;
-      // In the capture phase, so the mode's own key never hears it.
-      event.stopPropagation(); event.preventDefault();
-      rail.scrollTo({ left: this.railLeft(poster), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    }, true);
-    this.followRail = follow;
-  }
-  private followRail = () => {};
-  /** The next poster along the rail, or the one before, settled on as a swipe would. */
-  stepRail(by: 1 | -1) {
-    const posters = this.posters();
-    const at = posters.indexOf(this.settledPoster()!);
-    const next = posters[Math.max(0, Math.min(posters.length - 1, at + by))];
-    if (next) this.$('modes-rail').scrollTo({ left: this.railLeft(next), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }
-
-  /** Super10's PLAY card's motion (`Super10Card.ts`), running while Choose a mode is open. */
-  private super10Spark!: Super10Spark;
+  /** The modes across the head of Choose a mode, and their tiles. */
+  private modeHero!: ModeHero;
+  /** A mode's tile tapped, for the count. */
+  onModePicked: ((mode: HeroMode) => void) | null = null;
+  /** The next mode along, or the one before: the arrow keys. */
+  stepMode(by: 1 | -1) { this.modeHero.step(by); }
 
   /** The mode picker, settled on `at` (the mode played last). Skipped entirely when a link has already named the mode. */
-  modes(at: 'CLASSIC' | 'MARATHON' | 'SURVIVE' | 'SUPER10' | 'KNOCKOUT' = 'CLASSIC') {
+  modes(at: HeroMode = 'CLASSIC') {
     // Whatever was over the ground goes first. The picker is a screen, and both
     // end cards sit later in the markup on the same layer — opened from one of
     // them the picker appeared *behind* it, which read as the key doing nothing.
@@ -5324,15 +5241,9 @@ ${knockoutRulesMarkup()}
     // key is at the foot, and the screen would open scrolled past its title.
     (this.$('mode-challenge') as HTMLButtonElement).focus({ preventScroll: true });
     this.viewport.querySelector('.ms-content')?.scrollTo({ top: 0 });
-    // The rail opens on the mode played last, where it would have settled had it been swiped there.
-    const rail = this.$('modes-rail');
-    const poster = this.posters().find(p => p.dataset.mode === at) ?? this.posters()[0];
-    if (poster) rail.scrollLeft = this.railLeft(poster);
-    this.followRail();
-    if (this.super10Tab && !this.knockoutOpen) this.super10Spark.start();
+    this.modeHero.go(at);
   }
   closeModes() {
-    this.super10Spark.stop();
     this.modesAlert(null);
     this.$('modes').classList.add('hidden');
     this.viewport.classList.remove('picking-mode');
@@ -5348,9 +5259,9 @@ ${knockoutRulesMarkup()}
    * friend is the second thing to choose between now, so the screen has a job
    * whether or not the Test match is on offer.
    */
-  hideSurviveCard() { this.$('mode-survive').classList.add('hidden'); this.viewport.querySelector('.ms-pager .is-survival')?.classList.add('hidden'); }
+  hideSurviveCard() { this.modeHero.offer('SURVIVE', false); }
   /** The Marathon's card, off the picker on production until the mode launches. */
-  hideMarathonCard() { this.$('mode-marathon').classList.add('hidden'); this.viewport.querySelector('.ms-pager .is-marathon')?.classList.add('hidden'); }
+  hideMarathonCard() { this.modeHero.offer('MARATHON', false); }
 
   /**
    * The end card the picker was opened from, put back the way it was.
@@ -6414,25 +6325,22 @@ ${knockoutRulesMarkup()}
     this.settle('challenge-rivalry');
   }
 
-  /** What the Rivals widget's flag says about the matches waiting: your move, or how many are live. */
+  /** What the Rivals card says of the matches going, in the record's place while there are any: how many wait on the player, or on the other side. */
   challengesOpen(received: number, waiting: number) {
-    const flag = this.$('mode-challenge-flag');
-    flag.textContent = received > 0 ? 'YOUR MOVE' : waiting > 0 ? `${waiting} LIVE` : '';
-    flag.classList.toggle('hidden', received === 0 && waiting === 0);
-    flag.classList.toggle('is-move', received > 0);
+    const turn = this.$('modes-rivals-turn');
+    turn.textContent = received > 0 ? `${received} waiting on you` : waiting > 0 ? `${waiting} waiting on them` : '';
+    turn.classList.toggle('hidden', received === 0 && waiting === 0);
+    turn.classList.toggle('is-move', received > 0);
   }
-  /** Choose a mode's figures for this player: the bests and places, the podium, the tier, the record. */
+  /** Choose a mode's figures for this player: the bests and places, the tier, the record. */
   modesFill(view: ModeSelectView) {
     for (const [id, html] of Object.entries(modeSelectParts(view))) {
       const at = document.getElementById(id);
       if (at) at.innerHTML = html;
     }
-    this.$('mode-marathon').classList.toggle('is-played', !!view.marathon.best);
-    this.$('mode-survive').classList.toggle('is-played', !!view.survive.best);
-    this.$('mode-knockout-poster').classList.toggle('is-played', view.knockout.played > 0);
+    this.$('modes-stats').className = `ms-stats tier-${view.stats.tier.key}`;
+    this.$('modes-dressing').style.setProperty('--fill', (view.dressing.earned / Math.max(1, view.dressing.of)).toFixed(3));
     this.$('modes-dressing').classList.toggle('is-visited', view.dressing.visited);
-    this.$('modes-dressing').classList.toggle('has-diwali', !!view.dressing.diwali);
-    this.$('modes-dressing').setAttribute('aria-label', view.dressing.diwali ? 'Dressing Room, new Diwali kits' : 'Dressing Room');
   }
 
   /** Puts one of the challenge sheets up, and the overlay state with it. */

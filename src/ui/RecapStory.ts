@@ -7,7 +7,7 @@
  *   देखो वो आ गया! over him, and YOUR HITMAN RECAP IS HERE. printed on two
  *   plates under it, as the posters' figures are. It holds, OPEN MY RECAP over
  *   LATER.
- * - The card on Choose a mode, under the rail above Super Knockout's
+ * - The card on Choose a mode, under the modes, above the week's
  *   (`#modes-recap`), the same sky, sun and batsman, wide.
  * - For a player under the line (`RECAP_LINE` in `recap-door.ts`), a new one
  *   included, the same story and card as everybody, and behind either a
@@ -109,7 +109,7 @@ export function fitRecapStory(sheet: HTMLElement): () => void {
 }
 
 /**
- * The card under the rail on Choose a mode, above Super Knockout's: the pink
+ * The card under the modes on Choose a mode, above the week's: the pink
  * sunset, wide (Figma "Getting in", S1's card). The same for every player: one
  * under the line finds out what is behind it by opening it.
  */

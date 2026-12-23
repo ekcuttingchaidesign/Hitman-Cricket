@@ -29,39 +29,40 @@ const CROWN = art('crown.svg');
 export function weekCardMarkup(): string {
   return `<div id="modes-week" class="ms-week is-loading">
               <button id="modes-week-open" class="ms-week-open" type="button" aria-label="Weekly Slogger leaderboard"></button>
-              <span id="modes-week-podium" class="mw-podium" aria-hidden="true"></span>
               <span class="mw-text">
                 <span class="mw-eyebrow"><b>WEEKLY SLOGGER</b><i id="modes-week-new" class="mw-new hidden">NEW</i><span id="modes-week-crowns" class="mw-crowns"></span></span>
                 <b id="modes-week-title" class="mw-title">WEEKLY SLOGGER</b>
                 <span id="modes-week-line" class="mw-line">Fetching this week’s race…</span>
-                <span class="mw-bar" aria-hidden="true"><i id="modes-week-fill"></i><span id="modes-week-you" class="mw-you"></span></span>
-                <span class="mw-foot"><span id="modes-week-left" class="mw-left"></span><button id="modes-week-all" class="mw-all" type="button">ALL BOARDS${icon('chevron-right')}</button></span>
+                <span class="mw-bar" aria-hidden="true"><span class="mw-track"><i></i></span><span id="modes-week-ahead" class="mw-ahead"></span></span>
               </span>
+              <span id="modes-week-podium" class="mw-podium" aria-hidden="true"></span>
+              <span class="mw-foot"><span id="modes-week-left" class="mw-left"></span><button id="modes-week-all" class="mw-all" type="button">ALL BOARDS${icon('arrow-left')}</button></span>
             </div>`;
 }
 
-/** The mini podium: 2–1–3 on gold, red and blue plinths, the winner crowned, a step dashed where nobody stands. */
+/** The mini podium: 2–1–3 on gold, red and blue plinths, the reigning Slogger crowned, a step dashed where nobody stands. */
 function podium(view: WeekCardView): string {
   return [1, 0, 2].map(i => {
     const one = view.podium[i];
     const place = i + 1;
     const face = one
-      ? `<img class="mw-face" src="${avatarSrc(one.avatar)}" alt="">${one.crowned || place === 1 ? `<img class="mw-crown" src="${CROWN}" alt="">` : ''}`
+      ? `${one.crowned ? `<img class="mw-crown" src="${CROWN}" alt="">` : ''}<img class="mw-face" src="${avatarSrc(one.avatar)}" alt="">`
       : '<span class="mw-face is-open"></span>';
     return `<span class="mw-step is-${place}${one ? '' : ' is-open'}">${face}<b class="mw-plinth">${place}</b></span>`;
   }).join('');
 }
 
 /** Everything on the card that is about the week and the player, by id; and the card's classes. */
-export function weekCardParts(view: WeekCardView, avatar: number | null): { parts: Record<string, string>; cls: string; fill: number } {
+export function weekCardParts(view: WeekCardView): { parts: Record<string, string>; cls: string; fill: number } {
   return {
     parts: {
       'modes-week-podium': podium(view),
       'modes-week-crowns': view.crowns ? `<img src="${CROWN}" alt="">×${view.crowns}` : '',
       'modes-week-title': escape(view.title),
-      'modes-week-line': escape(view.line),
+      // Too long for one line, it turns at the dot and never inside a figure.
+      'modes-week-line': view.line.split(' · ').map(part => `<span>${escape(part)}</span>`).join(' · '),
       'modes-week-left': escape(view.left),
-      'modes-week-you': view.progress !== null && avatar !== null ? `<img src="${avatarSrc(avatar)}" alt="">` : '',
+      'modes-week-ahead': view.ahead !== null ? `<img src="${avatarSrc(view.ahead)}" alt="">` : '',
     },
     cls: `ms-week is-${view.state}${view.urgent ? ' is-urgent' : ''}${view.fresh ? ' is-fresh' : ''}${view.progress === null ? ' no-bar' : ''}`,
     fill: view.progress ?? 0,

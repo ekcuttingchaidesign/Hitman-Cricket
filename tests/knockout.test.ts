@@ -3,7 +3,7 @@ import { CLASSIC_PLAN, DeliveryGenerator, knockoutPlan } from '../src/game/Deliv
 import { EDGE_RUNS, KNOCKOUT, KnockoutRoom, chipOf, cutLine, cutOf, freeHitOf, knockoutScreen, overLine, oversWord, trackOf, type Seat } from '../src/game/knockout';
 import { SeededRandom } from '../src/game/SeededRandom';
 import { freeHitBall, swingFourthOf } from '../src/game/free-hit';
-import { knockoutCardMarkup, knockoutCardWords, knockoutPosterMarkup, tallyRoom } from '../src/ui/KnockoutHome';
+import { knockoutStat, tallyRoom } from '../src/ui/KnockoutHome';
 import { heldMarkup, heldOf } from '../src/ui/KnockoutHeld';
 import type { ShotOutcome } from '../src/game/types';
 
@@ -254,19 +254,10 @@ describe('the bowling', () => {
 });
 
 describe('the way in', () => {
-  it('says NEW and the format until a room is played, then the best finish', () => {
-    expect(knockoutCardWords({ played: 0, best: null, wins: 0 })).toEqual({ tag: 'NEW', line: '12 players · one wicket', stat: 'Not played' });
-    expect(knockoutCardWords({ played: 3, best: 4, wins: 0 })).toEqual({ tag: 'BEST #4', line: '3 rooms played', stat: 'Best #4' });
-    expect(knockoutCardWords({ played: 1, best: 1, wins: 1 })).toEqual({ tag: 'WON', line: '1 room played', stat: 'Won 1' });
-  });
-
-  it('says BETA on the poster and on the card, whatever the card\'s own tag has turned to', () => {
-    const beta = '<span class="ms-beta">BETA</span>';
-    expect(knockoutPosterMarkup('').split(beta)).toHaveLength(2);
-    expect(knockoutCardMarkup().split(beta)).toHaveLength(2);
-    // Its own chip, apart from the tag the tally rewrites (NEW, BEST #4, WON).
-    expect(knockoutCardMarkup()).toContain('id="mode-knockout-tag"');
-    expect(knockoutCardMarkup()).not.toMatch(/id="mode-knockout-tag"[^>]*>BETA/);
+  it('says not played until a room is, then the best finish, then the wins', () => {
+    expect(knockoutStat({ played: 0, best: null, wins: 0 })).toBe('Not played');
+    expect(knockoutStat({ played: 3, best: 4, wins: 0 })).toBe('Best #4');
+    expect(knockoutStat({ played: 1, best: 1, wins: 1 })).toBe('Won 1');
   });
 
   it('tallies a finished room: played, the best place and the wins', () => {

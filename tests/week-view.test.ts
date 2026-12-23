@@ -73,18 +73,21 @@ describe('the card on Choose a mode', () => {
   });
   it('third: points to the name above, and the bar towards them (W7)', () => {
     const view = card(answer(BOARD), standing());
-    expect(view).toMatchObject({ state: 'ranked', title: "YOU'RE 3RD", line: '14 pts to Riya · 251 this week', crowns: 2 });
+    expect(view).toMatchObject({ state: 'ranked', title: "YOU'RE 3RD", line: '251 pts this week · 14 pts to Riya', crowns: 2, ahead: 2 });
     expect(view.progress).toBeCloseTo(251 / 265);
     expect(view.podium.map(p => p.name)).toEqual(['Kabir', 'Riya', 'You']);
   });
   it('first: clear of second, and alone on it a race still to be made (W5)', () => {
-    expect(card(answer(BOARD), standing({ place: 1, points: 300, behind: null }), 'h1').line).toBe('35 pts clear of Riya · 300 this week');
+    expect(card(answer(BOARD), standing({ place: 1, points: 300, behind: null }), 'h1').line).toBe('300 pts this week · 35 clear of Riya');
     const alone = card(answer([row(1, 'You', 42)], { last: null }), standing({ place: 1, points: 42 }), 'h1');
     expect(alone).toMatchObject({ title: "YOU'RE 1ST", line: '42 pts so far. 3 batters make it a race.', fresh: true, progress: 1 });
   });
-  it('a past Slogger on the podium wears the crown', () => {
-    const view = card(answer([row(1, 'Kabir', 300, { crowns: 1 }), row(2, 'Riya', 200)]), standing({ place: 2, behind: 100, points: 200 }), 'h2');
-    expect(view.podium.map(p => p.crowned)).toEqual([true, false]);
+  it('only the reigning Slogger wears the crown on the podium, wherever they stand', () => {
+    const rows = [row(1, 'Kabir', 300, { crowns: 3 }), row(2, 'Riya', 200, { handle: 'hw', crowns: 1 })];
+    const crowned = (a: WeekAnswer) => card(a, standing({ place: 2, behind: 100, points: 200 }), 'hw').podium.map(p => p.crowned);
+    expect(crowned(answer(rows))).toEqual([false, true]);
+    expect(crowned(answer(rows, { last: null }))).toEqual([false, false]);
+    expect(crowned(answer(rows, { last: result(null) }))).toEqual([false, false]);
   });
 });
 

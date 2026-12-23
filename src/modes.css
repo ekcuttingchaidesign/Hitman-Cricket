@@ -1,0 +1,205 @@
+/*
+  Choose a mode (Figma "Weekly Leaderboard", 1702:15180; ModeSelect.ts): one
+  mode at a time across the head of the screen, the five tiles under it, the
+  week's card, Rivals, My profile and the Dressing Room. Sizes in --u, the
+  402-wide phone's pixel; the words are the page's own faces.
+*/
+.modal-overlay.ms-screen{--night:#091221;display:block;padding:0;overflow:hidden;background:var(--night);font-family:var(--f-ui);color:var(--c-text)}
+.ms-content{
+  position:relative;display:flex;flex-direction:column;gap:calc(var(--u) * 12);height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 calc(var(--u) * 16) calc(var(--u) * 34)
+}
+.ms-content>*{flex-shrink:0}
+.ms-screen button{-webkit-tap-highlight-color:transparent}
+.ms-screen .key-slot{margin:0}
+
+/* ── The mode in front ────────────────────────────────────────────────────
+   Drawn on a stage 350 high whose top 42 are a phone's status bar: the stage
+   stands on the foot of the strip, so a browser with no status bar to clear
+   takes that much off the top and nothing else moves. */
+.ms-hero{position:relative;margin:0 calc(var(--u) * -16) calc(var(--u) * 10)}
+.mh-rail{
+  position:relative;display:flex;height:calc(var(--top-gap) + var(--u) * 308);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;scrollbar-width:none
+}
+.mh-rail::-webkit-scrollbar{display:none}
+.mh{position:relative;flex:0 0 100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:var(--night)}
+.mh.hidden{display:none}
+.mh-stage{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u) * 350);overflow:hidden;background:var(--field)}
+.mh-picture{position:absolute;right:calc(var(--u) * var(--r));top:calc(var(--u) * var(--t));width:calc(var(--u) * var(--w));height:calc(var(--u) * var(--h));pointer-events:none}
+.mh-picture img{display:block;width:100%;height:100%;object-fit:cover}
+/* The picture's left edge let into the ground it stands on, and its top into the sky. */
+.mh-picture::after{content:'';position:absolute;inset:-1px;background:var(--edge)}
+/* The night over it all: down from the bar at the top, up from the tiles, and in from the left under the words. */
+.mh-stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:var(--light)}
+.mh.is-blast,.mh.is-marathon,.mh.is-survival{
+  --edge:linear-gradient(90deg,var(--g) 0%,color-mix(in srgb,var(--g) 80%,transparent) 4.5%,color-mix(in srgb,var(--g) 7%,transparent) 21.5%,transparent 31%),linear-gradient(180deg,var(--sky) 0%,transparent 3.4%);
+  --field:linear-gradient(90deg,var(--g) 0 41%,var(--sky) 56% 100%);
+  --light:linear-gradient(180deg,#091221 0%,#091221f7 8.9%,#091221cf 17%,#09122170 23.5%,#0912210d 29.3%,#09122100 35%,#09122100 81%,#0912213b 91%,#091221f4 98.1%,#091221 100%),
+    linear-gradient(90deg,#061226c4 0%,#07132899 34%,#06142b73 42.5%,#06142b00 55%)
+}
+.mh.is-super10,.mh.is-knockout{
+  --edge:linear-gradient(90deg,var(--g) 0%,color-mix(in srgb,var(--g) 85%,transparent) 15%,transparent 39%);
+  --field:var(--g);
+  --light:linear-gradient(180deg,#091221 0%,#091221d1 12%,#091221c2 14%,#09122100 40%,#09122100 68%,#091221ad 90%,#091221 100%),
+    linear-gradient(90deg,#061226c7 0%,#07132899 32%,#07132800 65%)
+}
+.is-blast{--g:#123867;--sky:#318cf5;--ledge-a:#ff764b;--ledge-b:#c74821;--face:#ffc2af;--tint:13 50 107}
+.is-super10{--g:#22134d;--ledge-a:#c7fa38;--ledge-b:#76ad0d;--face:#e1ffa0;--tint:34 20 69}
+.is-marathon{--g:#0b364e;--sky:#388ce6;--ledge-a:#37c979;--ledge-b:#147a58;--face:#b9f2d5;--tint:8 69 50}
+.is-knockout{--g:#4e101d;--ledge-a:#ff5144;--ledge-b:#b8171e;--face:#ffb1a5;--tint:85 16 27}
+.is-survival{--g:#18355e;--sky:#458cfc;--ledge-a:#ff475d;--ledge-b:#ba1131;--face:#ffb9c2;--tint:95 17 39}
+.mh.is-blast{--r:0;--t:66;--w:235;--h:293.6}
+.mh.is-super10{--r:-39;--t:-54;--w:323;--h:404}
+.mh.is-marathon{--r:0;--t:88;--w:245;--h:306.1}
+.mh.is-knockout{--r:-64;--t:6;--w:374;--h:561}
+.mh.is-survival{--r:0;--t:58;--w:239;--h:298.6}
+
+.mh-words{position:absolute;z-index:1;left:calc(var(--u) * 20);top:calc(var(--u) * 105);bottom:0;pointer-events:none}
+.mh-tags{display:flex;gap:calc(var(--u) * 6);height:calc(var(--u) * 20)}
+.mh-tag{display:flex;align-items:center;padding:0 calc(var(--u) * 8);border-radius:6px;background:#fff;color:#121b2d;font:800 calc(var(--u) * 10)/1 var(--f-ui);letter-spacing:.09em;white-space:nowrap}
+.mh-tag.is-beta{border:1px solid #ffffff8c;background:#0c0809a6;color:#fff}
+.mh-logo{position:absolute;left:calc(var(--u) * -4);top:calc(var(--u) * 22);width:calc(var(--u) * 168);height:auto}
+.is-super10 .mh-logo{top:calc(var(--u) * 24);width:calc(var(--u) * 172)}
+.is-knockout .mh-logo{top:calc(var(--u) * 21);width:calc(var(--u) * 146)}
+.is-marathon .mh-logo,.is-survival .mh-logo{top:calc(var(--u) * 20);width:calc(var(--u) * 164)}
+.mh-about{position:absolute;left:0;top:calc(var(--u) * 113);margin:0;color:#fff;font:600 calc(var(--u) * 14)/calc(var(--u) * 19) var(--f-ui);white-space:nowrap}
+.mh-about span{display:block}
+.mh-about:has(span+span){top:calc(var(--u) * 106);line-height:calc(var(--u) * 16)}
+.mh-stat{position:absolute;left:0;top:calc(var(--u) * 138);display:flex;align-items:center;gap:calc(var(--u) * 7);color:#dbe8f9;font:500 calc(var(--u) * 12)/calc(var(--u) * 16) var(--f-ui);white-space:nowrap}
+.mh-stat i{width:calc(var(--u) * 6);height:calc(var(--u) * 6);border-radius:50%;background:#b9cfeb}
+/* PLAY: a white face warming to the mode's colour, on a ledge of it. */
+.mh-play{
+  position:absolute;left:0;top:calc(var(--u) * 164);display:block;box-sizing:border-box;width:calc(var(--u) * 152);height:calc(var(--u) * 54);margin:0;
+  padding:calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 10);border:0;border-radius:14px;background:linear-gradient(180deg,var(--ledge-a),var(--ledge-b));
+  box-shadow:0 6px 16px #00000059;cursor:pointer;pointer-events:auto
+}
+.mh-play span{display:flex;align-items:center;justify-content:center;height:100%;border-radius:12px;background:linear-gradient(180deg,#fff 50%,var(--face));color:#152b3c;
+  font:400 calc(var(--u) * 22)/1 var(--f-display);letter-spacing:.08em;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.mh-play:active{padding-top:calc(var(--u) * 7);padding-bottom:calc(var(--u) * 5)}
+
+/* A tile's mode arriving: the picture in from its side, the logo landing, the words after it. */
+@media (prefers-reduced-motion:no-preference){
+  .mh.is-arriving .mh-picture{animation:mh-in .42s cubic-bezier(.16,.84,.3,1) both}
+  .mh.is-arriving .mh-logo{animation:mh-land .38s cubic-bezier(.2,1.3,.4,1) both;transform-origin:0 60%}
+  .mh.is-arriving :is(.mh-about,.mh-stat){animation:mh-fade .3s .08s ease-out both}
+}
+@keyframes mh-in{from{opacity:0;transform:translateX(calc(var(--u) * 26))}}
+@keyframes mh-land{from{opacity:0;transform:scale(.88)}}
+@keyframes mh-fade{from{opacity:0}}
+
+/* The bar over it: the picture takes the swipe wherever no key stands. */
+.ms-top{position:absolute;z-index:2;left:calc(var(--u) * 20);right:calc(var(--u) * 20);top:var(--top-gap);display:flex;align-items:center;gap:calc(var(--u) * 10);pointer-events:none}
+.ms-top button{pointer-events:auto}
+.ms-title{flex:1;min-width:0;margin:0;font:400 calc(var(--u) * 22)/1 var(--f-display);letter-spacing:.02em;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ms-profile{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:var(--tap);height:var(--tap);margin:0;padding:0;border:1px solid #ffffff1a;border-radius:50%;background:#1b2027;color:var(--c-text-3);cursor:pointer}
+.modes-profile-face{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%}
+.modes-profile-face .k-icon,.mr-face .k-icon{width:18px;height:18px}
+
+/* The five tiles, standing over the picture's foot. */
+.ms-tiles{position:relative;z-index:2;display:flex;gap:calc(var(--u) * 10);margin:calc(var(--u) * -6) auto 0;padding:0 calc(var(--u) * 16);max-width:calc(var(--u) * 402);box-sizing:border-box}
+.mt-tile{position:relative;flex:1 1 0;min-width:0;height:calc(var(--u) * 82);margin:0;padding:0;overflow:hidden;isolation:isolate;border:0;border-radius:13px;background:#10243d;color:#fff;cursor:pointer}
+.mt-tile.hidden{display:none}
+.mt-tile img{position:absolute;z-index:-2;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);width:calc(var(--iw) * 1%);height:auto;max-width:none}
+.mt-tile::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgb(var(--tint) / .06) 0%,rgb(var(--tint) / .04) 33%,rgb(var(--tint) / .62) 57.5%,rgb(var(--tint) / .97) 75.5%,rgb(var(--tint)) 100%),#0813252e}
+/* Its edge is laid over it, so the picture never moves as the edge thickens. */
+.mt-tile::after{content:'';position:absolute;inset:0;border:1px solid #ffffff36;border-radius:inherit}
+.mt-tile>span{position:absolute;left:0;right:0;top:75%;transform:translateY(-50%);font:600 calc(var(--u) * 11.5)/calc(var(--u) * 13) var(--f-ui);text-align:center}
+.mt-tile>span>span{display:block;white-space:nowrap}
+.mt-tile.is-super10{--x:-10.23;--y:-46.32;--iw:146.17}
+.mt-tile.is-blast{--x:-17.02;--y:-3.84;--iw:136.16}
+.mt-tile.is-marathon{--x:-15.26;--y:-7.87;--iw:130.44}
+.mt-tile.is-knockout{--x:-34.05;--y:-17.41;--iw:153.39}
+.mt-tile.is-survival{--x:-15.09;--y:-15.71;--iw:130.1}
+.mt-tile.is-on{color:#ffdf68;box-shadow:0 1px 12px #ffc33c38}
+.mt-tile.is-on::before{background:linear-gradient(180deg,rgb(var(--tint) / .06) 0%,rgb(var(--tint) / .04) 33%,rgb(var(--tint) / .62) 57.5%,rgb(var(--tint) / .97) 75.5%,rgb(var(--tint)) 100%)}
+.mt-tile.is-on::after{border:2.5px solid #ffda55}
+.mt-tile.is-on>span{font-weight:700}
+
+/* ── The week's card (W7) ─────────────────────────────────────────────── */
+.ms-week{
+  position:relative;box-sizing:border-box;height:calc(var(--u) * 158);overflow:hidden;isolation:isolate;border:1px solid #8eb5ff52;border-radius:20px;color:var(--c-text);
+  background:linear-gradient(90deg,#172949,#183662 52%,#264daa)
+}
+.ms-week-open{position:absolute;inset:0;z-index:1;margin:0;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.mw-text{position:absolute;left:calc(var(--u) * 14);top:calc(var(--u) * 12);width:calc(var(--u) * 197);display:flex;flex-direction:column;pointer-events:none}
+.mw-eyebrow{display:flex;align-items:center;gap:calc(var(--u) * 10);height:calc(var(--u) * 20);color:#ffd650;font:800 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.1em;white-space:nowrap}
+.mw-new{padding:calc(var(--u) * 3) calc(var(--u) * 6);border-radius:6px;background:var(--c-accent);color:var(--c-ink);font-style:normal;font-size:calc(var(--u) * 9)}
+.mw-crowns{display:flex;align-items:center;gap:calc(var(--u) * 4);box-sizing:border-box;height:calc(var(--u) * 20);padding:0 calc(var(--u) * 7);border-radius:7px;background:#0c1937cc;letter-spacing:0}
+.mw-crowns:empty{display:none}
+.mw-crowns img{width:calc(var(--u) * 18)}
+.mw-title{height:calc(var(--u) * 37);font:400 calc(var(--u) * 28)/calc(var(--u) * 40) var(--f-display);letter-spacing:.01em;white-space:nowrap;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ms-week.is-ranked .mw-title{font-size:calc(var(--u) * 34)}
+.ms-week.is-loading .mw-title,.ms-week.is-offline .mw-title{font-size:calc(var(--u) * 24)}
+.mw-line{color:#e3eeff;font:500 calc(var(--u) * 12)/calc(var(--u) * 15) var(--f-ui);text-wrap:balance}
+.mw-line span:not(:only-child){white-space:nowrap}
+.mw-bar{display:flex;align-items:center;gap:calc(var(--u) * 6);height:calc(var(--u) * 24);margin-top:calc(var(--u) * 1)}
+.mw-track{position:relative;flex:1;height:calc(var(--u) * 6);overflow:hidden;border-radius:3px;background:#071631b8}
+.mw-track i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--fill, 0) * 100%);border-radius:inherit;background:linear-gradient(90deg,#3c92ff,#74e7ff)}
+.mw-ahead:empty{display:none}
+.mw-ahead img{display:block;box-sizing:border-box;width:calc(var(--u) * 24);height:calc(var(--u) * 24);border:1.5px solid #ffd45e;border-radius:50%}
+.ms-week.no-bar .mw-bar{display:none}
+/* The podium stands on the foot's line, a shaft of light over each step. */
+.mw-podium{position:absolute;right:calc(var(--u) * 6);top:0;width:calc(var(--u) * 153);bottom:calc(var(--u) * 37);pointer-events:none}
+.mw-step{position:absolute;top:0;bottom:0;left:calc(var(--u) * var(--x));width:calc(var(--u) * var(--w));background:linear-gradient(180deg,#8eb5ff0a,#8eb5ff2b)}
+.mw-step.is-1{--x:50;--w:49;--top:71;--at:24;--d:42;--a:#e5343a;--b:#8e151c;--ring:#ff6166}
+.mw-step.is-2{--x:5;--w:43;--top:88;--at:49;--d:34;--a:#f7b928;--b:#b06f06;--ring:#ffd45e}
+.mw-step.is-3{--x:101;--w:43;--top:96;--at:57;--d:34;--a:#2f7bff;--b:#1a49bd;--ring:#7db0ff}
+.mw-face{position:absolute;left:50%;top:calc(var(--u) * var(--at));box-sizing:border-box;width:calc(var(--u) * var(--d));height:calc(var(--u) * var(--d));transform:translateX(-50%);border:2px solid var(--ring);border-radius:50%;background:#12264a}
+.mw-face.is-open{border:1.5px dashed #ffffff40;background:none}
+.mw-crown{position:absolute;left:50%;top:calc(var(--u) * (var(--at) - 13));width:calc(var(--u) * 22);transform:translateX(-50%)}
+.mw-plinth{position:absolute;left:0;right:0;top:calc(var(--u) * var(--top));bottom:0;display:flex;justify-content:center;padding-top:calc(var(--u) * 8);border-top:2px solid var(--ring);border-radius:4px 4px 0 0;box-sizing:border-box;
+  background:linear-gradient(180deg,var(--a),var(--b));color:#fff;font:400 calc(var(--u) * 16)/1 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.mw-step.is-1 .mw-plinth{font-size:calc(var(--u) * 20)}
+.mw-step.is-3 .mw-plinth{padding-top:calc(var(--u) * 5)}
+.mw-step.is-open .mw-plinth{border:1.5px dashed #ffffff33;border-bottom:0;background:none;color:#ffffff66}
+.mw-foot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;box-sizing:border-box;height:calc(var(--u) * 37);padding:0 calc(var(--u) * 14);border-top:1px solid #ffffff24;background:#08172d96;pointer-events:none}
+.mw-left{color:#cddef9;font:700 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.06em;white-space:nowrap}
+.ms-week.is-urgent .mw-left{color:#ff8a8a}
+.mw-all{position:relative;z-index:2;display:flex;align-items:center;gap:calc(var(--u) * 8);height:var(--tap);margin:0 0 0 auto;padding:0;border:0;background:none;color:#fff;font:700 calc(var(--u) * 11.5)/1 var(--f-ui);letter-spacing:.06em;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.mw-all .k-icon{width:calc(var(--u) * 17);height:calc(var(--u) * 17);transform:scaleX(-1)}
+
+/* ── Rivals: the whole card opens Rival Matches, the key on it starts one ── */
+.ms-rivals{position:relative;display:flex;align-items:center;gap:calc(var(--u) * 14);box-sizing:border-box;height:calc(var(--u) * 80);padding:0 calc(var(--u) * 14);border:1px solid #8eb5ff40;border-radius:19px;background:linear-gradient(180deg,#1d3655,#13243f)}
+.ms-rivals-open{position:absolute;inset:0;margin:0;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.ms-versus{position:relative;flex:none;width:calc(var(--u) * 78);height:calc(var(--u) * 42);pointer-events:none}
+.mr-face{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;width:calc(var(--u) * 42);height:calc(var(--u) * 42);border-radius:50%}
+.mr-face.is-guest{background:#2a313b;color:var(--c-text-3)}
+.mr-face.is-them{left:calc(var(--u) * 36)}
+.ms-versus b{position:absolute;left:50%;top:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(var(--u) * 22);height:calc(var(--u) * 22);transform:translate(-50%,-50%);border:2px solid #182d49;border-radius:50%;background:#ed7044;color:#121b2d;font:800 calc(var(--u) * 8.5)/1 var(--f-ui)}
+.ms-rivals-text{display:flex;flex:1;flex-direction:column;gap:calc(var(--u) * 4);min-width:0;pointer-events:none}
+.ms-rivals-name{font:400 calc(var(--u) * 23)/1 var(--f-display);letter-spacing:.02em;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ms-note,.ms-turn{overflow:hidden;color:#e3eeff;font:500 calc(var(--u) * 12)/1.3 var(--f-ui);white-space:nowrap;text-overflow:ellipsis}
+.ms-turn{font-weight:600}
+.ms-turn::before{content:'';display:inline-block;width:calc(var(--u) * 7);height:calc(var(--u) * 7);margin-right:calc(var(--u) * 7);border-radius:50%;background:#7db0ff}
+.ms-turn.is-move::before{background:#ed7044}
+.ms-turn.hidden,.ms-turn:not(.hidden)+.ms-note{display:none}
+.ms-rivals .k-cta{position:relative;flex:none}
+
+/* ── My profile, in the material of its rung, beside the Dressing Room ──── */
+.ms-doors{display:grid;grid-template-columns:125fr 233fr;gap:calc(var(--u) * 12);height:calc(var(--u) * 86)}
+.ms-stats,.ms-dressing{position:relative;box-sizing:border-box;min-width:0;height:100%;margin:0;overflow:hidden;border:1px solid #8eb5ff3d;border-radius:18px;color:var(--c-text);font-family:var(--f-ui);text-align:left;cursor:pointer}
+.ms-stats{display:flex;flex-direction:column;align-items:flex-start;padding:calc(var(--u) * 11) calc(var(--u) * 13) 0;background:linear-gradient(180deg,#1b3553,#112139)}
+.ms-stats-name{color:var(--say,#d2e1f5);font:700 calc(var(--u) * 11)/1.1 var(--f-ui);letter-spacing:.06em}
+.ms-stats b{margin-top:calc(var(--u) * 4);font:400 calc(var(--u) * 28)/calc(var(--u) * 24) var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ms-stats i{display:flex;align-items:center;height:calc(var(--u) * 20);margin-top:calc(var(--u) * 4);padding:0 calc(var(--u) * 9);border-radius:6px;background:#30527e;color:#e0edff;font:700 calc(var(--u) * 10)/1 var(--f-ui);letter-spacing:.06em;white-space:nowrap}
+.ms-stats.tier-emerging{--say:#5a3218;border-color:#ffe2c4;background:linear-gradient(135.6deg,#e8b98c 0%,#b9784a 30%,#f0c79e 55%,#9a5a2f 100%);color:#2a1608}
+.ms-stats.tier-emerging i{padding:0 calc(var(--u) * 6);background:#2a1608d9;color:#f0c79e;font-size:calc(var(--u) * 9);letter-spacing:.02em}
+.ms-stats.tier-star{border-color:#c9d1d9;background:linear-gradient(135.6deg,#3a3f46 0%,#1b1e22 55%,#0b0c0e 100%)}
+.ms-stats.tier-star i{background:#ffffff1f;color:#e7ecf1}
+.ms-stats.tier-hitman{--say:#d9c79a;border-color:var(--c-gold);background:linear-gradient(135.6deg,#2a2416 0%,#0d0b07 60%,#050505 100%)}
+.ms-stats.tier-hitman i{background:#f5b83d2e;color:var(--c-gold)}
+
+.ms-dressing{display:block;padding:calc(var(--u) * 15) calc(var(--u) * 13) 0;border-color:#8eb5ff47;background:#09172e;isolation:isolate}
+.ms-dressing>img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 50%}
+.ms-dressing::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#09172efc 0%,#0c1d37db 42%,#0c162a1a 75%)}
+.ms-dressing-name,.ms-dressing-line{display:block;white-space:nowrap}
+.ms-dressing-name{font:400 calc(var(--u) * 18)/calc(var(--u) * 22) var(--f-display);letter-spacing:.01em;font-optical-sizing:none;font-variation-settings:'opsz' 6}
+.ms-dressing-line{margin-top:calc(var(--u) * 3);color:#e1eeff;font:500 calc(var(--u) * 12)/calc(var(--u) * 16) var(--f-ui)}
+.ms-dressing-bar{display:block;width:calc(var(--u) * 104);height:calc(var(--u) * 4);margin-top:calc(var(--u) * 8);overflow:hidden;border-radius:2px;background:#ffffff3d}
+.ms-dressing-bar i{display:block;width:calc(var(--fill, 0) * 100%);height:100%;border-radius:inherit;background:#ffd650}
+/* NEW until the room has been opened and nothing waits in it. */
+.ms-tag{position:absolute;right:calc(var(--u) * 10);top:calc(var(--u) * 10);padding:calc(var(--u) * 4) calc(var(--u) * 7);border-radius:6px;background:var(--c-accent);color:#0b0f14;font:800 calc(var(--u) * 9)/1 var(--f-ui);letter-spacing:.09em}
+.ms-dressing.is-visited .ms-tag{display:none}
+
+.ms-screen :is(.mt-tile,.ms-week-open,.ms-rivals-open,.ms-stats,.ms-dressing,.mh-play,.mw-all):focus-visible{outline:2px solid #ffda55;outline-offset:2px}
