@@ -2,7 +2,7 @@
  * The heritage kits' all-over patterns (`HERITAGE_KITS` in
  * `src/game/heritage-kits.ts`), painted by `paintKitPrint` under everything
  * else on the shirt. Each is one idea drawn round the whole shirt and down
- * both sleeves: scales climbing from a hem, a street's wavy paving, shadow ribs, a mill's gingham, a
+ * both sleeves: scales climbing from a hem, a street's wavy paving, shadow ribs, a knitted rib, a
  * cut across stripes, powder off the shoulders, strings struck, a tailor's
  * check.
  * Drawn from a seed of their own, so a kit is the same every time.
@@ -16,7 +16,7 @@ export type HeritagePattern =
   | { kind: 'mail'; scale: string; line: string; pop: string; side: string; pipe: string }
   | { kind: 'ribs'; dark: string }
   | { kind: 'paving'; stripe: string; edge: string }
-  | { kind: 'gingham'; dark: string; cross: string }
+  | { kind: 'knit'; dark: string }
   | { kind: 'cut'; stripe: string; blade: string }
   | { kind: 'powder'; sleeve: string; grain: string; dark: string }
   | { kind: 'strings'; line: string; glow: string }
@@ -75,15 +75,10 @@ function sides(ctx: Ctx, across: number, tall: number, colour: string, pipe: str
   for (const x of [across / 4, across * 3 / 4]) for (const [w, c] of [[.037, pipe], [.026, colour]] as const) shape(ctx, [[x - w, -.02], [x + w, -.02], [x + w, tall], [x - w, tall]], c);
 }
 
-/** Gingham: equal bands of shadow both ways, a deeper square where they cross. */
-function gingham(ctx: Ctx, across: number, tall: number, count: number, dark: string, cross: string) {
-  const step = across / count, half = step / 2;
-  const square = (x0: number, y0: number, x1: number, y1: number, colour: string) => shape(ctx, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], colour);
-  for (let i = 0; i < count; i++) square(i * step, -.02, i * step + half, tall + .02, dark);
-  for (let j = 0; j * step < tall + step; j++) {
-    square(-.02, j * step, across + .02, j * step + half, dark);
-    for (let i = 0; i < count; i++) square(i * step, j * step, i * step + half, j * step + half, cross);
-  }
+/** A knitted rib all over: fine shadow lines close together, felt more than seen. */
+function knit(ctx: Ctx, across: number, tall: number, count: number, dark: string) {
+  const step = across / count;
+  for (let i = 0; i < count; i++) shape(ctx, [[i * step, -.02], [(i + .4) * step, -.02], [(i + .4) * step, tall + .02], [i * step, tall + .02]], dark);
 }
 
 /** Small scales in rows over a cuff, a shade off its own colour. */
@@ -174,7 +169,7 @@ export function paintHeritage(ctx: Ctx, p: HeritagePattern, part: 'torso' | 'sle
     // The body alone: the sleeves have their cuffs.
     case 'mail': if (body) { mail(ctx, across, 24, .165, p.scale, p.line, p.pop); sides(ctx, across, tall, p.side, p.pipe); } break;
     case 'paving': paving(ctx, across, tall, body ? 8 : 4, p.stripe, p.edge, !body); break;
-    case 'gingham': gingham(ctx, across, tall, body ? 26 : 12, p.dark, p.cross); break;
+    case 'knit': knit(ctx, across, tall, body ? 72 : 34, p.dark); break;
     case 'cut': cut(ctx, across, tall, body ? 14 : 6, p.stripe, p.blade, body ? .015 : -.4, body ? .19 : -.4); break;
     case 'powder':
       if (body) grains(ctx, across, tall, 44, p.dark, y => .52 * Math.max(0, 1 - y / .3));

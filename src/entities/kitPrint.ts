@@ -63,18 +63,22 @@ export interface Mark {
   thick?: number; from?: number; sweep?: number; points?: number;
 }
 
+/** One band over a shoulder: how far it reaches either side of the shoulder's line, and its colour. */
+export interface ShoulderBand { to: number; colour: string }
+const MOST_BANDS = 6;
+
 export interface KitPrint {
   /** Across the chest and across the back. */
   chest: Mark[];
   back: Mark[];
   /** The colour of the number on the back, where a number is worn (`paintKitPrint`'s `number`). */
   number?: string;
-  /** The V of the collar: its colour, and a thinner line inside it. */
-  collar?: { colour: string; inner?: string };
-  /** A band round each sleeve's hem, with a thin line above it: just inside it, or as a `cuff` to the sleeve's very end, with small `scales` over it in a colour of their own. */
-  hem?: { colour: string; line?: string; scales?: string; cuff?: boolean };
-  /** A band over each shoulder, from the collar to the top of the sleeve, its colour. Drawn by the shader down the shoulder's own line (`kitShoulder`), since the texture is left out of the ring where the sleeve joins and would break it there. */
-  shoulder?: string;
+  /** The V of the collar: its colour, a thinner line inside it, and lines round its outside edge, the nearest first. */
+  collar?: { colour: string; inner?: string; edges?: string[] };
+  /** A band round each sleeve's hem, with a thin line above it: just inside it, or as a `cuff` to the sleeve's very end, with small `scales` over it in a colour of their own, or a cuff's `ring` round its middle and `tip` at its end. */
+  hem?: { colour: string; line?: string; scales?: string; cuff?: boolean; ring?: string; tip?: string };
+  /** A band over each shoulder, from the collar to the top of the sleeve, its colour; or several, one inside the other, each to a half-width of its own (in steps round the ring, three at the most, the inmost first), run on down to the cuff. Drawn by the shader down the shoulder's own line (`kitShoulder`), since the texture is left out of the ring where the sleeve joins and would break it there. */
+  shoulder?: string | ShoulderBand[];
   /** On the outside of each sleeve, above the hem: x across the sleeve from its outside, y up from the hem. */
   sleeve?: Mark[];
   /** Down the outside of each trouser leg: y down from the hip. */
@@ -681,6 +685,8 @@ export function paintKitPrint(print: KitPrint, shirt: HTMLCanvasElement, trouser
       f.beginPath(); f.moveTo(-.07, top); f.lineTo(0, top - drop); f.lineTo(.07, top);
       f.lineWidth = width; f.strokeStyle = colour; f.lineJoin = 'miter'; f.stroke();
     };
+    const edges = print.collar!.edges ?? [];
+    for (let i = edges.length; i > 0; i--) v(.03 + i * .014, edges[i - 1], .1);
     v(.03, print.collar!.colour, .1);
     if (print.collar!.inner) v(.01, print.collar!.inner, .084);
   });
@@ -751,6 +757,8 @@ export function paintKitPrint(print: KitPrint, shirt: HTMLCanvasElement, trouser
     const top = down(print.hem.cuff ? SLEEVE_END : HEM - .006), deep = (print.hem.cuff ? SLEEVE_END - HEM + .045 : .05) * H;
     s.fillStyle = print.hem.colour; s.fillRect(sx, top, sw, deep);
     if (print.hem.scales) scales(s, sx, top, sw, deep, print.hem.scales, 5);
+    if (print.hem.ring) { s.fillStyle = print.hem.ring; s.fillRect(sx, down(HEM + .004), sw, .014 * H); }
+    if (print.hem.tip) { s.fillStyle = print.hem.tip; s.fillRect(sx, down(SLEEVE_END), sw, (SLEEVE_END - HEM - .024) * H); }
     if (print.hem.line) { s.fillStyle = print.hem.line; s.fillRect(sx, down(HEM - .07), sw, .012 * H); }
   }
   if (print.sleeve) {
@@ -808,15 +816,20 @@ export interface PrintUniforms {
   uKitPrintOn: { value: number };
   uKitSplit: { value: number };
   uKitGutter: { value: number };
-  /** The band over the shoulders (`KitPrint.shoulder`): its colour, and 1 where there is one. */
-  uKitShoulder: { value: THREE.Vector4 };
+  /** The bands over the shoulders (`KitPrint.shoulder`), the inmost first: each one's colour and how far it reaches, nought where there is none; and how far down the sleeve they run. */
+  uKitShoulder: { value: THREE.Vector4[] };
+  uKitShoulderEnd: { value: number };
 }
 
 /** Sets a shirt's shoulder band from its print, or takes it off. */
 export function setShoulder(uniforms: PrintUniforms, print: KitPrint | null) {
-  if (!print?.shoulder) { uniforms.uKitShoulder.value.w = 0; return; }
-  const c = new THREE.Color(print.shoulder);
-  uniforms.uKitShoulder.value.set(c.r, c.g, c.b, 1);
+  const shoulder = print?.shoulder, bands = typeof shoulder === 'string' ? [{ to: .95, colour: shoulder }] : shoulder ?? [];
+  uniforms.uKitShoulder.value.forEach((v, i) => {
+    const c = new THREE.Color(bands[i]?.colour ?? '#000000');
+    v.set(c.r, c.g, c.b, bands[i]?.to ?? 0);
+  });
+  // A single band stops at the top of the sleeve; several run on to the cuff.
+  uniforms.uKitShoulderEnd.value = typeof shoulder === 'string' ? 8.4 : 11.1;
 }
 
 /**
@@ -826,14 +839,14 @@ export function setShoulder(uniforms: PrintUniforms, print: KitPrint | null) {
  * glows in its own colour (`kitsUnderLights`), and so does each bolt in its.
  */
 export function printable(material: THREE.MeshStandardMaterial, split: number): PrintUniforms {
-  const uniforms: PrintUniforms = { uKitPrint: { value: null }, uKitPrintOn: { value: 0 }, uKitSplit: { value: split }, uKitGutter: { value: split < 1 ? GUTTER : 0 }, uKitShoulder: { value: new THREE.Vector4() } };
+  const uniforms: PrintUniforms = { uKitPrint: { value: null }, uKitPrintOn: { value: 0 }, uKitSplit: { value: split }, uKitGutter: { value: split < 1 ? GUTTER : 0 }, uKitShoulder: { value: Array.from({ length: MOST_BANDS }, () => new THREE.Vector4()) }, uKitShoulderEnd: { value: 8.4 } };
   const before = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = `attribute vec4 kitPrint;\nattribute vec2 kitShoulder;\nvarying vec4 vKitPrint;\nvarying vec2 vKitShoulder;\n${shader.vertexShader}`
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKitPrint = kitPrint; vKitShoulder = kitShoulder;');
-    shader.fragmentShader = `uniform sampler2D uKitPrint;\nuniform float uKitPrintOn;\nuniform float uKitSplit;\nuniform float uKitGutter;\nuniform vec4 uKitShoulder;\nvarying vec4 vKitPrint;\nvarying vec2 vKitShoulder;\n${shader.fragmentShader}`
+    shader.fragmentShader = `uniform sampler2D uKitPrint;\nuniform float uKitPrintOn;\nuniform float uKitSplit;\nuniform float uKitGutter;\nuniform vec4 uKitShoulder[${MOST_BANDS}];\nuniform float uKitShoulderEnd;\nvarying vec4 vKitPrint;\nvarying vec2 vKitShoulder;\n${shader.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
   float kitInk = 0.; vec3 kitColour = vec3(0.);
   // The first ring of each sleeve is laid from the torso's armhole to the
@@ -863,12 +876,17 @@ export function printable(material: THREE.MeshStandardMaterial, split: number): 
     kitInk = ink.a; kitColour = ink.rgb;
     diffuseColor.rgb = mix(diffuseColor.rgb, ink.rgb, ink.a);
   }
-  if (uKitPrintOn > .5 && uKitShoulder.w > .5) {
+  if (uKitPrintOn > .5 && uKitShoulder[0].w > 0.) {
     // The shoulder's band: near its line, and between the collar and a little way down the sleeve.
     float side = fwidth(vKitShoulder.x) + 1e-4, along = fwidth(vKitShoulder.y) + 1e-4;
-    float band = (1. - smoothstep(.95 - side, .95 + side, vKitShoulder.x)) * smoothstep(.9 - along, .9 + along, vKitShoulder.y) * (1. - smoothstep(8.4 - along, 8.4 + along, vKitShoulder.y));
-    diffuseColor.rgb = mix(diffuseColor.rgb, uKitShoulder.rgb, band);
-    kitColour = mix(kitColour, uKitShoulder.rgb, band); kitInk = max(kitInk, band);
+    float run = smoothstep(.9 - along, .9 + along, vKitShoulder.y) * (1. - smoothstep(uKitShoulderEnd - along, uKitShoulderEnd + along, vKitShoulder.y));
+    // The widest first, each narrower one laid over it.
+    for (int i = ${MOST_BANDS - 1}; i >= 0; i--) {
+      if (uKitShoulder[i].w <= 0.) continue;
+      float band = run * (1. - smoothstep(uKitShoulder[i].w - side, uKitShoulder[i].w + side, vKitShoulder.x));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uKitShoulder[i].rgb, band);
+      kitColour = mix(kitColour, uKitShoulder[i].rgb, band); kitInk = max(kitInk, band);
+    }
   }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   if (kitInk > 0.) {

@@ -1443,22 +1443,24 @@ in whites, as before.
 
 Eight kits in the colours of football's old houses (`HERITAGE_KITS` in
 `src/game/heritage-kits.ts`, 23 December 2026), the names the owner's picks:
-His Majesty, La Rambla, Checkmate (Red Rain, then Power Loom, both turned
-down; Checkmate is a suggestion), Vendetta, Oktober, Gunpowder, Heavy Metal
+His Majesty, La Rambla, Late Show (a suggestion so far; the owner turned
+down Power Loom), Vendetta, Oktober, Gunpowder, Heavy Metal
 and Blue Blood. Nothing in the game wears one yet; they are looked at on
 `heritage-kits.html` (`src/heritage-preview.ts`, built into one file by
 `scripts/heritage-artifact.mjs`, the claude.ai artifact "Heritage kits"). Each
 is a print with one all-over pattern of its own (`heritage` on `KitPrint`,
 drawn by `src/entities/heritagePrint.ts`). No crest, sponsor, maker's stripes,
 club's name or club's nickname goes on one or in anything a player reads. His
-Majesty, Checkmate and Oktober follow shirts the owner sent, for their cloth
+Majesty, Late Show and Oktober follow shirts the owner sent, for their cloth
 and colours alone. The band over a shoulder (`shoulder`) is one, never a
-maker's three, and is drawn by the shader down the shoulder's own line
+maker's three (Late Show's is one broad black band edged in white and red,
+run down to the cuff: a list of bands, one inside the other), and is drawn by the shader down the shoulder's own line
 (`kitShoulder` in `ConnectedJersey.ts`): the texture is left out of the ring
 where a sleeve joins, and a band painted on it broke there. Not to be built
 again: the trouser legs coloured as socks from the knee down (they
 showed as torn triangles round the pads), and scattered grains on Gunpowder's
-white sleeves (they read as blood; it is staggered dots now).
+white sleeves (they read as blood; it is staggered dots now), and red gingham on the shirt
+that is now Late Show (the owner was not satisfied with it).
 
 ## The Diwali kits: free for a week
 

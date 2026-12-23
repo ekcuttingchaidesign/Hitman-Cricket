@@ -36,9 +36,14 @@ export const HERITAGE_KITS: readonly HeritageKit[] = [
     print: print({ kind: 'paving', stripe: '#A3143F', edge: '#F3C531' }, { number: '#F9D24A', numberEdge: '#0C2257', collar: { colour: '#F3C531', inner: '#A3143F' }, hem: { colour: '#F3C531', cuff: true, line: '#A3143F' }, leg: piped('#A3143F', '#F3C531') }),
   },
   {
-    id: 'loom', name: 'Checkmate', line: 'Red check from collar to cuff, with a black collar and a black helmet.',
-    shirt: '#DB2A23', helmet: INK, trousers: '#F6F3EC', trim: INK, number: WHITE, glow: '#FF5A5A', guard: 'sterling', back: '7',
-    print: print({ kind: 'gingham', dark: '#B51F1B', cross: '#8A1513' }, { number: WHITE, numberEdge: INK, collar: { colour: INK }, leg: piped('#DB2A23', INK) }),
+    id: 'late', name: 'Late Show', line: 'Plain red, with a black band down each arm, a white collar and white cuffs tipped in black.',
+    shirt: '#CF1020', helmet: INK, trousers: '#F6F3EC', trim: WHITE, number: WHITE, glow: '#FF5A5A', guard: 'sterling', back: '7',
+    print: print({ kind: 'knit', dark: '#C60E1E' }, {
+      chest: [{ shape: 'bar', x: 0, y: .39, w: .042, h: .13, lean: 0, colour: WHITE }, { shape: 'bar', x: 0, y: .39, w: .03, h: .124, lean: 0, colour: INK }],
+      number: WHITE, numberEdge: INK, collar: { colour: WHITE, edges: ['#CF1020', INK] }, hem: { colour: WHITE, cuff: true, ring: '#CF1020', tip: INK },
+      shoulder: [{ to: 1.2, colour: INK }, { to: 1.45, colour: WHITE }, { to: 1.85, colour: '#CF1020' }, { to: 2.1, colour: WHITE }],
+      leg: [bar(0, .085, '#CF1020'), bar(0, .055, INK)],
+    }),
   },
   {
     id: 'vendetta', name: 'Vendetta', line: 'Red and black stripes, sliced across by one clean cut and slipped out of line.',
