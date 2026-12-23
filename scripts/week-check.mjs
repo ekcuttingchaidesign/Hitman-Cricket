@@ -150,6 +150,8 @@ if (runs('week')) {
   // A real ball can slip in between two written ones, so the runs are 150 and something: 85 points whatever they are.
   check(end.includes('+112') && /15\d runs/.test(end) && end.includes('+85') && end.includes('New best'), 'the end card’s widget: what the week went up by, part by part', end);
   check(/#\d THIS WEEK/.test(end) && end.includes('▲ UP'), 'and the place this week with how far it moved', end);
+  const gone = (await text(page, '#week-end .ew-passed')).replace(/\s+/g, ' ').trim();
+  check(/^(Surpassed \S+( and \d+ more)?|Took #1 from \S+)$/.test(gone) && await page.locator('#week-end .ew-passed .board-kit').count() >= 1, 'and who it went past, with their faces', gone);
   check(await page.locator('#week-end .ew-box.is-fresh').count() === 1 && await page.locator('#week-end .ew-box.is-open').count() === 3, 'the five boxes: the new one gold, three places to fill');
   check(!(await page.locator('#week-chip').isVisible()), 'the chip goes with the innings');
   await page.locator('#week-end').scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
@@ -363,6 +365,11 @@ if (runs('bell')) {
       check(rows.length === 2 && rows.join(' ').includes(words), `?weekbell=1: ${words}`, rows.join(' | '));
       await page.screenshot({ path: `${SHOTS}/15d-weekbell-${at}.png` });
     }
+    await page.evaluate(() => { document.getElementById('notices-back').click(); document.querySelectorAll('.weekend-preview button')[4].click(); });
+    await page.waitForTimeout(400);
+    const went = (await text(page, '.ew-passed')).replace(/\s+/g, ' ').trim();
+    check(went === 'Surpassed Kabir and 2 more', 'and what the one going past sees', went);
+    await page.screenshot({ path: `${SHOTS}/15e-went-past.png` });
     check(!errors.length, 'no page errors', errors.join(' | '));
     await context.close();
   }

@@ -110,6 +110,17 @@ describe('who went past whom, in the store', () => {
     await bat(store, 0, 180, NOON + 2 * DAY_MS);
     expect((await told(store, 2, NOON + 2 * DAY_MS))?.at).toBe(NOON + DAY_MS);
   });
+  it('and tells the player who did it whom, for the end card', async () => {
+    const store = memoryWeek();
+    expect((await bat(store, 0, 82, NOON))?.passed).toBeNull();
+    for (let i = 1; i < 5; i++) await bat(store, i, 82 + i * 20, NOON + i);
+    const post = await bat(store, 0, 180, NOON + DAY_MS);
+    expect(post).toMatchObject({ place: 1, was: 5, passed: { count: 4 } });
+    expect(post?.passed?.players[0]).toMatchObject({ handle: handleOf(ids[4]), name: 'P4' });
+    expect(post?.passed?.players).toHaveLength(3);
+    expect(JSON.stringify(post)).not.toMatch(/player\d/);
+    expect((await bat(store, 0, 60, NOON + DAY_MS + 1))?.passed).toBeNull();
+  });
   it('says nothing of a player off the board, of somebody taken off it, or of a week that is over', async () => {
     const store = memoryWeek();
     await bat(store, 0, 82, NOON);

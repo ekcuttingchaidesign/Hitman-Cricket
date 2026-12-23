@@ -100,6 +100,10 @@ img.wk-crown{display:block;width:calc(var(--u) * 14);height:auto;margin:0;flex:n
 .ew-place small{font:700 calc(var(--u) * 9)/1 var(--f-ui);letter-spacing:.06em;color:#ffffff8c;white-space:nowrap}
 .ew-place em{font-style:normal}
 .ew-place em.is-up,.ew-place em.is-new{color:#3ddc84}
+.ew-passed{display:flex;align-items:center;gap:calc(var(--u) * 8);margin-top:calc(var(--u) * 5);padding-top:calc(var(--u) * 10);border-top:1px solid #ffffff1a;font:500 calc(var(--u) * 13)/1.2 var(--f-ui);color:#ffffffb3}
+.ew-passed .rh-faces .board-kit{display:block;width:calc(var(--u) * 24);height:calc(var(--u) * 24)}
+.ew-passed-say{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ew-passed b{color:#fff;font-weight:800}
 .ew-wait{display:flex;flex-direction:column;gap:calc(var(--u) * 8);padding:calc(var(--u) * 10) 0 0 calc(var(--u) * 170)}
 .ew-wait i{display:block;height:calc(var(--u) * 7);border-radius:4px;background:#ffffff14;animation:ew-shim 1.2s ease-in-out infinite alternate}
 .ew-wait i:nth-child(2){width:70%}.ew-wait i:nth-child(3){width:40%}

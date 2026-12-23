@@ -47,6 +47,8 @@ export interface WeekStore {
 export const WEEK_TTL_SECONDS = 35 * 86_400;
 /** The most players one innings notes having gone past: the nearest under its new place. */
 export const PASS_NOTED = 25;
+/** And how many of them the end card names. */
+export const PASS_NAMED = 3;
 /** The board's length. */
 export const WEEK_BOARD_SIZE = 50;
 /** How far back a board can be asked for. */
@@ -80,6 +82,8 @@ export interface WeekPost {
   /** What the innings did to the week, part by part. */
   gain: WeekGain;
   crown: CrownCheck;
+  /** Who this innings went past: how many, and the nearest few under the new place, by handle; null when nobody. */
+  passed?: { count: number; players: { handle: string; name: string; avatar: number }[] } | null;
 }
 
 /** A counted innings in a mode in the race, into its week. Anything else is not the race's and answers null. */
@@ -124,10 +128,16 @@ export async function recordWeekInnings(store: WeekStore, input: {
   await store.write(week, input.playerId, record, noted.meta, ranked ? packWeek(record) : null);
   const [place, of] = ranked ? await Promise.all([store.place(week, input.playerId), store.count(week)]) : [null, null];
   // Everybody between the new place and the old one has just been gone past: their Notifications say by whom. Never the reason an innings fails.
+  let passed: WeekPost['passed'] = null;
   if (place !== null && (was === null || place < was)) {
     try {
       const under = await store.slice(week, place, Math.min(PASS_NOTED, was === null ? PASS_NOTED : was - place));
-      if (under.length) await store.notePass(week, input.playerId, under.map(one => one.id), at);
+      if (under.length) {
+        const near = under.slice(0, PASS_NAMED).map(one => one.id);
+        const [records] = await Promise.all([store.many(week, near), store.notePass(week, input.playerId, under.map(one => one.id), at)]);
+        const players = records.map((raw, i) => ({ handle: handleOf(near[i]), name: cleanWeek(raw, week).name, avatar: cleanWeek(raw, week).avatar })).filter(one => one.name);
+        if (players.length) passed = { count: Math.max(players.length, (was ?? of ?? place) - place), players };
+      }
     } catch (error) { console.error('The week could not note who was passed.', error); }
   }
   const now = scoreOf(record);
@@ -147,6 +157,7 @@ export async function recordWeekInnings(store: WeekStore, input: {
     was,
     gain,
     crown: crownCheck(record, noted.meta),
+    passed,
   };
 }
 

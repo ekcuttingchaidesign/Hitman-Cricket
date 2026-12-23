@@ -1031,7 +1031,7 @@ export class Game {
     if (this.levelUpKeys) this.hud.levelUpKeys(LEVEL_UP_KEYS, (tier, mode) => this.previewLevelUp(tier, mode));
     if (this.topSpotKeys) this.hud.topSpotKeys(TOP_SPOT_KEYS, mode => this.previewTopSpot(mode));
     if (SUNDAY_ASKED) this.hud.weekOverKeys(['11:20 PM', '11:46 PM', '11:40 PM', '12:01 AM', '12:04 AM'], at => this.previewSunday(at), 'Sunday night');
-    if (WEEK_BELL_ASKED) this.hud.weekOverKeys(['SUNDAY', 'MONDAY', 'WINNER', '2ND'], at => this.previewWeekBell(at), 'the week on Notifications');
+    if (WEEK_BELL_ASKED) this.hud.weekOverKeys(['SUNDAY', 'MONDAY', 'WINNER', '2ND', 'END CARD'], at => this.previewWeekBell(at), 'the week on Notifications');
     if (this.weekOverKeys) this.hud.weekOverKeys(WEEK_OVER_KEYS.map(one => one.label), at => this.previewWeekOver(at));
     if (this.welcomeKeys) this.hud.welcomeKeys(WELCOME_KEYS, scenario => this.previewWelcome(scenario));
     if (this.dressingKeys) this.hud.dressingKeys(DRESSING_KEYS, scenario => this.previewDressing(scenario));
@@ -5951,6 +5951,16 @@ export class Game {
   /** `?weekbell=1`'s keys: the week's rows on Notifications over a made-up week, counting and remembering nothing. */
   private previewWeekBell(at: number) {
     const week = '2026-12-21', ends = weekEnd(week), before = weekBefore(week);
+    // And what the player going past somebody sees: the end card's widget, naming them.
+    if (at === 4) {
+      const now = weekStart(week) + 3 * 86_400_000, gain = gainOf(cleanWeek(null, week), { mode: 'classic', total: 128, at: now, newBest: false }).gain;
+      const rivals = [{ handle: 'kabir', name: 'Kabir', avatar: 2 }, { handle: 'riya', name: 'Riya', avatar: 1 }, { handle: 'meera', name: 'Meera', avatar: 3 }];
+      this.hud.sundayPiece({ end: endWeekView({ now, sending: false, guest: false, post: {
+        week, endsAt: ends, mode: 'classic', runs: 128, points: gain.points, kept: true, newBest: false, total: 269, gained: gain.gained, days: 2,
+        place: 3, of: 9, was: 6, gain, crown: { named: true, days: 2, career: true, can: false }, passed: { count: 3, players: rivals },
+      } })! });
+      return;
+    }
     const named = readPlayer(), you = { handle: 'you', name: named?.name ?? 'You', avatar: named?.avatar ?? 0 };
     const standing: PlayerWeek = {
       week, endsAt: ends, points: 269, innings: 257, finish: 12, best: 0, finished: 6, counted: [], today: [], days: 3, place: 3, of: 9, behind: 9,

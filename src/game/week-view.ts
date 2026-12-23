@@ -536,6 +536,8 @@ export interface EndWeekView {
   place: string | null;
   move: { text: string; tone: 'up' | 'new' | 'still' } | null;
   total: string;
+  /** Who it went past, on a line of its own: the nearest first, their faces, and how many more; null when nobody. */
+  passed: { lead: string; name: string; more: string; faces: { handle: string; name: string; avatar: number }[] } | null;
   /** A new best: the widget glows hotter. */
   hot: boolean;
 }
@@ -557,13 +559,13 @@ export interface EndWeekInput {
 export function endWeekView({ post, sending, guest, now, began, ended, zone }: EndWeekInput): EndWeekView | null {
   if (!post) {
     return sending ? {
-      state: 'sending', left: '', big: '', lines: [], note: null, boxes: [], place: null, move: null, total: '', hot: false,
+      state: 'sending', left: '', big: '', lines: [], note: null, boxes: [], place: null, move: null, total: '', passed: null, hot: false,
     } : null;
   }
   if ('held' in post) {
     return {
       state: 'held', left: '', big: '+0', lines: [{ label: `${post.runs} runs = ${pointsFor(post.mode, post.runs)}`, value: 'not counted', quiet: true }],
-      note: 'The board missed the start of this innings', boxes: [], place: null, move: null, total: '', hot: false,
+      note: 'The board missed the start of this innings', boxes: [], place: null, move: null, total: '', passed: null, hot: false,
     };
   }
   const g = post.gain;
@@ -576,7 +578,7 @@ export function endWeekView({ post, sending, guest, now, began, ended, zone }: E
     if (g.finish) lines.push({ label: 'Finished', value: String(g.finish) });
     return {
       state: 'guest', left, big: String(g.points + g.finish), lines, note: null, boxes: [], place: null, move: null,
-      total: '', hot: false,
+      total: '', passed: null, hot: false,
     };
   }
   const lines: EndWeekView['lines'] = [];
@@ -597,7 +599,17 @@ export function endWeekView({ post, sending, guest, now, began, ended, zone }: E
   return {
     state: 'named', left, big: plus(g.gained), lines, note, boxes,
     place: post.place === null ? null : `#${post.place} THIS WEEK`, move, total: turned && post.place !== null ? '' : `${post.total} PTS`, hot: g.best > 0,
+    passed: passedLine(post),
   };
+}
+
+/** Surpassed Riya and 2 more; at the top, whose place it was. */
+function passedLine({ passed, place }: WeekPost): EndWeekView['passed'] {
+  const [first] = passed?.players ?? [];
+  if (!passed || !first) return null;
+  if (place === 1) return { lead: 'Took #1 from', name: first.name, more: '', faces: [first] };
+  const more = passed.count - 1;
+  return { lead: 'Surpassed', name: first.name, more: more > 0 ? `and ${more} more` : '', faces: passed.players };
 }
 
 /** The pause card's widget (R9): what finishing banks against walking out. */

@@ -423,8 +423,10 @@ puts it away. No points last week, no screen. `?weekend=1` is a row of keys
 (WINNER, 2ND, 3RD, 4TH, 23RD) putting it up over a made-up week in the
 player's own kit, remembering nothing; `week-check` walks all five. On a short
 screen the batters and the monument are drawn in a smaller unit (`--m`) and
-the words keep their size. Still to come: a passed player's name on the end
-card (UP 1 for now).
+the words keep their size. The end card's widget names who an innings
+went past, on a line of its own under the boxes with their faces (`passed` on
+the post, the nearest three, `passedLine` in `week-view.ts`): Surpassed Kabir
+and 2 more, or Took #1 from Riya at the top; nobody passed, no line.
 
 SHARE on that screen sends a picture (section AC, `1452:7236`;
 `src/game/WeekCard.ts`, what it says `weekCard`, in `tests/week-card.test.ts`),

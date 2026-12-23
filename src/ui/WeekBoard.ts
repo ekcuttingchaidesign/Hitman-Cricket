@@ -14,7 +14,7 @@ import { avatarSrc } from '../config/board';
 import type { CoverWeekLine, EndWeekView, PauseWeekView, WeekCardView, WeekChip, WeekLateView, WeekScreenView, YourWeekView } from '../game/week-view';
 import { boardScreenMarkup, type BoardEntry, type BoardScreen } from './Board';
 import { cta, icon } from './Kit';
-import { escape } from './Leaderboard';
+import { escape, kitMarkup } from './Leaderboard';
 import { weekPodiumMarkup } from './WeekPodium';
 import artBlast from '../assets/board/art-blast.webp';
 
@@ -184,8 +184,10 @@ export function endWeekMarkup(view: EndWeekView): string {
   const boxes = view.boxes.map(b => b.points === null ? '<i class="ew-box is-open">+</i>' : `<i class="ew-box${b.fresh ? ' is-fresh' : ''}">${b.points}</i>`).join('');
   const place = view.place ? `<span class="ew-place"><b>${escape(view.place)}</b><small>${view.move ? `<em class="is-${view.move.tone}">${escape(view.move.text)}</em>${view.total ? ' · ' : ''}` : ''}${escape(view.total)}</small></span>`
     : `<span class="ew-place"><small>${escape(view.total)} THIS WEEK</small></span>`;
+  const passed = view.passed ? `<span class="ew-passed"><span class="rh-faces">${view.passed.faces.map(one => `<span data-handle="${escape(one.handle)}">${kitMarkup(one.avatar, one.name)}</span>`).join('')}</span>
+      <span class="ew-passed-say">${view.passed.lead} <b>${escape(view.passed.name)}</b>${view.passed.more ? ` ${view.passed.more}` : ''}</span></span>` : '';
   return `<div class="ew${view.hot ? ' is-hot' : ''}">${head}<span class="ew-mid">${big}<span class="ew-lines">${lines}${note}</span></span>
-    <span class="ew-foot"><span class="ew-boxes" aria-label="Your best five">${boxes}</span>${place}</span></div>`;
+    <span class="ew-foot"><span class="ew-boxes" aria-label="Your best five">${boxes}</span>${place}</span>${passed}</div>`;
 }
 
 /** The pause card's widget (R9): two boxes, what finishing banks and what walking out does. */

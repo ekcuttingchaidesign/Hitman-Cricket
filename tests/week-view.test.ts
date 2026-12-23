@@ -285,6 +285,16 @@ describe('in the game (Figma R)', () => {
     expect(guest).toMatchObject({ state: 'guest', big: '72', place: null });
     expect(guest.lines).toEqual([{ label: '128 runs', value: '70' }, { label: 'Finished', value: '2' }]);
   });
+  it('names who the innings went past, nearest first (R8)', () => {
+    const riya = { handle: 'hr', name: 'Riya', avatar: 1 }, dev = { handle: 'hd', name: 'Dev', avatar: 2 };
+    const said = (extra: Partial<WeekPost>, guest = false) => endWeekView({ post: post(extra), sending: false, guest, now: NOW })!.passed;
+    expect(said({ was: 3, passed: { count: 1, players: [riya] } })).toEqual({ lead: 'Surpassed', name: 'Riya', more: '', faces: [riya] });
+    expect(said({ passed: { count: 3, players: [riya, dev] } })).toMatchObject({ name: 'Riya', more: 'and 2 more', faces: [riya, dev] });
+    expect(said({ place: 1, passed: { count: 3, players: [riya, dev] } })).toEqual({ lead: 'Took #1 from', name: 'Riya', more: '', faces: [riya] });
+    expect(said({})).toBeNull();
+    expect(said({ passed: null })).toBeNull();
+    expect(said({ passed: { count: 1, players: [riya] } }, true)).toBeNull();
+  });
   it('the pause card: only once the innings is worth points (R9)', () => {
     expect(pauseWeekView(standing(), 'classic', 30, NOW)).toBeNull();
     expect(pauseWeekView(standing(), 'classic', 128, NOW)).toEqual({ line: '128 runs so far = 70 pts', finish: '+72' });
