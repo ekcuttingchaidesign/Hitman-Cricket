@@ -248,12 +248,13 @@ describe('a hooked ball', () => {
  */
 describe('a scooped ball', () => {
   it('goes back past him on the leg side and over him, never through him', async () => {
-    const { Batter, SCOOP_CONTACT_MS } = await import('../src/entities/Batter');
+    const { Batter } = await import('../src/entities/Batter');
+    const { SCOOP_CONTACT_MS, SCOOP_MEETS_AT } = await import('../src/entities/scoops');
     const { SHOT_ANGLES } = await import('../src/config/gameplay');
     const { Vector3 } = await import('three');
     for (const x of [-.14, 0, .14]) for (const runs of [4, 6] as const) for (const swing of [-8, 0, 8]) {
       const batter = new Batter(); batter.prepare(1); batter.update(0);
-      const origin = new Vector3(x, .54, GAME.contactZ);
+      const origin = new Vector3(x, .565, GAME.contactZ + SCOOP_MEETS_AT);
       batter.swing('SCOOP', 0, x, origin.y, origin.z);
       const flight = flightOf(outcome({ scooped: true, runs, madeBatContact: true }));
       const angle = (SHOT_ANGLES.SCOOP + swing) * Math.PI / 180;
@@ -274,12 +275,13 @@ describe('a scooped ball', () => {
     }
   });
   it('goes back over the slips from the reverse, out on the off side and clear of him', async () => {
-    const { Batter, REVERSE_CONTACT_MS } = await import('../src/entities/Batter');
+    const { Batter } = await import('../src/entities/Batter');
+    const { REVERSE_CONTACT_MS, REVERSE_MEETS_AT } = await import('../src/entities/scoops');
     const { SHOT_ANGLES, LINE_X } = await import('../src/config/gameplay');
     const { Vector3 } = await import('three');
     for (const x of [LINE_X.OFF, LINE_X.OUTSIDE_OFF]) for (const runs of [4, 6] as const) for (const swing of [-8, 0, 8]) {
       const batter = new Batter(); batter.prepare(1); batter.update(0);
-      const origin = new Vector3(x, .54, GAME.contactZ);
+      const origin = new Vector3(x, .565, GAME.contactZ + REVERSE_MEETS_AT);
       batter.swing('REVERSE_SCOOP', 0, x, origin.y, origin.z);
       const flight = flightOf(outcome({ scooped: true, runs, madeBatContact: true }));
       const angle = (SHOT_ANGLES.REVERSE_SCOOP + swing) * Math.PI / 180;

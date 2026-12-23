@@ -70,16 +70,18 @@ export class BendingLimb {
     this.faced = !!reference; if (reference) this.facing.copy(reference);
   }
   /** The surface, bent to where it was last aimed. */
-  draw() { this.update(this.aimed[0], this.aimed[1], this.aimed[2], this.faced ? this.facing : undefined); }
+  draw(roundJoint = false) { this.update(this.aimed[0], this.aimed[1], this.aimed[2], this.faced ? this.facing : undefined, roundJoint); }
 
-  update(a: THREE.Vector3, joint: THREE.Vector3, b: THREE.Vector3, reference?: THREE.Vector3) {
+  update(a: THREE.Vector3, joint: THREE.Vector3, b: THREE.Vector3, reference?: THREE.Vector3, roundJoint = false) {
     const u = this.first.subVectors(joint, a), v = this.second.subVectors(b, joint);
     const l1 = u.length(), l2 = v.length(), length = l1 + l2;
     u.multiplyScalar(1 / Math.max(l1, .00001)); v.multiplyScalar(1 / Math.max(l2, .00001));
-    // The bend is spread over enough of the arm that its inside never folds
-    // into itself: the curve's radius stays wider than the limb at the joint
-    // however far the joint is bent.
-    const bend = Math.min(.085, l1 * .3, l2 * .3);
+    // Tight elbow bends need a circular arc wider than the sleeve opening.
+    // The tangent points are radius * tan(angle / 2) from the IK joint.
+    const angle = roundJoint ? u.angleTo(v) : 0;
+    const halfTan = Math.tan(angle / 2);
+    const bend = roundJoint ? Math.min(l1, l2, Math.max(.06, .078 * halfTan)) : Math.min(.085, l1 * .3, l2 * .3);
+    const radiusOfBend = angle > .001 ? bend / halfTan : 0;
     this.binormal.crossVectors(u, reference ?? v);
     if (this.binormal.lengthSq() < .0001) {
       this.binormal.set(0, 0, 1).cross(u);
@@ -100,14 +102,29 @@ export class BendingLimb {
         this.point.copy(joint).addScaledVector(v, d - l1); this.tangent.copy(v);
       } else {
         const f = (d - l1 + bend) / Math.max(2 * bend, .00001);
-        this.point.copy(joint).addScaledVector(u, -bend * (1 - f) ** 2).addScaledVector(v, bend * f * f);
-        this.tangent.copy(u).multiplyScalar(1 - f).addScaledVector(v, f).normalize();
+        if (radiusOfBend) {
+          const c = Math.cos(f * angle), s = Math.sin(f * angle);
+          const inward = this.across.copy(v).addScaledVector(u, -u.dot(v)).normalize();
+          this.point.copy(joint).addScaledVector(u, radiusOfBend * s - bend).addScaledVector(inward, radiusOfBend * (1 - c));
+          this.tangent.copy(u).multiplyScalar(c).addScaledVector(inward, s);
+        } else {
+          this.point.copy(joint).addScaledVector(u, -bend * (1 - f) ** 2).addScaledVector(v, bend * f * f);
+          this.tangent.copy(u).multiplyScalar(1 - f).addScaledVector(v, f).normalize();
+        }
       }
       // Each ring square to its own stretch of the limb. The binormal is square
       // to the upper segment only; laid across a lower segment that bends out
       // of that plane, the ring stood at a slant and the forearm came out flat.
       const along = b0x * this.tangent.x + b0y * this.tangent.y + b0z * this.tangent.z;
       let bx = b0x - along * this.tangent.x, by = b0y - along * this.tangent.y, bz = b0z - along * this.tangent.z;
+      if (roundJoint) {
+        // Rotate the rings through the bend. Projection alone can flip the seam
+        // when the forearm points along the upper arm's binormal.
+        const shift = along / Math.max(1e-6, 1 + u.dot(this.tangent));
+        bx = b0x - shift * (u.x + this.tangent.x);
+        by = b0y - shift * (u.y + this.tangent.y);
+        bz = b0z - shift * (u.z + this.tangent.z);
+      }
       const bl = Math.sqrt(bx * bx + by * by + bz * bz) || 1; bx /= bl; by /= bl; bz /= bl;
       this.across.set(by * this.tangent.z - bz * this.tangent.y, bz * this.tangent.x - bx * this.tangent.z, bx * this.tangent.y - by * this.tangent.x).normalize();
       let radius = t < .5 ? THREE.MathUtils.lerp(this.radii[0], this.radii[1], t * 2)

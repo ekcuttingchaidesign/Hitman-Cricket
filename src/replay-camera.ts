@@ -29,6 +29,7 @@ import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, 
 import type { CameraPose } from './game/ShotReel';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
+import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from './entities/scoops';
 import type { Delivery } from './game/types';
 import type { GroundName } from './scene/grounds';
 
@@ -62,8 +63,8 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   spincut: { name: 'Cut off the spinner', family: 'spincut', shot: 'SQUARE_CUT', style: 'OFF_SPIN', line: 'OUTSIDE_OFF', kph: 90, ahead: 0, spin: 'cut' },
   spinpull: { name: 'Pull off the spinner', family: 'pull', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SPIN_PULL_MEETS_AT, spin: 'pull' },
   latecut: { name: 'Late cut', family: 'latecut', shot: 'LATE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 134, ahead: LATE_CUT_MEETS_AT },
-  scoop: { name: 'Scoop', family: 'scoop', shot: 'SCOOP', style: 'YORKER', line: 'MIDDLE', kph: 150, ahead: 0, charged: true },
-  reverse: { name: 'Reverse scoop', family: 'reverse', shot: 'REVERSE_SCOOP', style: 'YORKER', line: 'OFF', kph: 150, ahead: 0, charged: true },
+  scoop: { name: 'Scoop', family: 'scoop', shot: 'SCOOP', style: 'YORKER', line: 'MIDDLE', kph: 150, ahead: SCOOP_MEETS_AT, charged: true },
+  reverse: { name: 'Reverse scoop', family: 'reverse', shot: 'REVERSE_SCOOP', style: 'YORKER', line: 'OFF', kph: 150, ahead: REVERSE_MEETS_AT, charged: true },
   // The new straight drive along the ground, and the flick for six.
   drive: { name: 'Straight drive', family: 'drive', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: STRAIGHT_V2_MEETS_AT, grounded: true, version: 3 },
   supla: { name: 'Supla shot', family: 'supla', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: SUPLA_MEETS_AT, lofted: true, version: 1 },

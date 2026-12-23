@@ -78,10 +78,10 @@ export function strokeAt(keys: CrossKeys, t: number, finish: number, hold: numbe
  * middle of the blade misses it by at `meet`, the hands make up, in the keys
  * either side by `share`. A centimetre or two at the heights the game bowls.
  */
-export function crossMeeting(keys: CrossKeys, ball: Vector3, meet: number, share: Record<number, number>, flowing: Flowing): CrossKeys {
-  for (let pass = 0; pass < 4; pass++) {
+export function crossMeeting(keys: CrossKeys, ball: Vector3, meet: number, share: Record<number, number>, flowing: Flowing, blade = BLADE): CrossKeys {
+  for (let pass = 0; pass < 8; pass++) {
     const { grip, bat } = flowing(keys, meet);
-    const by = ball.clone().sub(new Vector3(0, -BLADE, BALL).applyQuaternion(bat!).add(new Vector3(...grip)));
+    const by = ball.clone().sub(new Vector3(0, -blade, BALL).applyQuaternion(bat!).add(new Vector3(...grip)));
     keys = keys.map(({ time, pose }) => ({ time, pose: share[time] ? { ...pose, grip: [pose.grip[0] + by.x * share[time], pose.grip[1] + by.y * share[time], pose.grip[2] + by.z * share[time]] } : pose }));
   }
   return keys;

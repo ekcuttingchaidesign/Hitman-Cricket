@@ -17,6 +17,7 @@ import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, s
 import { COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, coverTime, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
 import { PULL_CLOCK, PULL_V3_CONTACT_MS, PULL_V3_TOTAL_MS, pullKeys, pullMeeting, pullPose } from './pull';
+import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_LINE, REVERSE_TOTAL_MS, SCOOP_CONTACT_MS, SCOOP_LINE, SCOOP_TOTAL_MS, reverseKeys, reverseMeeting, reversePose, scoopClock, scoopKeys, scoopMeeting, scoopPose } from './scoops';
 import { SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_LINE, SLOG_V2_TOTAL_MS, slogKeys, slogMeeting, slogPose } from './slog';
 import { studyTime as studyClockTime } from './studyClock';
 import { PICKUP_CONTACT_MS, PICKUP_TOTAL_MS, pickupKeys, pickupMeeting, pickupPose } from './pickup';
@@ -43,6 +44,12 @@ export interface Fit {
   frontToeLift?: number;
   /** The back knee put down at a place of its own on the turf, and how far it is. The trousers are then cut for a lunge (`ConnectedTrousers.update`). */
   backKnee?: { target: Point; weight: number };
+  /** The front knee put down likewise. */
+  frontKnee?: { target: Point; weight: number };
+  /** Stood open on a wide base: the knees over their own toes, and the trousers cut for it. */
+  openStance?: boolean;
+  /** The sleeves bent round a circle at the elbow, for arms folded tight (`BendingLimb`). */
+  roundElbows?: boolean;
   /** Which way each elbow bends, top hand's first, and how far that is taken. */
   elbows: { directions: [Point, Point]; weight: number };
 }
@@ -688,7 +695,7 @@ interface StudyStroke {
   /** The line it was filmed at, and how far across it goes for a ball. */
   line: number; reach: readonly [number, number];
   keys(from: Pose, home: Pose, ball: THREE.Vector3): StudyKeys;
-  pose(keys: StudyKeys, real: number, across: number): { pose: Pose; age: number; fit: Fit };
+  pose(keys: StudyKeys, real: number, across: number, ballY: number): { pose: Pose; age: number; fit: Fit };
 }
 /** The two ways version one of the flick is hit for six: the Supla shot (`supla.ts`) and the pick-up (`pickup.ts`). */
 const FLICK_SIXES: Record<FlickSix, StudyStroke> = {
@@ -714,6 +721,14 @@ const PULL_V3: StudyStroke = { contactMs: PULL_V3_CONTACT_MS, totalMs: PULL_V3_T
 const SLOG_V2: StudyStroke = { contactMs: SLOG_V2_CONTACT_MS, totalMs: SLOG_V2_TOTAL_MS, line: SLOG_V2_LINE, reach: [-.42, .42],
   keys: (from, home, ball) => slogMeeting(slogKeys(GUARD, from, home), ball, flowing),
   pose: (keys, real, across) => slogPose(keys, studyClockTime(SLOG_V2_CLOCK, real), GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) };
+/** The scoop (`scoops.ts`), for a ball on the stumps or the leg stump line. */
+const SCOOP: StudyStroke = { contactMs: SCOOP_CONTACT_MS, totalMs: SCOOP_TOTAL_MS, line: SCOOP_LINE, reach: [-.30, .17],
+  keys: (from, home, ball) => scoopMeeting(scoopKeys(GUARD, from, home), ball, flowing),
+  pose: (keys, real, across, ballY) => scoopPose(keys, studyClockTime(scoopClock(ballY), real), GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS, ballY) };
+/** The reverse scoop (`scoops.ts`), for one on off stump or outside it. */
+const REVERSE_SCOOP: StudyStroke = { contactMs: REVERSE_CONTACT_MS, totalMs: REVERSE_TOTAL_MS, line: REVERSE_LINE, reach: [.05, .62],
+  keys: (from, home, ball) => reverseMeeting(reverseKeys(GUARD, from, home), ball, flowing),
+  pose: (keys, real, across, ballY) => reversePose(keys, studyClockTime(REVERSE_CLOCK, real), GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS, ballY) };
 /** How far the spinner's cut will go for a ball: from outside leg, which is a long way to go, to wide of off. */
 const SPIN_CUT_REACH: readonly [number, number] = [-.30, .45];
 /**
@@ -1607,174 +1622,7 @@ const SWEEP_UNWRAP: Pose = { ...GUARD,
   yaw: .66, face: -.30, heel: .34, backFootYaw: 1.10, leadElbow: -.16 };
 /** How wide a ball can be and still be swept: it is a straight-ish ball's stroke. */
 const SWEEP_REACH: readonly [number, number] = [-.30, .26];
-/**
- * The scoop — the first of the two strokes played behind the wicket, from a
- * net session filmed from the off side and from behind the stumps.
- *
- * He gets out of the ball's way first: the back foot goes across to the off
- * side and the front foot opens, so he stands square to the bowler on a wide
- * base, knees bent and low, with his body outside the line of a ball on the
- * stumps. The bat comes down early in front of him. At the ball it is laid
- * back almost flat, pointing at the bowler with the face turned up — a ramp —
- * the hands low beside the front thigh, and the ball is met at knee height and
- * ridden up off the face over his leg-side shoulder to fine leg. Then the bat
- * lifts toe first without turning in his hands, one turn about the line of
- * his shoulders, until it stands upright in front of the front shoulder with
- * the hands at his chin; he holds it there and turns his head to watch the
- * ball go behind him.
- *
- * The step across is what keeps the ball out of him: it goes back towards
- * fine leg from in front of the stumps, and standing where he takes guard he
- * was in its path (`tests/flight.test.ts` flies it against him now).
- *
- * Clock: across and down by `set` (any sooner and the front elbow outruns
- * the frame), the ball at `contact`, the lift through
- * `through` and `carry` to the upright `finish`, held to `hold`; then home in
- * front of him and into the pick-up.
- */
-export const SCOOP_CONTACT_MS = 150;
-export const SCOOP_CLOCK = { set: 95, contact: SCOOP_CONTACT_MS, through: 240, carry: 330, finish: 430, hold: 600, unwrap: 700, across: 790, up: 870 } as const;
-const SCOOP: Stroke & { set: Pose; unwrap: Pose; across: Pose } = {
-  // Across and down: square to the bowler on a wide base outside the line,
-  // the bat brought down upright in front of him, face to the bowler.
-  set: { ...GUARD, hip: [.55, .70, -.30], chest: [.57, 1.02, -.20],
-    frontFoot: [.28, .08, .00], backFoot: [.78, .08, -.12],
-    grip: [.36, .68, .04], batUp: [.00, .88, -.47], batFace: [.00, .47, .88],
-    yaw: .05, frontFootYaw: .10, backFootYaw: .25, face: .00, heel: .10, leadElbow: .00, look: .15 },
-  // The ramp: laid back almost flat, pointing at the bowler, face up, the
-  // hands low beside the front thigh. The ball rides off it over his shoulder.
-  contact: { ...GUARD, hip: [.55, .66, -.32], chest: [.57, .98, -.22],
-    frontFoot: [.28, .08, .00], backFoot: [.78, .08, -.12],
-    grip: [.43, .70, .02], batUp: [-.12, .35, -.93], batFace: [.00, .93, .35],
-    yaw: .00, frontFootYaw: .10, backFootYaw: .25, face: -.10, heel: .10, leadElbow: .05, look: .20 },
-  // Lifting toe first: the blade a little above level, out in front.
-  through: { ...GUARD, hip: [.55, .70, -.28], chest: [.56, 1.02, -.18],
-    frontFoot: [.28, .08, .00], backFoot: [.78, .08, -.12],
-    grip: [.43, .95, .26], batUp: [-.05, -.30, -.95], batFace: [.00, .95, -.30],
-    yaw: .00, frontFootYaw: .10, backFootYaw: .25, face: -.25, heel: .14, leadElbow: .15, look: .05 },
-  carry: { ...GUARD, hip: [.54, .74, -.18], chest: [.54, 1.08, -.10],
-    frontFoot: [.28, .08, .00], backFoot: [.78, .08, -.12],
-    grip: [.33, 1.10, .20], batUp: [-.03, -.80, -.60], batFace: [.00, .60, -.80],
-    yaw: .00, frontFootYaw: .10, backFootYaw: .25, face: -.45, heel: .18, leadElbow: .20, look: -.10 },
-  // Upright in front of the front shoulder, the hands at his chin, his head
-  // turned to watch it go behind him.
-  finish: { ...GUARD, hip: [.53, .78, -.16], chest: [.52, 1.12, -.10],
-    frontFoot: [.28, .08, .00], backFoot: [.78, .08, -.12],
-    grip: [.27, 1.24, .24], batUp: [.00, -.99, .10], batFace: [.00, -.10, -.99],
-    yaw: .00, frontFootYaw: .10, backFootYaw: .25, face: -.75, heel: .20, leadElbow: .20, look: -.30 },
-  // Home: back across into his crease with the bat lowered in front of him,
-  // then into the pick-up.
-  unwrap: { ...GUARD, hip: [.22, .84, -.12], chest: [.22, 1.16, -.05],
-    frontFoot: [.00, .08, .12], backFoot: [.38, .08, -.18],
-    grip: [.24, 1.16, .28], batUp: [.00, -.90, -.44], batFace: [.00, .44, -.90],
-    yaw: .45, frontFootYaw: .40, backFootYaw: .70, face: -.30, heel: .10, leadElbow: .10 },
-  across: { ...GUARD, hip: [.05, .90, -.08], chest: [.08, 1.22, .00],
-    frontFoot: [-.06, .08, .22], backFoot: [-.02, .08, -.22],
-    grip: [.30, 1.10, .40], batUp: [.10, -.75, -.65], batFace: [.10, .65, -.75],
-    yaw: .90, face: -.10, heel: .05, backFootYaw: 1.10, leadElbow: .05 },
-  recover: { ...GUARD, grip: [.38, 1.12, .43], batUp: [-.15, -.80, -.58], batFace: [.86, -.22, .17], yaw: 1.10 },
-};
-/** A ball on the stumps or the leg stump line: the scoop's reach. */
-const SCOOP_REACH: readonly [number, number] = [-.30, .17];
-/**
- * The reverse scoop, from a net session filmed from the bowler's end. It is
- * played as a left-hander would play it.
- *
- * The bat comes down to hang toe down in front of the pads, then swings out
- * to the leg side and up — outside him, the hands going out beside the front
- * hip, never across him under the front arm — until it stands upright beside
- * the front shoulder: a left-hander's backlift, the front arm long and the
- * back one across his chest, his chest open to the bowler. Meanwhile the
- * front foot strides a long way out to the off and forward and the front leg
- * stretches nearly straight, and as the bat comes down past his legs the back
- * knee goes down to the turf. The ball is met out beside the front knee with
- * the arms long, the blade level and pointing out to the off, angled a little
- * back towards third man, the face open to the sky. The bat follows it up and
- * back over the slips until it stands upright out in front of him at chest
- * height, the arms still long towards the off and the face to the keeper, and
- * he holds it there on the knee with the leg stretched out, his head turned
- * to watch the ball go.
- *
- * The face rides the handle (`riding`). Into the ball it does not turn in his
- * hands at all: the swing brings it round to the face he meets the ball with.
- * The first build gave the backlift a face of its own and it rolled in his
- * wrists one way and back again on the way down; it also tucked the bat under
- * the front arm and played the ball with the hands in at his body. After the
- * ball the forearms roll it over to the keeper, one way and evenly across the
- * climb; then what it has to turn to be back in his guard it turns evenly over
- * the whole way home.
- *
- * Clock: down in front by `drop`, out to the leg side by `flip`, up beside the
- * front shoulder with the stride planted by `lift`, past his legs with the
- * knee on the turf by `down`, the ball at `contact`, up and back through
- * `through` and `carry` to the upright `finish`, held to `hold`; then up off
- * the knee by `up` and into the guard.
- */
-export const REVERSE_CONTACT_MS = 240;
-export const REVERSE_CLOCK = { drop: 48, flip: 90, lift: 140, down: 180, contact: REVERSE_CONTACT_MS, through: 310, carry: 400, finish: 520, hold: 650, up: 800 } as const;
-const REVERSE_SCOOP: Stroke & { drop: Pose; flip: Pose; lift: Pose; down: Pose } = {
-  // Out of the guard the bat comes down to hang toe down in front of the
-  // pads, out in front of the front knee, which is about to lift.
-  drop: { ...GUARD, hip: [-.03, .90, -.05], chest: [.00, 1.24, .00],
-    frontFoot: [-.04, .10, .30], backFoot: [-.13, .08, -.27],
-    grip: [.06, .92, .38], batUp: [.00, .96, -.26], batFace: [.00, .26, .96],
-    yaw: 1.00, face: .05, heel: .10, backFootYaw: 1.38, leadElbow: -.25, look: .15 },
-  // The toe swings up to the leg side outside him, the hands going out
-  // beside the front hip — not across him under the front arm — as the
-  // front foot goes out to the off.
-  flip: { ...GUARD, hip: [.02, .80, -.09], chest: [.02, 1.13, -.05],
-    frontFoot: [.22, .12, .38], backFoot: [-.12, .08, -.32],
-    grip: [-.10, .90, .50], batUp: [.96, .10, .10], batFace: [.00, .20, -.98],
-    yaw: .55, face: .10, heel: .20, backFootYaw: 1.35, frontFootYaw: .90, leadElbow: -.20, look: .15 },
-  // A left-hander's backlift: upright beside the front shoulder, the hands
-  // out in front of him, his chest open to the bowler and the front foot
-  // planted far out. Kept side-on here, the hands came in to the front
-  // shoulder to stay in front of both, and that arm folded shut and threw
-  // its elbow about.
-  lift: { ...GUARD, hip: [.12, .57, -.14], chest: [.09, .91, -.10],
-    frontFoot: [.48, .08, .47], backFoot: [-.11, .08, -.48],
-    grip: [-.12, .84, .42], batUp: [.25, -.95, .18], batFace: [.00, .18, -.98],
-    yaw: .45, face: .20, heel: .45, backFootYaw: 1.45, frontFootYaw: .90, leadElbow: -.20, look: .20 },
-  // Down past his legs with the knee on the turf, the toe low and forward
-  // under the hands, still on the leg side of them.
-  down: { ...GUARD, hip: [.10, .585, -.16], chest: [.08, .93, -.11],
-    frontFoot: [.48, .08, .47], backFoot: [-.10, .08, -.64],
-    grip: [.08, .77, .40], batUp: [.62, .45, -.64], batFace: [.31, .61, .73],
-    yaw: .70, face: .40, heel: .62, backFootYaw: 1.55, frontFootYaw: .90, leadElbow: -.20, look: .25 },
-  // Under it beside the front knee with the arms long: level, pointing out
-  // to the off and angled a little back towards third man, the face open to
-  // the sky.
-  contact: { ...GUARD, hip: [.07, .55, -.11], chest: [.02, .89, -.03],
-    frontFoot: [.48, .08, .47], backFoot: [-.10, .08, -.66],
-    grip: [.10, .64, .30], batUp: [-.95, .10, .28], batFace: [.08, .97, .07],
-    yaw: .55, face: .60, heel: .62, backFootYaw: 1.55, frontFootYaw: .90, leadElbow: -.18, look: .25 },
-  // After the ball, up and back the way it went, over the slips, the arms
-  // reaching out to the off.
-  through: { ...GUARD, hip: [.10, .57, -.17], chest: [.07, .91, -.13],
-    frontFoot: [.48, .08, .47], backFoot: [-.10, .08, -.66],
-    grip: [.30, .80, .36], batUp: [-.70, -.45, .55], batFace: [.10, .72, -.68],
-    yaw: .80, face: .90, heel: .62, backFootYaw: 1.55, frontFootYaw: .90, leadElbow: -.12, look: .15 },
-  carry: { ...GUARD, hip: [.09, .58, -.18], chest: [.05, .93, -.14],
-    frontFoot: [.48, .08, .47], backFoot: [-.10, .08, -.66],
-    grip: [.38, .94, .28], batUp: [-.40, -.85, .35], batFace: [.05, .38, -.92],
-    yaw: .95, face: 1.30, heel: .62, backFootYaw: 1.55, frontFootYaw: .90, leadElbow: -.08, look: .00 },
-  // Upright out in front of him at chest height, the arms long towards the
-  // off, the face to the keeper; held on the knee with the leg stretched
-  // out, his head turned to watch it go over the slips.
-  finish: { ...GUARD, hip: [.08, .59, -.20], chest: [.03, .95, -.16],
-    frontFoot: [.48, .08, .47], backFoot: [-.10, .08, -.66],
-    grip: [.46, 1.00, .22], batUp: [-.22, -.96, .10], batFace: [.00, -.10, -.99],
-    yaw: 1.05, face: 1.80, heel: .62, backFootYaw: 1.55, frontFootYaw: .90, leadElbow: -.05, look: -.05 },
-  // Up off the knee, the front foot drawn back under him and the bat lowered
-  // in front of him on its way into the guard.
-  recover: { ...GUARD, hip: [.00, .80, -.10], chest: [.03, 1.13, -.04],
-    frontFoot: [.10, .08, .32], backFoot: [-.13, .08, -.36],
-    grip: [.26, 1.00, .18], batUp: [-.35, -.80, .48], batFace: [.20, .50, .84],
-    yaw: 1.30, face: .40, heel: .30, backFootYaw: 1.30, leadElbow: -.25 },
-};
-/** Off stump and outside it: the reverse scoop's reach. */
-const REVERSE_REACH: readonly [number, number] = [.05, .62];
-STROKES.SCOOP = SCOOP; STROKES.REVERSE_SCOOP = REVERSE_SCOOP; STROKES.HOOK = HOOK;
+STROKES.HOOK = HOOK;
 /**
  * The block comes in two, by the length of the ball, from two net clips in
  * slow motion: the forward defence at a ball pitched up (full or a good
@@ -3847,8 +3695,8 @@ export class Batter {
   private charging = false;
   /** Charged and stumped: no walk back (`afterBall`). */
   private stranded = false;
-  /** Down on the back knee: the sweeps, and the reverse scoop, which borrows their kneel. */
-  private get kneeling() { return this.sweeping || this.shot === 'REVERSE_SCOOP'; }
+  /** Down on the back knee: the sweeps. */
+  private get kneeling() { return this.sweeping; }
   private swingStart = -Infinity;
   /** When he went down, and the shape he was in when it happened. */
   private felledAt = -Infinity;
@@ -3912,6 +3760,8 @@ export class Batter {
   private trouserLegs: BendingLimb[] = [];
   /** How far the trousers are cut for a lunge on to a planted knee (`Fit.backKnee`). */
   private lunge?: number;
+  /** The elbows drawn round, for the reverse scoop's folded arms: see `Fit.roundElbows`. */
+  private roundElbows = false;
   private limbStart = new THREE.Vector3();
   /** Whether the clothes fit the pose last applied: see `drape`. */
   private draped = false;
@@ -4421,6 +4271,7 @@ export class Batter {
     this.study = !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
       : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching && !this.squaring ? COVER_DRIVES[version] ?? null
+      : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP
       : version !== 4 ? null : this.sweeping && !this.levelled ? SLOG_V2 : this.pulling ? PULL_V3 : null;
     // The two cross-bat studies bend the arms and knees their own way, not the way the stroke they stand in for does.
     // Nor is it the on drive's six, whose swipe it may have come off: what clears that one's hands from his chin is not for this.
@@ -4428,7 +4279,7 @@ export class Batter {
     if (this.study === PULL_V3) this.pulling = false;
     this.swingStart = now;
     this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
-      : this.squaring ? SQUARE_DRIVE_CONTACT_MS : this.shot === 'SCOOP' ? SCOOP_CONTACT_MS : this.shot === 'REVERSE_SCOOP' ? REVERSE_CONTACT_MS
+      : this.squaring ? SQUARE_DRIVE_CONTACT_MS
       : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinCutting ? SPIN_CUT_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS);
     this.swingFrom = this.pose; this.swingBat = this.bat.quaternion.clone(); this.ballX = finalBallX; this.ballZ = ballZ;
     // Only the cross-bat strokes go up after a bouncer — the pull to the leg
@@ -4814,7 +4665,7 @@ export class Batter {
       : this.squaring ? SQUARE_DRIVE : this.lofted ? (this.shot === 'LONG_ON' ? ON_LOFT : STRAIGHT_LOFT_V2)
       : this.straightDriveV2 ? STRAIGHT_DRIVE_V2
       : this.spinCutting ? (this.spinCutV2 ? SPIN_CUT_V2 : SPIN_CUT) : this.spinPulling ? (this.ballY < SPIN_PULL_LOW_BALL ? SPIN_PULL_LOW : SPIN_PULL)
-      : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP : this.shot === 'HOOK' ? HOOK : this.punching ? PUNCH_STROKE
+      : this.shot === 'HOOK' ? HOOK : this.punching ? PUNCH_STROKE
       : this.shot === 'COVER_LONG_OFF' && this.coverVersion === 1 ? COVER_DRIVE_V1
       : this.shot === 'COVER_LONG_OFF' && this.coverVersion === 3 ? COVER_DRIVE_V3 : this.backDefence ? DEFENCE_BACK : this.flickV2 ? FLICK_V2 : this.flickV3 ? FLICK_V3 : STROKES[this.shot];
     // Place the middle of the blade at the ball's contact plane, not merely
@@ -4826,7 +4677,7 @@ export class Batter {
       SQUARE_CUT: CUT_REACH,
       // Defence covers the stumps and a little either side, not the whole crease.
       DEFEND: [-.30, .30],
-      SCOOP: SCOOP_REACH, REVERSE_SCOOP: REVERSE_REACH, HOOK: HOOK_REACH, LATE_CUT: LATE_CUT_REACH,
+      SCOOP: SCOOP.reach, REVERSE_SCOOP: REVERSE_SCOOP.reach, HOOK: HOOK_REACH, LATE_CUT: LATE_CUT_REACH,
     };
     // Both charges reach the straight drive's zone: a chargeable ball is on
     // the stumps, and the one over cover is hit inside out from that line
@@ -4837,7 +4688,7 @@ export class Batter {
     // The bat meets the ball where he stands at contact. Reading the live root
     // instead drags the hands backwards out of a charge as it carries him on.
     const impact = this.charging ? CHARGE_CONTACT_MS : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
-      : this.squaring ? SQUARE_DRIVE_CONTACT_MS : this.shot === 'SCOOP' ? SCOOP_CONTACT_MS : this.shot === 'REVERSE_SCOOP' ? REVERSE_CONTACT_MS
+      : this.squaring ? SQUARE_DRIVE_CONTACT_MS
       : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinCutting ? SPIN_CUT_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS;
     const planted = GAME.stanceZ + this.downPitch(impact);
     const contactGrip = new THREE.Vector3(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
@@ -4863,7 +4714,7 @@ export class Batter {
       : this.flickV3 ? targetX - LINE_X.LEG : this.punching ? targetX - PUNCH_HIGH_ROOM * THREE.MathUtils.clamp((this.ballY - .81) / (PUNCH_HIGHEST - .81), 0, 1) : targetX * (this.squaring ? .86 : this.sweeping && !this.levelled ? 1 : this.pulling && !this.pullV2 ? 1 : this.shot === 'DEFEND' || this.flickV2 ? 1 : .65);
     const shift = (p: Point, amount: number): Point => [p[0] + amount, p[1], p[2]];
     const shiftsBackFoot = this.pulling || this.wristFlick || this.squaring || this.sweeping || this.charging || this.lofted || this.shot === 'STRAIGHT' || this.shot === 'COVER_LONG_OFF'
-      || this.shot === 'SCOOP' || this.shot === 'REVERSE_SCOOP' || this.turning || this.spinCutting || this.spinPulling || this.onDrive || this.shot === 'LATE_CUT' || this.shot === 'DEFEND';
+      || this.turning || this.spinCutting || this.spinPulling || this.onDrive || this.shot === 'LATE_CUT' || this.shot === 'DEFEND';
     const reachPose = (p: Pose): Pose => ({ ...p, hip: shift(p.hip, step), chest: shift(p.chest, step),
       frontFoot: shift(p.frontFoot, step), backFoot: shiftsBackFoot ? shift(p.backFoot, step) : p.backFoot,
       grip: shift(p.grip, step) });
@@ -4931,58 +4782,6 @@ export class Batter {
       else if (!overCover && !overLongOn && age > CHARGE_CONTACT_MS)
         pose.bat = this.riding(CHARGE_CONTACT_MS, poseAt, batOrientation(poseAt(CHARGE_CONTACT_MS)), [hold, recover], age,
           { window: [CHARGE_CLOCK.through, CHARGE_CLOCK.finish], away: () => new THREE.Vector3(0, 1, 0) });
-      this.apply(pose);
-      return;
-    }
-    if (this.shot === 'SCOOP') {
-      // Across and down, ramp, lift to upright and hold it; then back across
-      // into the pick-up. From the ball on the face rides the handle
-      // (`riding`), and what it has to turn to be back in his guard it turns
-      // evenly over the whole of the way home, never in a flick at the end.
-      const { set, through, carry, finish: end, hold, unwrap, across, up } = SCOOP_CLOCK;
-      const over = reachPose(SCOOP.unwrap), front = reachPose(SCOOP.across), recovery = reachPose(SCOOP.recover!);
-      const poseAt = (at: number): Pose => at < end
-        ? flowing([{ time: 0, pose: this.swingFrom }, { time: set, pose: reachPose(SCOOP.set) },
-          { time: SCOOP_CONTACT_MS, pose: contact }, { time: through, pose: reachPose(SCOOP.through!) },
-          { time: carry, pose: reachPose(SCOOP.carry!) }, { time: end, pose: finish }], at)
-        : at < hold ? finish
-        : at < unwrap ? mix(finish, over, (at - hold) / (unwrap - hold))
-        : at < across ? mix(over, front, (at - unwrap) / (across - unwrap))
-        : at < up ? mix(front, recovery, (at - across) / (up - across), leave)
-        : mix(recovery, GUARD, (at - up) / (STROKE_DURATION_MS - up), arrive);
-      const pose = { ...poseAt(age) };
-      if (age > SCOOP_CONTACT_MS) pose.bat = this.riding(SCOOP_CONTACT_MS, poseAt, batOrientation(poseAt(SCOOP_CONTACT_MS)), [hold, STROKE_DURATION_MS], age);
-      this.apply(pose);
-      return;
-    }
-    if (this.shot === 'REVERSE_SCOOP') {
-      // Over and up on the leg side, down across him onto the knee, under it
-      // on the off side and up the off side to upright, held; then up off the
-      // knee and home. The face rides the handle the whole way (`riding`),
-      // from the bat as his guard draws it. The swing alone brings it to
-      // within a few degrees of the face he meets the ball with, and that is
-      // all it turns before the ball: given a face of its own at the top of
-      // the backlift as well, it rolled in his wrists one way and back again
-      // on the way there. After the ball the forearms roll it over to face
-      // the keeper, evenly across the whole climb, and it goes back into the
-      // guard across the way home.
-      const { drop, flip, lift, down, through, carry, finish: end, hold, up } = REVERSE_CLOCK;
-      const recovery = reachPose(REVERSE_SCOOP.recover!);
-      const poseAt = (at: number): Pose => at < end
-        ? flowing([{ time: 0, pose: this.swingFrom }, { time: drop, pose: reachPose(REVERSE_SCOOP.drop) }, { time: flip, pose: reachPose(REVERSE_SCOOP.flip) },
-          { time: lift, pose: reachPose(REVERSE_SCOOP.lift) }, { time: down, pose: reachPose(REVERSE_SCOOP.down) },
-          { time: REVERSE_CONTACT_MS, pose: contact }, { time: through, pose: reachPose(REVERSE_SCOOP.through!) },
-          { time: carry, pose: reachPose(REVERSE_SCOOP.carry!) }, { time: end, pose: finish }], at)
-        : at < hold ? finish
-        : at < up ? mix(finish, recovery, (at - hold) / (up - hold), leave)
-        : mix(recovery, GUARD, (at - up) / (STROKE_DURATION_MS - up), arrive);
-      const straight = batOrientation(STROKES.STRAIGHT.contact), from = batOrientation(this.swingFrom);
-      const drawn = new THREE.Quaternion().setFromUnitVectors(UP.clone().applyQuaternion(straight), UP.clone().applyQuaternion(from)).multiply(straight);
-      if (this.swingFrom.ownFace) drawn.slerp(from, this.swingFrom.ownFace);
-      const own = (key: Pose) => V(key.batFace);
-      const pose = { ...poseAt(age) };
-      pose.bat = this.riding(0, poseAt, drawn, [hold, STROKE_DURATION_MS], age,
-        [{ window: [0, REVERSE_CONTACT_MS], away: own }, { window: [REVERSE_CONTACT_MS, end], away: own }]);
       this.apply(pose);
       return;
     }
@@ -5563,7 +5362,7 @@ export class Batter {
     const key = `${this.swingStart}:${this.shot}:${this.coverVersion}:${this.ballX}:${this.ballY}:${this.ballZ}`;
     if (this.studyPath?.key !== key) this.studyPath = { key, keys: study.keys({ ...this.swingFrom, bat: this.swingBat }, { ...GUARD, bat: this.guardBat() },
       new THREE.Vector3(targetX - GAME.stanceX - across, this.ballY, this.ballZ - GAME.stanceZ)) };
-    const { pose, age, fit } = study.pose(this.studyPath.keys, real, across);
+    const { pose, age, fit } = study.pose(this.studyPath.keys, real, across, this.ballY);
     this.poseAge = Math.min(age, STROKE_DURATION_MS - 1e-6);
     this.apply(pose, fit);
   }
@@ -5615,7 +5414,8 @@ export class Batter {
     this.head.position.copy(chest).addScaledVector(spine, .31).add(new THREE.Vector3(.01, .01, .025));
     if (fit?.headLift) this.head.position.y += fit.headLift * fit.weight;
     if (fit?.headForward) this.head.position.z += fit.headForward * fit.weight;
-    this.lunge = fit?.backKnee ? (pose.stride ?? 0) * fit.weight : undefined;
+    this.roundElbows = !!fit?.roundElbows;
+    this.lunge = fit?.backKnee || fit?.openStance ? (pose.stride ?? 0) * fit.weight : undefined;
     this.head.rotation.set(.09 + (pose.headDown ?? 0), pose.face, fit ? THREE.MathUtils.lerp(-.04, fit.headRoll, fit.weight) : -.04);
     // Going with the shoulders a moment late: the follow-through's.
     if (nod || tilt) { this.head.rotateX(nod); this.head.rotateZ(tilt); }
@@ -5652,7 +5452,7 @@ export class Batter {
     // The straight drive's version two and the studies draw their own blade, from the swing until it is home.
     if (!this.felled && !((this.straightDriveV2 || this.study) && !idle)) {
       const up=UP.clone().applyQuaternion(this.bat.quaternion);
-      const impact=this.charging?CHARGE_CONTACT_MS:this.squaring?SQUARE_DRIVE_CONTACT_MS:this.shot==='SCOOP'?SCOOP_CONTACT_MS:this.shot==='REVERSE_SCOOP'?REVERSE_CONTACT_MS:STROKE_CONTACT_MS;
+      const impact=this.charging?CHARGE_CONTACT_MS:this.squaring?SQUARE_DRIVE_CONTACT_MS:STROKE_CONTACT_MS;
       const reference=this.squaring?SQUARE_DRIVE.contact:this.shot==='COVER_LONG_OFF'?(!this.coverV2||this.charging?COVER_DRIVE_V1.contact:this.coverVersion===3?COVER_DRIVE_V3.contact:STROKES.COVER_LONG_OFF.contact)
         :this.charging&&this.shot==='LONG_ON'?ON_CHARGE_CONTACT:this.shot==='LONG_ON'?STROKES.LONG_ON.contact:STROKES.STRAIGHT.contact;
       const referenceQ=batOrientation(STROKES.STRAIGHT.contact).clone().slerp(batOrientation(reference),idle?0:ease(THREE.MathUtils.clamp(this.poseAge/impact,0,1)));
@@ -5676,7 +5476,7 @@ export class Batter {
         // The scoop rides its face home (`riding`) and takes no roll here on the
         // way back: this one turned the blade in his hands in its last quarter
         // second.
-        const returnWeight=this.shot==='SCOOP'?0:ease(THREE.MathUtils.clamp((this.poseAge-(duration-returnSpan))/returnSpan,0,1));
+        const returnWeight=ease(THREE.MathUtils.clamp((this.poseAge-(duration-returnSpan))/returnSpan,0,1));
         const entryWeight=driveShot?0:1-ease(THREE.MathUtils.clamp(this.poseAge/STROKE_CONTACT_MS,0,1));
         const guardPose=entryWeight>0?this.swingFrom:GUARD;
         const guardQ=batOrientation(guardPose), guardUp=UP.clone().applyQuaternion(guardQ);
@@ -5918,7 +5718,7 @@ export class Batter {
         // the block, whose top hand leads with its elbow up in both clips. And
         // the flick's version two, whose top elbow rides up over the hands and
         // leads towards the bowler from the ball to the finish.
-        if (!this.pulling && i===0 && (this.charging||this.squaring||this.lofted||!!fit||this.shot==='STRAIGHT'||this.shot==='COVER_LONG_OFF'||this.shot==='SCOOP'||this.shot==='LATE_CUT'||this.shot==='DEFEND'||this.wristFlick))
+        if (!this.pulling && i===0 && (this.charging||this.squaring||this.lofted||!!fit||this.shot==='STRAIGHT'||this.shot==='COVER_LONG_OFF'||this.shot==='LATE_CUT'||this.shot==='DEFEND'||this.wristFlick))
           anatomical.addScaledVector(spine,Math.max(0,pose.leadElbow)*1.1);
         const bend = bendTowards(anatomical);
         if (drive>0 && i===0) {
@@ -6149,18 +5949,7 @@ export class Batter {
         const weight = ease(THREE.MathUtils.clamp(this.poseAge / 120, 0, 1)) * ease(THREE.MathUtils.clamp((STROKE_DURATION_MS - this.poseAge) / 200, 0, 1));
         // The front one is turned out to leg until the ball is hit, clear of
         // the bat laid flat beside it, and comes round over the toe for the hold.
-        const round = ease(THREE.MathUtils.clamp((this.poseAge - SCOOP_CONTACT_MS) / (SCOOP_CLOCK.carry - SCOOP_CONTACT_MS), 0, 1));
-        kneePole.lerp(i === 0 ? new THREE.Vector3(-.55, -.10, .35).lerp(new THREE.Vector3(-.25, -.10, .65), round) : new THREE.Vector3(.25, -.10, .65), weight);
-      }
-      // Squared up for the scoop the knees bend forward over the toes, each a
-      // little out to its own side. Left bending out to off as a side-on
-      // stance's do, the off-side knee bent along its own thigh and folded it.
-      if (this.shot === 'SCOOP' && !this.felled && Number.isFinite(this.poseAge)) {
-        const weight = ease(THREE.MathUtils.clamp(this.poseAge / SCOOP_CLOCK.set, 0, 1))
-          * ease(THREE.MathUtils.clamp((STROKE_DURATION_MS - this.poseAge) / (STROKE_DURATION_MS - SCOOP_CLOCK.hold), 0, 1));
-        // The front one is turned out to leg until the ball is hit, clear of
-        // the bat laid flat beside it, and comes round over the toe for the hold.
-        const round = ease(THREE.MathUtils.clamp((this.poseAge - SCOOP_CONTACT_MS) / (SCOOP_CLOCK.carry - SCOOP_CONTACT_MS), 0, 1));
+        const round = ease(THREE.MathUtils.clamp((this.poseAge - 150) / 180, 0, 1));
         kneePole.lerp(i === 0 ? new THREE.Vector3(-.55, -.10, .35).lerp(new THREE.Vector3(-.25, -.10, .65), round) : new THREE.Vector3(.25, -.10, .65), weight);
       }
       // The hook turns him right round on his feet, and a knee bent out to off
@@ -6173,9 +5962,11 @@ export class Batter {
       // Walking: forward over its own shoe.
       if (pose.stride) {
         const along = i === 0 ? pose.frontFootYaw ?? pose.yaw : pose.backFootYaw ?? pose.yaw;
-        kneePole.lerp(new THREE.Vector3(Math.sin(along) * .65, -.1, Math.cos(along) * .65), pose.stride);
+        const bend = fit?.openStance && i === 1 ? along - .34 : along;
+        kneePole.lerp(new THREE.Vector3(Math.sin(bend) * .65, -.1, Math.cos(bend) * .65), pose.stride);
       }
-      if (i === 1 && fit?.backKnee) kneePole.lerp(V(fit.backKnee.target).sub(hipJoint), fit.backKnee.weight);
+      const planted = i === 0 ? fit?.frontKnee : fit?.backKnee;
+      if (planted) kneePole.lerp(V(planted.target).sub(hipJoint), planted.weight);
       const knee = solveJoint(hipJoint, foot, .43, .44, hipJoint.clone().add(kneePole));
       this.segment(leg.thigh, hipJoint, knee, .175, .19);
       this.segment(leg.shin, knee, foot, .145, .16);
@@ -6214,7 +6005,7 @@ export class Batter {
           new THREE.Vector3().crossVectors(lowerAxis, facing), lowerAxis, facing));
       } else {
         // Down on a planted knee the back pad goes the way its shoe does, too.
-        leg.pad.quaternion.setFromUnitVectors(UP, lowerAxis).multiply(new THREE.Quaternion().setFromAxisAngle(UP, fit?.backKnee ? shoeYaw : 1.38));
+        leg.pad.quaternion.setFromUnitVectors(UP, lowerAxis).multiply(new THREE.Quaternion().setFromAxisAngle(UP, fit?.backKnee || fit?.openStance ? shoeYaw : 1.38));
       }
       leg.pad.position.copy(foot).lerp(knee, .54).add(new THREE.Vector3(.012, 0, .01));
       leg.shoe.position.copy(foot);
@@ -6232,7 +6023,7 @@ export class Batter {
   drape() {
     if (this.draped) return;
     this.draped = true;
-    this.sleeves.forEach(sleeve => sleeve.draw());
+    this.sleeves.forEach(sleeve => sleeve.draw(this.roundElbows));
     this.trouserLegs.forEach(leg => leg.draw());
     this.connectedJersey.update(this.torso, this.sleeves);
     this.connectedTrousers.update(this.hips, this.trouserLegs, this.torso, this.lunge);

@@ -49,6 +49,9 @@ const ON: Record<string, (value: string) => boolean> = {
   // The bouncer on the stumps and nothing else; and the slog sweep's ball with the meter full. Any fair swipe at either perfect.
   pull: v => v === '1',
   slog: v => v === '1',
+  // The two scoops' balls, the meter full, the same way. (`reverse` is reverse swing.)
+  scoop: v => v === '1',
+  revscoop: v => v === '1',
   coverv: v => v === '1' || v === '2' || v === '3' || v === '4',
   // The flick's version two is four at the most, so asking for one moves the score.
   flickv: v => v === '1' || v === '2',
