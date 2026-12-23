@@ -3,12 +3,16 @@ import { ownsHandle } from './handle';
 import { DECLINE_WAIT_MS, left, totalOf } from './invite';
 import type { OwnActivity } from './profile-api';
 import { ordinal } from './knockout-points';
+import type { PlayerWeek, WeekAnswer } from '../server/week-store';
+import { DAY_MS, GRACE_MS, PER_DAY, weekEnd, weekStart } from './week-race';
+import { FINAL_HOURS_MS, deadline, weekEndView, wouldGain, type WeekAgo } from './week-view';
 
 /**
  * The Notifications screen (Figma section 23, lane E): the latest of what
- * happened to this player, gathered from the two things the store already
+ * happened to this player, gathered from what the store already
  * answers — their rooms (`/api/challenge?player=`) and their profile's
- * activity (`/api/profile?player=`) — so nothing new is kept for it.
+ * activity (`/api/profile?player=`), and the week's race — so nothing new is
+ * kept for it but who last went past them this week.
  *
  * Every item is one of three kinds, which are the screen's filters:
  * challenges (one waiting on you, theirs being batted, declined, unanswered),
@@ -23,7 +27,7 @@ import { ordinal } from './knockout-points';
  */
 
 export type NoticeFilter = 'all' | 'challenges' | 'results' | 'board';
-export type NoticeMode = 'classic' | 'super10' | 'marathon' | 'survive' | 'knockout';
+export type NoticeMode = 'classic' | 'super10' | 'marathon' | 'survive' | 'knockout' | 'week';
 
 export interface Notice {
   /** Stable across reads, for the row's key and a test. */
@@ -38,13 +42,16 @@ export interface Notice {
   /** After the mode: what it left, or how long. */
   sub: string;
   /** The one key on the row. */
-  key: { kind: 'answer'; code: string } | { kind: 'again'; handle: string } | { kind: 'winback'; event: number } | { kind: 'join'; code: string } | null;
+  key: { kind: 'answer'; code: string } | { kind: 'again'; handle: string } | { kind: 'winback'; event: number } | { kind: 'join'; code: string }
+    | { kind: 'play' } | { kind: 'week'; ago: WeekAgo } | { kind: 'share' } | null;
   /** A settled match's verdict. */
   chip: 'W' | 'L' | 'D' | null;
   /** A Super Knockout match's finish, where a Rival Match has its verdict: 2nd, in green when it was in the points' places. */
   finish?: { word: string; top: boolean } | null;
   /** The room a challenge or result opens. */
   code: string | null;
+  /** The weekly race's rows: the week a tap opens; a gold crown for a face where the row is about nobody; the winner's own, on gold. */
+  week?: { ago: WeekAgo; crown: boolean; gold: boolean };
 }
 
 export const NOTICE_DAYS = 30;
@@ -52,7 +59,7 @@ export const NOTICES_KEPT = 50;
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 export const SEEN_KEY = 'hitman-notices-seen';
 
-export const MODE_NAME: Record<NoticeMode, string> = { classic: 'The Blast', super10: 'Super10', marathon: 'Test Marathon', survive: 'Test Survival', knockout: 'Super Knockout' };
+export const MODE_NAME: Record<NoticeMode, string> = { classic: 'The Blast', super10: 'Super10', marathon: 'Test Marathon', survive: 'Test Survival', knockout: 'Super Knockout', week: 'Weekly Slogger' };
 
 /**
  * What Super Knockout adds (Figma section 42, R5): the matches this player has been asked into and not joined, and
@@ -83,6 +90,68 @@ export function knockoutNotices(news: KnockoutNews, now: number): Notice[] {
   }));
   return [...invites, ...results];
 }
+
+/** What the weekly race's rows are told off: the week as it runs with last week's result, and the player's own line for each. */
+export interface WeekNews {
+  answer: WeekAnswer | null;
+  standing: PlayerWeek | null;
+  /** Their line for the week just closed. */
+  last: PlayerWeek | null;
+  you: { handle: string; name: string; avatar: number };
+  /** The clock a deadline is said by; the device's own unless a test names one. */
+  zone?: string;
+}
+
+/**
+ * The Weekly Slogger's rows (Figma "Weekly Leaderboard", section AE), under
+ * Board. Four kinds, each a fact with one key and never one an innings: who
+ * went past them this week, the final hours while a place can still be won,
+ * how last week ended for somebody who scored in it, and the new week on its
+ * first day, until they have batted in it. Worded shorter than the design's, whose
+ * face is narrower than the game's: a title and a line, so a row stays two lines.
+ */
+export function weekNotices({ answer, standing, last, you, zone }: WeekNews, now: number): Notice[] {
+  if (!answer) return [];
+  const out: Notice[] = [];
+  const crown = { handle: '', name: '', avatar: 0 };
+  const row = (id: string, at: number, title: string, sub: string, key: Notice['key'], week: NonNullable<Notice['week']>, who: Notice['face'] = crown): Notice =>
+    ({ id: `week:${id}`, kind: 'board', at, needsYou: false, face: who, title, mode: 'week', sub, key, chip: null, code: null, week });
+  const { endsAt, week } = answer.board;
+  const mine = standing?.week === week ? standing : null;
+  if (now < endsAt) {
+    const left = endsAt - now;
+    if (left <= FINAL_HOURS_MS && mine?.place && mine.place > 1 && mine.behind !== null) {
+      // What the day has left to give: two innings count a day, and one over a full day only by what it beats.
+      const reach = wouldGain(mine, 'classic', 180, now).gained * Math.max(1, PER_DAY - mine.today.length);
+      const above = `#${mine.place - 1}`;
+      if (mine.behind <= reach) out.push(row(`final:${week}`, endsAt - FINAL_HOURS_MS, mine.behind ? `Final hours: ${ptsOf(mine.behind)} to ${above}` : `Final hours: level with ${above}`,
+        `Ends ${deadline(endsAt, zone)}`, { kind: 'play' }, { ago: 0, crown: true, gold: false }));
+    }
+    if (mine?.passed && mine.place) {
+      const { at, handle, name, avatar } = mine.passed;
+      out.push(row(`passed:${week}`, at, `${name} surpassed you`, `You’re #${mine.place} · ${agoOf(at, now)}`, { kind: 'play' }, { ago: 0, crown: false, gold: false }, { handle, name, avatar }));
+    }
+  }
+  const result = answer.last;
+  const over = result && weekEndView({ result, mine: last, you: { ...you, look: null } });
+  if (result && over) {
+    const won = over.kind === 'winner', crowns = Math.max(1, last?.crowns ?? 0);
+    out.push(row(`over:${result.week}`, weekEnd(result.week) + GRACE_MS,
+      won ? 'You’re Slogger of the Week' : result.winner ? `${result.name} is Slogger of the Week` : 'Nobody took the crown',
+      won ? `Your ${crowns === 1 ? 'first' : ordinal(crowns)} crown` : `You finished #${over.place}`,
+      over.card ? { kind: 'share' } : { kind: 'week', ago: 1 }, { ago: 1, crown: !result.winner, gold: won },
+      won ? you : result.winner ? { handle: result.winner, name: result.name, avatar: result.avatar } : crown));
+  }
+  const began = weekStart(week) + GRACE_MS;
+  if (now >= began && now < began + DAY_MS && !mine?.points) {
+    out.push(row(`new:${week}`, began, result?.winner === you.handle ? 'New week. Keep your crown.' : 'New week. All start on 0.',
+      dayHours(endsAt - now), { kind: 'play' }, { ago: 0, crown: true, gold: false }));
+  }
+  return out;
+}
+const ptsOf = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
+/** 6d 23h left. */
+const dayHours = (ms: number) => { const hours = Math.floor(ms / HOUR); return `${Math.floor(hours / 24)}d ${hours % 24}h left`; };
 
 /** How long ago, as the row says it: now, 5m, 3h, 2d. */
 export function agoOf(at: number, now: number): string {
@@ -181,8 +250,8 @@ function boardSub(event: Event): string {
 }
 
 /** Every notice for this player, newest first and NEEDS YOU before everything, thirty days and fifty at most. */
-export function noticesOf(rooms: readonly Challenge[], activity: OwnActivity | null, me: string, now = Date.now(), knockout: KnockoutNews | null = null): Notice[] {
-  const out: Notice[] = knockout ? knockoutNotices(knockout, now) : [];
+export function noticesOf(rooms: readonly Challenge[], activity: OwnActivity | null, me: string, now = Date.now(), knockout: KnockoutNews | null = null, week: WeekNews | null = null): Notice[] {
+  const out: Notice[] = [...(knockout ? knockoutNotices(knockout, now) : []), ...(week ? weekNotices(week, now) : [])];
   for (const room of rooms) {
     const notice = roomNotice(room, me, now);
     if (notice) out.push(notice);

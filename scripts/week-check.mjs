@@ -19,6 +19,8 @@
  * deadline, the board while the week is closed, an innings across midnight,
  * and `?sunday=1`'s keys.
  * And the share pictures (section AC), through a share sheet stood in.
+ * And the week on Notifications (section AE): gone past, Sunday's final hours,
+ * Monday's result for a player and for the winner, and `?weekbell=1`'s keys.
  * Photographs go to test-results/week/.
  */
 import { chromium } from '@playwright/test';
@@ -28,7 +30,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const base = (process.argv[2] ?? 'http://127.0.0.1:5201').replace(/\/$/, '');
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const SHOTS = 'test-results/week';
-/** `PART=week`, `PART=sunday`, `PART=crown` or `PART=share` walks that part of it, so they can run side by side. */
+/** `PART=week`, `PART=sunday`, `PART=crown`, `PART=share` or `PART=bell` walks that part of it, so they can run side by side. */
 const PART = process.env.PART ?? '';
 const runs = part => !PART || PART === part;
 mkdirSync(SHOTS, { recursive: true });
@@ -152,9 +154,12 @@ if (runs('week')) {
   check(!(await page.locator('#week-chip').isVisible()), 'the chip goes with the innings');
   await page.locator('#week-end').scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
   await page.screenshot({ path: `${SHOTS}/3-end-card.png` });
-  await page.locator('#week-end .ew').click({ timeout: 5000 }).catch(() => {});
+  // On a server whose Blast board this innings tops, New #1 stands over the card first.
+  await page.waitForFunction(() => !window.__cricket.topSpotOpen?.(), null, { timeout: 30_000 }).catch(() => {});
+  let stopped = '';
+  await page.locator('#week-end .ew').click({ timeout: 5000 }).catch(error => { stopped = String(error.message).split('\n').filter(one => /intercepts|waiting|visible/.test(one)).slice(0, 3).join(' '); });
   await page.waitForSelector('#board-overlay .lb-screen.is-week, #board-overlay .wk-tabs', { timeout: 8000 }).catch(() => {});
-  check(await page.locator('#board-overlay .wk-tabs').count() > 0, 'a tap on it opens the weekly board');
+  check(await page.locator('#board-overlay .wk-tabs').count() > 0, 'a tap on it opens the weekly board', stopped);
   // The top three as batters on their plinths, drawn once the board is up: seconds each without a GPU.
   await page.waitForFunction(() => document.querySelectorAll('.is-lineup .wst-figure img').length === 3, null, { timeout: 60_000 }).catch(() => {});
   const stage = await page.evaluate(() => {
@@ -265,6 +270,99 @@ if (runs('crown')) {
     const eyebrow = await page.locator('.woc-eyebrow').innerText().catch(() => '');
     check(/SLOGGER OF THE WEEK/i.test(eyebrow) && await page.locator('.woc-face .crown-mark').count() === 1, 'and their walk-on card says so, with the badge', eyebrow);
     await page.screenshot({ path: `${SHOTS}/7c-walk-on.png` });
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  }
+}
+
+// The week on Notifications (Figma AE).
+if (runs('bell')) {
+  const who = `Bel${run}`, { id } = await seed(who, 82, 2), above = await seed(`Abo${run}`, 85, 1);
+  check(above.week?.place >= 1, 'a rival goes past the player', JSON.stringify(above.week?.place));
+  const mine = await (await fetch(`${base}/api/board?week=1&player=${id}`)).json();
+  check(mine.passed?.name === `Abo${run}` && !JSON.stringify(mine).includes(above.id), 'and the store says who, by handle', JSON.stringify(mine.passed));
+  const bell = async page => {
+    await page.waitForSelector('#start', { state: 'attached', timeout: 20_000 });
+    await page.evaluate(() => document.getElementById('start').click());
+    await page.waitForFunction(() => Number(document.getElementById('modes-bell-count')?.textContent) >= 1, null, { timeout: 15_000 }).catch(() => {});
+  };
+  const open = async page => {
+    await page.evaluate(() => document.getElementById('modes-bell').click());
+    await page.waitForSelector('#notices .nt-row', { timeout: 8000 }).catch(() => {});
+    await page.evaluate(() => document.querySelector('#notices [data-filter="board"]').click());
+    await page.waitForTimeout(500);
+  };
+  const said = page => page.locator('#notices .nt-row').allInnerTexts().then(all => all.map(one => one.replace(/\s+/g, ' ')));
+  // Sunday, 7 PM in India.
+  {
+    const ends = mine.endsAt;
+    const { context, page, errors } = await crease(who, id, '', ends - 5 * 3_600_000);
+    await bell(page);
+    await open(page);
+    const rows = await said(page);
+    check(rows.some(one => one.includes(`Abo${run} surpassed you`) && one.includes(`You’re #${mine.place} ·`)), 'Notifications says who went past them this week, and where they are', rows.join(' | '));
+    check(rows.some(one => new RegExp(`Final hours: (${mine.behind} pts? to|level with) #${mine.place - 1} Weekly Slogger · Ends 11:59 PM PLAY`).test(one)), 'and, from Sunday evening, what the place above takes', rows.join(' | '));
+    await page.screenshot({ path: `${SHOTS}/15a-bell-sunday.png` });
+    await page.locator('#notices .nt-row', { hasText: 'Final hours' }).locator('.nt-text').click();
+    check(await page.waitForSelector('.lb-screen.is-week', { timeout: 5000 }).then(() => true, () => false) && !(await page.locator('#notices .nt-row').count()), 'a tap on a row opens the weekly board');
+    await page.waitForTimeout(400);
+    await page.locator('#board-close').click();
+    check(await page.waitForSelector('#notices:not(.hidden) .nt-filter.is-on[data-filter="board"]', { timeout: 5000 }).then(() => true, () => false), 'whose back key is Notifications again, on Board');
+    await page.locator('#notices .nt-key.is-win', { hasText: 'PLAY' }).first().click();
+    await page.waitForTimeout(400);
+    check(await page.locator('#notices').isHidden() && await page.locator('#modes').isVisible(), 'and PLAY is Choose a mode');
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  }
+  // Monday, by how last week ended: the store's answers for it stood in, and this week's as it begins.
+  const started = mine.endsAt - 7 * 86_400_000, before = new Date(started - 7 * 86_400_000 + 19_800_000).toISOString().slice(0, 10);
+  const monday = (place, points, winner) => context => context.route(url => url.pathname === '/api/board' && url.searchParams.has('week'), async route => {
+    const url = new URL(route.request().url()), answer = await route.fetch();
+    const body = await answer.json();
+    if (!url.searchParams.has('player')) body.last = { week: before, winner, name: winner === handleOf(id) ? who : 'Riya', avatar: 1, points: 454, days: 3, look: null, reason: null, podium: [], ranked: 12, crownable: 3, at: 0 };
+    else if (url.searchParams.has('ago')) Object.assign(body, { week: before, points, place, of: 12, days: 3, crowns: 2 });
+    else Object.assign(body, { points: 0, place: null, behind: null, counted: [], today: [], passed: null });
+    await route.fulfill({ response: answer, json: body });
+  });
+  const seen = context => context.addInitScript(week => localStorage.setItem('hitman-week-over', week), before);
+  {
+    const { context, page, errors } = await crease(who, id, '', started + 3_600_000, async on => { await monday(4, 248, 'riya')(on); await seen(on); });
+    await bell(page);
+    await page.waitForFunction(() => document.getElementById('modes-bell-count')?.textContent === '2', null, { timeout: 8000 }).catch(() => {});
+    check(await page.locator('#modes-bell-count').textContent() === '2', 'Monday’s two are on the bell', await page.locator('#modes-bell-count').textContent());
+    await open(page);
+    const rows = await said(page);
+    check(rows.length === 2 && /^Riya is Slogger of the Week Weekly Slogger · You finished #4 VIEW$/.test(rows[0].trim()) && /New week\. All start on 0\. Weekly Slogger · 6d 2[23]h left PLAY/.test(rows[1]), 'the result, then the new week', rows.join(' | '));
+    await page.screenshot({ path: `${SHOTS}/15b-bell-monday.png` });
+    await page.locator('#notices .nt-key', { hasText: 'VIEW' }).click();
+    check(await page.waitForSelector('.lb-screen.is-week', { timeout: 5000 }).then(() => true, () => false), 'VIEW opens last week’s board');
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await crease(who, id, '&weekbell=1', started + 3_600_000, async on => { await monday(1, 454, handleOf(id))(on); await seen(on); });
+    await bell(page);
+    await page.waitForTimeout(1500);
+    await open(page);
+    const first = page.locator('#notices .nt-row').first(), words = (await first.innerText()).replace(/\s+/g, ' ');
+    check(await first.evaluate(row => row.classList.contains('is-gold')) && /You’re Slogger of the Week Weekly Slogger · Your 2nd crown SHARE/.test(words), 'the winner’s own row, on gold', words);
+    await page.screenshot({ path: `${SHOTS}/15c-bell-winner.png` });
+    await first.locator('.nt-key').click();
+    check(await page.waitForSelector('#week-over #week-over-share, .wo-layer #week-over-share', { timeout: 15_000 }).then(() => true, () => false), 'SHARE brings back the winner’s screen, with its picture to send');
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    check(!(await page.locator('.wo-layer').count()) && await page.locator('#notices').isVisible(), 'and Escape goes back to Notifications');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    // `?weekbell=1`'s keys: the same, over a made-up week.
+    for (const [at, words] of [[0, 'Final hours: 9 pts to #2'], [1, 'You finished #4'], [2, 'Keep your crown'], [3, 'You finished #2']]) {
+      await page.evaluate(n => document.querySelectorAll('.weekend-preview button')[n].click(), at);
+      await page.waitForTimeout(400);
+      const rows = await said(page);
+      check(rows.length === 2 && rows.join(' ').includes(words), `?weekbell=1: ${words}`, rows.join(' | '));
+      await page.screenshot({ path: `${SHOTS}/15d-weekbell-${at}.png` });
+    }
     check(!errors.length, 'no page errors', errors.join(' | '));
     await context.close();
   }

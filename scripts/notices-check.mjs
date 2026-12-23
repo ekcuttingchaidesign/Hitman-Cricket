@@ -66,8 +66,9 @@ check(told.events?.some(one => one.kind === 'passed' && one.name === tara), 'the
 
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath });
-async function as(playerId, name, avatar) {
+async function as(playerId, name, avatar, ready = null) {
   const context = await browser.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await ready?.(context);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
@@ -197,7 +198,8 @@ check(await page.locator('#chase-intro .cs-card').isVisible() && await page.loca
 
 // ── Nothing yet ──────────────────────────────────────────────────────────
 const emptyId = await seed(empty, 6, 4);
-const fresh = await as(emptyId, empty, 4);
+// The weekly race out of reach: on a Monday everybody has its new week (week-check's PART=bell walks its rows).
+const fresh = await as(emptyId, empty, 4, context => context.route(url => url.pathname === '/api/board' && url.searchParams.has('week'), route => route.abort()));
 await toModes(fresh);
 await fresh.waitForSelector('#modes-bell:not(.hidden)', { timeout: 15000 }).catch(() => null);
 check(await fresh.locator('#modes-bell-count').isHidden(), 'a player with nothing new has a bell with no count');

@@ -645,6 +645,7 @@ export function upstashWeek(redis: Redis): WeekStore {
   const ranking = (week: string) => `${SCOPE}weekrank:${week}`;
   const meta = `${SCOPE}weekmeta`;
   const result = (week: string) => `${SCOPE}weekresult:${week}`;
+  const passes = (week: string) => `${SCOPE}weekpass:${week}`;
   const many = async (key: string, ids: readonly string[]) => {
     if (!ids.length) return [];
     const found = await redis.hmget<Record<string, unknown>>(key, ...ids);
@@ -683,6 +684,17 @@ export function upstashWeek(redis: Redis): WeekStore {
     async result(week) { return (await redis.get<WeekResult>(result(week))) ?? null; },
     async keep(week, kept) { return (await redis.set(result(week), kept, { nx: true })) === 'OK'; },
     async replace(week, kept) { await redis.set(result(week), kept); },
+    async notePass(week, by, ids, at) {
+      if (!ids.length) return;
+      const pipe = redis.pipeline();
+      pipe.hset(passes(week), Object.fromEntries(ids.map(id => [id, { by, at }])));
+      pipe.expire(passes(week), WEEK_TTL_SECONDS);
+      await pipe.exec();
+    },
+    async passed(week, id) {
+      const note = await redis.hget<{ by?: unknown; at?: unknown }>(passes(week), id);
+      return note && typeof note.by === 'string' && Number(note.at) > 0 ? { by: note.by, at: Number(note.at) } : null;
+    },
   };
 }
 

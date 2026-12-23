@@ -5,7 +5,7 @@ import { Presence, liveNow, livePlayers, onLive, refreshLive, type Doing } from 
 import { watchLive } from './ui/LiveMarks';
 import { marathonDay } from './scene/night';
 import { fetchActivity, fetchProfile, saveBio, type OwnActivity, type ProfilePayload } from './game/profile-api';
-import { noticesOf, readSeen, unseenCount, writeSeen, type Notice, type NoticeFilter } from './game/notices';
+import { noticesOf, readSeen, unseenCount, weekNotices, writeSeen, type Notice, type NoticeFilter, type WeekNews } from './game/notices';
 import { cleanBio } from './server/bio-rules';
 import {
   againLabel, beaten, close, placeOnPassing, surviveGoal, surviveResultOf, surviveSurely, surviveVerdict, verdict, type Chase, type Mine,
@@ -139,7 +139,7 @@ import { profileWeekView,
 import type { WeekHeld } from './server/week-guard';
 import type { PlayerWeek, WeekAnswer, WeekPost } from './server/week-store';
 import { InningsStart } from './game/week-start';
-import { GRACE_MS, cleanWeek, gainOf, isWeekMode, weekEnd, type WeekMode, type WeekResult } from './game/week-race';
+import { GRACE_MS, cleanWeek, gainOf, isWeekMode, weekBefore, weekEnd, weekStart, type WeekMode, type WeekResult } from './game/week-race';
 import { RECENT_MS, coverParallax, type CoverBoard } from './ui/Cover';
 import { HEADLINE_MS, answeredBy, noteAnswered, readAnswered } from './game/answered';
 import { surviveLine as surviveResult } from './ui/SurviveBoard';
@@ -1031,6 +1031,7 @@ export class Game {
     if (this.levelUpKeys) this.hud.levelUpKeys(LEVEL_UP_KEYS, (tier, mode) => this.previewLevelUp(tier, mode));
     if (this.topSpotKeys) this.hud.topSpotKeys(TOP_SPOT_KEYS, mode => this.previewTopSpot(mode));
     if (SUNDAY_ASKED) this.hud.weekOverKeys(['11:20 PM', '11:46 PM', '11:40 PM', '12:01 AM', '12:04 AM'], at => this.previewSunday(at), 'Sunday night');
+    if (WEEK_BELL_ASKED) this.hud.weekOverKeys(['SUNDAY', 'MONDAY', 'WINNER', '2ND'], at => this.previewWeekBell(at), 'the week on Notifications');
     if (this.weekOverKeys) this.hud.weekOverKeys(WEEK_OVER_KEYS.map(one => one.label), at => this.previewWeekOver(at));
     if (this.welcomeKeys) this.hud.welcomeKeys(WELCOME_KEYS, scenario => this.previewWelcome(scenario));
     if (this.dressingKeys) this.hud.dressingKeys(DRESSING_KEYS, scenario => this.previewDressing(scenario));
@@ -5103,7 +5104,17 @@ export class Game {
     if (this.disposed) return;
     if (answer) this.noteWeek(0, answer);
     if (mine) this.weekMine[0] = mine;
-    draw(answer ? 'ready' : 'offline');    if (answer) void this.weekOverDue(answer.last);
+    draw(answer ? 'ready' : 'offline');
+    this.refreshBell();
+    if (!answer?.last || !you) return;
+    // Their own line for the week just closed, once a visit: its end screen, and its row on Notifications.
+    if (this.weekMine[1]?.week !== answer.last.week) {
+      const last = await fetchMyWeek(this.player, 1);
+      if (this.disposed || !last) return;
+      this.weekMine[1] = last;
+      this.refreshBell();
+    }
+    this.weekOverDue(answer.last);
   }
 
   /**
@@ -5112,17 +5123,20 @@ export class Game {
    * it, and never again for that week. Nothing for a player with no name or
    * no points that week: they have only the strip.
    */
-  private async weekOverDue(result: WeekResult | null) {
-    const handle = this.weekHandle(), named = readPlayer();
-    if (!result || !handle || !named || readStored(WEEK_OVER_KEY) === result.week || this.weekOverUp) return;
-    const mine = await fetchMyWeek(this.player, 1);
-    if (this.disposed || !this.hud.modesOpen) return;
-    const worn = this.myLook();
-    const view = weekEndView({ result, mine, you: { handle, name: named.name, avatar: named.avatar, look: { kit: worn.outfit.id, bat: worn.bat.id } } });
+  private weekOverDue(result: WeekResult) {
+    if (readStored(WEEK_OVER_KEY) === result.week || this.weekOverUp || !this.hud.modesOpen || this.hud.noticesOpen) return;
+    const view = this.weekOverView(result);
     if (!view) return;
     writeStored(WEEK_OVER_KEY, result.week);
     this.mark(`week-over-${view.kind}`, 'The week’s end screen shown');
     this.showWeekOver(view);
+  }
+
+  /** How the week just closed ended for this player, or null: no name, no points in it, or their line not in yet. */
+  private weekOverView(result: WeekResult | null | undefined): WeekEndView | null {
+    const handle = this.weekHandle(), named = readPlayer(), worn = this.myLook();
+    if (!result || !handle || !named) return null;
+    return weekEndView({ result, mine: this.weekMine[1] ?? null, you: { handle, name: named.name, avatar: named.avatar, look: { kit: worn.outfit.id, bat: worn.bat.id } } });
   }
 
   /** `?weekend=1`'s keys: the week's end over a made-up week, the player's kit on them. */
@@ -5152,9 +5166,9 @@ export class Game {
     this.weekOverUp?.();
     const done = () => { this.weekOverUp = null; };
     this.weekOverUp = this.hud.weekOver(view, {
-      play: () => { done(); if (preview) return; this.mark('week-over-play', 'Played on from the week’s end'); this.hud.closeModes(); this.choose(this.weekMode()); },
+      play: () => { done(); if (preview) return; this.mark('week-over-play', 'Played on from the week’s end'); this.hud.closeNotices(); this.hud.closeStats(); this.hud.closeModes(); this.choose(this.weekMode()); },
       close: () => { done(); },
-      see: () => { done(); void this.openWeek(1, 'over'); },
+      see: () => { done(); this.hud.closeNotices(); void this.openWeek(1, 'over'); },
       share: (card, picture) => {
         if (!preview) this.mark(card.kind === 'winner' ? 'week-over-share' : 'week-over-share-podium', card.kind === 'winner' ? 'Shared Slogger of the Week' : 'Shared a top three finish in the week');
         return this.hud.shareWeek(card, picture);
@@ -5164,11 +5178,11 @@ export class Game {
 
 
   /** The Weekly Slogger Leaderboard, on the week `ago` weeks back: drawn at once from what is held, then from the store. */
-  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over' | 'story' | 'turn' | 'profile') {
+  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over' | 'story' | 'turn' | 'profile' | 'notices') {
     const turning = from === 'turn';
     if (turning) { from = 'tab'; forgetWeek(); }
     else if (from === 'tab') this.mark(`week-tab-${ago}`, 'A week’s tab on the weekly board');
-    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : from === 'story' ? 'the What’s new story' : from === 'profile' ? 'My profile' : 'the end card'}`);
+    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : from === 'story' ? 'the What’s new story' : from === 'profile' ? 'My profile' : from === 'notices' ? 'Notifications' : 'the end card'}`);
     this.weekTurned();
     this.weekAgo = ago;
     const handle = this.weekHandle();
@@ -5924,7 +5938,38 @@ export class Game {
     const who = readPlayer();
     const knockout = this.friendsOpen && who?.name
       ? { invites: this.matchInvites, recent: this.knockoutStanding?.career?.recent ?? [], you: { name: who.name, avatar: who.avatar ?? 0 } } : null;
-    return noticesOf(this.allRooms(), this.ownActivity, this.player, Date.now(), knockout);
+    return noticesOf(this.allRooms(), this.ownActivity, this.player, Date.now(), knockout, this.weekNews());
+  }
+  /** What the weekly race has to say on Notifications, off the answers Choose a mode's card asked for. */
+  private weekNews(): WeekNews | null {
+    const handle = this.weekHandle(), named = readPlayer();
+    if (!handle || !named) return null;
+    return { answer: this.weekAnswers[0] ?? null, standing: this.weekMine[0] ?? null, last: this.weekMine[1] ?? null, you: { handle, name: named.name, avatar: named.avatar } };
+  }
+  /** `?weekbell=1`: the made-up week up on Notifications, by its key; null for the player's own. */
+  private bellPreview: number | null = null;
+  /** `?weekbell=1`'s keys: the week's rows on Notifications over a made-up week, counting and remembering nothing. */
+  private previewWeekBell(at: number) {
+    const week = '2026-12-21', ends = weekEnd(week), before = weekBefore(week);
+    const named = readPlayer(), you = { handle: 'you', name: named?.name ?? 'You', avatar: named?.avatar ?? 0 };
+    const standing: PlayerWeek = {
+      week, endsAt: ends, points: 269, innings: 257, finish: 12, best: 0, finished: 6, counted: [], today: [], days: 3, place: 3, of: 9, behind: 9,
+      crown: { named: true, days: 3, career: true, can: true }, crowns: 0, top3: 0,
+      passed: { handle: 'kabir', name: 'Kabir', avatar: 2, at: ends - 7 * 3_600_000 },
+    };
+    const finish = [4, 4, 1, 2][at], won = finish === 1;
+    const last: WeekResult = {
+      week: before, winner: won ? 'you' : 'riya', name: won ? you.name : 'Riya', avatar: won ? you.avatar : 1, points: 454, days: 3, look: null, reason: null, ranked: 12, crownable: 5, at: 0, podium: [],
+    };
+    const now = at ? weekStart(week) + 62 * 60_000 : ends - 5 * 3_600_000;
+    const notices = weekNotices({
+      answer: { board: { week, endsAt: ends, closed: false, rows: [], of: 9 }, result: null, last: at ? last : null },
+      standing: at ? null : standing, you,
+      last: at ? { ...standing, week: before, points: won ? 454 : finish === 2 ? 423 : 248, place: finish, of: 12, crowns: won ? 2 : 0, top3: 2, passed: null } : null,
+    }, now).sort((a, b) => b.at - a.at);
+    this.bellPreview = at;
+    this.hud.closeNotices();
+    this.hud.notices({ notices, filter: 'board', seenAt: 0, you: { avatar: you.avatar }, now });
   }
   /** The matches this player has been asked into and not joined, as the store last said (`bannerMatchInvite`). */
   private matchInvites: MatchInviteView[] = [];
@@ -5935,7 +5980,7 @@ export class Game {
     if (!this.noticed) { this.hud.bell(null); return; }
     const notices = this.noticesNow();
     this.hud.bell(unseenCount(notices, readSeen()));
-    if (this.hud.noticesOpen) this.hud.notices({ notices, filter: 'all', seenAt: 0, you: { avatar: readPlayer()?.avatar ?? null } });
+    if (this.hud.noticesOpen && this.bellPreview === null) this.hud.notices({ notices, filter: 'all', seenAt: 0, you: { avatar: readPlayer()?.avatar ?? null } });
   }
 
   /** The activity asked again once it is a minute old, for the bell on Choose a mode. */
@@ -5955,11 +6000,13 @@ export class Game {
     if (!this.noticed) return;
     track(`notices-open${filter === 'all' ? '' : `-${filter}`}`, 'Notifications opened');
     const seenAt = readSeen();
+    this.bellPreview = null;
     this.hud.notices({ notices: this.noticesNow(), filter, seenAt, you: { avatar: readPlayer()?.avatar ?? null } });
     writeSeen(Date.now());
     this.refreshBell();
     void this.askActivity();
     void this.syncChallenges();
+    void this.askWeek();
   };
 
   /** A row's key on Notifications. */
@@ -5970,15 +6017,34 @@ export class Game {
     if (key.kind === 'answer') { this.answerInvite(key.code); return; }
     if (key.kind === 'join') { this.hud.closeNotices(); this.joinInvite(key.code); return; }
     if (key.kind === 'again') { this.challengeFrom({ handle: key.handle, name: notice.face.name, avatar: notice.face.avatar, profile: null }); return; }
+    // The weekly race's: PLAY is Choose a mode, SHARE last week's own screen again, with its picture, and SEE WEEK its board.
+    if (key.kind === 'play') { this.hud.closeNotices(); this.hud.closeStats(); if (!this.hud.modesOpen) this.modes(); return; }
+    if (key.kind === 'share') {
+      if (this.bellPreview !== null) { this.previewWeekOver(this.bellPreview === 2 ? 0 : 1); return; }
+      const view = this.weekOverView(this.weekAnswers[0]?.last);
+      if (view) this.showWeekOver(view);
+      return;
+    }
+    if (key.kind === 'week') { this.weekFromNotices(key.ago); return; }
     const event = this.ownActivity?.events[key.event];
     if (!event) return;
     this.hud.closeNotices(); this.hud.closeModes();
     this.hud.onWinBack?.(event);
   }
 
+  /** The weekly board off a notification: back is Notifications, on the filter it stood on, or My profile where that was under it. */
+  private weekFromNotices(ago: WeekAgo) {
+    const filter = this.hud.noticesFilter, stats = this.hud.statsOpen;
+    this.hud.closeNotices();
+    if (stats) this.hud.closeStats();
+    void this.openWeek(ago, 'notices');
+    this.hud.onBoardBack = stats ? this.showStats : () => this.openNotices(filter);
+  }
+
   /** A row itself: a challenge waiting opens its invite, a match its room, anything else the player's profile. */
   private noticeRow(notice: Notice) {
     if (notice.key?.kind === 'answer') { this.answerInvite(notice.key.code); return; }
+    if (notice.mode === 'week') { this.weekFromNotices(notice.week?.ago ?? 0); return; }
     // Super Knockout's rows: an invite joins its match, a match played opens the Knockout leaderboard.
     if (notice.mode === 'knockout') {
       this.hud.closeNotices();
@@ -10065,6 +10131,8 @@ const HERO_MODE: Record<CareerMode, string> = { classic: 'THE BLAST', marathon: 
  */
 const CROWN_ASKED = new URLSearchParams(location.search).get('crown') === '1';
 const CROWN_COUNT = { crowns: 2, top3: 5 };
+/** `?weekbell=1`: a row of keys, the week's rows on Notifications by day and finish. */
+const WEEK_BELL_ASKED = new URLSearchParams(location.search).get('weekbell') === '1';
 const SUNDAY_ASKED = new URLSearchParams(location.search).get('sunday') === '1';
 /** `?weekend=1`'s keys: a finish each, on a made-up week. */
 const WEEK_OVER_KEYS = [

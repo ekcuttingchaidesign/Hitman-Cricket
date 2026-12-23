@@ -54,6 +54,7 @@ describe('every switch the game reads', () => {
     topspot: 'New #1 on demand, over a made-up board, counting and sending nothing',
     crown: 'the reigning Slogger\'s badge on the player and a count on every profile, sending and remembering nothing',
     sunday: 'the week\'s last night on demand, each piece over a made-up week, sending and remembering nothing',
+    weekbell: 'the week\'s rows on Notifications on demand, over a made-up week, counting and remembering nothing',
     weekend: 'the week\'s end screen on demand, over a made-up week, counting and remembering nothing',
     intro: 'the walk-on before the first ball, a camera and a pose: nothing bowled, scored or counted until it has landed',
     arrive: 'the new batter walking in after a wicket, a camera and a pose: nothing bowled, scored or counted until it has landed',

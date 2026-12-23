@@ -36,12 +36,17 @@ export interface WeekStore {
   result(week: string): Promise<WeekResult | null>;
   /** Keeps a week's result if none is kept yet; says whether this one was. */
   keep(week: string, result: WeekResult): Promise<boolean>;
+  /** Notes, on each of these players, who has just gone past them on a week's board: one a player, the latest. */
+  notePass(week: string, by: string, ids: readonly string[], at: number): Promise<void>;
+  passed(week: string, playerId: string): Promise<{ by: string; at: number } | null>;
   /** Puts a week's result in place of the one it was settled with (`voidWeek`). */
   replace(week: string, result: WeekResult): Promise<void>;
 }
 
 /** How long a week's records and ranking are kept: five weeks, so the last two closed are always there. */
 export const WEEK_TTL_SECONDS = 35 * 86_400;
+/** The most players one innings notes having gone past: the nearest under its new place. */
+export const PASS_NOTED = 25;
 /** The board's length. */
 export const WEEK_BOARD_SIZE = 50;
 /** How far back a board can be asked for. */
@@ -118,6 +123,13 @@ export async function recordWeekInnings(store: WeekStore, input: {
   };
   await store.write(week, input.playerId, record, noted.meta, ranked ? packWeek(record) : null);
   const [place, of] = ranked ? await Promise.all([store.place(week, input.playerId), store.count(week)]) : [null, null];
+  // Everybody between the new place and the old one has just been gone past: their Notifications say by whom. Never the reason an innings fails.
+  if (place !== null && (was === null || place < was)) {
+    try {
+      const under = await store.slice(week, place, Math.min(PASS_NOTED, was === null ? PASS_NOTED : was - place));
+      if (under.length) await store.notePass(week, input.playerId, under.map(one => one.id), at);
+    } catch (error) { console.error('The week could not note who was passed.', error); }
+  }
   const now = scoreOf(record);
   return {
     week,
@@ -203,6 +215,19 @@ export interface PlayerWeek {
   /** Weeks won and finishes in the top three, for good. */
   crowns: number;
   top3: number;
+  /** Who last went past them this week and is still above them; a handle, never an id. */
+  passed?: { handle: string; name: string; avatar: number; at: number } | null;
+}
+
+/** The latest to go past a player this week, while they are still above them: gone past in turn, there is nothing to tell. */
+async function passedBy(store: WeekStore, week: string, playerId: string, place: number | null): Promise<PlayerWeek['passed']> {
+  if (place === null || place < 2) return null;
+  const note = await store.passed(week, playerId);
+  if (!note) return null;
+  const [raw, theirs] = await Promise.all([store.read(week, note.by), store.place(week, note.by)]);
+  if (theirs === null || theirs > place) return null;
+  const by = cleanWeek(raw, week);
+  return by.name ? { handle: handleOf(note.by), name: by.name, avatar: by.avatar, at: note.at } : null;
 }
 
 export async function readWeekStanding(store: WeekStore, week: string, playerId: string, now: number): Promise<PlayerWeek | null> {
@@ -214,6 +239,7 @@ export async function readWeekStanding(store: WeekStore, week: string, playerId:
   const meta = rawMeta == null ? null : cleanMeta(rawMeta, now);
   const s = scoreOf(record);
   let behind: number | null = null;
+  const passed = now < weekEnd(week) ? await passedBy(store, week, playerId, place) : null;
   if (place !== null && place > 1) {
     const [above] = await store.slice(week, place - 2, 1);
     if (above) behind = Math.max(0, pointsOfPacked(above.score) - s.points);
@@ -227,6 +253,7 @@ export async function readWeekStanding(store: WeekStore, week: string, playerId:
     crown: crownCheck(record, meta),
     crowns: meta?.crowns ?? 0,
     top3: meta?.top3 ?? 0,
+    passed,
   };
 }
 
@@ -371,6 +398,7 @@ export function memoryWeek(): WeekStore & { clear(): void } {
   const ranks = new Map<string, Map<string, number>>();
   const metas = new Map<string, WeekMeta>();
   const results = new Map<string, WeekResult>();
+  const passes = new Map<string, { by: string; at: number }>();
   const ranking = (week: string) => [...(ranks.get(week) ?? new Map()).entries()]
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? 1 : -1))
     .map(([id, score]) => ({ id, score }));
@@ -399,7 +427,9 @@ export function memoryWeek(): WeekStore & { clear(): void } {
       results.set(week, result);
       return true;
     },
+    async notePass(week, by, ids, at) { for (const id of ids) passes.set(`${week}:${id}`, { by, at }); },
+    async passed(week, id) { return passes.get(`${week}:${id}`) ?? null; },
     async replace(week, result) { results.set(week, result); },
-    clear() { records.clear(); ranks.clear(); metas.clear(); results.clear(); },
+    clear() { passes.clear(); records.clear(); ranks.clear(); metas.clear(); results.clear(); },
   };
 }

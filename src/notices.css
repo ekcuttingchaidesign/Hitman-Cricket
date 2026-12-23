@@ -42,6 +42,14 @@
 .nt-chip.is-D{background:#ffffff14;color:var(--c-text-2)}
 /* Super Knockout's rows (Figma section 42, R5): JOIN in the knockout's gold, and a finish where a Rival Match has its letter. */
 .nt-key.is-join{border:0;background:#ffc02e;color:#231a03}
+.nt-key.is-join{white-space:nowrap}
+/* The weekly race's rows (Figma "Weekly Leaderboard", section AE): a gold crown for a face where the row is about nobody, and the winner's own on gold. */
+.nt-crown{flex:none;display:grid;place-items:center;width:calc(var(--u) * 40);height:calc(var(--u) * 40);border-radius:50%;background:#f5b83d29;box-shadow:inset 0 0 0 1px #f5b83d99}
+.nt-crown .wk-crown-icon{display:block;width:calc(var(--u) * 20);background:var(--wk-gold)}
+.nt-row.is-gold{background:#f5b83d14}
+.nt-row.is-gold:first-child{border-radius:17px 17px 0 0}
+.nt-row.is-gold:last-child{border-radius:0 0 17px 17px}
+.nt-row.is-gold:only-child{border-radius:17px}
 .nt-chip.is-finish{width:auto;min-width:30px;padding:0 calc(var(--u) * 8)}
 
 .nt-empty{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 12);margin-top:calc(var(--u) * 70);padding:0 calc(var(--u) * 18);text-align:center}

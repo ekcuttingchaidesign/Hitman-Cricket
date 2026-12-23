@@ -6215,18 +6215,24 @@ ${knockoutRulesMarkup()}
   private noticesEscape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || this.$('notices').classList.contains('hidden')) return;
     // A sheet or a profile opened over it goes first, by its own Escape.
-    if (this.playerOpen || document.querySelector('.cc-layer')) return;
+    if (this.playerOpen || document.querySelector('.cc-layer, .wo-layer')) return;
     event.stopPropagation(); event.preventDefault();
     this.closeNotices();
   };
 
+  /** The filter Notifications stands on, for coming back to it. */
+  get noticesFilter(): NoticeFilter { return this.noticesView?.filter ?? 'all'; }
   get noticesOpen() { return !this.$('notices').classList.contains('hidden'); }
 
   /** The Notifications screen (E2 to E4): opened, or drawn again in place with what has arrived. */
   notices(view: NoticesView) {
     const overlay = this.$('notices');
     const opening = overlay.classList.contains('hidden');
-    if (!opening && this.noticesView) view = { ...view, filter: this.noticesView.filter, seenAt: this.noticesView.seenAt };
+    if (!opening && this.noticesView) {
+      // Drawn again only for something new: each answer that comes in asks for it, and a tap that began on the old row would be lost.
+      if (JSON.stringify(view.notices) === JSON.stringify(this.noticesView.notices)) return;
+      view = { ...view, filter: this.noticesView.filter, seenAt: this.noticesView.seenAt };
+    }
     this.noticesView = view;
     if (!opening && (this.playerOpen || overlay.querySelector('.cc-layer'))) { this.drawNoticesBody(); return; }
     overlay.innerHTML = noticesMarkup(view);

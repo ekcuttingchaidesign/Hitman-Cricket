@@ -442,6 +442,28 @@ the sheet will not open, WhatsApp's link with the words where no file can leave
 the browser (`shareWeek` in the HUD). `?weekend=1` shares a made-up week's;
 `PART=share` walks it in `week-check`.
 
+The week on Notifications (section AE, `1456:7826`; `weekNotices` in
+`src/game/notices.ts`, every case in `tests/week-notices.test.ts`) is in: four
+kinds of row under Board, Weekly Slogger in gold, each a fact with one key and
+never one an innings. Kabir surpassed you, with the place they are on; Final
+hours: 9 pts to #2, from Sunday 6 PM, only while the place above can still be
+won; how last week ended for somebody who scored in it (VIEW, last week's
+board; the winner's on gold with SHARE, and second's and third's SHARE too,
+since they have a picture); and the new week on its first day, until they bat
+in it. PLAY is Choose a mode, a tap on a row the weekly board, whose back key is
+Notifications again. SHARE puts the week's end screen up again, which is where
+its picture is made ahead of the tap: that screen shows itself only once, and
+until this there was no second way to the picture. All of it is worked out in
+the browser off what Choose a mode's card asks for and the player's own line
+for last week (`&ago=1`, once a visit), but one thing: who went past them is
+noted by the store as it happens (`notePass`, `weekpass:<week>`, one a player,
+the latest, the nearest 25 under a new place, never failing the innings) and
+answered as `passed` on their own standing, by handle, only while that player
+is still above them. The words are shorter than the design's so that a row
+stays two lines in the game's face. `?weekbell=1` is a row of keys (SUNDAY,
+MONDAY, WINNER, 2ND) putting it up over a made-up week; `PART=bell` walks it in
+`week-check`.
+
 What the race leaves on a player (Figma section AB, `1450:7086`;
 `src/ui/WeekCrown.ts`) is in. For good: a gold pill, 3× SLOGGER OF THE WEEK,
 and TOP 3 ×6 beside it, under the rung on My profile and on another player's
