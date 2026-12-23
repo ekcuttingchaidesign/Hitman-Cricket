@@ -422,9 +422,29 @@ week's record (`look`), and the settled result carries the podium's
 puts it away. No points last week, no screen. `?weekend=1` is a row of keys
 (WINNER, 2ND, 3RD, 4TH, 23RD) putting it up over a made-up week in the
 player's own kit, remembering nothing; `week-check` walks all five. Still to
-come: the podium's batters drawn in their kits on the weekly board (faces for
-now), a passed player's name on the end card (UP 1 for now), and the
+come: a passed player's name on the end card (UP 1 for now), and the
 winner's share as a picture (section AC; SHARE sends words and the link).
+
+The weekly board's podium is the top three as batters (`src/ui/WeekPodium.ts`,
+Figma P1 and S1 to S5; `podium` on `BoardScreen` in place of the faces): each on
+a plinth in their kit's shirt colour, in the kit and bat they last batted in
+that week (`look` on the week's row; OG Navy and Plain where none was kept), the
+name, points and face over them, last week's Slogger crowned while the week runs
+and the week's own once it is settled (`crowned` in `week-view.ts`). First
+stands in cover drive version three 225 ms after the swipe (`PODIUM_POSES`), the
+long stride with the blade hanging under a high front elbow: the owner's pick on
+23 December 2026, "Kohli's", over the same drive's finish with the bat up over
+the helmet, which the design has. Second looks up at the sky, third is in his
+guard. They are rendered once the board is up (`drawPodium`, a second WebGL
+context let go after), first place first, and kept for the visit; until then,
+and where the renderer cannot run, the plinth stands with the name over it. The
+board is everybody's copy from the edge and can be a minute old, so the player's
+own row is brought up to their standing first (`withStanding`): the dock said #1
+over a podium without them. The
+What's new story builds its podium out of the same step (`podiumStep`), from
+pictures kept for it: `story-batter-1` to `-3`, the winner's banner on its third
+card being `story-winner.webp`, still the finish. A short screen draws the whole
+podium smaller (`--pu` in `week.css`) so the list shows under it.
 
 Sunday night (Figma section AD, `1454:7239`: AD4, AD7, AD8, AD9) is in. From
 11:30 PM in India the chip says only when to finish by, all red (`LATE_CHIP_MS`,
@@ -862,8 +882,7 @@ the ground's or the batter's look changes, and leave the source alone while it
 runs (the dev server reloads the page under it). The figures fly without a
 plus, since each is what the innings is worth and not what was added. `HITS` in
 `WeekStory.ts` and the CSS keep one clock (held by a test). The lines say only
-what the game does: the design had the top three stand on the podium in their
-kits, which the board does not draw yet (the week's end does), and the crown's
+what the game does: the design had the crown's
 count on the profile, which is not built, and it left out the three days a win
 takes. On a short phone the ground rides up under the scoreboard (`--lift`) so
 he stands clear of the words. `PART=weekly` walks it in `whatsnew-check`

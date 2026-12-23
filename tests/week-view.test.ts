@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlayerWeek, WeekAnswer, WeekPost, WeekRow } from '../src/server/week-store';
 import { DAY_MS, GRACE_MS, cleanWeek, gainOf, weekBefore, weekEnd, weekStart, type WeekResult } from '../src/game/week-race';
 import {
-  chipPop, coverWeekLine, endWeekView, weekDates, weekEndView, weekNumber, ordinal, pauseWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, wouldGain,
+  chipPop, coverWeekLine, endWeekView, weekDates, weekEndView, weekNumber, ordinal, pauseWeekView, timeLeft, topGain, weekCardView, weekChip, weekRules, weekScreenView, withStanding, wouldGain,
   LATE_CHIP_MS, standingAt, weekLateView, yourWeekView,
 } from '../src/game/week-view';
 
@@ -47,6 +47,42 @@ describe('the words', () => {
     expect(rules).toContain('Blast: 40+ = 10');
     expect(rules).toContain('160+ = 100');
     expect(rules).toContain('Sunday 11:59 PM');
+  });
+});
+
+describe('the board brought up to the player’s own standing', () => {
+  const me = { handle: 'h3', name: 'You', avatar: 3, look: { kit: 'gold', bat: 'boom' } };
+  const names = (a: WeekAnswer | null) => a?.board.rows.map(r => `${r.place} ${r.name} ${r.points}`);
+  it('stands them at the top an innings has just taken, in what they wore, over an older copy of the board', () => {
+    const now = withStanding(answer(BOARD), standing({ place: 1, points: 310 }), me);
+    expect(names(now)).toEqual(['1 You 310', '2 Kabir 300', '3 Riya 265', '4 Dev 200']);
+    expect(now?.board.rows[0].look).toEqual(me.look);
+  });
+  it('and puts on a player it did not have', () => {
+    expect(names(withStanding(answer(BOARD.slice(0, 2)), standing({ place: 3, points: 90 }), me))).toEqual(['1 Kabir 300', '2 Riya 265', '3 You 90']);
+  });
+  it('leaves it alone where the board is as new, the week another or the place off its foot', () => {
+    const board = answer(BOARD);
+    expect(withStanding(board, standing(), me)).toBe(board);
+    expect(withStanding(board, standing({ place: 1, points: 400, week: weekBefore(WEEK) }), me)).toBe(board);
+    expect(withStanding(board, standing({ place: 60, points: 400 }), me)).toBe(board);
+    expect(withStanding(board, standing({ place: null, points: 400 }), me)).toBe(board);
+    expect(withStanding(null, standing(), me)).toBeNull();
+  });
+});
+
+describe('the podium on the weekly board', () => {
+  const crowned = (extra: Partial<Parameters<typeof weekScreenView>[0]>) => screen(extra).rows.filter(r => r.crowned).map(r => r.name);
+  it('crowns last week’s Slogger while this week runs, wherever they stand', () => {
+    expect(crowned({ answer: answer(BOARD, { last: result('Riya', { winner: 'h2' }) }) })).toEqual(['Riya']);
+    expect(crowned({ answer: answer(BOARD, { last: result(null) }) })).toEqual([]);
+  });
+  it('and on a closed week the one who won it, not the week before’s', () => {
+    expect(crowned({ ago: 1, answer: answer(BOARD, { result: result('Kabir', { winner: 'h1' }), last: result('Riya', { winner: 'h2' }) }, WEEK, weekEnd(WEEK) + GRACE_MS) })).toEqual(['Kabir']);
+  });
+  it('hands on what each batted in', () => {
+    const look = { kit: 'crimson', bat: 'rage' };
+    expect(screen({ answer: answer([row(1, 'Kabir', 300, { look }), row(2, 'Riya', 265)]) }).rows.map(r => r.look)).toEqual([look, null]);
   });
 });
 

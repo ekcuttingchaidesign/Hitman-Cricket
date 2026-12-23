@@ -287,17 +287,17 @@ img.wk-crown{display:block;width:calc(var(--u) * 14);height:auto;margin:0;flex:n
 .wst-art{left:-10%;right:-10%;top:calc(var(--u) * -30);height:calc(var(--u) * 500);background:var(--art) 50% 20%/cover;filter:blur(14px);opacity:.42;
   -webkit-mask:linear-gradient(#000 20%,#0000);mask:linear-gradient(#000 20%,#0000)}
 .is-ko[data-scene=race] .kos-fit{justify-content:flex-end;align-items:center;gap:clamp(calc(var(--u) * 10),calc(100cqh - var(--u) * 820),calc(var(--u) * 54))}
-.wst-podium{position:relative;flex:none;width:calc(var(--u) * 402);height:calc(var(--u) * 410)}
+.wst-podium{position:relative;flex:none;width:calc(var(--u) * 402);height:calc(var(--u) * 376)}
 .wst-step{position:absolute;bottom:0;--k:#e5343a;--edge:#ff7a7e;width:calc(var(--u) * 136);left:calc(var(--u) * 133);height:100%}
 .wst-step.is-2{--k:#f7b928;--edge:#ffdd78;left:calc(var(--u) * 20);width:calc(var(--u) * 104)}
 .wst-step.is-3{--k:#2f7bff;--edge:#7db0ff;left:calc(var(--u) * 278);width:calc(var(--u) * 104)}
 .wst-light{position:absolute;left:0;right:0;bottom:calc(var(--u) * 60);height:calc(var(--u) * 248);background:linear-gradient(180deg,#0000,color-mix(in srgb,var(--k) 42%,#0000) 40%,color-mix(in srgb,var(--k) 24%,#0000));transform-origin:bottom}
-.wst-step.is-1 .wst-light{bottom:calc(var(--u) * 92);height:calc(var(--u) * 316)}
+.wst-step.is-1 .wst-light{bottom:calc(var(--u) * 92);height:calc(var(--u) * 262)}
 .wst-plinth{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u) * 60);display:grid;place-items:center;box-sizing:border-box;border-top:calc(var(--u) * 5) solid var(--edge);background:var(--k);
-  font:400 calc(var(--u) * 32)/1 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6;color:#14100ce0}
+  font:400 calc(var(--u) * 32)/1 var(--f-display);font-optical-sizing:none;font-variation-settings:'opsz' 6;color:var(--num-ink,#14100ce0)}
 .wst-step.is-1 .wst-plinth{height:calc(var(--u) * 92);font-size:calc(var(--u) * 54)}
 .wst-batter{position:absolute;left:50%;bottom:calc(var(--u) * 54);height:calc(var(--u) * 184);width:auto;max-width:none;translate:-50% 0;filter:drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 8) #0007)}
-.wst-step.is-1 .wst-batter{bottom:calc(var(--u) * 86);height:calc(var(--u) * 260);translate:calc(-50% - var(--u) * 13) 0}
+.wst-step.is-1 .wst-batter{bottom:calc(var(--u) * 84);height:calc(var(--u) * 222)}
 .wst-step.is-3 .wst-batter{translate:calc(-50% - var(--u) * 8) 0}
 .wst-who{position:absolute;left:50%;bottom:calc(var(--u) * 244);translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u) * 6);text-align:center;white-space:nowrap}
 .wst-who .wst-face{width:calc(var(--u) * 34);height:calc(var(--u) * 34);border:calc(var(--u) * 2) solid var(--k)}
@@ -392,15 +392,15 @@ img.wk-crown{display:block;width:calc(var(--u) * 14);height:auto;margin:0;flex:n
 @keyframes wst-drift{to{transform:translateY(calc(var(--u) * -140))}}
 @media (prefers-reduced-motion:no-preference){
   /* Z1: third, second, first — the plinths come up, their lights with them, and each batter drops onto his. */
-  .wst-step{--at:.1s;clip-path:inset(calc(var(--u) * -80) calc(var(--u) * -80) 0)}
-  .wst-step.is-2{--at:.35s}
-  .wst-step.is-1{--at:.6s}
-  .wst-plinth{animation:wst-up .42s var(--at) cubic-bezier(.16,1,.3,1) backwards}
-  .wst-light{animation:wst-glow .5s calc(var(--at) + .2s) cubic-bezier(.16,1,.3,1) backwards,wst-breathe 3.4s calc(var(--at) + .8s) ease-in-out infinite}
-  .wst-batter{animation:wst-land .46s calc(var(--at) + .3s) cubic-bezier(.3,.7,.3,1) backwards}
-  .wst-who{animation:kos-in .3s calc(var(--at) + .62s) backwards}
-  .wst-who .wst-crown{animation:wst-crown .5s 1.65s cubic-bezier(.3,.7,.3,1) backwards}
-  .wst-who em::before{animation:wst-beat 1.2s ease-in-out infinite}
+  .is-weekly .wst-step{--at:.1s;clip-path:inset(calc(var(--u) * -80) calc(var(--u) * -80) 0)}
+  .is-weekly .wst-step.is-2{--at:.35s}
+  .is-weekly .wst-step.is-1{--at:.6s}
+  .is-weekly .wst-plinth{animation:wst-up .42s var(--at) cubic-bezier(.16,1,.3,1) backwards}
+  .is-weekly .wst-light{animation:wst-glow .5s calc(var(--at) + .2s) cubic-bezier(.16,1,.3,1) backwards,wst-breathe 3.4s calc(var(--at) + .8s) ease-in-out infinite}
+  .is-weekly .wst-batter{animation:wst-land .46s calc(var(--at) + .3s) cubic-bezier(.3,.7,.3,1) backwards}
+  .is-weekly .wst-who{animation:kos-in .3s calc(var(--at) + .62s) backwards}
+  .is-weekly .wst-who .wst-crown{animation:wst-crown .5s 1.65s cubic-bezier(.3,.7,.3,1) backwards}
+  .is-weekly .wst-who em::before{animation:wst-beat 1.2s ease-in-out infinite}
   .wst-days li{animation:kos-pop .32s cubic-bezier(.2,1,.3,1) backwards;animation-delay:calc(1.3s + var(--i) * .07s)}
   .wst-days .is-on{animation:wst-lit .5s 1.3s cubic-bezier(.2,1,.3,1) backwards}
   .wst-days .wst-crown{animation:wst-crown .5s 2.2s cubic-bezier(.3,.7,.3,1) backwards}
@@ -418,3 +418,24 @@ img.wk-crown{display:block;width:calc(var(--u) * 14);height:auto;margin:0;flex:n
   .wst-lockup .wst-crown{animation:wst-crown .5s 1.05s cubic-bezier(.3,.7,.3,1) backwards}
   .is-ko[data-scene=win] .kos-words{animation-delay:.8s}
 }
+
+/* ── The weekly board's podium (`WeekPodium.ts`) ────────────────────────────
+   The story's own podium, stood on the board's sheet. A short screen draws it smaller, so a row or two still shows
+   between it and the dock; the names never go under a size that reads. */
+.lb-podium.is-lineup{--pu:min(var(--u),max(calc(var(--u) * .62),calc((100cqh - var(--u) * 390) / 376)));height:calc(var(--pu) * 376);margin-top:calc(var(--u) * 10);display:flex;justify-content:center}
+.is-lineup>.wst-podium{--u:var(--pu)}
+.is-lineup+.lb-sheet{margin-top:0}
+.is-lineup .wst-step[data-handle],.is-lineup .wst-step[data-mine]{cursor:pointer}
+.is-lineup .wst-step.is-1{z-index:1}
+.is-lineup .wst-who b{font-size:max(calc(var(--u) * 16 * var(--fit,1)),10px)}
+.is-lineup .wst-step.is-1 .wst-who b{font-size:max(calc(var(--u) * 19 * var(--fit,1)),11px)}
+.is-lineup .wst-step.is-3 .wst-who b{color:#f5efe6}
+.is-lineup .wst-step.is-you .wst-who b{color:var(--c-accent)}
+.is-lineup .wst-who small{font-size:max(calc(var(--u) * 11),9.5px)}
+.is-lineup .wst-face{flex:none}
+.is-lineup .wst-face>.live-face,.is-lineup .wst-face .board-kit{display:block;width:100%;height:100%}
+.is-lineup .wst-step.is-open{--k:#2a323b;--edge:#3d4852;--num-ink:#ffffff59}
+.is-lineup .wst-step.is-open .wst-who{display:none}
+.wst-spot{position:absolute;left:50%;bottom:calc(var(--u) * 92);width:calc(var(--u) * 38);height:calc(var(--u) * 38);translate:-50% 0;box-sizing:border-box;border:1.5px dashed #ffffff40;border-radius:50%}
+.wst-step.is-1 .wst-spot{bottom:calc(var(--u) * 126)}
+@media (prefers-reduced-motion:no-preference){.wst-batter.is-landing{animation:wst-land .46s cubic-bezier(.3,.7,.3,1) backwards}}

@@ -86,7 +86,7 @@ export interface BoardEntry {
  * opens their profile, the player's own opens My profile, and a guest's innings
  * has no profile and opens nothing.
  */
-function opens(row: BoardEntry): string {
+export function opens(row: BoardEntry): string {
   if (row.ghost || row.still) return '';
   if (row.you) return ' data-mine="1" role="button" tabindex="0" aria-label="Open My profile"';
   if (!row.handle) return '';
@@ -152,6 +152,8 @@ export interface BoardScreen {
    * board's three weeks (`WeekBoard.ts`).
    */
   filters?: string;
+  /** Markup in place of the podium of faces: the weekly board's batters on their plinths (`WeekPodium.ts`). Its root is a `.lb-podium`. */
+  podium?: string;
 }
 export interface BoardAlso { id: string; name: string; colour: string; art: string; line: string }
 
@@ -205,7 +207,7 @@ export function boardScreenMarkup(s: BoardScreen): string {
           `<i class="${one.mode === s.mode ? 'is-on' : ''}"></i>`).join('')}</div>` : ''}`}
       </header>
       <div class="lb-body" id="board-body">
-        ${offline ? '' : `
+        ${offline ? '' : s.podium ?? `
         <div class="lb-podium${loading ? ' is-loading' : ''}">${podiumMarkup(top, s.mode, loading)}</div>`}
         <section class="lb-sheet${offline ? ' is-offline' : ''}" aria-label="${escape(`${meta.name}, ${ladder?.name ?? ''}`)}">
           ${offline ? offlineMarkup() : loading ? skeletonRows() : empty || s.rows.length < 3 ? fewMarkup(s.rows.length, s.look?.few) : ''}

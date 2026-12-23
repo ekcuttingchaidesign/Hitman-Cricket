@@ -133,7 +133,7 @@ import { mergeDressing, sameDressing, type SavedDressing } from './game/dressing
 import type { ModeSelectView } from './ui/ModeSelect';
 import { fetchMyWeek, fetchWeek, forgetWeek } from './game/week-api';
 import {
-  chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekEndView, weekLateView, weekScreenView, yourWeekView, type WeekAgo,
+  chipPop, coverWeekLine, endWeekView, pauseWeekView, weekCardView, weekChip, weekEndView, weekLateView, weekScreenView, withStanding, yourWeekView, type WeekAgo,
   type WeekEndView,
 } from './game/week-view';
 import type { WeekHeld } from './server/week-guard';
@@ -4881,6 +4881,13 @@ export class Game {
     return readPlayer() && this.player ? handleOf(this.player) : null;
   }
 
+  /** A week's answer as held, the player's own row brought up to their standing (`withStanding`). */
+  private weekHeldAnswer(ago: WeekAgo): WeekAnswer | null {
+    const handle = this.weekHandle(), named = readPlayer(), worn = this.myLook();
+    return withStanding(this.weekAnswers[ago] ?? null, this.weekMine[ago] ?? null, handle && named
+      ? { handle, name: named.name, avatar: named.avatar, look: { kit: worn.outfit.id, bat: worn.bat.id } } : null);
+  }
+
   /** The week held is over and settled: everything held is a week out, and is let go for the store to say again. */
   private weekTurned() {
     const held = this.weekAnswers[0];
@@ -5067,7 +5074,7 @@ export class Game {
     this.weekTurned();
     const you = this.weekHandle();
     const draw = (state: 'ready' | 'loading' | 'offline') => this.hud.modesWeek(weekCardView({
-      answer: this.weekAnswers[0] ?? null, standing: you ? this.weekMine[0] ?? null : null, you, state, now: Date.now(),
+      answer: this.weekHeldAnswer(0), standing: you ? this.weekMine[0] ?? null : null, you, state, now: Date.now(),
     }));
     draw('loading');
     const [answer, mine] = await Promise.all([fetchWeek(0), you ? fetchMyWeek(this.player, 0) : Promise.resolve(null)]);
@@ -5150,7 +5157,7 @@ export class Game {
       if (this.disposed || this.weekAgo !== ago) return;
       if (from === 'tab' && !this.hud.weekOpen) return;
       this.hud.weekBoard(weekScreenView({
-        ago, answer: this.weekAnswers[ago] ?? null, state, standing: you ? this.weekMine[ago] ?? null : null, you,
+        ago, answer: this.weekHeldAnswer(ago), state, standing: you ? this.weekMine[ago] ?? null : null, you,
         results: this.weekResults, play, now: Date.now(),
       }));
     };

@@ -86,6 +86,7 @@ import {
 import { ModeHero, type HeroMode } from './ModeHero';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
 import { warmWeekStory } from './WeekStory';
+import { drawPodium } from './WeekPodium';
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
 import { playKnockoutStory } from './KnockoutStory';
 import { fitRecapStory, recapEarlyMarkup, type EarlyKind } from './RecapStory';
@@ -851,6 +852,7 @@ ${knockoutRulesMarkup()}
     this.boardShown = null;
     this.weekShown = view.ago;
     this.wireWeek(view);
+    void drawPodium(overlay);
     if (kept !== null) this.$('board-body').scrollTop = kept;
     this.foldBoard();
     if (!same) document.getElementById('board-close')?.focus({ preventScroll: true });

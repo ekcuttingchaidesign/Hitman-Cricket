@@ -44,16 +44,16 @@ const blastOf = runs => {
   return { runs, sixes, fours, wickets: 0, dots: Math.max(0, 30 - sixes - fours - (runs - sixes * 6 - fours * 4)), balls: 30, individual: runs, hundreds: runs >= 100 ? 1 : 0 };
 };
 /** A player named in the registry, with one innings in the week: begun and then finished, as the store wants it (`week-guard.ts`). */
-async function seed(name, runs, avatar, begun = true) {
+async function seed(name, runs, avatar, begun = true, look = null) {
   const id = newId();
   const named = await post('/api/name', { playerId: id, name, avatar });
   if (begun) await post('/api/live', { playerId: id, start: 'classic' });
-  const counted = await post('/api/innings', { playerId: id, mode: 'classic', nonce: Array.from({ length: 12 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join(''), look: null, name, avatar, innings: blastOf(runs) });
+  const counted = await post('/api/innings', { playerId: id, mode: 'classic', nonce: Array.from({ length: 12 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join(''), look, name, avatar, innings: blastOf(runs) });
   const body = await counted.json().catch(() => ({}));
   return { id, ok: named.ok && counted.ok, week: body.week };
 }
 
-const rivals = await Promise.all([seed(`Kab${run}`, 150, 1), seed(`Riy${run}`, 130, 2), seed(`Mee${run}`, 100, 3)]);
+const rivals = await Promise.all([seed(`Kab${run}`, 150, 1, true, { kit: 'home', bat: 'boom' }), seed(`Riy${run}`, 130, 2), seed(`Mee${run}`, 100, 3)]);
 check(rivals.every(one => one.ok && one.week?.place), 'three rivals on the week’s board', JSON.stringify(rivals.map(one => one.week?.place)));
 const me = await seed(`You${run}`, 82, 4);
 check(me.ok && me.week?.gain?.gained === 42, 'a first innings in the week answers its parts: +40 and the +2', JSON.stringify(me.week?.gain));
@@ -149,6 +149,25 @@ if (PART !== 'sunday') {
   await page.locator('#week-end .ew').click({ timeout: 5000 }).catch(() => {});
   await page.waitForSelector('#board-overlay .lb-screen.is-week, #board-overlay .wk-tabs', { timeout: 8000 }).catch(() => {});
   check(await page.locator('#board-overlay .wk-tabs').count() > 0, 'a tap on it opens the weekly board');
+  // The top three as batters on their plinths, drawn once the board is up: seconds each without a GPU.
+  await page.waitForFunction(() => document.querySelectorAll('.is-lineup .wst-figure img').length === 3, null, { timeout: 60_000 }).catch(() => {});
+  const stage = await page.evaluate(() => {
+    const at = sel => document.querySelector(sel)?.getBoundingClientRect(), box = r => r && { top: r.top, bottom: r.bottom };
+    return {
+      drawn: [...document.querySelectorAll('.is-lineup .wst-figure img')].filter(img => img.naturalWidth > 100).length,
+      names: [...document.querySelectorAll('.is-lineup .wst-who b')].map(b => b.textContent), tabs: box(at('.wk-tabs')), first: box(at('.is-lineup .is-1 .wst-who')),
+      batter: box(at('.is-lineup .is-1 .wst-batter')), podium: box(at('.is-lineup')), sheet: box(at('.lb-sheet')),
+    };
+  });
+  check(stage.drawn === 3 && stage.names.length === 3, 'its podium is three batters in their kits', JSON.stringify(stage));
+  // The dock is the player's own standing and the board everybody's copy: they have to name the same place.
+  const own = await page.evaluate(() => {
+    const place = Number(document.querySelector('#board-you em')?.textContent.slice(1)), at = [...document.querySelectorAll('.is-lineup .wst-step')].find(s => s.classList.contains('is-you'));
+    return { place, stands: at ? Number(at.querySelector('.wst-plinth').textContent) : Number(document.querySelector('.lb-row.is-you .lb-place')?.textContent) };
+  });
+  check(own.place > 0 && own.place === own.stands, 'and the player stands where the dock says they do', JSON.stringify(own));
+  check(stage.first?.top >= stage.tabs?.bottom && stage.batter?.top >= stage.first?.bottom && stage.podium?.bottom <= stage.sheet?.top + 1, 'clear of the tabs, the leader’s name and the list', JSON.stringify(stage));
+  await page.screenshot({ path: `${SHOTS}/3-board.png` });
   check(!errors.length, 'no page errors', errors.join(' | '));
   await context.close();
 }

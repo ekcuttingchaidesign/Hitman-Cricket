@@ -69,6 +69,26 @@ function mineOf(rows: readonly WeekRow[], you: string | null): WeekRow | null {
   return you ? rows.find(row => row.handle === you) ?? null : null;
 }
 
+/**
+ * The week's answer with the player where their own standing says they are. The
+ * board is everybody's copy from the edge, a minute old at worst, and the
+ * standing is the store's own word: straight after an innings that took the
+ * top the dock said #1 over a podium without them. A week's points only rise,
+ * so a standing with no more than the row has is left alone.
+ */
+export function withStanding(answer: WeekAnswer | null, standing: PlayerWeek | null, you: { handle: string; name: string; avatar: number; look: WeekRow['look'] } | null): WeekAnswer | null {
+  if (!answer || !standing?.place || !you || standing.week !== answer.board.week) return answer;
+  const held = mineOf(answer.board.rows, you.handle);
+  if (held && held.points >= standing.points) return answer;
+  const rows = answer.board.rows.filter(row => row !== held);
+  if (standing.place > rows.length + 1) return answer;
+  rows.splice(standing.place - 1, 0, {
+    handle: you.handle, name: you.name, avatar: you.avatar, hundreds: held?.hundreds ?? 0, look: you.look,
+    place: 0, points: standing.points, days: standing.days, crownable: standing.crown.can, crowns: standing.crowns,
+  });
+  return { ...answer, board: { ...answer.board, rows: rows.map((row, i) => ({ ...row, place: i + 1 })), of: Math.max(standing.of, rows.length) } };
+}
+
 // ── The card on Choose a mode ───────────────────────────────────────────────
 
 export type WeekCardState = 'loading' | 'offline' | 'guest' | 'launch' | 'fresh' | 'ranked';
@@ -167,6 +187,10 @@ export interface WeekBoardRow {
   you: boolean;
   /** Weeks won before: a crown on the face. */
   crowns: number;
+  /** The crown over them on the podium: last week's Slogger while this week runs, and the week's own once it is settled. */
+  crowned: boolean;
+  /** What they last batted in that week, for their batter on the podium. */
+  look: { kit: string; bat: string } | null;
 }
 
 export interface WeekTab { ago: WeekAgo; label: string; line: string; on: boolean }
@@ -239,10 +263,11 @@ export function weekScreenView(input: WeekScreenInput): WeekScreenView {
     label: one === 0 ? 'THIS WEEK' : one === 1 ? 'LAST WEEK' : '2 WEEKS AGO',
     line: tabLine(one, input),
   }));
+  const holder = (ago === 0 ? answer?.last : answer?.result)?.winner ?? null;
   const rows: WeekBoardRow[] = (answer?.board.rows ?? []).map(row => ({
     place: row.place, handle: row.handle, name: row.name, avatar: row.avatar, points: row.points, crowns: row.crowns,
     sub: `${plural(row.days, 'day')} batted${row.hundreds ? ` · ${plural(row.hundreds, '100-pointer')}` : ''}`,
-    you: !!you && row.handle === you.handle,
+    you: !!you && row.handle === you.handle, crowned: !!holder && row.handle === holder, look: row.look ?? null,
   }));
   // The board may have been answered before the week closed: the clock says so, not only the store.
   const shut = !!answer && ago === 0 && closing(answer.board.endsAt, now);

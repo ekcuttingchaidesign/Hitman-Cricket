@@ -29,9 +29,12 @@ import { chipPop } from '../game/week-view';
 import type { WeekScene } from '../game/whats-new';
 import { icon } from './Kit';
 import { weekChipMarkup, weekPopMarkup } from './WeekBoard';
+import { podiumStep } from './WeekPodium';
 
 const pic = (file: string) => new URL(`../assets/week/${file}`, import.meta.url).href;
 const BATTERS = [1, 2, 3].map(n => new URL(`../assets/week/story-batter-${n}.webp`, import.meta.url).href);
+/** The winner on his banner, in the finish of the same drive. */
+const WINNER = pic('story-winner.webp');
 const GROUND = pic('story-ground.webp');
 const SWING_STRIP = pic('story-swing.webp');
 const CROWN = new URL('../assets/entry/crown.svg', import.meta.url).href;
@@ -39,7 +42,7 @@ const ART = new URL('../assets/board/art-blast.webp', import.meta.url).href;
 
 /** The cards' pictures fetched while the cover is up, so a card opens on its batters and not on empty plinths. */
 export function warmWeekStory() {
-  for (const src of [...BATTERS, GROUND, SWING_STRIP]) new Image().src = src;
+  for (const src of [...BATTERS, WINNER, GROUND, SWING_STRIP]) new Image().src = src;
 }
 
 /** Where the film stands on the ground's picture, in its 402 by 874, as `weekly-story-shots.mjs` prints it. */
@@ -64,16 +67,15 @@ const grain = '<span class="wst-grain"></span>';
 
 function raceScene(): Scene {
   const you = readPlayer()?.avatar ?? 1;
-  const step = (place: 1 | 2 | 3, name: string, points: number, face: number, extra = '', more = '') => `
-          <div class="wst-step is-${place}">
-            <i class="wst-light"></i><b class="wst-plinth">${place}</b>
-            <img class="wst-batter" src="${BATTERS[place - 1]}" alt="" decoding="async" draggable="false">
-            <span class="wst-who">${extra}<img class="wst-face" src="${avatarSrc(face)}" alt="" decoding="async"><span><b>${name}</b><small>${points} PTS${more}</small></span></span>
-          </div>`;
+  const step = (place: 1 | 2 | 3, name: string, points: number, face: number, more = '') => podiumStep({
+    place, name, line: `${points} PTS${more}`, crowned: name === 'KABIR',
+    face: `<img class="wst-face" src="${avatarSrc(face)}" alt="" decoding="async">`,
+    batter: `<img class="wst-batter" src="${BATTERS[place - 1]}" alt="" decoding="async" draggable="false">`,
+  });
   return {
     stage: `<span class="wst-art" style="--art:url('${ART}')"></span>${grain}`,
     mid: `
-        <div class="wst-podium">${step(2, 'KABIR', 265, 2, crown('wst-crown'))}${step(3, 'YOU', 251, you)}${step(1, 'RIYA', 414, 0, '', '<em>BATTING</em>')}
+        <div class="wst-podium">${step(2, 'KABIR', 265, 2)}${step(3, 'YOU', 251, you)}${step(1, 'RIYA', 414, 0, '<em>BATTING</em>')}
         </div>
         <ol class="wst-days">${[...'MTWTFSS'].map((day, i) => `<li style="--i:${i}"${i === 0 ? ' class="is-on"' : i === 6 ? ' class="is-last"' : ''}>${i === 6 ? crown('wst-crown') : ''}${day}</li>`).join('')}</ol>`,
   };
@@ -112,7 +114,7 @@ function winScene(): Scene {
     stage: `
         <span class="wst-banner is-left"></span><span class="wst-banner is-right"></span>
         <span class="wst-banner is-main"><svg class="wst-chevrons" viewBox="0 0 300 700" aria-hidden="true">${[5, 145, 285, 425, 565, 705].map(y => `<path d="M10 ${y} 150 ${y - 100} 290 ${y}"/>`).join('')}</svg></span>
-        <img class="wst-winner" src="${BATTERS[0]}" alt="" decoding="async" draggable="false">
+        <img class="wst-winner" src="${WINNER}" alt="" decoding="async" draggable="false">
         <span class="wst-scrim"></span>${grain}`,
     mid: `
         <div class="wst-lockup"><span class="wst-lockup-face">${crown('wst-crown')}<img class="wst-face" src="${avatarSrc(0)}" alt="" decoding="async"></span><span><b>SLOGGER OF THE WEEK</b><small>RIYA · 454 PTS · 3RD CROWN</small></span></div>`,

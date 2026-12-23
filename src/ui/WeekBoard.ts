@@ -6,9 +6,8 @@
  *
  * The board is the leaderboard's own screen (`boardScreenMarkup`), its pills
  * swapped for three tabs, so the podium folding into chips, the list, the dock
- * and a profile opening over a row are the boards' own. The podium's faces are
- * the players' avatars for now; the figures in their kits the design draws
- * are still to come.
+ * and a profile opening over a row are the boards' own. The podium is its own:
+ * the top three as batters in their kits (`WeekPodium.ts`).
  */
 
 import { avatarSrc } from '../config/board';
@@ -16,6 +15,7 @@ import type { CoverWeekLine, EndWeekView, PauseWeekView, WeekCardView, WeekChip,
 import { boardScreenMarkup, type BoardEntry, type BoardScreen } from './Board';
 import { cta, icon } from './Kit';
 import { escape } from './Leaderboard';
+import { weekPodiumMarkup } from './WeekPodium';
 import artBlast from '../assets/board/art-blast.webp';
 
 /** The race's gold, beside the modes' own colours. */
@@ -83,7 +83,6 @@ function tabsMarkup(view: WeekScreenView): string {
 export function weekScreenMarkup(view: WeekScreenView): string {
   const rows: BoardEntry[] = view.rows.map(row => ({
     place: row.place, name: row.name, avatar: row.avatar, sub: row.sub, score: String(row.points), you: row.you, handle: row.handle,
-    podiumSub: 'pts',
     tag: row.crowns ? { text: `♛ ×${row.crowns}`, tone: 'best' } : null,
   }));
   const dock = view.dock;
@@ -97,11 +96,12 @@ export function weekScreenMarkup(view: WeekScreenView): string {
     play: view.key, focus: 'top', rules: '',
     look: {
       cls: view.closing ? 'week is-closing' : 'week', colour: WEEK_GOLD, art: artBlast, name: 'Weekly Slogger', title: 'WEEKLY SLOGGER', ladder: '',
-      few: view.empty
-        ? { none: view.empty.line, one: 'Only one batter this week. Any innings that counts takes second.', two: 'Only two batters this week. Any innings that counts takes third.' }
+      few: !view.clock.closed
+        ? { none: view.empty?.line ?? 'Nobody has batted yet this week.', one: 'Only one batter this week. Any innings that counts takes second.', two: 'Only two batters this week. Any innings that counts takes third.' }
         : { none: 'Nobody batted that week.', one: 'Only one batter that week.', two: 'Only two batters that week.' },
     },
     filters: tabsMarkup(view),
+    podium: weekPodiumMarkup(view.rows.slice(0, 3), view.state === 'loading'),
   };
   return boardScreenMarkup(screen);
 }
