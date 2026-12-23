@@ -431,19 +431,24 @@ a plinth in their kit's shirt colour, in the kit and bat they last batted in
 that week (`look` on the week's row; OG Navy and Plain where none was kept), the
 name, points and face over them, last week's Slogger crowned while the week runs
 and the week's own once it is settled (`crowned` in `week-view.ts`). First
-stands in cover drive version three 225 ms after the swipe (`PODIUM_POSES`), the
-long stride with the blade hanging under a high front elbow: the owner's pick on
-23 December 2026, "Kohli's", over the same drive's finish with the bat up over
-the helmet, which the design has. Second looks up at the sky, third is in his
-guard. They are rendered once the board is up (`drawPodium`, a second WebGL
-context let go after), first place first, and kept for the visit; until then,
-and where the renderer cannot run, the plinth stands with the name over it. The
+is in the pull's version three on its way up into the wrap, seen from the
+bowler's end (`PODIUM_POSES`, `PULL_V3` in `recap-render.ts`): 480 ms after the
+swipe, which is 864 on the study's clock, the moment the owner stopped it at on
+23 December 2026. Second is in cover drive version three 225 ms after the swipe,
+the long stride with the blade hanging under a high front elbow ("Kohli's"),
+which the owner had first for a few hours; the design has the drive's finish for
+first and the sky for second. Third is in his guard. They are rendered once the
+board is up (`drawPodium`, a second WebGL context let go after), first
+place first, and kept for the visit; until then, and where the renderer cannot run, the plinth stands with the name over it. The
 board is everybody's copy from the edge and can be a minute old, so the player's
 own row is brought up to their standing first (`withStanding`): the dock said #1
 over a podium without them. The
 What's new story builds its podium out of the same step (`podiumStep`), from
 pictures kept for it: `story-batter-1` to `-3`, the winner's banner on its third
-card being `story-winner.webp`, still the finish. A short screen draws the whole
+card being `story-winner.webp`, the cover drive's finish. A still is framed the
+same whatever was drawn before it: the stage's mirroring is worked out before
+the first, and he is measured vertex by vertex (`render`), or the first batter
+made had his bat cut off at the edge. A short screen draws the whole
 podium smaller (`--pu` in `week.css`) so the list shows under it.
 
 Sunday night (Figma section AD, `1454:7239`: AD4, AD7, AD8, AD9) is in. From

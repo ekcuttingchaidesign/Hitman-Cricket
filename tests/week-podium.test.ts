@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { PULL_CLOCK } from '../src/entities/pull';
+import { studyTime } from '../src/entities/studyClock';
 import type { WeekBoardRow } from '../src/game/week-view';
 import { STILL_STROKES } from '../src/game/recap-render';
 import { PODIUM_POSES, plinthInk, weekPodiumMarkup } from '../src/ui/WeekPodium';
@@ -7,9 +9,11 @@ const row = (place: number, extra: Partial<WeekBoardRow> = {}): WeekBoardRow =>
   ({ place, handle: `h${place}`, name: `Bat ${place}`, avatar: 0, points: 100 - place, sub: '', you: false, crowns: 0, crowned: false, look: { kit: 'crimson', bat: 'rage' }, ...extra });
 
 describe('the weekly board’s podium', () => {
-  it('stands the leader in cover drive version three, just after the ball', () => {
-    expect(PODIUM_POSES[1]).toMatchObject({ shot: 'COVER', age: 225 });
-    expect(STILL_STROKES).toContain('COVER');
+  it('stands the leader in pull version three where the owner stopped it, second in cover drive version three', () => {
+    expect(PODIUM_POSES[1]).toMatchObject({ shot: 'PULL_V3' });
+    expect(studyTime(PULL_CLOCK, PODIUM_POSES[1].age!)).toBe(864);
+    expect(PODIUM_POSES[2]).toMatchObject({ shot: 'COVER', age: 225 });
+    expect(STILL_STROKES).toEqual(expect.arrayContaining(['PULL_V3', 'COVER']));
   });
   it('puts each in the kit and bat of their week, and opens their profile', () => {
     const html = weekPodiumMarkup([row(1), row(2, { look: { kit: 'gold', bat: 'boom' } }), row(3)], false);

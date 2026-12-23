@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Bowler } from '../entities/Bowler';
 import { COVER_V3_MEETS_AT, Batter, CHARGE_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, PULL_MEETS_AT } from '../entities/Batter';
+import { PULL_V3_MEETS_AT } from '../entities/pull';
 import { GLOVES, SUPER10_GLOVES } from '../entities/gloves';
 import { batSheet } from '../entities/batSkins';
 import { GAME } from '../config/gameplay';
@@ -60,6 +61,7 @@ const STROKE: Record<string, Spec> = {
   COVER: { shot: 'COVER_LONG_OFF', x: .16, y: .48, z: COVER_V3_MEETS_AT, version: 3 },
   ON_LOFT: { shot: 'LONG_ON', x: -.2, y: .54, lofted: true, z: ON_DRIVE_MEETS_AT },
   PULL: { shot: 'LEG', x: -.30, y: 1.12, z: PULL_MEETS_AT },
+  PULL_V3: { shot: 'LEG', x: 0, y: 1.176, z: PULL_V3_MEETS_AT, version: 4 },
   PULL_V1: { shot: 'LEG', x: -.30, y: 1.12, version: 1 },
   HOOK: { shot: 'HOOK', x: .42, y: 1.134, z: HOOK_MEETS_AT },
   CUT: { shot: 'SQUARE_CUT', x: .40, y: .92 },
@@ -96,6 +98,8 @@ export function createStillRenderer(): StillRenderer {
   const world = new THREE.Group(); world.scale.x = -1; scene.add(world);
   const batter = new Batter(); world.add(batter.root); batter.mirrorStickers(true);
   const bowler = new Bowler(); world.add(bowler.root); bowler.root.visible = false;
+  // The mirroring reaches him before the first still is framed, not with its render: the first was framed on him the other way round.
+  world.updateMatrixWorld(true);
   const camera = new THREE.PerspectiveCamera(28, 2 / 3, .02, 80);
   const studio = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
   
@@ -183,7 +187,8 @@ export function createStillRenderer(): StillRenderer {
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.fov = ask.fov ?? 28; camera.updateProjectionMatrix();
     // Fit him, bat and all: the bounding sphere at the distance that holds it in the narrower of the two angles.
-    const box = new THREE.Box3().setFromObject(subject), sphere = box.getBoundingSphere(new THREE.Sphere());
+    // Vertex by vertex: his clothes are bent anew each pose, and the box a mesh keeps is the pose before's, which cut the bat off.
+    const box = new THREE.Box3().setFromObject(subject, true), sphere = box.getBoundingSphere(new THREE.Sphere());
     const half = THREE.MathUtils.degToRad(camera.fov / 2), halfW = Math.atan(Math.tan(half) * camera.aspect);
     const fit = sphere.radius / Math.sin(Math.min(half, halfW)) * (ask.dist ?? 1.02);
     // His chest faces off down the stage's x; azimuth turns round him from there.

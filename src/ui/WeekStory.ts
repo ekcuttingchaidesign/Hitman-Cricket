@@ -33,7 +33,7 @@ import { podiumStep } from './WeekPodium';
 
 const pic = (file: string) => new URL(`../assets/week/${file}`, import.meta.url).href;
 const BATTERS = [1, 2, 3].map(n => new URL(`../assets/week/story-batter-${n}.webp`, import.meta.url).href);
-/** The winner on his banner, in the finish of the same drive. */
+/** The winner on his banner, in the cover drive's finish. */
 const WINNER = pic('story-winner.webp');
 const GROUND = pic('story-ground.webp');
 const SWING_STRIP = pic('story-swing.webp');

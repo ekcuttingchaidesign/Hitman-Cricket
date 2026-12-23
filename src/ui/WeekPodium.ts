@@ -1,7 +1,7 @@
 /**
  * The weekly board's podium (Figma "Weekly Leaderboard", P1, S1 to S5): the top
- * three as batters on plinths in their kits' colours, first in the cover drive,
- * second looking up at the sky, third in his guard. The What's new story draws
+ * three as batters on plinths in their kits' colours, first in the pull, second
+ * in the cover drive, third in his guard. The What's new story draws
  * its podium out of the same step, with pictures kept for it.
  *
  * On the board each batter is the game's own render (`recap-render.ts`) in the
@@ -25,14 +25,15 @@ type Place = 1 | 2 | 3;
 type Look = { kit: string; bat: string };
 
 /**
- * How each stands. First is cover drive version three just after the ball, the
- * owner's pick (23 December 2026) over its finish with the bat up over the
- * helmet: the long stride, the head over the ball, the front elbow high and
- * the blade still hanging under the hands.
+ * How each stands, the owner's picks (23 December 2026). First is the pull's
+ * version three on its way up into the wrap: 480 ms after the swipe, which is
+ * 864 on the study's clock (`PULL_CLOCK`), the moment they stopped it at, from
+ * the bowler's end. Second is cover drive version three just after the ball:
+ * the long stride, the front elbow high, the blade hanging under the hands.
  */
 export const PODIUM_POSES: Record<Place, StillAsk> = {
-  1: { shot: 'COVER', age: 225, az: 30, el: -8 },
-  2: { shot: 'after:sky', age: 900, az: 40, el: -10 },
+  1: { shot: 'PULL_V3', age: 480, az: 86, el: 7 },
+  2: { shot: 'COVER', age: 225, az: 30, el: -8 },
   3: { shot: 'GUARD', az: 35, el: -6 },
 };
 /** What he is built in, for a week's record from before looks were kept. */
