@@ -100,6 +100,8 @@
 .ms-tiles{position:relative;z-index:2;display:flex;gap:calc(var(--u) * 10);margin:calc(var(--u) * -6) auto 0;padding:0 calc(var(--u) * 16);max-width:calc(var(--u) * 402);box-sizing:border-box}
 .mt-tile{position:relative;flex:1 1 0;min-width:0;height:calc(var(--u) * 82);margin:0;padding:0;overflow:hidden;isolation:isolate;border:0;border-radius:13px;background:#10243d;color:#fff;cursor:pointer}
 .mt-tile.hidden{display:none}
+/* The page's keys lift under a pointer, and a touch leaves that on: the tile just tapped stood a pixel over its row. */
+.mt-tile:hover:not(:disabled){transform:none}
 .mt-tile img{position:absolute;z-index:-2;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);width:calc(var(--iw) * 1%);height:auto;max-width:none}
 .mt-tile::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgb(var(--tint) / .06) 0%,rgb(var(--tint) / .04) 33%,rgb(var(--tint) / .62) 57.5%,rgb(var(--tint) / .97) 75.5%,rgb(var(--tint)) 100%),#0813252e}
 /* Its edge is laid over it, so the picture never moves as the edge thickens. */
