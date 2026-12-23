@@ -27,6 +27,8 @@ import { batOf, outfitOf, super10KitOf } from './game/dressing';
 import { gloveOf } from './entities/gloves';
 import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, STROKE_CAMERAS, replayPace, type ReplayStroke } from './game/replay';
 import type { CameraPose } from './game/ShotReel';
+import { PULL_V3_MEETS_AT } from './entities/pull';
+import { SLOG_V2_MEETS_AT } from './entities/slog';
 import type { Delivery } from './game/types';
 import type { GroundName } from './scene/grounds';
 
@@ -49,7 +51,7 @@ const side = () => (scene.mirrored ? 1 : -1);
  * looked at. `ahead` is how far down the pitch the stroke meets the ball
  * (`Game.shoot`'s `meetsAt`); the scoops are played on a full meter.
  */
-type LabStroke = 'cover' | 'pull' | 'hook' | 'cut' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog';
+type LabStroke = 'cover' | 'pull' | 'hook' | 'cut' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog' | 'pull3' | 'slog2';
 const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotType; style: DeliveryStyle; line: BallLine; kph: number; ahead: number; charged?: boolean;
   spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: CoverVersion }> = {
   cover: { name: 'Cover drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OFF', kph: 134, ahead: 0 },
@@ -72,6 +74,8 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   flick: { name: 'Flick', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: FLICK_MEETS_AT, flicked: true },
   // The spinner's full ball, swept along the ground or slog-swept on a full meter.
   sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: 0, spin: 'sweep', levelled: true },
+  pull3: { name: 'Pull v3', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_V3_MEETS_AT, version: 4 },
+  slog2: { name: 'Slog sweep v2', family: 'slog', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SLOG_V2_MEETS_AT, spin: 'sweep', sweeping: true, charged: true, version: 4 },
   slog: { name: 'Slog sweep', family: 'slog', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SLOG_MEETS_AT, spin: 'sweep', sweeping: true, charged: true },
 };
 const LEAD = 700, AFTER = 2600;

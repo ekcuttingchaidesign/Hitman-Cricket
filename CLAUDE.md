@@ -1671,7 +1671,9 @@ for the stump it uproots), `?cover=1`
 `?straight=1` (every ball the straight drive's: a stock ball pitched up on
 middle stump), `?supla=1` (every ball the Supla shot's, any fair swipe perfect),
 `?pickup=1` (the same, and always the pick-up six), `?pickup=spin` (the
-spinner's ball it is hit for four off),
+spinner's ball it is hit for four off), `?pull=1` (every ball the bouncer on
+middle stump) and `?slog=1` (every ball the slog sweep's, the meter full), any
+fair swipe perfect,
 `?coverv=1`, `2`, `3` or `4` (always that version of the cover strokes),
 `?flickv=1` or `2` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
@@ -1942,11 +1944,29 @@ and in Survival;
 ## The pull
 
 The pull (`this.pulling`: the leg-side input at a ball met above
-`PULL_HEIGHT`) comes in two versions (`PullVersion`), each played half the
-time (`PULL_ODDS`, `pullVersionOf` off the innings' seed and the ball, mixed
-apart from the cover strokes' and the loft's rolls), both scored the same;
-`?pullv=1` or `2` asks for one and is not practice. The swing's version
-argument is the pull's for the leg-side input (`Game.shoot`). Both were built
+`PULL_HEIGHT`) comes in three versions (`PullVersion`), played by the owner's
+odds: twenty in a hundred, forty and forty (`PULL_ODDS`, `pullVersionOf` off
+the innings' seed and the ball, mixed apart from the cover strokes' and the
+loft's rolls), all scored the same; `?pullv=1`, `2` or `3` asks for one and is
+not practice, and `?pull=1` bowls the bouncer on middle stump every ball, any
+fair swipe perfect, which is. The swing's version argument is the pull's for
+the leg-side input (`Game.shoot`), version three asked for as four
+(`pullSwing`), since three there is the back-foot flick.
+
+Version three (`src/entities/pull.ts`) is Astra's study, a `StudyStroke` on its
+own clock as the cover drives' are. Every pose from the top of the backlift is
+the study's (`tests/cross-studies.test.ts`); two things are the game's. The
+study's ball is outside off stump, which here is hooked, so the ball is met
+sixteen milliseconds later in the same swing, where the middle of the blade is
+on middle stump at the height the game's bouncer comes at (`PULL_CLOCK.meet`,
+`PULL_V3_MEETS_AT`), rather than all of him moved a foot across to it. And the
+clock is hurried (`src/entities/studyClock.ts`): 200 ms to the ball and 1350 to
+home, as version two's, where the study takes 568 and 2070. The helmet is full
+size, so it sits a little higher than the study's and goes 12 mm further
+forward in the wrap, clear of the blade. `node
+scripts/straight-drive-clearance.mjs --pull3` sweeps it mesh against mesh.
+
+Versions one and two were built
 from a net session filmed from the bowler's end, square on the off side and
 close on the arms.
 
@@ -2763,7 +2783,20 @@ mode, and is practice. It is `lateCut` in the batter tests' `PLAYS`, and
 
 ## The slog sweep
 
-The slog sweep (`SLOG_SWEEP`, its clock `SLOG_CLOCK`, in
+It comes in two versions, half each and scored the same (`SLOG_ODDS`,
+`slogVersionOf`); `?slogv=1` or `2` asks for one and is not practice, and
+`?slog=1` bowls its ball every time with the meter full, any fair swipe
+perfect, which is. Version two (`src/entities/slog.ts`) is Astra's study: down
+on a planted back knee, the chest turned right round over it and the bat
+wrapped behind the helmet. It is asked of the swing as version four
+(`slogSwing`), and is brought on to the game's ball as the pull's version three
+is: met seventeen milliseconds after the study's, where its own swing brings
+the blade up to the spinner's height (`SLOG_V2_CLOCK.meet`,
+`SLOG_V2_MEETS_AT`), all of him going across for the line, on a clock hurried
+to version one's 240 ms and 1340. Its trousers are cut for the lunge
+(`Fit.backKnee`, `ConnectedTrousers.update`). `--slog2` sweeps it.
+
+Version one (`SLOG_SWEEP`, its clock `SLOG_CLOCK`, in
 `src/entities/Batter.ts`) is the meter's stroke at the spinner, rebuilt from
 a broadcast recording in three angles. A long lunge down the pitch, the bat
 high behind the back shoulder, then down behind him and through flat out in
