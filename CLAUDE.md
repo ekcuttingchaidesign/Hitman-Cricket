@@ -2796,6 +2796,19 @@ the blade up to the spinner's height (`SLOG_V2_CLOCK.meet`,
 to version one's 240 ms and 1340. Its trousers are cut for the lunge
 (`Fit.backKnee`, `ConnectedTrousers.update`). `--slog2` sweeps it.
 
+The scoop and the reverse scoop (`src/entities/scoops.ts`) are Astra's studies
+too, in place of the first two and always played: no odds. The ball comes 150
+and 240 ms after the swipe as it did, the study plays at its own speed from
+the ball to the finish, and the whole of each is about a second and a quarter.
+The scoop meets the ball `SCOOP_MEETS_AT` down the pitch and the reverse
+`REVERSE_MEETS_AT`; swung without that, he is drawn far out of place. A ball
+lower than a stock one, down to a yorker, is met sooner or further down the
+blade (`scoopClock`, `lowness`). The reverse goes down on the front knee
+(`Fit.frontKnee`) and draws round elbows (`Fit.roundElbows`, `BendingLimb`).
+`?scoop=1` and `?revscoop=1` bowl nothing but their ball with the meter full,
+and are practice (`?reverse=1` is reverse swing). Sweep them after a change with
+`node scripts/straight-drive-clearance.mjs --scoop` and `--reverse`.
+
 Version one (`SLOG_SWEEP`, its clock `SLOG_CLOCK`, in
 `src/entities/Batter.ts`) is the meter's stroke at the spinner, rebuilt from
 a broadcast recording in three angles. A long lunge down the pitch, the bat

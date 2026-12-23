@@ -7,7 +7,9 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT, HOOK_HOLD_MS, PULL_CONTACT_MS, PULL_HEIGHT, PULL_LOAD_MS, PULL_MEETS_AT, REVERSE_CLOCK, REVERSE_CONTACT_MS, SCOOP_CLOCK, SCOOP_CONTACT_MS, SLOG_CLOCK, SLOG_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from './entities/Batter';
+import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_STUDY, SCOOP_CLOCK, SCOOP_CONTACT_MS, SCOOP_STUDY } from './entities/scoops';
+import { studyFinish, studyMoment } from './entities/studyClock';
+import { Batter, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT, HOOK_HOLD_MS, PULL_CONTACT_MS, PULL_HEIGHT, PULL_LOAD_MS, PULL_MEETS_AT, SLOG_CLOCK, SLOG_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from './entities/Batter';
 import { ADVANCE, GAME } from './config/gameplay';
 import type { ShotType } from './game/types';
 
@@ -20,14 +22,14 @@ interface Play {
 const DRIVE_PHASES = [['Contact', STROKE_CONTACT_MS], ['Extension', 220], ['Carry', 310], ['Finish', 410], ['Recovery', 700]] as const;
 const PLAYS: Record<string, Play> = {
   scoop: {
-    label: 'Scoop (new)', shot: 'SCOOP', ballX: -.07, ballY: .54,
-    phases: [['Across and down', SCOOP_CLOCK.set], ['Contact', SCOOP_CLOCK.contact], ['Through', SCOOP_CLOCK.through], ['Carry', SCOOP_CLOCK.carry], ['Upright', SCOOP_CLOCK.finish], ['Back across', SCOOP_CLOCK.hold], ['Recovery', SCOOP_CLOCK.across]],
-    note: 'From a net session filmed from the off side and from behind the stumps. He gets out of the ball\u2019s way first: the back foot across to the off side and the front foot opened, square to the bowler on a wide base outside the line, and the bat down early in front of him. At the ball it is laid back almost flat, pointing at the bowler with the face up \u2014 a ramp \u2014 and the ball is ridden off it over his leg-side shoulder to fine leg. Then the bat lifts toe first without turning in his hands until it stands upright in front of the front shoulder, the hands at his chin, held while he watches it go. Played off the down-and-to-leg swipe with the meter full at a ball on middle or leg.',
+    label: 'Scoop', shot: 'SCOOP', ballX: -.07, ballY: .565,
+    phases: [['Bat between the pads', studyMoment(SCOOP_CLOCK, SCOOP_STUDY.set)], ['Contact', SCOOP_CONTACT_MS], ['Up off the wrists', studyMoment(SCOOP_CLOCK, SCOOP_STUDY.lift)], ['Upright', studyFinish(SCOOP_CLOCK)], ['Back across', studyFinish(SCOOP_CLOCK) + SCOOP_CLOCK.holdMs]],
+    note: "He steps the back foot a long way across to the off and opens the front one, so he is outside the line of a ball on the stumps, with the bat let down upright between his pads. At 150 ms the blade is flicked up under the ball off the wrists and it goes over the keeper to fine leg; his weight stays on the back leg and the front toe comes up. The bat climbs to stand upright in front of him, the front foot is gathered in under it, and he holds it before he steps back into his crease.",
   },
   reverseScoop: {
-    label: 'Reverse scoop (new)', shot: 'REVERSE_SCOOP', ballX: .28, ballY: .54,
-    phases: [['Out to leg', REVERSE_CLOCK.flip], ['Backlift and stride', REVERSE_CLOCK.lift], ['Down on the knee', REVERSE_CLOCK.down], ['Contact', REVERSE_CONTACT_MS], ['Through', REVERSE_CLOCK.through], ['Up and back', REVERSE_CLOCK.carry], ['Upright', REVERSE_CLOCK.finish], ['Recovery', REVERSE_CLOCK.hold]],
-    note: 'From a net session filmed from the bowler\u2019s end, and played as a left-hander would play it. The bat swings out to the leg side outside him and up beside the front shoulder, the hands out in front and his chest open to the bowler, while the front foot strides a long way out to the off and the leg stretches. The back knee goes down as the bat comes past his legs, and the ball is met out beside the front knee with the arms long, the blade level and pointing out to the off, the face open to the sky. It follows the ball up and back over the slips to stand upright out in front of him with the face to the keeper, held on the knee with the leg stretched out. Played off the down-and-to-off swipe with the meter full at a ball on or outside off.',
+    label: 'Reverse scoop', shot: 'REVERSE_SCOOP', ballX: .28, ballY: .565,
+    phases: [['Loaded', studyMoment(REVERSE_CLOCK, REVERSE_STUDY.load)], ['Down on the front knee', studyMoment(REVERSE_CLOCK, REVERSE_STUDY.drop)], ['Contact', REVERSE_CONTACT_MS], ['Out and over', studyMoment(REVERSE_CLOCK, REVERSE_STUDY.lift)], ['Held on the knee', studyFinish(REVERSE_CLOCK)], ['Getting up', studyFinish(REVERSE_CLOCK) + REVERSE_CLOCK.holdMs]],
+    note: "Played as a left-hander would play it: the bat goes up on the leg side with its flat face to the bowler. He goes down on the front knee with the back leg stretched out to the off, both hands low and forward past the pad. At 240 ms the blade is opened under the ball and it goes back over the slips; the bat goes out after it, folds over, and is held there while he is still on the knee.",
   },
   charge: {
     label: 'Advance charge (new)', shot: 'STRAIGHT', ballX: 0, ballY: .54, charging: true,

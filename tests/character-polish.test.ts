@@ -1,3 +1,5 @@
+import { Line3, Vector3 } from 'three';
+import { REVERSE_MEETS_AT } from '../src/entities/scoops';
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Batter, CELEBRATION_LENGTHS, type Celebration, FLICK_MEETS_AT, STROKE_DURATION_MS } from '../src/entities/Batter';
@@ -8,13 +10,19 @@ import type { ConnectedJersey } from '../src/entities/ConnectedJersey';
 import type { ConnectedTrousers } from '../src/entities/ConnectedTrousers';
 
 type Garments = { connectedJersey: ConnectedJersey; connectedTrousers: ConnectedTrousers };
-function checkWaist(figure: Batter) {
+/** `slid`: on a planted knee the waist is slid round the hem's own oval (`ConnectedTrousers.update`), so it is held to the line of the hem and not to its points. */
+function checkWaist(figure: Batter, slid = false) {
   figure.drape();
   const rig = figure as unknown as Garments;
   const shirt = rig.connectedJersey.mesh.geometry.getAttribute('position');
   const trousers = rig.connectedTrousers.mesh.geometry.getAttribute('position');
   for (let i = 0; i < 24; i++) for (let axis = 0; axis < 3; axis++)
-    expect(trousers.getComponent(i, axis)).toBeCloseTo(shirt.getComponent(i, axis), 6);
+    if (!slid) expect(trousers.getComponent(i, axis)).toBeCloseTo(shirt.getComponent(i, axis), 6);
+  if (slid) for (let i = 0; i < 24; i++) {
+    const at = new Vector3().fromBufferAttribute(trousers, i), near = new Vector3(); let off = Infinity;
+    for (let j = 0; j < 24; j++) off = Math.min(off, new Line3(new Vector3().fromBufferAttribute(shirt, j), new Vector3().fromBufferAttribute(shirt, (j + 1) % 24)).closestPointToPoint(at, true, near).distanceTo(at));
+    expect(off).toBeLessThan(.004);
+  }
   for (const value of trousers.array) expect(Number.isFinite(value)).toBe(true);
 }
 
@@ -23,8 +31,8 @@ it('keeps the jersey hem and trouser waist joined in every shot and celebration'
   // pay nothing per frame for a surface nobody sees from that far away.
   const batter = new Batter();
   for (const shot of ['STRAIGHT', 'LEG', 'COVER_LONG_OFF', 'REVERSE_SCOOP'] as const) {
-    batter.reset();batter.swing(shot,0,0,shot==='LEG'?1.1:.54);
-    for(let t=0;t<=940;t+=80){batter.update(t);checkWaist(batter);}
+    batter.reset();batter.swing(shot,0,shot==='REVERSE_SCOOP'?.28:0,shot==='LEG'?1.1:.54,GAME.contactZ+(shot==='REVERSE_SCOOP'?REVERSE_MEETS_AT:0));
+    for(let t=0;t<=1280;t+=80){batter.update(t);checkWaist(batter,shot==='REVERSE_SCOOP');}
   }
   for (const kind of Object.keys(CELEBRATION_LENGTHS) as Celebration[]) {
     batter.reset();batter.celebrate(0,kind);

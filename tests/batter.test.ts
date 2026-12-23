@@ -1,7 +1,8 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { COVER_CONTACT_MS, COVER_FINISH_MS, COVER_MEETS_AT } from '../src/entities/cover';
 import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from '../src/entities/lofted';
-import { Batter, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, helicopterTurn, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, HUNDRED_JUMP, HUNDRED_STYLES, hundredPose, FIFTY_MS, CHARGE_CLOCK, REVERSE_CONTACT_MS, SCOOP_CONTACT_MS, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_CUT_CONTACT_MS, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_HOLD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, straightVersionOf, straightSwing, pullVersionOf, PULL_ODDS, SLOG_ODDS, slogVersionOf, SCOOP_CLOCK, REVERSE_CLOCK, type AfterBall } from '../src/entities/Batter';
+import { REVERSE_CONTACT_MS, REVERSE_MEETS_AT, SCOOP_CONTACT_MS, SCOOP_MEETS_AT } from '../src/entities/scoops';
+import { Batter, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, helicopterTurn, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, HUNDRED_JUMP, HUNDRED_STYLES, hundredPose, FIFTY_MS, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_CUT_CONTACT_MS, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_HOLD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, straightVersionOf, straightSwing, pullVersionOf, PULL_ODDS, SLOG_ODDS, slogVersionOf, type AfterBall } from '../src/entities/Batter';
 import { ADVANCE, GAME, LINE_X, SHOTS, SQUARE_DRIVE } from '../src/config/gameplay';
 import type { ShotType } from '../src/game/types';
 import { MathUtils, Object3D, Quaternion, Vector3 } from 'three';
@@ -82,8 +83,8 @@ const PLAYS: Record<string, { shot: ShotType; ballY: number; impact: number; rea
   // scoop's ball is on the stumps or leg stump, the reverse's on or outside
   // off; both are played by the meter, so they run on the shared rig and
   // take the shared checks.
-  scoop: { shot: 'SCOOP', ballY: .54, impact: SCOOP_CONTACT_MS, reach: [-.30, -.07, .17], settle: 470 },
-  reverse: { shot: 'REVERSE_SCOOP', ballY: .54, impact: REVERSE_CONTACT_MS, reach: [.05, .28, .62], settle: 600 },
+  scoop: { shot: 'SCOOP', ballY: .565, impact: SCOOP_CONTACT_MS, reach: [-.30, -.07, .17], settle: 470, meets: SCOOP_MEETS_AT },
+  reverse: { shot: 'REVERSE_SCOOP', ballY: .565, impact: REVERSE_CONTACT_MS, reach: [.05, .28, .62], settle: 600, meets: REVERSE_MEETS_AT },
   // The on drive's six: the same ball and contact as the on drive, and a
   // different follow-through, which is the whole of the difference.
   onLofted: { shot: 'LONG_ON', ballY: .54, impact: STROKE_CONTACT_MS, reach: [-.55, -.2, .08], lofted: true, settle: 410, meets: ON_DRIVE_MEETS_AT },
@@ -1212,7 +1213,7 @@ describe('the grip', () => {
           // rotation checked just below, and this is the square drive turning
           // the blade over through more than a right angle inside a tenth of a
           // second, which the trailing elbow has to travel to keep up with.
-          expect(new Vector3(...pose.elbows[i]).distanceTo(new Vector3(...previous.elbows[i])),where).toBeLessThan(.032);
+          expect(new Vector3(...pose.elbows[i]).distanceTo(new Vector3(...previous.elbows[i])),where).toBeLessThan(kind==='scoop'||kind==='reverse' ? .04 : .032); // the scoops: a second's way in, in a tenth of one
           expect(new Quaternion(...pose.gripRotation[i]).angleTo(new Quaternion(...previous.gripRotation[i])),where).toBeLessThan(.30);
           expect(pose.cuffAim[i].socketError,where).toBeLessThan(1e-9);
           expect(pose.cuffAim[i].flex,where).toBeLessThan(Math.PI/2);
@@ -1302,8 +1303,8 @@ describe('shoulders', () => {
       ['the charge', () => batter.swing('STRAIGHT', 0, 0, .54, GAME.contactZ + CHARGE_MEETS_AT, true)],
       ['the charge over cover', () => batter.swing('COVER_LONG_OFF', 0, 0, .54, GAME.contactZ + CHARGE_MEETS_AT, true)],
       ['the charge over long-on', () => batter.swing('LONG_ON', 0, 0, .54, GAME.contactZ + CHARGE_MEETS_AT, true)],
-      ['the scoop', () => batter.swing('SCOOP', 0, -.07)],
-      ['the reverse scoop', () => batter.swing('REVERSE_SCOOP', 0, .28)],
+      ['the scoop', () => batter.swing('SCOOP', 0, -.07, .565, GAME.contactZ + SCOOP_MEETS_AT)],
+      ['the reverse scoop', () => batter.swing('REVERSE_SCOOP', 0, .28, .565, GAME.contactZ + REVERSE_MEETS_AT)],
     ];
     for (const [name, play] of strokes) {
       batter.reset(); batter.prepare(1); batter.update(0); play();
@@ -2776,14 +2777,6 @@ describe('the lofted on drive', () => {
   });
 });
 
-/**
- * The scoops: the two strokes played behind the wicket, each from a net
- * session. The scoop is a ramp — across and down early, face to the sky, the
- * ball ridden over the keeper's shoulder — and the reverse is played as a
- * left-hander would: the bat up the leg side, a long stride out to the off,
- * down on the back knee, the level blade out under the ball on the off side
- * and up after it to upright, face to the keeper.
- */
 const deepestOf = (a: Vector3, b: Vector3, centre: Vector3, radii: Vector3, turn: Quaternion) => {
   const inverse = turn.clone().invert();
   let worst = Infinity;
@@ -2824,193 +2817,15 @@ const throughHim = (batter: Batter, until = STROKE_DURATION_MS) => {
   }
   return { worst, elbow };
 };
-describe('the scoop', () => {
-  const scoop = (x = -.07) => {
-    const batter = new Batter(); batter.reset(); batter.prepare(1); batter.update(0);
-    play(batter, 'scoop', x);
-    return batter;
-  };
-  it('steps across outside the line and squares up before the ball, and ramps it off a face turned to the sky', () => {
-    for (const x of PLAYS.scoop.reach) {
-      const batter = scoop(x);
-      const line = x - batter.root.position.x;
-      // Across and down before the ball: the crouch, the low bat, and his body
-      // off to the off side of where the ball is coming.
-      batter.update(SCOOP_CLOCK.set);
-      const set = batter.inspect();
-      expect(set.hip[1], `x=${x} set`).toBeLessThan(.80);
-      expect(set.grip[1], `x=${x} set hands`).toBeLessThan(.90);
-      expect(set.hip[0], `x=${x} out of the line`).toBeGreaterThan(line + .12);
-      expect(set.backFoot[0] - set.frontFoot[0], `x=${x} feet across the crease`).toBeGreaterThan(.45);
-      batter.update(SCOOP_CONTACT_MS);
-      const contact = batter.inspect();
-      expect(contact.bladeContact[0]).toBeCloseTo(x, 6);
-      expect(contact.bladeContact[1]).toBeCloseTo(.54, 6);
-      expect(contact.bladeContact[2]).toBeCloseTo(GAME.contactZ, 6);
-      // Crouched, square to the bowler, the hands low.
-      expect(contact.hip[1], `x=${x} crouch`).toBeLessThan(.75);
-      expect(Math.abs(contact.yaw), `x=${x} square`).toBeLessThan(.3);
-      expect(contact.grip[1], `x=${x} hands low`).toBeLessThan(.90);
-      expect(contact.hip[0], `x=${x} still out of the line`).toBeGreaterThan(line + .12);
-      // Laid back almost flat, pointing at the bowler, the face up.
-      const tip = new Vector3(...contact.bladeTip).sub(batter.root.position);
-      expect(tip.z, `x=${x} toe at the bowler`).toBeGreaterThan(contact.grip[2] + .6);
-      expect(Math.abs(tip.y - contact.grip[1]), `x=${x} nearly flat`).toBeLessThan(.4);
-      expect(contact.batFace[1], `x=${x} face up`).toBeGreaterThan(.75);
-      expect(contact.batFace[2], `x=${x} face to the bowler`).toBeGreaterThan(0);
-    }
-  });
-  it('lifts the bat toe first to upright in front of the front shoulder, without turning it in the hands', () => {
-    for (const x of PLAYS.scoop.reach) {
-      const batter = scoop(x);
-      const root = batter.root.position;
-      batter.update(SCOOP_CONTACT_MS);
-      const contact = batter.inspect();
-      const toe0 = new Vector3(...contact.batUp).negate();
-      // Out in front and climbing, the face still mostly to the sky.
-      batter.update(SCOOP_CLOCK.through);
-      const through = batter.inspect();
-      expect(through.bladeTip[2] - root.z, `x=${x} toe in front`).toBeGreaterThan(through.grip[2] + .5);
-      expect(through.batFace[1], `x=${x} face up`).toBeGreaterThan(.8);
-      // One turn about the line of the shoulders: the face goes where the toe was.
-      batter.update(SCOOP_CLOCK.carry);
-      expect(new Vector3(...batter.inspect().batFace).dot(toe0), `x=${x} face led`).toBeLessThan(-.5);
-      // Upright in front of the front shoulder, the hands at his chin.
-      batter.update(SCOOP_CLOCK.finish + 40);
-      const finish = batter.inspect();
-      expect(finish.batUp[1], `x=${x} upright`).toBeLessThan(-.9);
-      expect(finish.bladeTip[1], `x=${x} toe up`).toBeGreaterThan(finish.grip[1] + .6);
-      expect(finish.grip[1] - finish.chest[1], `x=${x} hands at the chin`).toBeGreaterThan(0);
-      expect(finish.grip[1] - finish.chest[1], `x=${x} not over the head`).toBeLessThan(.3);
-      expect(finish.grip[2] - finish.chest[2], `x=${x} in front of him`).toBeGreaterThan(.2);
-      expect(finish.grip[0] - finish.chest[0], `x=${x} on the leg side`).toBeLessThan(-.1);
-      expect(finish.hip[1], `x=${x} still low`).toBeLessThan(.90);
-      for (const forward of finish.handsForward) expect(forward, `x=${x}`).toBeGreaterThan(0);
-      // And home to the guard.
-      batter.update(STROKE_DURATION_MS);
-      expect(batter.inspect().grip).toEqual(new Batter().inspect().grip);
-    }
-  });
-  it('never passes the bat through him, and keeps the elbows off the trunk', () => {
-    for (const x of PLAYS.scoop.reach) {
-      const { worst, elbow } = throughHim(scoop(x));
-      expect(worst.value, `x=${x} reaches ${worst.value.toFixed(2)} into the ${worst.part} at ${worst.at}ms`).toBeGreaterThan(1);
-      expect(elbow.clearance, `x=${x} ${JSON.stringify(elbow)}`).toBeGreaterThan(.15);
-    }
-  });
-});
-describe('the reverse scoop', () => {
-  const reverse = (x = .28) => {
-    const batter = new Batter(); batter.reset(); batter.prepare(1); batter.update(0);
-    play(batter, 'reverse', x);
-    return batter;
-  };
-  it('kneels, and takes the level blade out under the ball on the off side with the face up', () => {
-    for (const x of PLAYS.reverse.reach) {
-      const batter = reverse(x);
-      let lowest = Infinity;
-      for (let time = 0; time <= 600; time += 10) {
-        batter.update(time);
-        const pose = batter.inspect();
-        lowest = Math.min(lowest, pose.knees[1][1]);
-        expect(pose.knees[1][1], `x=${x} back knee @${time}ms`).toBeGreaterThan(0);
-        expect(pose.knees[0][1], `x=${x} front knee @${time}ms`).toBeGreaterThan(0);
-      }
-      // Down on the back knee by the ball, and still there at the finish.
-      expect(lowest, `x=${x} knee`).toBeLessThan(.16);
-      batter.update(REVERSE_CONTACT_MS);
-      const contact = batter.inspect();
-      expect(contact.knees[1][1], `x=${x} knee at the ball`).toBeLessThan(.16);
-      expect(contact.bladeContact[0]).toBeCloseTo(x, 6);
-      expect(contact.bladeContact[1]).toBeCloseTo(.54, 6);
-      expect(contact.bladeContact[2]).toBeCloseTo(GAME.contactZ, 6);
-      // Level, pointing at point, face to the sky.
-      expect(Math.abs(contact.batUp[1]), `x=${x} level`).toBeLessThan(.35);
-      expect(contact.batUp[0], `x=${x} to the off`).toBeLessThan(-.8);
-      expect(contact.batFace[1], `x=${x} face up`).toBeGreaterThan(.85);
-      const tip = new Vector3(...contact.bladeTip).sub(batter.root.position);
-      expect(tip.x, `x=${x} toe out to the off`).toBeGreaterThan(contact.grip[0] + .6);
-      batter.update(600);
-      expect(batter.inspect().knees[1][1], `x=${x} knee at the finish`).toBeLessThan(.16);
-    }
-  });
-  /** How far a knee is bent, in degrees: nothing for a leg held straight. */
-  const bend = (batter: Batter, leg: number) => {
-    const { cap, knee, shoe } = (batter as unknown as { legs: { cap: Object3D; knee: Object3D; shoe: Object3D }[] }).legs[leg];
-    return 180 - cap.position.clone().sub(knee.position).angleTo(shoe.position.clone().sub(knee.position)) * 180 / Math.PI;
-  };
-  it('takes the bat up the leg side like a left-hander, the hands out in front of him, while the front foot strides out long to the off', () => {
-    const guard = new Batter().inspect();
-    for (const x of PLAYS.reverse.reach) {
-      const batter = reverse(x);
-      const root = batter.root.position;
-      batter.update(REVERSE_CLOCK.lift);
-      const lift = batter.inspect();
-      // Upright, the toe up and leaning out over the leg side, the hands out in
-      // front of him on that side — not tucked in under the front arm.
-      expect(lift.bladeTip[1], `x=${x} toe up`).toBeGreaterThan(lift.grip[1] + .6);
-      expect(lift.bladeTip[0] - root.x, `x=${x} toe to leg`).toBeLessThan(lift.grip[0] - .15);
-      expect(lift.grip[0] - lift.chest[0], `x=${x} hands on the leg side`).toBeLessThan(-.1);
-      for (const forward of lift.handsForward) expect(forward, `x=${x} hands out in front`).toBeGreaterThan(.25);
-      // The stride is taken: out to the off and forward, and planted.
-      expect(lift.frontFoot[0] - guard.frontFoot[0], `x=${x} out to the off`).toBeGreaterThan(.55);
-      expect(lift.frontFoot[2] - guard.frontFoot[2], `x=${x} and forward`).toBeGreaterThan(.1);
-      // And the front leg stays long from the ball to the end of the hold.
-      for (let time = REVERSE_CONTACT_MS; time <= REVERSE_CLOCK.hold; time += 10) {
-        batter.update(time);
-        expect(bend(batter, 0), `x=${x} front knee @${time}ms`).toBeLessThan(38);
-        batter.inspect().frontFoot.forEach((v, i) => expect(v, `x=${x} planted @${time}ms`).toBeCloseTo(lift.frontFoot[i], 6));
-      }
-    }
-  });
-  it('climbs up the off side after the ball to stand upright out in front of him, face to the keeper, held on the knee, and comes home', () => {
-    for (const x of PLAYS.reverse.reach) {
-      const batter = reverse(x);
-      const root = batter.root.position;
-      // Out to the off and climbing the way it was going.
-      batter.update(REVERSE_CLOCK.through);
-      const through = batter.inspect();
-      expect(through.bladeTip[0] - root.x, `x=${x} toe out to the off`).toBeGreaterThan(through.grip[0] + .45);
-      expect(through.bladeTip[1], `x=${x} climbing`).toBeGreaterThan(through.grip[1] + .2);
-      // Upright out in front of him at chest height, the arms long towards the
-      // off and the face to the keeper, still down on the knee; and no
-      // higher, never over the top.
-      let highest = 0;
-      for (let time = REVERSE_CONTACT_MS; time <= REVERSE_CLOCK.hold; time += 4) { batter.update(time); highest = Math.max(highest, batter.inspect().bladeTip[1]); }
-      expect(highest, `x=${x} never over the top`).toBeLessThan(1.95);
-      batter.update(REVERSE_CLOCK.finish + 40);
-      const finish = batter.inspect();
-      expect(finish.batUp[1], `x=${x} upright`).toBeLessThan(-.9);
-      expect(finish.bladeTip[1], `x=${x} toe up`).toBeGreaterThan(finish.grip[1] + .7);
-      expect(finish.grip[1] - finish.chest[1], `x=${x} at chest height`).toBeGreaterThan(-.05);
-      expect(finish.grip[1] - finish.chest[1], `x=${x} not at the helmet`).toBeLessThan(.2);
-      expect(finish.grip[0] - finish.chest[0], `x=${x} out towards the off`).toBeGreaterThan(.35);
-      expect(finish.batFace[2], `x=${x} face to the keeper`).toBeLessThan(-.9);
-      expect(finish.knees[1][1], `x=${x} on the knee`).toBeLessThan(.16);
-      for (const forward of finish.handsForward) expect(forward, `x=${x} arms long`).toBeGreaterThan(.45);
-      // The bat swings into the ball without turning in his hands at all: the
-      // swing brings the face round. After the ball the forearms roll it over
-      // to the keeper, one way and evenly, never in a flick, and home again.
-      let previous = batter.bat.quaternion.clone();
-      batter.update(0); previous = batter.bat.quaternion.clone();
-      for (let time = 4; time <= STROKE_DURATION_MS; time += 4) {
-        batter.update(time);
-        const step = previous.clone().invert().multiply(batter.bat.quaternion);
-        const twist = Math.abs(2 * Math.atan2(step.y, step.w));
-        const turn = Math.min(twist, Math.PI * 2 - twist) / .004 * 180 / Math.PI;
-        expect(turn, `x=${x} @${time}ms`).toBeLessThan(time <= REVERSE_CONTACT_MS ? 100 : 800);
-        previous = batter.bat.quaternion.clone();
-      }
-      batter.update(STROKE_DURATION_MS);
-      expect(batter.inspect().grip).toEqual(new Batter().inspect().grip);
-      expect(batter.inspect().yaw).toBeCloseTo(new Batter().inspect().yaw, 9);
-    }
-  });
-  it('never passes the bat through him, and keeps the elbows off the trunk', () => {
-    for (const x of PLAYS.reverse.reach) {
-      const { worst, elbow } = throughHim(reverse(x));
-      expect(worst.value, `x=${x} reaches ${worst.value.toFixed(2)} into the ${worst.part} at ${worst.at}ms`).toBeGreaterThan(1);
-      expect(elbow.clearance, `x=${x} ${JSON.stringify(elbow)}`).toBeGreaterThan(.15);
+/** The two scoops (`src/entities/scoops.ts`) have their own checks in `scoops.test.ts`; these are the ones they share with the rest. */
+describe('the scoops', () => {
+  it('never pass the bat through him, and keep the elbows off the trunk', () => {
+    for (const name of ['scoop', 'reverse'] as const) for (const x of PLAYS[name].reach) {
+      const batter = new Batter(); batter.reset(); batter.prepare(1); batter.update(0);
+      play(batter, name, x);
+      const { worst, elbow } = throughHim(batter, 1260);
+      expect(worst.value, `${name} x=${x} reaches ${worst.value.toFixed(2)} into the ${worst.part} at ${worst.at}ms`).toBeGreaterThan(1);
+      expect(elbow.clearance, `${name} x=${x} ${JSON.stringify(elbow)}`).toBeGreaterThan(.15);
     }
   });
 });
