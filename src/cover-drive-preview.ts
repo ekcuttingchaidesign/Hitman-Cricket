@@ -203,7 +203,7 @@ const STROKES: Record<string, Stroke> = {
     contact: PULL_V1_CONTACT_MS, end: STROKE_DURATION_MS + PULL_V1_HOLD_MS, bounceZ: STYLES.SHORT.bounce!,
     phases: [['Stance', -LEAD_MS], ['Bat up', PULL_V1_LOAD_MS], ['Down', 180], ['Contact', PULL_V1_CONTACT_MS], ['Out front', 285], ['To leg', 340], ['Rising', 420], ['Wrap', 500], ['Home', 570 + PULL_V1_HOLD_MS]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .012 },
-    facts: ['bouncer, on the stumps', `${STROKE_DURATION_MS} ms`],
+    facts: ['bouncer, on the stumps', `${STROKE_DURATION_MS + PULL_V1_HOLD_MS} ms`],
     note: 'Pull version one, played half the time: off the back foot, side on and opening only as far as square, standing where he hit it. The bat goes up high behind the back shoulder, comes down in front of his chest and meets the ball at 230 ms beside him with the flat face to the bowler and the hands out in front, then goes on round flat, out in front at 285 and out to leg at 340 with the back arm straight, and wraps over the front shoulder at 500, the curved back of the blade on it, held there to 820 before he comes home. No turn after it: version two is the one that turns his back to the bowler.',
   },
   pull: {
