@@ -1,10 +1,12 @@
 // The straight drive's version two in the game's own batter, mesh against mesh:
-//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4]
+//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2]
 // `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
 // ball and the fuller one on outside leg, leg and middle; `--pickup` the flick's
 // other six (`src/entities/pickup.ts`) at the same; `--loft` the straight six's version
 // one (`src/entities/lofted.ts`) at the same two on the lines it is hit from;
 // `--cover2` and `--cover4` the cover drive's versions two and four (`src/entities/cover.ts`) the same way.
+// `--pull3` the pull's version three (`src/entities/pull.ts`) at the bouncer it is played to, and `--slog2` the slog sweep's version two
+// (`src/entities/slog.ts`) at the spinner's.
 // Astra's sweep from the study (branch codex/straight-drive-v2) on the game's
 // rig: every millisecond of the stroke at a ball on off, middle and leg, 66
 // pairs of rendered surfaces tested triangle against triangle. Intended joins
@@ -17,12 +19,14 @@ import { createServer } from 'vite';
 import { Box3, Ray, Vector3 } from 'three';
 
 const KNOWN = new Set(['head×Rarm', 'head×Larm']);
-const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null } });
+const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
 const { Batter, STROKE_DURATION_MS, STRAIGHT_V2_MEETS_AT } = await vite.ssrLoadModule('/src/entities/Batter.ts');
 const { SUPLA_MEETS_AT, SUPLA_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/supla.ts');
 const { PICKUP_MEETS_AT, PICKUP_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/pickup.ts');
 const { LOFTED_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/lofted.ts');
 const { COVER_TOTAL_MS, COVER_MEETS_AT } = await vite.ssrLoadModule('/src/entities/cover.ts');
+const { PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/pull.ts');
+const { SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/slog.ts');
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -100,11 +104,15 @@ const still = new Batter(); still.update(0);
 const resting = new Set(surfaces(still)());
 let failed = false;
 const six = process.argv.includes('--supla') ? 1 : process.argv.includes('--pickup') ? 2 : 0, loft = process.argv.includes('--loft'), cover = process.argv.includes('--cover2') ? 2 : process.argv.includes('--cover4') ? 4 : 0;
-const end = cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
-const balls = cover ? [.568, .485, .368].flatMap(y => [-.14, 0, .14, .29].map(x => [x, y])) : loft ? [.54, .37].flatMap(y => [-.28, 0, .28].map(x => [x, y])) : six ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
-for (const [x, y] of balls) {
+const cross = process.argv.includes('--pull3') ? 'pull' : process.argv.includes('--slog2') ? 'slog' : '';
+const end = cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
+const balls = cross === 'pull' ? [1.16, 1.19].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : cross ? [.567, .59].flatMap(y => [-.41, -.14, 0, .14, .41].map(x => [x, y])) : cover ? [.568, .485, .368].flatMap(y => [-.14, 0, .14, .29].map(x => [x, y])) : loft ? [.54, .37].flatMap(y => [-.28, 0, .28].map(x => [x, y])) : six ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
+// `--only=0,3`: just those of its balls, so a sweep can be split between runs side by side.
+const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',').map(Number);
+for (const [x, y] of only ? only.map(n => balls[n]) : balls) {
   const rig = new Batter(); rig.prepare(1); rig.update(0);
   if (six) rig.swing('LEG', 0, x, y, GAME.contactZ + [SUPLA_MEETS_AT, PICKUP_MEETS_AT][six - 1], false, true, false, false, six);
+  else if (cross) rig.swing('LEG', 0, x, y, GAME.contactZ + { pull: PULL_V3_MEETS_AT, slog: SLOG_V2_MEETS_AT }[cross], false, false, cross === 'slog', false, 4);
   else if (cover) rig.swing('COVER_LONG_OFF', 0, x, y, GAME.contactZ + COVER_MEETS_AT, false, false, false, false, cover);
   else if (loft) rig.swing('STRAIGHT', 0, x, y, GAME.contactZ, false, true, false, false, 1);
   else rig.swing('STRAIGHT', 0, x, y, GAME.contactZ + STRAIGHT_V2_MEETS_AT, false, false, false, false, 3);
@@ -119,5 +127,5 @@ for (const [x, y] of balls) {
     console.log(`x=${x} y=${y}  ${pair}  ${first}-${last} ms  (${why})`);
   }
 }
-console.log(failed ? 'A new crossing: see NEW above.' : `Nothing new across ${PAIRS.length} pairs, ${end + 1} poses, ${balls.length} balls.`);
+console.log(failed ? 'A new crossing: see NEW above.' : `Nothing new across ${PAIRS.length} pairs, ${end + 1} poses, ${(only ?? balls).length} balls.`);
 process.exit(failed ? 1 : 0);

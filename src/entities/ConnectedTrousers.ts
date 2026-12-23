@@ -99,8 +99,15 @@ export class ConnectedTrousers {
   reference(leg: number, hips: THREE.Object3D) {
     return this.ref.set(leg === 0 ? .065 : -.065, 0, leg === 0 ? .122 : -.122).applyQuaternion(hips.quaternion);
   }
-  update(hips: THREE.Object3D, legs: BendingLimb[], torso: THREE.Object3D) {
+  update(hips: THREE.Object3D, legs: BendingLimb[], torso: THREE.Object3D, lunge?: number) {
     const positions = this.mesh.geometry.getAttribute('position');
+    // As the chest rotates over the planted knee, slide the top ring around
+    // the oval hem so its columns stay above the corresponding hip.
+    let shift = 0;
+    if (lunge) {
+      const relative = this.inverse.copy(torso.quaternion).invert().multiply(hips.quaternion);
+      shift = lunge * 2 * Math.atan2(relative.y,relative.w);
+    }
     const set = (id: number, x: number, y: number, z: number) => {
       this.p.set(x, y, z).applyQuaternion(hips.quaternion).add(hips.position);
       positions.setXYZ(id, this.p.x, this.p.y, this.p.z);
@@ -110,7 +117,7 @@ export class ConnectedTrousers {
       if (ring === 0) {
         // Follow the actual jersey hem through twists and bends. A waist tied
         // only to the pelvis lets the shirt poke through the back of the pants.
-        this.p.set(Math.sin(angle) * .164, -.337, Math.cos(angle) * .124)
+        this.p.set(Math.sin(angle+shift) * .164, -.337, Math.cos(angle+shift) * .124)
           .applyQuaternion(torso.quaternion).add(torso.position);
         positions.setXYZ(i, this.p.x, this.p.y, this.p.z);
       } else {
@@ -150,7 +157,11 @@ export class ConnectedTrousers {
           // From the opening to the leg, worked in the hips' own frame so that
           // behind him is behind him however he turns.
           const t = row / (SEAT_ROWS + 1);
-          this.p.fromBufferAttribute(positions, this.loops[leg][i]).sub(hips.position).applyQuaternion(this.inverse);
+          const opening = this.loops[leg][i];
+          // The centre of the seam has no horizontal bearing. Recover its exact
+          // local position so rounding near zero cannot flip the fold on return.
+          if (lunge !== undefined && opening === 49) this.p.set(0,-.098,0);
+          else this.p.fromBufferAttribute(positions, opening).sub(hips.position).applyQuaternion(this.inverse);
           this.q.fromBufferAttribute(source, (SEAT_ROWS + 1) * 17 + i).sub(hips.position).applyQuaternion(this.inverse);
           // Behind and at the sides the cloth falls from the hip before it
           // turns into the thigh. Straight from the opening to a thigh raised
@@ -170,6 +181,16 @@ export class ConnectedTrousers {
           this.p.x += outside * HIP * swell * side * side;
           this.p.applyQuaternion(hips.quaternion).add(hips.position);
         } else this.p.fromBufferAttribute(source, row * 17 + i);
+        if (lunge && leg === 0 && row <= 6) {
+          // With the thigh horizontal, continue its slope into the seat
+          // instead of hanging the top edge down and then doubling back up.
+          const t = row / 7;
+          this.top.fromBufferAttribute(positions,this.loops[leg][i]);
+          this.low.fromBufferAttribute(source,7*17+i);
+          this.q.fromBufferAttribute(source,8*17+i).sub(this.low);
+          this.top.lerp(this.low,t+t*t*(1-t)).addScaledVector(this.q,-7*t*t*(1-t));
+          this.p.lerp(this.top,lunge);
+        }
         positions.setXYZ(this.offset(leg) + (row - 1) * 16 + i, this.p.x, this.p.y, this.p.z);
       }
     }

@@ -14,6 +14,9 @@
  * `scripts/cover-drive-artifact.mjs` bundles it into one HTML file.
  */
 import * as THREE from 'three';
+import { PULL_CLOCK, PULL_STUDY, PULL_V3_CONTACT_MS, PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } from './entities/pull';
+import { SLOG_STUDY, SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } from './entities/slog';
+import { studyFinish, studyMoment } from './entities/studyClock';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Batter, type CoverVersion, COVER_DRIVE_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, REVERSE_CLOCK, SCOOP_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_CUT_CONTACT_MS, SPIN_CUT_HOLD_MS, SPIN_CUT_LOAD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
@@ -42,7 +45,9 @@ interface Stroke {
   /** The slog sweep, on the knee. */
   sweeping?: boolean;
   /** Which version of the pull, whatever the version buttons say. */
-  pullVersion?: 1 | 2;
+  pullVersion?: 1 | 2 | 4;
+  /** And of the slog sweep: 4 asks for its version two (`slogSwing`), as it does for the pull's version three. */
+  slogVersion?: 1 | 4;
   /** And of the flick. */
   flickVersion?: 1 | 2 | 3;
   /** And of the cover drive, or the straight drive along the ground: there 3 asks for Tendulkar's (`straightSwing`). */
@@ -203,8 +208,8 @@ const STROKES: Record<string, Stroke> = {
     contact: PULL_V1_CONTACT_MS, end: STROKE_DURATION_MS + PULL_V1_HOLD_MS, bounceZ: STYLES.SHORT.bounce!,
     phases: [['Stance', -LEAD_MS], ['Bat up', PULL_V1_LOAD_MS], ['Down', 180], ['Contact', PULL_V1_CONTACT_MS], ['Out front', 285], ['To leg', 340], ['Rising', 420], ['Wrap', 500], ['Home', 570 + PULL_V1_HOLD_MS]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .012 },
-    facts: ['bouncer, on the stumps', `${STROKE_DURATION_MS} ms`],
-    note: 'Pull version one, played half the time: off the back foot, side on and opening only as far as square, standing where he hit it. The bat goes up high behind the back shoulder, comes down in front of his chest and meets the ball at 230 ms beside him with the flat face to the bowler and the hands out in front, then goes on round flat, out in front at 285 and out to leg at 340 with the back arm straight, and wraps over the front shoulder at 500, the curved back of the blade on it, held there to 820 before he comes home. No turn after it: version two is the one that turns his back to the bowler.',
+    facts: ['bouncer, on the stumps', `${STROKE_DURATION_MS + PULL_V1_HOLD_MS} ms`],
+    note: 'Pull version one, played one time in five: off the back foot, side on and opening only as far as square, standing where he hit it. The bat goes up high behind the back shoulder, comes down in front of his chest and meets the ball at 230 ms beside him with the flat face to the bowler and the hands out in front, then goes on round flat, out in front at 285 and out to leg at 340 with the back arm straight, and wraps over the front shoulder at 500, the curved back of the blade on it, held there to 820 before he comes home. No turn after it: version two is the one that turns his back to the bowler.',
   },
   pull: {
     label: 'Pull v2', shot: 'LEG', charging: false, single: true, pullVersion: 2, ball: { x: LINE_X.MIDDLE, y: 1.12, z: GAME.contactZ + PULL_MEETS_AT },
@@ -212,7 +217,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Back and across', PULL_LOAD_MS], ['Down', 160], ['Contact', PULL_CONTACT_MS], ['Out front', 255], ['To leg', 315], ['Round', 395], ['Wrap', 520], ['Turning', 600], ['Back to the bowler', 720], ['Home', 860]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .012 },
     facts: ['bouncer, on the stumps', `${STROKE_DURATION_MS + HOOK_HOLD_MS} ms`],
-    note: 'The pull, off the swipe to leg or A at a bouncer on the stumps or the body, from a net session filmed from the bowler\'s end, square on the off side and close on the arms. Back and across with the bat taken high, square to the bowler, and the ball met at 200 ms 35 cm out in front of him with both arms long and the bat level, its flat face to the bowler. The arms swing it round flat, out in front at 255 and out to leg at 315, and only then fold: the bat wraps behind his head with the hands over the front shoulder, the curved back of the blade against it, and he turns on round on his feet until his back is to the bowler, held, then home. It is the hook\'s stroke, met in front of the body rather than outside off. Played half the time; version one is the other half.',
+    note: 'The pull, off the swipe to leg or A at a bouncer on the stumps or the body, from a net session filmed from the bowler\'s end, square on the off side and close on the arms. Back and across with the bat taken high, square to the bowler, and the ball met at 200 ms 35 cm out in front of him with both arms long and the bat level, its flat face to the bowler. The arms swing it round flat, out in front at 255 and out to leg at 315, and only then fold: the bat wraps behind his head with the hands over the front shoulder, the curved back of the blade against it, and he turns on round on his feet until his back is to the bowler, held, then home. It is the hook\'s stroke, met in front of the body rather than outside off. Played four times in ten.',
   },
   cut: {
     label: 'Square cut', shot: 'SQUARE_CUT', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .90, z: GAME.contactZ },
@@ -222,13 +227,29 @@ const STROKES: Record<string, Stroke> = {
     facts: ['short, wide of off', `${STROKE_DURATION_MS} ms`],
     note: 'The square cut, off the swipe to off or D at a short, wide ball: back and across onto the back foot, leaning away from the ball, the bat brought down and across it with the arms out straight and the flat face to the bowler, sent square through point; then up in front of his face and wrapped over the front shoulder, the curved back of the blade against it.',
   },
+  pull3: {
+    label: 'Pull v3', shot: 'LEG', charging: false, single: true, pullVersion: 4, ball: { x: LINE_X.MIDDLE, y: 1.176, z: GAME.contactZ + PULL_V3_MEETS_AT },
+    contact: PULL_V3_CONTACT_MS, end: PULL_V3_TOTAL_MS, bounceZ: STYLES.SHORT.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Bat up', studyMoment(PULL_CLOCK, PULL_STUDY.load)], ['Down', studyMoment(PULL_CLOCK, 520)], ['Contact', PULL_V3_CONTACT_MS], ['Round', studyMoment(PULL_CLOCK, 658)], ['Up', studyMoment(PULL_CLOCK, PULL_STUDY.lift)], ['Wrap', studyMoment(PULL_CLOCK, PULL_STUDY.wrap)], ['Finish', studyFinish(PULL_CLOCK)], ['Unwrap', studyMoment(PULL_CLOCK, 1620)], ['Home', studyMoment(PULL_CLOCK, 1950)]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .012 },
+    facts: ['bouncer, on the stumps', `${PULL_V3_TOTAL_MS} ms`],
+    note: 'Pull version three, played four times in ten: Astra\'s study of the pull, read frame by frame from a clip. The bat goes up by the back shoulder as the front toe opens, and the blade sweeps across the rising ball, met at 200 ms well out in front of him, with the chin following the ball down. He goes round on the back toe and rocks on to the front heel, and the blade wraps behind the helmet with both hands high beside his ear, held nearly level. Every pose from the top of the backlift on is the study\'s own, at its own speed from the ball to the finish; the wait for the ball, the hold and the way home are quicker than the study\'s, to sit beside the other two pulls. Scored exactly as they are.',
+  },
+  slog2: {
+    label: 'Slog sweep v2', shot: 'LEG', charging: false, single: true, sweeping: true, slogVersion: 4, ball: { x: LINE_X.MIDDLE, y: .575, z: GAME.contactZ + SLOG_V2_MEETS_AT },
+    contact: SLOG_V2_CONTACT_MS, end: SLOG_V2_TOTAL_MS, bounceZ: 4.2,
+    phases: [['Stance', -LEAD_MS], ['Stride', studyMoment(SLOG_V2_CLOCK, SLOG_STUDY.load)], ['Down', studyMoment(SLOG_V2_CLOCK, SLOG_STUDY.drop)], ['Contact', SLOG_V2_CONTACT_MS], ['Through', studyMoment(SLOG_V2_CLOCK, 670)], ['Round', studyMoment(SLOG_V2_CLOCK, 758)], ['Wrap', studyMoment(SLOG_V2_CLOCK, SLOG_STUDY.wrap)], ['Finish', studyFinish(SLOG_V2_CLOCK)], ['Unwrap', studyMoment(SLOG_V2_CLOCK, 1620)], ['Home', studyMoment(SLOG_V2_CLOCK, 2020)]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .016 },
+    facts: ['spinner, on the stumps', `${SLOG_V2_TOTAL_MS} ms`],
+    note: 'Version two, seven times in ten: Astra\'s study of the slog sweep, read frame by frame from a slow replay. A long stride down the pitch and down on the back knee, the bat high behind the back shoulder; the hands lead the blade past the front pad and the ball is met at 240 ms, well out in front. Then the chest turns right round over the planted knee as the front toe comes up, and the blade wraps behind his helmet with both hands high, held. Every pose from the knee going down on is the study\'s own, at its own speed from the ball to the finish; the wait for the ball, the hold and the way home are quicker than the study\'s, to sit beside version one. The meter\'s stroke, and scored exactly as version one.',
+  },
   slog: {
-    label: 'Slog sweep', shot: 'LEG', charging: false, single: true, sweeping: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ + SLOG_MEETS_AT },
+    label: 'Slog sweep v1', shot: 'LEG', charging: false, single: true, sweeping: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ + SLOG_MEETS_AT },
     contact: SWEEP_CONTACT_MS, end: STROKE_DURATION_MS + SLOG_HOLD_MS, bounceZ: 4.2,
     phases: [['Stance', -LEAD_MS], ['Lunge', SLOG_CLOCK.lift], ['Down', SLOG_CLOCK.down], ['Contact', SWEEP_CONTACT_MS], ['Through', SLOG_CLOCK.through], ['Carry', SLOG_CLOCK.carry], ['Over', SLOG_CLOCK.over], ['Finish', SLOG_CLOCK.finish], ['Home', SLOG_CLOCK.up + SLOG_HOLD_MS]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: .016 },
     facts: ['spinner, on the stumps', `${STROKE_DURATION_MS + SLOG_HOLD_MS} ms`],
-    note: 'The slog sweep, the meter\'s stroke at the spinner: a long lunge down the pitch onto the back knee, the bat high behind the back shoulder, then down and through flat out in front of the front pad, the arms long, and on round over the leg side and behind his head.',
+    note: 'Version one, three times in ten: the slog sweep, the meter\'s stroke at the spinner: a long lunge down the pitch onto the back knee, the bat high behind the back shoulder, then down and through flat out in front of the front pad, the arms long, and on round over the leg side and behind his head.',
   },
   cover: {
     label: 'Cover drive', shot: 'COVER_LONG_OFF', charging: false, ball: { x: LINE_X.OFF, y: .54, z: GAME.contactZ },
@@ -481,7 +502,7 @@ let swinging = false;
 function start() {
   batter.reset(); batter.prepare(1); batter.update(0);
   const at = stroke.ball;
-  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, false, stroke.heliVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
+  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, false, stroke.heliVersion ?? stroke.slogVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
   swinging = true;
 }
 
