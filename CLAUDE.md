@@ -839,11 +839,38 @@ plays two devices for one player against the dev server's store; it passes
 `?private=0`, because headless Chromium looks like a private window and would
 otherwise keep nothing.
 
-The update's What's new is Super Knockout with friends wherever the mode is
-played (`KNOCKOUT_STORIES` in `src/game/whats-new.ts`, update key `knockout`,
-told where `KNOCKOUT_TOLD`: everywhere but the Pages builds, which have no
-Knockout and go on telling the batting cams, below; production since the
-release of 24 November 2026). Four cards
+The update's What's new is the Weekly Slogger Leaderboard (`WEEKLY_STORIES` in
+`src/game/whats-new.ts`, update key `weekly`, told where `WEEKLY_TOLD`:
+everywhere but the Pages builds, which have no board and go on telling the
+batting cams, below). In December the year recap's stands in front of it, so
+until 1 January 2027 it shows only by name, `?whatsnew=weekly`. Three cards
+(Figma "Weekly Leaderboard", section Z, node `1436:6869`; `src/ui/WeekStory.ts`,
+the `.wst-` rules at the foot of `src/week.css`), drawn, worded and fitted by
+Super Knockout's story (`KnockoutStory.ts`, `is-weekly` on the sheet), with the
+game's orange key. `race`, A NEW RACE EVERY WEEK.: Riya, Kabir (last week's
+crown) and the player, with their own face, on plinths in their kits' colours,
+over the week's seven days. `points`, RUNS BECOME POINTS.: the batting screen,
+where he hits four straight sixes and the runs climb the Blast's first four
+bands (`climb`, read off `POINTS_TABLES`), what the innings is now worth flying
+off the bat into the real chip, which pops with its real words (`chipPop`).
+`win`, WIN THE WEEK.: the winner's banner, holding with SEE THIS WEEK
+(`opens: 'week'`, `weekFromStory`: the weekly board over Choose a mode) over
+LATER. The hits are a film cut from the game: `scripts/weekly-story-shots.mjs`
+photographs the ground and sixteen moments of the stroke into
+`src/assets/week/story-ground.webp` and `story-swing.webp`; take them again when
+the ground's or the batter's look changes, and leave the source alone while it
+runs (the dev server reloads the page under it). The figures fly without a
+plus, since each is what the innings is worth and not what was added. `HITS` in
+`WeekStory.ts` and the CSS keep one clock (held by a test). The lines say only
+what the game does: the design had the top three stand on the podium in their
+kits, which the board does not draw yet (the week's end does), and the crown's
+count on the profile, which is not built, and it left out the three days a win
+takes. On a short phone the ground rides up under the scoreboard (`--lift`) so
+he stands clear of the words. `PART=weekly` walks it in `whatsnew-check`
+(`PART=cams` and `PART=knockout` the others).
+
+Before it the update was Super Knockout with friends (`KNOCKOUT_STORIES`,
+update key `knockout`, from the release of 24 November 2026). Four cards
 (Figma Battle Royale page, section 58, node `1178:13947`;
 `src/ui/KnockoutStory.ts`, `src/knockout-story.css`), in the handover's story
 language as the cams' card has it: thin cream bars, the small orange eyebrow,

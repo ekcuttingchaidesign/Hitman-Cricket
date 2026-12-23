@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  CAMERA_STORIES, DIWALI_STORIES, KNOCKOUT_STORIES, KNOCKOUT_TOLD, RIVALS_STORIES, SHOT_CALLS, STORIES, TIMES, UPDATE, storiesAt, updateAt, markWhatsNewShown, whatsNewDue, whatsNewShown, type Story,
+  CAMERA_STORIES, DIWALI_STORIES, KNOCKOUT_STORIES, RIVALS_STORIES, WEEKLY_STORIES, WEEKLY_TOLD, SHOT_CALLS, STORIES, TIMES, UPDATE, storiesAt, updateAt, markWhatsNewShown, whatsNewDue, whatsNewShown, type Story,
 } from '../src/game/whats-new';
 import { shotCallMarkup, shotCueMarkup, storiesAlt, storiesMarkup, storyHolds, storyKeyMarkup } from '../src/ui/WhatsNew';
 import { CUE, reelSeconds } from '../src/game/ShotReel';
 import { KNOCKOUT } from '../src/game/knockout';
 import { fullMatchPoints, ladderOf } from '../src/ui/KnockoutStory';
 import { knockoutBarMarkup } from '../src/ui/KnockoutBar';
+import { BATTED, HITS, SWING, climb } from '../src/ui/WeekStory';
+import { DAYS_TO_CROWN, PER_WEEK, TOP_POINTS, pointsFor } from '../src/game/week-race';
 const DIWALI_WEEK = Date.parse('2026-11-08T20:00:00+05:30'), AFTER_DIWALI = Date.parse('2026-11-12T00:00:00+05:30');
 
 /** localStorage, as a map, so the counting can be tested without a browser. */
@@ -67,7 +69,7 @@ describe('what the update says it did', () => {
   });
 
   it('gives every card something to show, a name for it, and words for whoever cannot see it', () => {
-    for (const one of [...KNOCKOUT_STORIES, ...CAMERA_STORIES, ...RIVALS_STORIES, ...DIWALI_STORIES]) {
+    for (const one of [...WEEKLY_STORIES, ...KNOCKOUT_STORIES, ...CAMERA_STORIES, ...RIVALS_STORIES, ...DIWALI_STORIES]) {
       expect(one.title.length, one.key).toBeGreaterThan(6);
       expect(!!(one.art || one.scene || one.film || one.video || one.stage || one.reel || one.show), one.key).toBe(true);
       // A film says its own words; anything else needs a line under it.
@@ -320,15 +322,6 @@ describe('the batting cams\' update', () => {
 describe('Super Knockout\'s update', () => {
   const card = (at: number, where: 'intro' | 'board' = 'intro') => storiesMarkup({ at, where, holdMs: 7000, stories: KNOCKOUT_STORIES });
 
-  it('is told wherever the mode is played, and the cameras where it is not yet', () => {
-    expect(storiesAt(AFTER_DIWALI, true)).toBe(KNOCKOUT_STORIES);
-    expect(updateAt(AFTER_DIWALI, true)).toBe('knockout');
-    expect(storiesAt(AFTER_DIWALI, false)).toBe(CAMERA_STORIES);
-    // Off production, which is where the tests run.
-    expect(KNOCKOUT_TOLD).toBe(true);
-    // Diwali's week came first while it lasted.
-    expect(updateAt(DIWALI_WEEK, true)).toBe('diwali');
-  });
 
   it('can be asked for by name, as any update still kept can', () => {
     expect(storiesAt(AFTER_DIWALI, false, 'knockout')).toBe(KNOCKOUT_STORIES);
@@ -336,7 +329,7 @@ describe('Super Knockout\'s update', () => {
     expect(updateAt(AFTER_DIWALI, true, 'rivals')).toBe('rivals');
     expect(storiesAt(AFTER_DIWALI, true, 'rivals')).toBe(RIVALS_STORIES);
     // A name it does not know asks for nothing.
-    expect(updateAt(AFTER_DIWALI, true, 'banana')).toBe('knockout');
+    expect(updateAt(AFTER_DIWALI, true, 'banana')).toBe('weekly');
   });
 
   it('is four cards, one idea each, the first three moving on and the last holding with the way in', () => {
@@ -433,5 +426,73 @@ describe('Super Knockout\'s update', () => {
     expect(card(3, 'board')).toMatch(/id="whatsnew-done" class="cams-x" type="button" aria-label="Close"/);
     // The earlier cards have the close key and nothing else to press.
     for (const at of [0, 1, 2]) { expect(card(at)).not.toContain('id="whatsnew-open"'); expect(card(at)).not.toContain('id="whatsnew-later"'); }
+  });
+});
+
+describe('the Weekly Slogger\'s update', () => {
+  const card = (at: number, where: 'intro' | 'board' = 'intro') => storiesMarkup({ at, where, holdMs: 7000, stories: WEEKLY_STORIES });
+
+  it('is told wherever there is a board, the year recap standing in front of it in December', () => {
+    expect(WEEKLY_TOLD).toBe(true);
+    const january = Date.parse('2027-01-01T00:00:00+05:30');
+    expect(updateAt(january, true, null)).toBe('weekly');
+    expect(storiesAt(january, true, null)).toBe(WEEKLY_STORIES);
+    expect(updateAt(january - 1, true, null)).toBe('recap');
+    expect(updateAt(january, false, null)).toBe('cams');
+    expect(updateAt(DIWALI_WEEK, true, null)).toBe('diwali');
+    // By name on any day.
+    expect(storiesAt(january - 1, true, 'weekly')).toBe(WEEKLY_STORIES);
+  });
+
+  it('is three cards, the first two moving on and the last holding with SEE THIS WEEK over LATER', () => {
+    expect(WEEKLY_STORIES.map(one => one.scene)).toEqual(['race', 'points', 'win']);
+    expect(WEEKLY_STORIES.map((_, at) => storyHolds(at, WEEKLY_STORIES))).toEqual([false, false, true]);
+    WEEKLY_STORIES.forEach((one, at) => {
+      const markup = card(at);
+      expect(markup).toContain(`class="whatsnew-sheet is-ko is-weekly" data-scene="${one.scene}"`);
+      expect(markup).toContain('WHAT’S NEW · WEEKLY SLOGGER');
+      expect(markup.match(/class="whatsnew-bar(?: is-\w+)*"/g)).toHaveLength(3);
+      // Three lines of the card at the outside.
+      expect(one.body!.length).toBeLessThanOrEqual(130);
+      // Its pieces are pictures of screens: nothing on them answers to a screen's id.
+      expect(markup.match(/ id="(?!whatsnew-)/g)).toBeNull();
+    });
+    expect(card(2)).toMatch(/k-cta--primary[^>]*id="whatsnew-open"[\s\S]*SEE THIS WEEK/);
+    expect(card(2)).toMatch(/id="whatsnew-later"[^>]*>LATER</);
+    expect(card(2, 'board')).toMatch(/id="whatsnew-later"[^>]*>CLOSE</);
+    for (const at of [0, 1]) expect(card(at)).not.toContain('id="whatsnew-open"');
+  });
+
+  it('teaches the points table the store counts by', () => {
+    expect(climb()).toEqual([{ runs: 40, points: 10 }, { runs: 60, points: 25 }, { runs: 80, points: 40 }, { runs: 100, points: 55 }]);
+    for (const one of climb()) expect(pointsFor('classic', one.runs)).toBe(one.points);
+    const markup = card(1);
+    expect(markup).toContain('+15 · NOW 55 PTS');
+    for (const name of ['THE BLAST', 'TEST MARATHON', 'SUPER10']) expect(markup).toContain(`>${name}<`);
+    // Its figures climb as an innings could: never more than six a ball, and never past the wickets a Blast has.
+    BATTED.forEach((one, i) => {
+      const [overs, balls] = one.overs.split('.').map(Number);
+      expect(one.runs).toBeLessThanOrEqual((overs * 6 + balls) * 6);
+      if (i) expect(one.runs).toBe(climb()[i - 1].runs);
+      expect(one.wickets).toBeLessThan(3);
+    });
+  });
+
+  it('promises only what the rules give: the best five, up to 100, and three days to be crowned', () => {
+    expect(PER_WEEK).toBe(5);
+    expect(WEEKLY_STORIES[1].body).toContain('best five innings');
+    expect(WEEKLY_STORIES[1].body).toContain(`up to ${TOP_POINTS}`);
+    expect(WEEKLY_STORIES[2].body).toContain(`Bat on ${DAYS_TO_CROWN} days`);
+    // The week's last minute, in the player's own time.
+    expect(WEEKLY_STORIES[2].body).toMatch(/Sunday \d{1,2}:\d\d [AP]M/);
+  });
+
+  it('has the last figure in the chip, and a moment to read it, before the card moves on', () => {
+    const last = HITS.from + (climb().length - 1) * HITS.every + HITS.meets + HITS.flight;
+    expect(WEEKLY_STORIES[1].holdMs! - last).toBeGreaterThan(1000);
+    // The stylesheet plays the film and the figures on the same clock.
+    const css = readFileSync('src/week.css', 'utf8');
+    expect(css).toContain(`wst-film ${HITS.every / 1000}s ${HITS.from / 1000}s steps(${SWING.frames - 1}) ${climb().length} both`.replace(/\b0\./g, '.'));
+    expect(css).toContain(`wst-fly ${HITS.flight / 1000}s calc(${(HITS.from + HITS.meets) / 1000}s + var(--i) * ${HITS.every / 1000}s)`.replace(/\b0\./g, '.'));
   });
 });

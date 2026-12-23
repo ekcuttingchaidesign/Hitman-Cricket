@@ -4,6 +4,7 @@
  *   npx vite --port 5199 &
  *   node scripts/whatsnew-check.mjs                    # that dev server
  *   node scripts/whatsnew-check.mjs http://…:4173      # a preview build
+ *   PART=weekly node scripts/whatsnew-check.mjs        # one update's walk: cams, knockout or weekly
  *
  * Every rule this screen has is about *when* it appears — twice unasked, then
  * never; on demand from the board for ever, without spending either of the two
@@ -27,10 +28,13 @@ import { chromium } from '@playwright/test';
 
 /**
  * The update walked first, by name (`?whatsnew=cams`): the batting cams, which
- * every build still keeps and production still tells. Super Knockout's, the
- * update wherever the mode is played, is walked after it in a browser of its own.
+ * every build still keeps. Super Knockout's and then the Weekly Slogger's, the
+ * update wherever there is a board, are walked after it, each by name and in a
+ * browser of its own.
  */
 const UPDATE = 'cams';
+
+const walks = part => !process.env.PART || process.env.PART === part;
 
 const base = (process.argv[2] ?? 'http://127.0.0.1:5199').replace(/\/$/, '');
 const executablePath = process.env.CHROMIUM_PATH || undefined;
@@ -42,12 +46,14 @@ const check = (ok, what, detail) => {
 };
 
 const browser = await chromium.launch({ executablePath });
+const errors = [];
+
+if (walks('cams')) {
 const page = await browser.newPage({
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
 });
 // Past how to hit, the coachmark before a first innings: `shots-check.mjs` is the one that looks at it.
 await page.addInitScript(() => { try { localStorage.setItem('hitman-shots-intro', 'done'); } catch { /* Then it shows. */ } });
-const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 // Twice and then never, on a clock of its own.
 // After Diwali week, whose kits' stories stand in Rivals live's place until the end of 11 November.
@@ -179,33 +185,47 @@ if (key) {
   check(await seen() === `${UPDATE}:2`, 'without spending one of the two', await seen());
 }
 
+}
+
+/**
+ * A browser of its own for one update's cards, so its two showings are its
+ * own, on a clock the check winds: jumped, not run, since a card's timers each
+ * fire once and the ground under the stories is minutes to draw a frame at a
+ * time without a GPU.
+ */
+async function reader(when) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.addInitScript(() => { try { localStorage.setItem('hitman-shots-intro', 'done'); } catch { /* Then it shows. */ } });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install({ time: new Date(when) });
+  const wind = async (ms, draw = 250) => { await page.clock.fastForward(ms); await page.waitForTimeout(draw); };
+  const hold = async () => { for (let tries = 0; ; tries++) { try { await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 250); return; } catch (error) { if (tries > 8) throw error; } } };
+  const come = async () => {
+    await wind(3000, 800);
+    const anyway = page.getByRole('button', { name: /PLAY ANYWAY/i });
+    if (await anyway.count()) { await anyway.first().click(); await wind(1500, 400); }
+  };
+  const open = async () => {
+    await hold();
+    await page.click('#start');
+    for (let wound = 0; wound < 6000 && !(await page.$('.whatsnew-sheet')); wound += 100) await page.clock.runFor(100);
+    return !!(await page.$('.whatsnew-sheet.is-ko'));
+  };
+  // A tap on the picture is the page's: on on the right, back on the left, whatever is drawn there.
+  const tap = async (x, y = 0.45) => { const box = await page.$eval('.whatsnew-sheet', n => { const b = n.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }); await page.touchscreen.tap(box[0] + box[2] * x, box[1] + box[3] * y); await page.waitForTimeout(300); };
+  const told = () => page.evaluate(() => localStorage.getItem('hitman-whatsnew'));
+  return { context, page, wind, hold, come, open, tap, told };
+}
+
 // ── Super Knockout's four cards ────────────────────────────────────────────
 // A browser of its own, so its two showings are its own: the mode on its
 // poster, the ladder and the game's own bar climbing out of the drop, the
 // rings with the tray, and a match's room, which holds with PLAY SUPER
 // KNOCKOUT and LATER. The clock is the check's here too: a card's timers move
 // only when it winds them, while what CSS animates runs on by itself.
-{
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const ko = await context.newPage();
-  await ko.addInitScript(() => { try { localStorage.setItem('hitman-shots-intro', 'done'); } catch { /* Then it shows. */ } });
-  ko.on('pageerror', error => errors.push(error.message));
-  await ko.clock.install({ time: new Date('2026-11-24T10:00:00+05:30') });
-  // Jumped, not run: a card's timers each fire once, and the ground under the stories is not drawn a frame at a
-  // time on the way, which without a GPU is minutes for a few seconds of the card.
-  const wind = async (ms, draw = 250) => { await ko.clock.fastForward(ms); await ko.waitForTimeout(draw); };
-  const hold = async () => { for (let tries = 0; ; tries++) { try { await ko.clock.pauseAt(await ko.evaluate(() => Date.now()) + 250); return; } catch (error) { if (tries > 8) throw error; } } };
-  const come = async () => {
-    await wind(3000, 800);
-    const anyway = ko.getByRole('button', { name: /PLAY ANYWAY/i });
-    if (await anyway.count()) { await anyway.first().click(); await wind(1500, 400); }
-  };
-  const open = async () => {
-    await hold();
-    await ko.click('#start');
-    for (let wound = 0; wound < 6000 && !(await ko.$('.whatsnew-sheet')); wound += 100) await ko.clock.runFor(100);
-    return !!(await ko.$('.whatsnew-sheet.is-ko'));
-  };
+if (walks('knockout')) {
+  const { context, page: ko, wind, hold, come, open, tap, told: seenKo } = await reader('2026-11-24T10:00:00+05:30');
   const at = () => ko.evaluate(() => {
     const sheet = document.querySelector('.whatsnew-sheet');
     const text = sel => sheet?.querySelector(sel)?.textContent.trim() ?? null;
@@ -218,10 +238,6 @@ if (key) {
       points: [...(sheet?.querySelectorAll('[data-points]') ?? [])].map(b => b.textContent).join(' '),
       open: text('#whatsnew-open'), later: text('#whatsnew-later') };
   });
-  // A tap on the picture is the page's: on on the right, back on the left, whatever is drawn there.
-  const tap = async (x, y = 0.45) => { const box = await ko.$eval('.whatsnew-sheet', n => { const b = n.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }); await ko.touchscreen.tap(box[0] + box[2] * x, box[1] + box[3] * y); await ko.waitForTimeout(300); };
-  const seenKo = () => ko.evaluate(() => localStorage.getItem('hitman-whatsnew'));
-
   await ko.goto(`${base}/?whatsnew=knockout`, { waitUntil: 'load' });
   await come();
   check(await open(), 'Super Knockout: the play key stops at its stories');
@@ -288,6 +304,84 @@ if (key) {
   await ko.click('#start');
   await wind(1200);
   check(!(await ko.$('.whatsnew-sheet')), 'and never again on its own');
+  await context.close();
+}
+
+// ── The Weekly Slogger's three cards ───────────────────────────────────────
+// The podium over the week's days; the batting screen, its score and chip
+// climbing the points table a hit at a time; and the winner, which holds with
+// SEE THIS WEEK, the weekly board over Choose a mode, and LATER.
+if (walks('weekly')) {
+  // January, when it is the update with nothing asked for by name.
+  const { context, page: wk, wind, hold, come, open, tap, told } = await reader('2027-01-05T10:00:00+05:30');
+  const at = () => wk.evaluate(() => {
+    const sheet = document.querySelector('.whatsnew-sheet');
+    const text = sel => sheet?.querySelector(sel)?.textContent.trim() ?? null;
+    const box = sel => { const b = sheet?.querySelector(sel)?.getBoundingClientRect(); return b ? { top: b.top, bottom: b.bottom, left: b.left, right: b.right } : null; };
+    return { scene: sheet?.dataset.scene ?? null, title: text('.kos-title'), eyebrow: text('.kos-eyebrow'), say: text('.kos-say'),
+      bars: sheet?.querySelectorAll('.whatsnew-bar').length ?? 0, done: sheet?.querySelectorAll('.whatsnew-bar.is-done').length ?? 0, held: !!sheet?.querySelector('.whatsnew-bar.is-held'),
+      who: [...(sheet?.querySelectorAll('.wst-who b') ?? [])].map(b => b.textContent).join(' '), days: [...(sheet?.querySelectorAll('.wst-days li') ?? [])].map(b => b.textContent.trim()).join(''),
+      score: `${text('[data-runs]')}/${text('[data-wickets]')}`, chip: text('[data-chip]'),
+      undrawn: [...(sheet?.querySelectorAll('.kos-stage img,.kos-mid img') ?? [])].filter(img => img.complete && !img.naturalWidth).length,
+      podium: box('.wst-podium'), daysBox: box('.wst-days'), words: box('.kos-words'), brow: box('.kos-eyebrow'), bug: box('.wst-score .score-bug'), keys: box('.wst-keys'), chipBox: box('[data-chip]'),
+      open: text('#whatsnew-open'), later: text('#whatsnew-later') };
+  });
+  const away = () => wk.evaluate(() => { const shown = id => !document.getElementById(id)?.classList.contains('hidden'); return { stories: shown('whatsnew-overlay'), modes: shown('modes'), board: shown('board-overlay'), week: !!document.querySelector('.lb-screen.is-week') }; });
+
+  await wk.goto(`${base}/`, { waitUntil: 'load' });
+  await come();
+  check(await open(), 'the Weekly Slogger: in January the play key stops at its stories with nothing asked for');
+  await wk.waitForTimeout(600);
+  let on = await at();
+  check(on.scene === 'race' && on.title === 'A NEW RACE EVERY WEEK.' && on.eyebrow === 'WHAT’S NEW · WEEKLY SLOGGER' && on.bars === 3 && !on.held, 'which open on A NEW RACE EVERY WEEK., the first of three', JSON.stringify(on));
+  check(on.who === 'KABIR YOU RIYA' && on.days === 'MTWTFSS', 'three on the podium, you among them, over the week’s seven days', JSON.stringify(on));
+  check(on.podium.top >= on.brow.bottom && on.daysBox.bottom <= on.words.top, 'standing clear of the chrome and the words', JSON.stringify(on));
+  await tap(0.8);
+  on = await at();
+  check(on.scene === 'points' && on.title === 'RUNS BECOME POINTS.' && on.score === '34/0' && on.chip === '40 runs = your first points', 'a tap moves on to RUNS BECOME POINTS., before the first hit', JSON.stringify(on));
+  check(on.bug.right < on.keys.left && on.chipBox.top >= on.bug.bottom, 'the game’s scoreboard clear of its keys, the chip under it', JSON.stringify(on));
+  const climbed = [];
+  for (let hit = 0; hit < 4; hit++) { await wind(hit ? 900 : 1450, 60); on = await at(); climbed.push(`${on.score} ${on.chip}`); }
+  check(climbed.join(' | ') === '40/0 +10 · NOW 10 PTS | 60/1 +15 · NOW 25 PTS | 80/1 +15 · NOW 40 PTS | 100/2 +15 · NOW 55 PTS', 'four hits climb the Blast’s table into the chip', climbed.join(' | '));
+  await tap(0.15);
+  check((await at()).scene === 'race', 'a tap on the left goes back a card');
+  await tap(0.8);
+  await wind(5600, 500);
+  on = await at();
+  check(on.scene === 'win' && on.title === 'WIN THE WEEK.' && on.held && on.done === 2, 'left alone it moves on to WIN THE WEEK., which holds', JSON.stringify(on));
+  check(/^Bat on 3 days and be top on \w+day \d{1,2}:\d\d [AP]M: /.test(on.say), 'saying what winning takes and by when', on.say);
+  check(on.open === 'SEE THIS WEEK' && on.later === 'LATER' && on.undrawn === 0, 'over SEE THIS WEEK and LATER, every picture drawn', JSON.stringify(on));
+  await wind(9000);
+  check((await at()).scene === 'win' && await told() === 'weekly:1', 'still there nine seconds on, and counted once under its own name', await told());
+  await wk.click('#whatsnew-open');
+  await wind(900, 900);
+  let went = await away();
+  check(!went.stories && went.modes && went.board && went.week, 'SEE THIS WEEK opens the weekly board over Choose a mode', JSON.stringify(went));
+
+  // The second showing, on a short phone with less motion asked for: each card as it was drawn.
+  await wk.setViewportSize({ width: 375, height: 667 });
+  await wk.emulateMedia({ reducedMotion: 'reduce' });
+  await wk.reload({ waitUntil: 'load' });
+  await come();
+  check(await open(), 'it comes back a second time');
+  await wk.waitForTimeout(400);
+  on = await at();
+  check(on.podium.top >= on.brow.bottom && on.daysBox.bottom <= on.words.top, 'on a short phone the podium is still clear of the chrome and the words', JSON.stringify(on));
+  await tap(0.8);
+  await wind(3000);
+  on = await at();
+  check(on.score === '100/2' && on.chip === '+15 · NOW 55 PTS', 'with less motion the score and the chip stand as drawn', JSON.stringify(on));
+  await tap(0.8);
+  await wk.click('#whatsnew-later');
+  await wind(700, 400);
+  went = await away();
+  check(!went.stories && went.modes && !went.board, 'LATER goes on to Choose a mode', JSON.stringify(went));
+  await wk.reload({ waitUntil: 'load' });
+  await come();
+  await hold();
+  await wk.click('#start');
+  await wind(1200);
+  check(!(await wk.$('.whatsnew-sheet')) && await told() === 'weekly:2', 'and never again on its own', await told());
   await context.close();
 }
 

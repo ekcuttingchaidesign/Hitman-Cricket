@@ -23,11 +23,11 @@ describe('the year recap\'s doors', () => {
     expect(recapDoorOpen(india(2026, 12, 10), false, false)).toBe(false);
     expect(recapDoorOpen(india(2026, 6, 10), false, true)).toBe(true);
   });
-  it('make the recap the update while they are open, ahead of Super Knockout', () => {
+  it('make the recap the update while they are open, ahead of the Weekly Slogger', () => {
     const december = india(2026, 12, 10);
     expect(updateAt(december, true, null, true)).toBe('recap');
     expect(storiesAt(december, true, null, true)).toBe(RECAP_STORIES);
-    expect(updateAt(december, true, null, false)).toBe('knockout');
+    expect(updateAt(december, true, null, false)).toBe('weekly');
     expect(updateAt(december, true, 'recap', false)).toBe('recap');
   });
 });

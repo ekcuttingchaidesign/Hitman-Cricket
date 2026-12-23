@@ -85,6 +85,7 @@ import {
 } from '../game/week-view';
 import { ModeHero, type HeroMode } from './ModeHero';
 /** Each camera's own view, small, on its key on the pause sheet (`scripts/camera-thumbs.mjs` takes them). */
+import { warmWeekStory } from './WeekStory';
 import { CAMERA_PICTURES, storiesMarkup, storyHolds, storyKeyMarkup, type StoriesWhere } from './WhatsNew';
 import { playKnockoutStory } from './KnockoutStory';
 import { fitRecapStory, recapEarlyMarkup, type EarlyKind } from './RecapStory';
@@ -2503,6 +2504,7 @@ ${knockoutRulesMarkup()}
   /** Only for an update told on the room's stage: building it for nothing costs a phone its first seconds. */
   warmStories() {
     if (STORIES.some(one => one.stage)) (this.storyStage ??= new StoryStage()).warm();
+    if (STORIES.some(one => one.opens === 'week')) warmWeekStory();
     // A film is fetched whole into memory, so it opens playing rather than buffering.
     const video = STORIES.find(one => one.video)?.video;
     if (!video || this.storyVideo) return;

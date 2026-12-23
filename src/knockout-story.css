@@ -36,7 +36,8 @@
 .kos-title{margin:0;font:400 calc(var(--u) * 42)/.95 var(--f-display);letter-spacing:.02em;color:#f5efe6;text-wrap:balance}
 .kos-say{margin:0;max-width:calc(var(--u) * 350);font:400 calc(var(--u) * 15)/1.45 var(--f-ui);color:var(--ink-2)}
 .kos-keys{display:flex;flex-direction:column;align-items:stretch;gap:calc(var(--u) * 2);margin-top:calc(var(--u) * 6);pointer-events:auto}
-.kos-keys .k-cta--primary{width:100%;--c-cta-rim-top:#ff525b;--c-cta-rim-bottom:#c3121b;--c-cta-face-bottom:#ffbdc0;
+.kos-keys .k-cta--primary{width:100%}
+.is-ko:not(.is-weekly) .kos-keys .k-cta--primary{--c-cta-rim-top:#ff525b;--c-cta-rim-bottom:#c3121b;--c-cta-face-bottom:#ffbdc0;
   --g-cta-rim:linear-gradient(180deg,#ff525b,#c3121b);--g-cta-face:linear-gradient(180deg,#fff,#ffbdc0);--ledge:#c3121b}
 .kos-later{min-height:44px;padding:0;border:0;background:none;font:400 calc(var(--u) * 16)/1 var(--f-display);letter-spacing:.12em;color:var(--ink-2);cursor:pointer}
 .kos-later:focus-visible{outline:2px solid #f5efe6;outline-offset:2px;border-radius:8px}

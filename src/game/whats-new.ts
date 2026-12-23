@@ -3,6 +3,9 @@ import { diwaliOn } from './diwali';
 import { recapDoorOpen } from './recap-door';
 import type { ReelShot } from './ShotReel';
 import type { CamShow } from './CameraShow';
+import { weekEnd } from './week-race';
+import { weekOf } from './knockout-points';
+import { deadline } from './week-view';
 
 /**
  * What changed, told the way a story is told.
@@ -11,10 +14,12 @@ import type { CamShow } from './CameraShow';
  * player once, in the shape every phone already knows how to read: a card, a
  * bar across the top, a tap to move on.
  *
- * The update is Super Knockout with friends (`KNOCKOUT_STORIES`), four cards
- * each showing one real piece of the mode, wherever the mode is played; where
- * it is not yet, it is still the batting cams (`CAMERA_STORIES`), one card told through
- * the game's own cameras. Diwali week told the Diwali kits and bats on the room's stage
+ * The update is the Weekly Slogger Leaderboard (`WEEKLY_STORIES`), three cards,
+ * wherever there is a board; in December the year recap (`RECAP_STORIES`) stands
+ * in front of it. The Pages builds, which have none, go on telling the batting
+ * cams (`CAMERA_STORIES`), one card told through the game's own cameras. Before
+ * the week it was Super Knockout with friends (`KNOCKOUT_STORIES`), four cards
+ * each showing one real piece of the mode. Diwali week told the Diwali kits and bats on the room's stage
  * (`DIWALI_STORIES`), and between the two the update was Rivals live, told in one film (`public/stories/rivals.mp4`,
  * made as a canvas film by `rivals-film/` on the machine that made it, from
  * real screens of the game): who's around, a challenge sent from a profile,
@@ -84,7 +89,7 @@ export interface Story {
    * words. The last card holds still with it (`storyHolds`), so a player
    * tapping through lands on it.
    */
-  opens?: 'dressing' | 'super10' | 'rivals' | 'knockout' | 'recap';
+  opens?: 'dressing' | 'super10' | 'rivals' | 'knockout' | 'recap' | 'week';
   /**
    * The Dressing Room's own stage, the whole of the screen behind the words,
    * playing the real models: every kit on the batter in turn, or every bat on
@@ -107,11 +112,11 @@ export interface Story {
    */
   show?: CamShow;
   /**
-   * A card of Super Knockout's story (`KnockoutStory.ts`): one real piece of
-   * the mode over the words, in the handover's story language. The whole of
-   * the card.
+   * A card of Super Knockout's story (`KnockoutStory.ts`), one real piece of
+   * the mode over the words in the handover's story language, or of the Weekly
+   * Slogger's, drawn the same way (`WeekStory.ts`). The whole of the card.
    */
-  scene?: KnockoutScene;
+  scene?: KnockoutScene | WeekScene;
   /** The card holds still, however it ends, rather than moving on by itself. */
   holds?: boolean;
   /**
@@ -124,6 +129,8 @@ export interface Story {
 
 /** Super Knockout's four cards: the mode, the cut, watching a friend, and a match with friends. */
 export type KnockoutScene = 'mode' | 'cut' | 'watch' | 'friends';
+/** The Weekly Slogger's three: the race, what runs are worth, and the winner. */
+export type WeekScene = 'race' | 'points' | 'win';
 
 /**
  * What a stroke's story puts over the film as the stroke is played: the swipe
@@ -239,6 +246,49 @@ export const RECAP_STORIES: readonly Story[] = [
 ];
 
 /**
+ * The Weekly Slogger Leaderboard, three cards (Figma "Weekly Leaderboard",
+ * section Z, node `1436:6869`; `WeekStory.ts`): the podium with the week's seven
+ * days, an innings climbing the points table into the chip under its
+ * scoreboard, and the Slogger of the Week, which holds with SEE THIS WEEK (the
+ * weekly board over Choose a mode) and LATER. Each line is what the game does
+ * today: the week needs three days batted to win (`DAYS_TO_CROWN`), and its
+ * deadline is said in the player's own time.
+ */
+const WEEKLY = 'WHAT’S NEW · WEEKLY SLOGGER';
+/** The week's last minute where the player is: Sunday 11:59 PM in India, Monday morning further east. */
+const WEEK_ENDS = (() => { const at = weekEnd(weekOf(Date.now())); return `${new Date(at - 60_000).toLocaleDateString('en-US', { weekday: 'long' })} ${deadline(at)}`; })();
+export const WEEKLY_STORIES: readonly Story[] = [
+  {
+    key: 'week-race',
+    eyebrow: WEEKLY,
+    title: 'A NEW RACE EVERY WEEK.',
+    body: 'Monday to Sunday. Everyone starts on 0, and the top three finish on the podium in their own kits.',
+    alt: 'Three batters on a podium in their own kits: Riya first with 414 points and batting now, Kabir second with last week’s crown, you third. Under them the seven days of the week, Monday lit and a crown over Sunday.',
+    scene: 'race',
+    holdMs: 5000,
+  },
+  {
+    key: 'week-points',
+    eyebrow: WEEKLY,
+    title: 'RUNS BECOME POINTS.',
+    body: 'The more you score, the more an innings is worth, up to 100. Your best five innings of the week add up.',
+    alt: 'A Blast from behind the bat. The batter hits four sixes, the score climbs to 100 for 2, and the points climb with it into the gold chip under the scoreboard: 10, 25, 40, now 55. It counts in the Blast, the Test Marathon and Super10.',
+    scene: 'points',
+    holdMs: 5500,
+  },
+  {
+    key: 'week-win',
+    eyebrow: WEEKLY,
+    title: 'WIN THE WEEK.',
+    body: `Bat on 3 days and be top on ${WEEK_ENDS}: you’re Slogger of the Week. The crown is yours for a week, the count for good.`,
+    alt: 'The winner’s banner: Riya in a red kit with the bat over her shoulder, and under her Slogger of the Week, 454 points, a third crown.',
+    scene: 'win',
+    // The last card with a way in holds still (`storyHolds`).
+    opens: 'week',
+  },
+];
+
+/**
  * Diwali week: the five kits on the batter in turn, each with one of the
  * firecracker bats, then the five bats on the stand, both on the room's own
  * stage, so there is nothing to download and nothing to go stale, and both
@@ -276,20 +326,20 @@ export const DIWALI_STORIES: readonly Story[] = [
  */
 const DIWALI_RUN: readonly Story[] = [...DIWALI_STORIES, ...RIVALS_STORIES];
 /**
- * Where Super Knockout's story is the update: wherever its home is (`KNOCKOUT_OPEN`
- * in `src/Game.ts`), production included since its release; never the Pages
- * builds, which have no Knockout and go on telling the batting cams.
+ * Where the Weekly Slogger's story is the update: every build with a board to
+ * race on; never the Pages builds, which have none and go on telling the
+ * batting cams.
  */
-export const KNOCKOUT_TOLD = !import.meta.env.VITE_SURVIVE_ONLY && !import.meta.env.VITE_SUPER10_ONLY;
+export const WEEKLY_TOLD = !import.meta.env.VITE_SURVIVE_ONLY && !import.meta.env.VITE_SUPER10_ONLY;
 /** The updates a link can ask for by name (`?whatsnew=cams`), for looking at one the build no longer tells. */
-const BY_NAME: Record<string, readonly Story[]> = { knockout: KNOCKOUT_STORIES, cams: CAMERA_STORIES, rivals: RIVALS_STORIES, recap: RECAP_STORIES };
+const BY_NAME: Record<string, readonly Story[]> = { weekly: WEEKLY_STORIES, knockout: KNOCKOUT_STORIES, cams: CAMERA_STORIES, rivals: RIVALS_STORIES, recap: RECAP_STORIES };
 const asked = (name: string) => { try { return new URLSearchParams(location.search).get(name); } catch { return null; } };
 const ASKED = asked('whatsnew');
 /** In December, once the recap reads the player's own year, the update is the recap (`recap-door.ts`). */
-export const updateAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)) =>
-  (named && BY_NAME[named] ? named : diwaliOn(now) ? 'diwali' : recap ? 'recap' : knockout ? 'knockout' : 'cams');
-export const storiesAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)): readonly Story[] => {
-  const update = updateAt(now, knockout, named, recap);
+export const updateAt = (now: number, weekly = WEEKLY_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)) =>
+  (named && BY_NAME[named] ? named : diwaliOn(now) ? 'diwali' : recap ? 'recap' : weekly ? 'weekly' : 'cams');
+export const storiesAt = (now: number, weekly = WEEKLY_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)): readonly Story[] => {
+  const update = updateAt(now, weekly, named, recap);
   return update === 'diwali' ? DIWALI_RUN : BY_NAME[update];
 };
 /** The update's stories, as the page loaded. */
@@ -321,7 +371,7 @@ const KEY = 'hitman-whatsnew';
  * Diwali's two showings do not use up Rivals' for a player who has seen it
  * once, and Rivals comes back to them after Diwali week.
  */
-const KEPT_UPDATES = ['rivals', 'diwali', 'cams', 'knockout', 'recap'];
+const KEPT_UPDATES = ['rivals', 'diwali', 'cams', 'knockout', 'recap', 'weekly'];
 /**
  * What the browser checks seed (`rivals:9`) to keep the stories out of their
  * way. No player is ever shown an update more than `TIMES`, so a count this

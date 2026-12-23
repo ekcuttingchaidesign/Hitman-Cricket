@@ -56,7 +56,7 @@ export interface StoriesView {
 
 /** What the way in under a story says, by where it goes. */
 const OPENS: Record<NonNullable<Story['opens']>, string> = {
-  dressing: 'GO TO DRESSING ROOM', super10: 'PLAY SUPER10', rivals: 'SEE WHO’S ONLINE', knockout: 'PLAY SUPER KNOCKOUT', recap: 'OPEN MY RECAP',
+  dressing: 'GO TO DRESSING ROOM', super10: 'PLAY SUPER10', rivals: 'SEE WHO’S ONLINE', knockout: 'PLAY SUPER KNOCKOUT', recap: 'OPEN MY RECAP', week: 'SEE THIS WEEK',
 };
 
 export function storiesMarkup(view: StoriesView): string {
@@ -69,7 +69,7 @@ export function storiesMarkup(view: StoriesView): string {
         <span class="whatsnew-bar${i < at ? ' is-done' : live(i)}"${
   i === at && !holds ? ` style="--hold:${story.holdMs ?? holdMs}ms"` : ''}><i></i></span>`).join('')}
       </div>`;
-  // A card of Super Knockout's story is drawn by its own file, under the same bars.
+  // A card of Super Knockout's story, or the Weekly Slogger's, is drawn by its own file, under the same bars.
   if (story.scene) return knockoutStoryMarkup({ story, bars, where, opens: story.opens ? OPENS[story.opens] : '' });
   // The year recap's card, the pink sunset, by its own file under the same bars.
   if (story.sunset) return recapStoryMarkup({ story, bars, where, opens: OPENS.recap });

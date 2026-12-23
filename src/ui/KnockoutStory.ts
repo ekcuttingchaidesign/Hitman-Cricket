@@ -26,15 +26,20 @@
  * code typed, the points counted) are timers here, all let go by the function
  * it returns. Under reduced motion each card stands as drawn in the design
  * and nothing moves.
+ *
+ * The Weekly Slogger's three cards (`WeekStory.ts`) are drawn and fitted here
+ * too: the same chrome, words and room, with pictures of their own and the
+ * game's orange key in place of Knockout's red.
  */
 import { escape } from './Leaderboard';
 import { cta } from './Kit';
 import { avatarSrc } from '../config/board';
 import { KNOCKOUT, type Track, type TrackPip } from '../game/knockout';
 import { POINTS_TABLE, ordinal, worthOf } from '../game/knockout-points';
-import type { KnockoutScene, Story } from '../game/whats-new';
+import type { KnockoutScene, Story, WeekScene } from '../game/whats-new';
 import { KnockoutBar, knockoutBarMarkup } from './KnockoutBar';
 import { KNOCKOUT_HERO, KNOCKOUT_MARK } from './KnockoutHome';
+import { WEEK_SCENES, playWeekScene } from './WeekStory';
 
 const GROUND = new URL('../assets/knockout/story-ground.webp', import.meta.url).href;
 const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -146,7 +151,8 @@ function friendsScene(): { stage: string; mid: string } {
   };
 }
 
-const SCENES: Record<KnockoutScene, () => { stage: string; mid: string }> = { mode: modeScene, cut: cutScene, watch: watchScene, friends: friendsScene };
+const SCENES: Record<KnockoutScene | WeekScene, () => { stage: string; mid: string }> = { mode: modeScene, cut: cutScene, watch: watchScene, friends: friendsScene, ...WEEK_SCENES };
+const isWeek = (scene: KnockoutScene | WeekScene): scene is WeekScene => scene in WEEK_SCENES;
 
 export interface KnockoutStoryView {
   story: Story;
@@ -162,7 +168,7 @@ export function knockoutStoryMarkup({ story, bars, where, opens }: KnockoutStory
   const { stage, mid } = SCENES[scene]();
   const leave = where === 'board' ? 'Close' : 'Skip';
   return `
-    <div class="whatsnew-sheet is-ko" data-scene="${scene}" role="document" aria-roledescription="story">
+    <div class="whatsnew-sheet is-ko${isWeek(scene) ? ' is-weekly' : ''}" data-scene="${scene}" role="document" aria-roledescription="story">
       <div class="kos-stage" role="img" aria-label="${escape(story.alt)}">${stage}</div>
       <div class="kos-shade" aria-hidden="true"></div>
       <div class="kos-mid" aria-hidden="true"><div class="kos-fit">${mid}
@@ -189,7 +195,7 @@ export function knockoutStoryMarkup({ story, bars, where, opens }: KnockoutStory
  * drawn, and whatever changes on the card put on its timers. It hands back
  * what stops all of it, for the card being left.
  */
-export function playKnockoutStory(sheet: HTMLElement, scene: KnockoutScene): () => void {
+export function playKnockoutStory(sheet: HTMLElement, scene: KnockoutScene | WeekScene): () => void {
   const timers: number[] = [];
   const after = (ms: number, run: () => void) => { timers.push(window.setTimeout(run, ms)); };
   const quiet = still();
@@ -221,6 +227,7 @@ export function playKnockoutStory(sheet: HTMLElement, scene: KnockoutScene): () 
       if (!quiet) after(2600, () => { bar?.show(barAt(true), avatarSrc(0)); sheet.classList.add('is-clear'); });
     }
   }
+  if (isWeek(scene) && !quiet) playWeekScene(sheet, scene, after);
   if (scene === 'watch' && !quiet) {
     const chip = sheet.querySelector<HTMLElement>('[data-watching]');
     if (chip) { chip.textContent = '1 WATCHING'; after(1900, () => { chip.textContent = '2 WATCHING'; chip.classList.add('is-up'); }); }

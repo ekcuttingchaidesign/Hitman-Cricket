@@ -1234,7 +1234,7 @@ export class Game {
     // OPEN THE DRESSING ROOM, on the last story: after the stories, the room,
     // over Choose a mode where the stories were on the way to it.
     this.hud.onStoriesOpen = (what, shown) => (what === 'recap' ? this.recapFromStory(shown) : what === 'super10' ? this.playFromStory(shown) : what === 'rivals' ? this.rivalsFromStory(shown)
-      : what === 'knockout' ? this.knockoutFromStory(shown) : this.openDressing('story', shown));
+      : what === 'knockout' ? this.knockoutFromStory(shown) : what === 'week' ? this.weekFromStory(shown) : this.openDressing('story', shown));
     this.hud.onStoryReel = (shot, beat) => this.playReel(shot, beat);
     this.hud.onStoryShow = (kind, beat) => this.playShow(kind, beat);
     this.hud.onLadderTab = this.tabLadder;
@@ -4680,6 +4680,21 @@ export class Game {
   }
 
   /**
+   * SEE THIS WEEK under the last card of the Weekly Slogger's story: the
+   * stories put away and the weekly board opened over Choose a mode, where its
+   * back key lands. From the board in the middle of an innings it only puts
+   * them away.
+   */
+  private weekFromStory(shown: () => void) {
+    const between = this.phase === 'START' || this.phase === 'INNINGS_END';
+    if (between) this.hud.onStoriesDone = null;
+    shown();
+    if (!between) return;
+    this.modes();
+    void this.openWeek(0, 'story');
+  }
+
+  /**
    * OPEN MY RECAP under the year recap's story: the stories put away, and the
    * recap opened over whatever they were going on to (Choose a mode, from the
    * cover's PLAY), which is where closing it lands. From the board in the
@@ -5120,11 +5135,11 @@ export class Game {
 
 
   /** The Weekly Slogger Leaderboard, on the week `ago` weeks back: drawn at once from what is held, then from the store. */
-  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over' | 'turn') {
+  private async openWeek(ago: WeekAgo, from: 'modes' | 'tab' | 'cover' | 'card' | 'over' | 'story' | 'turn') {
     const turning = from === 'turn';
     if (turning) { from = 'tab'; forgetWeek(); }
     else if (from === 'tab') this.mark(`week-tab-${ago}`, 'A week’s tab on the weekly board');
-    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : 'the end card'}`);
+    else this.mark(from === 'modes' ? 'week-open' : `week-open-${from}`, `The weekly board opened from ${from === 'modes' ? 'Choose a mode' : from === 'cover' ? 'the cover' : from === 'over' ? 'the week’s end' : from === 'story' ? 'the What’s new story' : 'the end card'}`);
     this.weekTurned();
     this.weekAgo = ago;
     const handle = this.weekHandle();

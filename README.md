@@ -1021,6 +1021,7 @@ Nothing is reported ball by ball. A thirty-ball innings that sent a hit per deli
 | `innings-cam-classic`, `innings-cam-close`, `innings-cam-pro` (and the modes') | A finished innings, by the camera it ended under, once an innings. Which cameras are actually batted in. |
 | `camera-quit-close`, `camera-quit-pro` | A camera switched away from within six balls of being picked in the same innings (`CAMERA_QUIT_BALLS`): tried and given up on. |
 | `cams-got-it`, `cams-left-intro`, `-close`, `-band`, `-speed` | The batting cams' What's new card put away: by GOT IT at its end, or by the close key on the beat it was on. The card is one card, so `whatsnew-read-all` cannot tell these apart. |
+| `week-open-story` | The weekly board opened by SEE THIS WEEK under the Weekly Slogger's What's new. Against `whatsnew-read-all`, which is LATER, it is the story's take-up. |
 | `recap-story-shown`, `recap-story-later`, `recap-story-open` | The year recap's story told at PLAY, put away by LATER or the close key, or taken in by OPEN MY RECAP. The story is one card, so `whatsnew-read-all` cannot tell LATER from the end of any other update. |
 | `recap-card-seen`, `recap-card-open` | The recap's card on Choose a mode on screen (once a visit), and tapped. Seen against open is the card's take-up. |
 | `recap-early-open-few`, `-new`, `recap-early-later`, `recap-early-play` | Either door opened by a player under the line (`RECAP_LINE`): a few innings in, or none; then put away, or PLAY walked out to a Blast. |
