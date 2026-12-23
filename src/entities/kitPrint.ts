@@ -1,3 +1,4 @@
+import { paintHeritage, type HeritagePattern } from './heritagePrint';
 import * as THREE from 'three';
 
 /**
@@ -122,6 +123,8 @@ export interface KitPrint {
   patola?: { line: string; red: string; teal: string; light: string; clear?: number };
   /** The sleeves in a colour of their own, down to the hem. */
   sleeves?: string;
+  /** A heritage kit's all-over pattern, round the shirt and down its sleeves: see `heritagePrint.ts`. */
+  heritage?: HeritagePattern;
   /** An outline round the number on the back, where it is worn over a pattern. */
   numberEdge?: string;
 }
@@ -660,6 +663,11 @@ export function paintKitPrint(print: KitPrint, shirt: HTMLCanvasElement, trouser
     fronds(f, CLOTH.round, CLOTH.tall, 12, print.fronds.colour);
     f.restore();
   }
+  if (print.heritage) {
+    f.save(); f.translate(0, FH); f.scale(W / CLOTH.round, -FH / CLOTH.tall);
+    paintHeritage(f, print.heritage, 'torso', CLOTH.round, CLOTH.tall);
+    f.restore();
+  }
   panel(.5, () => print.chest.forEach(b => bolt(f, b)));
   for (const round of [0, 1]) panel(round, () => print.back.forEach(b => bolt(f, b)));
   if (print.collar) panel(.5, () => {
@@ -688,7 +696,12 @@ export function paintKitPrint(print: KitPrint, shirt: HTMLCanvasElement, trouser
   }
   for (let y = 0; y < H; y++) {
     const up = clothAt(1 - (y + .5) / H);
-    s.drawImage(flat, 0, Math.min(FH - 1, Math.max(0, Math.floor((1 - up / CLOTH.tall) * FH))), W, 1, 0, y, W, 1);
+    const from = Math.min(FH - 1, Math.max(0, Math.floor((1 - up / CLOTH.tall) * FH)));
+    s.drawImage(flat, 0, from, W, 1, 0, y, W, 1);
+    // On round into the strip beside it, so the smaller mipmaps read the back's other half there and not nothing: read clear, it was a hairline down his back.
+    s.drawImage(flat, 0, from, gutter, 1, W, y, gutter, 1);
+    // And back the other way: the sheet repeats, so what is left of its first column is its last.
+    s.drawImage(flat, W - gutter / 2, from, gutter / 2, 1, shirt.width - gutter / 2, y, gutter / 2, 1);
   }
   // The sleeves: round each, and from the shoulder (the top) down, clear of the gutters either side.
   const sx = W + 2 * gutter, sw = shirt.width - sx - gutter;
@@ -720,6 +733,12 @@ export function paintKitPrint(print: KitPrint, shirt: HTMLCanvasElement, trouser
   if (print.fronds) {
     s.save(); s.translate(sx, H); s.scale(sw / SLEEVE.round, -H / SLEEVE.tall);
     fronds(s, SLEEVE.round, HEM * SLEEVE.tall, 6, print.fronds.colour);
+    s.restore();
+  }
+  if (print.heritage) {
+    s.save(); s.translate(sx, H); s.scale(sw / SLEEVE.round, -H / SLEEVE.tall);
+    s.beginPath(); s.rect(0, 0, SLEEVE.round, HEM * SLEEVE.tall); s.clip();
+    paintHeritage(s, print.heritage, 'sleeve', SLEEVE.round, HEM * SLEEVE.tall);
     s.restore();
   }
   if (print.sleeves) { s.fillStyle = print.sleeves; s.fillRect(sx, down(HEM + .02), sw, H * (HEM + .02)); }

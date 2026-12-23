@@ -1439,6 +1439,21 @@ used to wear the game's orange whatever he had on, which put a Papaya batter
 in the same shirt as the men fielding against him. In a Test both sides are
 in whites, as before.
 
+## The heritage kits: drawn, not on the shelf
+
+Eight kits in the colours of football's old houses (`HERITAGE_KITS` in
+`src/game/heritage-kits.ts`, 23 December 2026), the names the owner's picks:
+His Majesty, La Rambla, Red Rain, Vendetta, Oktober, Gunpowder, Heavy Metal
+and Blue Blood. Nothing in the game wears one yet; they are looked at on
+`heritage-kits.html` (`src/heritage-preview.ts`, built into one file by
+`scripts/heritage-artifact.mjs`, the claude.ai artifact "Heritage kits"). Each
+is a print with one all-over pattern of its own (`heritage` on `KitPrint`,
+drawn by `src/entities/heritagePrint.ts`). No crest, sponsor, maker's stripes,
+club's name or club's nickname goes on one or in anything a player reads. Not
+to be built again: the trouser legs coloured as socks from the knee down (they
+showed as torn triangles round the pads), and scattered grains on Gunpowder's
+white sleeves (they read as blood; it is staggered dots now).
+
 ## The Diwali kits: free for a week
 
 Five kits for Diwali 2026, each after a kurta the owner picked and named by
