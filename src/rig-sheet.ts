@@ -92,7 +92,7 @@ for (let i = 0; i < frames; i++) {
     continue;
   }
   batter.reset(); batter.prepare(1); batter.update(0);
-  batter.swing(spec.shot, 0, spec.x, spec.y, GAME.contactZ + (shot.endsWith('CHARGE') ? CHARGE_MEETS_AT : spec.shot === 'LONG_ON' ? ON_DRIVE_MEETS_AT : spec.shot === 'HOOK' ? HOOK_MEETS_AT : spec.shot === 'SCOOP' ? SCOOP_MEETS_AT : spec.shot === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : shot === 'PULL' ? PULL_MEETS_AT : spec.shot === 'LATE_CUT' ? LATE_CUT_MEETS_AT : spec.version === 1 && spec.spinCut ? -.22 : 0), shot.endsWith('CHARGE'), spec.lofted ?? false, spec.sweeping ?? false, spec.levelled ?? false, spec.version ?? 2, spec.spinCut ?? false);
+  batter.swing(spec.shot, 0, spec.x, spec.y, GAME.contactZ + (shot.endsWith('CHARGE') ? CHARGE_MEETS_AT : spec.shot === 'LONG_ON' ? ON_DRIVE_MEETS_AT : spec.shot === 'HOOK' ? HOOK_MEETS_AT : spec.shot === 'SCOOP' ? SCOOP_MEETS_AT : spec.shot === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : shot === 'PULL' ? PULL_MEETS_AT : spec.shot === 'LATE_CUT' ? LATE_CUT_MEETS_AT : spec.spinCut ? (spec.version === 1 ? -.22 : -.18) : 0), shot.endsWith('CHARGE'), spec.lofted ?? false, spec.sweeping ?? false, spec.levelled ?? false, spec.version ?? 2, spec.spinCut ?? false);
   batter.update(age);
   batter.drape(); renderer.render(scene, camera);
   const col = i % COLS, row = Math.floor(i / COLS);

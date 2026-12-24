@@ -1675,7 +1675,7 @@ spinner's ball it is hit for four off), `?pull=1` (every ball the bouncer on
 middle stump) and `?slog=1` (every ball the slog sweep's, the meter full), any
 fair swipe perfect,
 `?coverv=1`, `2`, `3` or `4` (always that version of the cover strokes),
-`?flickv=1` or `2` (always that version of the flick), or the
+`?flickv=1`, `2` or `3` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
 (`src/game/practice.ts`). The card says so in place of an offer, the career
 does not count it, and the browser's own best does not move; in a Rival Match
@@ -2071,8 +2071,8 @@ at first, so it never was.
 
 ## The flick, version two
 
-The leg-side input at a ball below pull height is the flick. Pitched up, it is in two versions
-(`FlickVersion`), three in four and one in four (`FLICK_ODDS`, `flickVersionOf` off the
+The leg-side input at a ball below pull height is the flick. Pitched up, it is in three versions
+(`FlickVersion`): one three times in four, two and three sharing the rest evenly (`FLICK_ODDS`, `flickVersionOf` off the
 innings' seed and the ball, mixed apart from the other strokes' rolls). The
 swing's version argument is the flick's for it (`flicking` in `Game.shoot`,
 `flickV2` in `Batter.ts`), and since the default version is two, every test
@@ -2105,13 +2105,30 @@ under four along the ground, held back or mistimed one, two or three (two at
 most in a Test) or chipped up and caught, `ok.caught` and `poor.caught`; across
 a ball it does not suit (under `SOLID_SHOT`) as good as mistimed; never six.
 Missed, or under `FLICK.minFit`, he is beaten as any stroke is. Since the
-version moves the score, `?flickv=1` or `2` is practice. It is `flick2` in the
+version moves the score, `?flickv=1`, `2` or `3` is practice. It is `flick2` in the
 batter tests' `PLAYS` and shared checks, with `describe('the flick, version
 two')`; `tests/flick.test.ts` holds the scoring; `scripts/flick-check.mjs`
 plays it in a browser on `?flickv=2`, in the Blast and in Survival; and
 `cover-drive.html` has every version (`?stroke=flick2` opens on it).
 
-## The flick, version three: off the back foot
+## The flick, version three
+
+`src/entities/wristFlick.ts`, a study stroke (`StudyStroke`) at the same full
+ball: read frame by frame from a slowed coaching clip in three angles. A short
+stride, the front leg nearly straight and his chest on over it; met well out in
+front of the pad (`WRIST_MEETS_AT`), the blade nearly upright; then the bottom
+hand rolls over the top one, the face goes round to leg after the ball, and the
+bat swings up off the hands, out in front, to lie across him at chin height
+with its face to the bowler. The hands stay below his chin and well out ahead
+of the grille all the way: any nearer and the handle goes into the helmet. It
+shares version two's quarter of the flicks evenly with it, as the owner asked, and
+is scored as it is (`flicked`): four at the most. The swing is asked for it as 4
+(`flickSwing`), since 3 there is the back-foot flick. `?flickv=3` always plays
+it; with `?supla=1` too, every ball is one for it. `tests/wrist-flick.test.ts` holds its shape, `flick4` in the
+batter tests' `PLAYS` the shared checks, `--flick4` in
+`scripts/straight-drive-clearance.mjs` the mesh sweep.
+
+## The back-foot flick
 
 A ball short of a length, one that reaches him above `DEFENCE_BACK_HEIGHT`
 and no higher than `PULL_HEIGHT` (back of a length, at the thigh), is flicked
@@ -2119,7 +2136,7 @@ off the back foot whatever the roll says (`flickBackFoot`, `flickVersion` in
 `Game.shoot`): a stride down the pitch is the wrong stroke at a ball rising to
 the thigh. The length picks it, as it picks the two defences, so `?flickv=`
 does not reach it; a bouncer is still pulled, and a ball pitched up keeps
-versions one and two. The game sends version three to the swing; the batter
+versions one to three. The game sends 3 to the swing (`BACK_FOOT_FLICK`); the batter
 plays `FLICK_V3` for it (`flickV3`) and never pulls it, though a ball still
 climbing can be over pull height where he meets it.
 
@@ -2140,7 +2157,7 @@ finish the flat face looks at the bowler and the curved back at his helmet. The 
 front through the tip-over: closer, the blade went through the back elbow.
 Scored as version two is (`flicked`, `FLICK`): four at the most. It is
 `flick3` in the batter tests' `PLAYS` and shared checks, with
-`describe('the flick, version three')`; `tests/flick.test.ts` holds the
+`describe('the back-foot flick')`; `tests/flick.test.ts` holds the
 length rule; `cover-drive.html` has it (`?stroke=flick3`).
 
 ## The Supla shot: version one of the flick, for six
@@ -2350,9 +2367,73 @@ keeper. It is `punch` and `punchBouncer` in the batter tests' `PLAYS`, with
 `scripts/punch-check.mjs` plays it in a browser on `?bouncers=1`, keys and a
 real swipe up and to the off, in the Blast and in Survival.
 
+## The square drive
+
+What the cover drive's input always plays at a ball full and wide of off
+(`squareDrivable`; six when perfectly timed, four a shade off: the scoring is
+the first build's, the rig is not). `src/entities/squareDrive.ts`, read frame
+by frame from a coaching clip shot from the bowler's end and square on, in
+place of the first build. A long stride with the bat going up beside the back
+shoulder; down over the bent front knee, the back leg long behind him on its
+toe, before the bat comes; the hands through low with the blade lying back;
+the ball met late beside the front pad (`SQUARE_MEETS_AT`, behind the crease,
+and `Game.shoot`'s `meetsAt` with it); both arms out long after it, the bat up
+in front of him and laid back over his head, held, both feet down throughout.
+The ball is met on the flat of the blade; then the wrists open, the flat to the
+sky and the bowler and the curved back to the ground, at the bowler with the
+bat stood up, and at the sky over his head with the back to the helmet (the
+owner's correction: left to ride the handle, it turned round to leg).
+He stands off the ball enough for the front arm to be long at it: over the top
+of it, that arm folded up. Asked to meet a ball that far back, `Batter.swing`
+takes it as this stroke whatever its width there, so the rig and the score
+agree at the edge. `?square=1` bowls that ball every time with any fair drive
+at it perfect, which is practice. `tests/square-drive.test.ts`, and
+`node scripts/straight-drive-clearance.mjs --square` sweeps it mesh against
+mesh.
+
+Hit for six it is the **lofted square drive** half the time
+(`src/entities/loftedSquare.ts`, `SQUARE_SIX_ODDS` 50/50, the owner's figures),
+from a phone clip shot from the stand on the off side: a short step on to the
+heel, the front leg braced, the hips through and the back foot dragged after
+them on its toe, the chest left back; the bat hanging straight down at the ball
+beside the front pad (`LOFT_SQUARE_MEETS_AT`), then up past his face and over
+his head, both arms up, still pointing out the way the ball went and held. The
+flat looks at the sky from just after the ball. `squareSix` reads the score's
+own rule before it is made, as `suplaShot` does: perfect in the Blast, and in a
+Test and a Marathon only at a ball in the slot; for four or less, and in the
+tutorial, it is always the square drive. The score is untouched. `?squarev=1`
+or `2` asks for one, with `?square=1` for the ball.
+`tests/lofted-square.test.ts`, and `--squareloft` for the mesh sweep.
+
 ## The square cut
 
-The cut at pace (`CUT_STROKE`, `CUT_HIGH` and the `paceCut` branch in
+Which stroke is drawn goes by the version and the ball's height (`cutForm` in
+`src/entities/cut.ts`), version one asked of the swing as three and two as
+four. Off a length and at the ribs, version one (`backCutKeys`) is off the back
+foot as it always was, with version two's bat and clock: its keys are version
+two's with the trunk set back.
+
+At a bouncer (`HIGH_CUT_FROM.y`, `shortCut`) the two are others, half each
+(`SHORT_CUT_ODDS`). Version one (`tallCutKeys`) is the standing cut the game
+always had there, tall on the back foot and wrapped over the front shoulder,
+with that same bat, flatter at the ball, and jumped into (`TALL_HOP`, the
+owner's idea): off the back foot with the front knee driven up as the hands go
+out, met in the air, and down back foot first with the front leg swung out wide.
+Both feet lifted and set down where they stood did not look natural, they said. Version two (`highCutKeys`) is the
+lofted cut, read off a clip from the bowler's end on the clip's own time: up
+with the ball on to his toes, met late with the hands at shoulder height, on
+over his head with the blade out square and its face to the bowler, and down in
+front of the lead shoulder. It pays its own way (`highCut` on the attempt,
+`highCutPays`): where the cut would be four or six it is four over the infield
+(`pickedUp`, which the Super10 field leaves alone), and six only within
+`CUT.loftedSix` of the mode's own PERFECT window, so mostly fours, as the owner
+asked. Mistimed it is the cut it was. So `?cutv=` is practice. `?shortcut=1`
+bowls the bouncer as `?cut=1` does the length ball, any fair cut taken as within
+30 ms of his own timing so both the four and the six are seen; `--cut1` and
+`--cut2` sweep one of the two each.
+
+A yorker gets the first build of all, which is also what the swing plays when
+no version is asked: the cut at pace (`CUT_STROKE`, `CUT_HIGH` and the `paceCut` branch in
 `src/entities/Batter.ts`) keeps its crouch, its clock and its wrap over the
 front shoulder, and fixes three things. The face rides the handle (`riding`)
 and is turned to the bowler as the bat comes down, a little over the ball:
@@ -2367,27 +2448,53 @@ shoulder at the wrap. On the way there the bat goes up in front of his face
 there to the wrap went through his helmet. It is `cut` and `cutLow` in the
 batter tests' `PLAYS` and in their shared checks.
 
+Version two (`src/entities/cut.ts`, `CutVersion`) is off the front foot, read
+frame by frame from two clips, from the bowler's end and from the side: a `StudyStroke`, on
+the game's own clock, met at `CUT_V2_CONTACT_MS` and home when version one is.
+The front foot strides out to the line, toe up, as the back boot is driven back
+the other way on its toe, until the legs are half as wide again as he stood;
+both hold still through the ball, and once it is gone the front foot is drawn
+back in on its toe behind its own knee (the owner found the first form's legs
+hardly moved). The hands go out first with the blade lying back behind them, then the wrists throw
+it on to the ball, met late beside him (`CUT_V2_MEETS_AT`, which `Game.shoot`
+asks for only at a ball he will play it to); flung round flat with both arms
+out straight towards the bowler, and up with them still long, only the wrists
+laying it back over the front shoulder. Built first off the end-on clip alone,
+the arms stayed bent and the hands finished by his jaw: the side showed it.
+It needs room, so a ball inside `CUT_V2_FROM.x` is version one's and one below `CUT_V2_FROM.y` the first build's, whatever is
+asked; the spinner's has its own. `Batter.swing` is asked for it as version four (`cutSwing`), and
+`Game.shoot` gives the cut its own version, not the cover drive's. `CUT_ODDS`
+plays it eight times in ten off a length and at the ribs, and version one the
+other two (the owner's odds). `?cutv=2` asks for it; `?cut=1` bowls a length ball outside
+off every time with any fair cut at it perfect, which is.
+`tests/square-cut.test.ts`, and `node scripts/straight-drive-clearance.mjs
+--cut2` sweeps it mesh against mesh.
+
 ## The cut off the spinner
 
-The cut has a second build for a spinner's ball (`spinCut` in
+The cut has a build of its own for a spinner's ball (`spinCut` in
 `ShotResolver.ts`, `spun` on the delivery: off-spin, leg-spin and the arm
 ball), off the same swipe and the same D key. An off-spinner pitched outside
 off turns in at him and a leg-spinner pitched on leg turns away, and neither
-leaves the width the cut wants, so he makes it: back and away towards leg
-(`SPIN_CUT_ROOM`, the step taken off the ball's line), the front foot drawn
-back with him and the stance opened wide, the weight on the back foot and the
-bat high (`SPIN_CUT_LOAD_MS`). Built from a clip filmed from in front. He meets
-it on the back foot out in front of off stump at `SPIN_CUT_CONTACT_MS`, the
-arms out straight and the face over the ball; the hands go through level
-towards point, then up with the blade upright before his face, and stop at the
-peak of the helmet, the elbows down either side of his face, while the bat
-tips out past his leg-side ear and lands across the opposite shoulder
-(`SPIN_CUT_CLOCK`). Neither the hands nor the bat go over his head: built
-first that way, it read as forced. The face rides the handle (`riding`) and
-turns only as the forearms bring it down over the ball and as the bat goes
-onto the shoulder. Held there as the hook is (`SPIN_CUT_HOLD_MS`, the way home
-slowed with it), it comes off the way it went on and down into his guard; the
-way back over the top of his head went through the helmet.
+leaves the width the cut wants, so he makes it.
+
+Both versions (`src/entities/spinCut.ts`, half each, `spinCutVersionOf`) have
+the pace cut's bat, drawn from `backCutKeys` so the swings stay one: the blade
+lying back behind the hands, the ball met late beside him, the wrists flinging
+it round flat with both arms going out after it. The owner asked for that swing
+on them; the ones they had before came down from high on the ball. How he
+stands is each one's own. Version one makes room: the back foot back to his
+stumps, the front one out wide to leg, and the bat ends over the front
+shoulder. Version two, from a coaching clip, presses forward and then goes deep
+in the crease, the front foot left out in front, low on the back leg, and comes
+up to a high finish, the hands over the front shoulder and the blade up and
+back above it, clear of the helmet. Held out at full stretch past point, as it
+was first built, the owner called it totally wrong: not to be built again.
+Whatever the line, all of him goes across to where it leaves the ball
+`SPIN_CUT_LINE` out on his off side. Version two is asked of the swing as
+version 1 (2, every stroke's default, is the first). They are scored the same,
+so `?spincutv=1` or `2` is not practice.
+
 Which lines suit it is `SPIN_CUT.fit` in `gameplay.ts`, read through `fitOf`
 in both resolvers in place of the cut's own column, which wants width: off and
 middle as well as outside off, leg less. Outside leg — the off break pitched
@@ -2401,37 +2508,11 @@ leg side and bowls nobody. Never a boundary, and out only when misread and
 mistimed: edged every time, it was too harsh, and cut for six it made the cut
 one swipe for every ball the spinner bowls, the turn never read. `?spin=1` gives the spinner
 every over; `?spincut=1` (`spinCutsEvery`) gives him every ball in any mode,
-all of his on every line, the outside-leg ball included, and is practice. It is `spinCut` in the batter tests' `PLAYS`, and
-`cover-drive.html` has it beside the drives and the hook.
+all of his on every line, the outside-leg ball included, and is practice.
 
-## The cut off the spinner, version two
-
-The cut off the spinner comes in two versions, half each (`spinCutVersionOf`
-off the innings' seed and the ball, mixed apart from the other strokes'
-rolls), scored the same, so `?spincutv=1` or `2` asks for one and is not
-practice. Version one is the wrap onto the front shoulder, above. Version two
-(`SPIN_CUT_V2`, `SPIN_CUT_V2_CLOCK`, `spinCutV2` in `Batter.ts`) is built
-from a coaching clip the owner sent, side on from the off side
-(https://youtube.com/shorts/9rsfyC4m3ps): a small press forward with the
-front foot, then the back foot a long way back, deep in the crease, the
-front foot left out in front, so the feet are wide along the pitch where
-version one steps the front foot away to leg; down low on the back leg with
-the bat high; the ball let come and met late, beside him
-(`SPIN_CUT_V2_MEETS_AT` behind version one's contact, `meetsAt` in
-`src/Game.ts`), the arms long, the bat sloping down to it and the trunk leant
-out over it, steered square; then up out of the crouch as the chest comes
-round, to a high finish, the hands above the front shoulder and the blade
-back and up over it, clear of the helmet rather than wrapped down onto the
-shoulder. Held (`SPIN_CUT_HOLD_MS`, the clock slowed from its own finish),
-then upright in front of him and down into the guard. The first build of it,
-made without a reference and held out at full stretch past point, the owner
-called totally wrong: not to be built again. The swing asks for it as
-version 1 (2, every stroke's default, is the first build), so nothing that
-swung a cut at a spinner before plays it by accident. It is `spinCut2` in
-the batter tests' `PLAYS` and all their shared checks (the front leg
-over-stretched with the front foot further out, which they caught),
-`SPIN_CUT_V2` in `rig-sheet.html`, and `cover-drive.html` has it
-(`?stroke=spincut2`).
+They are `spinCut` and `spinCut2` in the batter tests' `PLAYS`, `spincut` and
+`spincut2` in `cover-drive.html`, and `--spincut1` and `--spincut2` in the mesh
+sweep (`scripts/straight-drive-clearance.mjs`).
 
 ## The pull off the spinner
 

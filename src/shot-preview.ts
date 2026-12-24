@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_STUDY, SCOOP_CLOCK, SCOOP_CONTACT_MS, SCOOP_STUDY } from './entities/scoops';
 import { studyFinish, studyMoment } from './entities/studyClock';
-import { Batter, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT, HOOK_HOLD_MS, PULL_CONTACT_MS, PULL_HEIGHT, PULL_LOAD_MS, PULL_MEETS_AT, SLOG_CLOCK, SLOG_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from './entities/Batter';
+import { SQUARE_DRIVE_CONTACT_MS } from './entities/squareDrive';
+import { Batter, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT, HOOK_HOLD_MS, PULL_CONTACT_MS, PULL_HEIGHT, PULL_LOAD_MS, PULL_MEETS_AT, SLOG_CLOCK, SLOG_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from './entities/Batter';
 import { ADVANCE, GAME } from './config/gameplay';
 import type { ShotType } from './game/types';
 
@@ -58,8 +59,8 @@ const PLAYS: Record<string, Play> = {
   },
   square: {
     label: 'Square drive (new)', shot: 'COVER_LONG_OFF', ballX: .44, ballY: .40,
-    phases: [['Contact', SQUARE_DRIVE_CONTACT_MS], ['Flat extension', 240], ['Turn over', 330], ['High finish', 430], ['Recovery', 700]],
-    note: 'The off-side drive at a wide, full ball. Watch 130–240 ms: the arms come out straight and punch square with the blade still hanging under them, and only then does it turn over.',
+    phases: [['Contact', SQUARE_DRIVE_CONTACT_MS], ['Arms long', 225], ['Bat up in front', 335], ['Over his head', 500], ['Recovery', 820]],
+    note: 'The off-side drive at a wide, full ball. A long stride, the ball met late beside the front pad, both arms out long after it and the bat laid back over his head.',
   },
   straight: {
     label: 'Straight drive — four', shot: 'STRAIGHT', ballX: 0, ballY: .54, phases: DRIVE_PHASES,

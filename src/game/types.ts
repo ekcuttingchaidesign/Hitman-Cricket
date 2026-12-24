@@ -66,6 +66,8 @@ export interface ShotAttempt {
    * scored on its own ladder (`FLICK`) in every mode.
    */
   flicked?: boolean;
+  /** The square cut's version two at a bouncer, over his head: four, and six only dead on time (`highCutPays`). */
+  highCut?: boolean;
   /** Played as the helicopter (`helicopterBall`): its own ladder, `helicoptered`. */
   helicopter?: boolean;
   /** Which way the swipe went, degrees off straight up the batter's way round; none off a key. Super10 steers by it. */
@@ -99,7 +101,7 @@ export interface ShotOutcome {
   sweptFlat?: boolean;
   /** Pulled off the spinner, between midwicket and square leg: see `SPIN_PULL`. */
   spinPulled?: boolean;
-  /** The spinner's ball picked up off the pads with the wrists, middled: over the infield and away for four (`pickupFour`). */
+  /** Over the infield and away for four: the spinner's ball picked up off the pads, middled (`pickupFour`), and the lofted cut at a bouncer (`highCutPays`). */
   pickedUp?: boolean;
   /** Hit back to the bowler and held: caught and bowled (`RETURN_CATCH`). */
   returned?: boolean;

@@ -21,12 +21,17 @@ import { CLASSIC_PLAN, DeliveryGenerator, spinCutsEvery, spinPullsEvery } from '
 import { SeededRandom } from './game/SeededRandom';
 import { resolveShot, sweepable } from './game/ShotResolver';
 import { COVER_DRIVE_MEETS_AT, FLICK_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, STRAIGHT_V2_MEETS_AT, PULL_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, type CoverVersion } from './entities/Batter';
+import { SPIN_CUT_MEETS_AT } from './entities/spinCut';
+import { WRIST_MEETS_AT } from './entities/wristFlick';
 import { SUPLA_MEETS_AT } from './entities/supla';
 import { PICKUP_MEETS_AT } from './entities/pickup';
 import { batOf, outfitOf, super10KitOf } from './game/dressing';
 import { gloveOf } from './entities/gloves';
 import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, STROKE_CAMERAS, replayPace, type ReplayStroke } from './game/replay';
 import type { CameraPose } from './game/ShotReel';
+import { LOFT_SQUARE_MEETS_AT } from './entities/loftedSquare';
+import { SQUARE_MEETS_AT } from './entities/squareDrive';
+import { CUT_V2_MEETS_AT } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
 import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from './entities/scoops';
@@ -52,15 +57,20 @@ const side = () => (scene.mirrored ? 1 : -1);
  * looked at. `ahead` is how far down the pitch the stroke meets the ball
  * (`Game.shoot`'s `meetsAt`); the scoops are played on a full meter.
  */
-type LabStroke = 'cover' | 'pull' | 'hook' | 'cut' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog' | 'pull3' | 'slog2';
+type LabStroke = 'cover' | 'square' | 'squareloft' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'flick4' | 'sweep' | 'slog' | 'pull3' | 'slog2';
 const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotType; style: DeliveryStyle; line: BallLine; kph: number; ahead: number; charged?: boolean;
   spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: CoverVersion }> = {
   cover: { name: 'Cover drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OFF', kph: 134, ahead: 0 },
   pull: { name: 'Pull', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_MEETS_AT },
+  square: { name: 'Square drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: SQUARE_MEETS_AT },
+  squareloft: { name: 'Lofted square drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: LOFT_SQUARE_MEETS_AT, lofted: true },
   hook: { name: 'Hook', family: 'pull', shot: 'HOOK', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 142, ahead: HOOK_MEETS_AT },
-  cut: { name: 'Square cut', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: 0 },
+  cut: { name: 'Square cut', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 3 },
+  cuttall: { name: 'Short ball cut v1', family: 'cut', shot: 'SQUARE_CUT', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 3 },
+  cuthigh: { name: 'Short ball cut v2', family: 'cut', shot: 'SQUARE_CUT', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 4 },
+  cut2: { name: 'Square cut v2', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 4 },
   // The spinner's, bowled by the game's own spinner (`spinner`): his ball for the cut, and his ball dropped short for the pull.
-  spincut: { name: 'Cut off the spinner', family: 'spincut', shot: 'SQUARE_CUT', style: 'OFF_SPIN', line: 'OUTSIDE_OFF', kph: 90, ahead: 0, spin: 'cut' },
+  spincut: { name: 'Cut off the spinner', family: 'spincut', shot: 'SQUARE_CUT', style: 'OFF_SPIN', line: 'OUTSIDE_OFF', kph: 90, ahead: SPIN_CUT_MEETS_AT, spin: 'cut' },
   spinpull: { name: 'Pull off the spinner', family: 'pull', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SPIN_PULL_MEETS_AT, spin: 'pull' },
   latecut: { name: 'Late cut', family: 'latecut', shot: 'LATE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 134, ahead: LATE_CUT_MEETS_AT },
   scoop: { name: 'Scoop', family: 'scoop', shot: 'SCOOP', style: 'YORKER', line: 'MIDDLE', kph: 150, ahead: SCOOP_MEETS_AT, charged: true },
@@ -73,6 +83,7 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   straight: { name: 'Straight six', family: 'straight', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: 0, lofted: true, version: 1 },
   on: { name: 'On drive six', family: 'on', shot: 'LONG_ON', style: 'NORMAL', line: 'LEG', kph: 134, ahead: ON_DRIVE_MEETS_AT, lofted: true },
   flick: { name: 'Flick', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: FLICK_MEETS_AT, flicked: true },
+  flick4: { name: 'Flick v3', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: WRIST_MEETS_AT, flicked: true, version: 4 },
   // The spinner's full ball, swept along the ground or slog-swept on a full meter.
   sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: 0, spin: 'sweep', levelled: true },
   pull3: { name: 'Pull v3', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_V3_MEETS_AT, version: 4 },

@@ -1,170 +1,212 @@
 <!DOCTYPE html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stroke Versions · Hitman Cricket</title>
-<meta name="claude:search" content="A 3D animation viewer for every version of eight batting strokes in a cricket game: the cover drive (four along or over cover, the square drive, the back-foot punch and a charge down the pitch), the straight drive (two along the ground, two lofted sixes and a charge down the pitch) the flick off the pads (two off the front foot, one off the back foot, and two for six: the Supla Shot and the Pick-up Six), the pull (three at a bouncer, one off the spinner), the slog sweep (two), the cut off the spinner (two), the scoop (one) and the reverse scoop (one), each with how often it is played. Play, pause and scrub each stroke, change the speed and the camera, and compare them.">
+<meta name="claude:search" content="A 3D animation viewer for the batting strokes in a cricket game and every version of each. Pick a stroke from the row at the top (cover drive, square drive, straight drive, flick, pull, slog sweep, square cut, cut off the spinner, scoops), then one of its versions from cards that say when it is played and how often. Play, pause and scrub it, slow it down, turn the camera, and step through its key poses. Dark green, with the batter on a large stage.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jaro&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jaro&family=Instrument+Sans:wght@400;600&display=swap">
 <style>
-/* Layout: the nets at dusk. One tall stage, a transport under it like a
-   video scrubber, then the key poses as a strip of stills. Single dark look,
-   the game's own page colour and orange, chosen rather than themed. */
+/* One question at a time: which stroke (the row at the top), which version of
+   it (the cards), then watch it. The page is the stage's own green, so the
+   batter stands in the page rather than in a box. The owner's ask: less on
+   screen at once. */
 :root{
   color-scheme:dark;
-  --bg:#0a0b0d;
-  --panel:#12161b;
-  --line:#ffffff17;
-  --text:#f5efe6;
-  --text-2:#a3b3bd;
-  --accent:#ed7044;
-  --accent-soft:#ffb08f;
-  --pitch:#0e1a14;
-  --f-display:Jaro,'Arial Narrow',Impact,sans-serif;
-  --f-ui:'Instrument Sans','Segoe UI',system-ui,sans-serif;
-  --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --bg:#0e1a14;--raised:#182a20;--raised-2:#21382b;--line:#f5efe61f;
+  --text:#f5efe6;--text-2:#a9bcb0;--accent:#ed7044;--accent-ink:#1a0d07;
+  --display:Jaro,'Arial Narrow',Impact,sans-serif;--ui:'Instrument Sans','Segoe UI',system-ui,sans-serif;
 }
-*{box-sizing:border-box}
-html,body{background:var(--bg);color:var(--text)}
-body{font:15px/1.5 var(--f-ui);padding-block:20px 40px;
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:16px/1.5 var(--ui);overflow-x:clip;padding-block:20px 56px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:960px;margin:0 auto;display:grid;gap:14px}
-header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px}
-h1{font:400 clamp(38px,8vw,56px)/.9 var(--f-display);letter-spacing:.01em;margin:0;text-wrap:balance}
-h1 span{color:var(--accent)}
-.facts{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font:600 12px/1 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2);
-  border:1px solid var(--line);border-radius:999px;padding:7px 10px}
-.chip b{color:var(--text)}
-#stage{position:relative;height:min(62vh,560px);min-height:300px;border-radius:14px;overflow:hidden;background:var(--pitch);border:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+button{font:600 15px/1.2 var(--ui);color:inherit;background:none;border:0;border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Which stroke. */
+#families{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
+#families::-webkit-scrollbar{display:none}
+#families button{flex:none;color:var(--text-2);padding:0 14px}
+#families button:hover{color:var(--text)}
+#families button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+
+/* The stage. */
+#stage{position:relative;height:min(54vh,460px);min-height:300px;border-radius:16px;overflow:hidden;background:var(--bg)}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
-.hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;align-items:baseline;pointer-events:none}
-#phase{font:400 26px/1 var(--f-display);color:var(--text);text-shadow:0 1px 8px #000a}
-#time{font:500 13px/1 var(--f-mono);color:var(--accent-soft);font-variant-numeric:tabular-nums}
-.hint{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--text-2);pointer-events:none}
-.transport{display:grid;grid-template-columns:auto auto auto 1fr;gap:8px;align-items:center}
-.rows{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
-.seg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.seg .lab{font:600 11px/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);margin-right:4px}
-button{font:600 14px/1 var(--f-ui);color:var(--text);background:var(--panel);border:1px solid var(--line);
-  border-radius:9px;padding:10px 12px;min-height:40px;cursor:pointer}
-button:hover{border-color:#ffffff38}
-button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1a0d07}
-#play{min-width:78px}
-input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
-h2{font:400 24px/1 var(--f-display);margin:10px 0 0;letter-spacing:.01em}
-#frames{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(132px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px}
-.frame{padding:0;display:grid;border-radius:12px;overflow:hidden;background:var(--pitch);text-align:left}
+.hud{position:absolute;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;pointer-events:none;text-shadow:0 1px 8px #000a}
+#phase{font:400 24px/1 var(--display)}
+#time{font:600 15px/1 var(--ui);font-variant-numeric:tabular-nums}
+.watch{display:grid;gap:10px;align-content:start}
+.transport{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.transport button{background:var(--raised)}
+.transport button:hover{background:var(--raised-2)}
+#play{min-width:80px;background:var(--accent);color:var(--accent-ink)}
+#play:hover{background:#f5835a}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+.looks{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+.seg{display:flex;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;color:var(--text-2);padding:0 11px;font-size:14px;border-radius:0;border-bottom:2px solid transparent}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed=true]{color:var(--text);border-color:var(--accent)}
+
+/* Which version. */
+h1{font:400 clamp(34px,5vw,46px)/1 var(--display);margin:0;text-wrap:balance}
+.facts{margin:6px 0 0;color:var(--text-2)}
+.facts span{display:inline-block}
+.facts span:first-child::first-letter{text-transform:uppercase}
+.when{font:600 15px/1.3 var(--ui);color:var(--text-2);margin:18px 0 8px}
+.cards{display:grid;gap:8px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;text-align:left;width:100%;background:var(--raised);padding:12px 14px;border-radius:12px;position:relative;overflow:hidden}
+.card:hover{background:var(--raised-2)}
+.card b{font-size:16px}
+.card em{font:400 24px/1 var(--display);font-style:normal;white-space:nowrap}
+.card em.word{font:600 14px/1 var(--ui);color:var(--text-2)}
+.card small{grid-column:1/-1;font:400 14px/1.4 var(--ui);color:var(--text-2)}
+.card i{position:absolute;left:0;bottom:0;height:3px;background:var(--text-2);opacity:.45}
+.card[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.card[aria-pressed=true] small,.card[aria-pressed=true] em.word{color:var(--accent-ink)}
+.card[aria-pressed=true] i{background:var(--accent-ink);opacity:.7}
+
+/* Its key poses, and the rest for whoever wants it. */
+h2{font:400 26px/1 var(--display);margin:16px 0 0}
+#frames{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(108px,1fr);gap:8px;overflow-x:auto;padding:2px 2px 8px}
+.frame{padding:0;display:grid;border-radius:12px;overflow:hidden;background:var(--raised);text-align:left}
 .frame canvas{width:100%;height:auto;display:block}
-.frame span{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:8px 10px;background:var(--panel)}
-.frame b{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.frame i{white-space:nowrap;font:500 12px/1.2 var(--f-mono);font-style:normal;color:var(--text-2)}
-.frame.on{border-color:var(--accent)}
-.frame.on span{background:#2a1810}
-p.note{color:var(--text-2);margin:0;max-width:68ch}
-p.note b{color:var(--text)}
-kbd{font:500 12px var(--f-mono);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
-@media (max-width:560px){.transport{grid-template-columns:auto auto auto}.transport input{grid-column:1/-1}.hint{display:none}}
+.frame span{display:grid;gap:2px;padding:9px 10px 10px;align-content:start}
+.frame b{font-size:14px}
+.frame i{font:400 13px/1.2 var(--ui);color:var(--text-2);font-variant-numeric:tabular-nums}
+.frame.on{outline:2px solid var(--accent);outline-offset:-2px}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{font-weight:600;min-height:52px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';font:400 26px/1 var(--display);color:var(--accent)}
+details[open] summary::after{content:'–'}
+details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
+#gloves{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:18px}
+#gloves button{background:var(--raised);font-size:14px}
+#gloves button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.more{display:grid}
+
+@media (min-width:900px){
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px 32px;align-items:start}
+  #stage{height:min(66vh,600px)}
+  .pick{order:2}
+}
+@media (max-width:899px){
+  .main{display:contents}
+  .pick{display:contents}
+  .title{order:1}.watch{order:2}#versions{order:3}.rest{order:4}
+  #families{order:0}
+  .when:first-child{margin-top:4px}
+  #families{mask-image:linear-gradient(to right,#000 calc(100% - 44px),#0000)}
+  #families::after{content:'';flex:0 0 32px}
+}
+@media (min-width:600px) and (max-width:899px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){
+  .transport{grid-template-columns:1fr auto auto}.transport input{grid-column:1/-1;grid-row:1}
+  .looks{gap:0}
+  #stage{height:min(42vh,380px)}
+}
 </style>
 
 <div class="wrap">
-  <header>
-    <h1>Cover <span>drive v2</span></h1>
-    <div class="facts">
-      <span class="chip"><b>Right-handed</b></span>
-      <span class="chip">Ball <b data-fact>full, off stump</b></span>
-      <span class="chip">Stroke <b data-fact>1065 ms</b></span>
+  <nav id="families" aria-label="Strokes"></nav>
+  <div class="main">
+    <div class="pick">
+      <div class="title">
+        <h1>Square drive</h1>
+        <p class="facts"><span data-fact>full, wide of off</span> · <span data-fact>1000 ms</span></p>
+      </div>
+      <div id="versions"></div>
     </div>
-  </header>
-  <p class="note">Every version of eight strokes. <b>Cover drive</b>, off the diagonal swipe to cover or W and D: a full ball on off stump is driven v1 four times in ten, the only one that goes for six when perfectly timed; v2, Astra's with the high finish, three times in ten; v3 once in twenty; and v4, Astra's with the low finish, one time in four; those three along the ground for four at most. The ball decides the rest: full and wide of off it is always the square drive, short of a length always the back-foot punch, and with the meter full it is the charge over cover. <b>Straight drive</b>, off the swipe straight up or W: along the ground, two balls in ten play v1, the classic, and eight in ten v2, Astra's study of Tendulkar's drive, the same four either way; timed perfectly it goes for six, seven in ten v1, Astra's rig of a six back over the bowler, and three in ten v2; with the meter full it is the straight charge. <b>Flick</b>, off the swipe to leg or A at a ball below pull height: a full ball is flicked v1 three times in four: the flick it always was for four or less, and when it goes for six, half the time the Supla Shot and half the Pick-up Six, read from a clip of Rohit Sharma. Off a spinner it is always the pick-up, never the Supla Shot, and it goes for four; v2, off the pads with the wrists, once in four; a ball short of a length is always v3, off the back foot. <b>Pull</b>, off the same swipe at a bouncer: v1 one time in five, v2 two in five and v3, Astra's, two in five, all scored the same, six when perfectly timed; at a spinner's ball dropped short, or his arm ball when it is timed well, it is always the pull off the spinner. <b>Slog sweep</b>, off the swipe to leg or to long-on at a spinner's turning ball pitched up, with the meter full: v1 three times in ten and v2, Astra's, seven in ten, scored the same, six when perfectly timed and four a shade off. <b>Cut off the spinner</b>, off the swipe to the off or D at any spinner's ball: v1 half the time and v2 the other half, met at the same moment and scored the same. <b>Scoop</b>, off the swipe down and to leg or S and A, and <b>reverse scoop</b>, off the swipe down and to the off or S and D, both with the meter full, at a full ball: one version each, always, Astra's rigs in place of the first ones. The scoop is for a ball on middle or leg stump and goes over the keeper to fine leg; the reverse is for one on off stump or outside it and goes over the slips; six when perfectly timed. The cut at pace is a different stroke and is not listed here.</p>
-
-  <div id="stage">
-    <div class="hud"><output id="phase">Stance</output><output id="time">0 ms</output></div>
-    <div class="hint">Drag to orbit · scroll to zoom</div>
-  </div>
-
-  <div class="transport">
-    <button id="play" aria-pressed="true">Pause</button>
-    <button id="back" aria-label="Back 10 milliseconds">−10</button>
-    <button id="fwd" aria-label="Forward 10 milliseconds">+10</button>
-    <input id="scrub" type="range" step="1" value="0" aria-label="Time in the stroke">
-  </div>
-
-  <div class="rows">
-    <div class="seg" role="group" aria-label="Cover drive versions">
-      <span class="lab">Cover drive</span>
-      <button data-stroke="cover1" aria-pressed="false">Drive v1 · original · 40%</button>
-      <button data-stroke="cover2" aria-pressed="true">Drive v2 · Astra's · high finish · 30%</button>
-      <button data-stroke="cover3" aria-pressed="false">Drive v3 · beside the pad · 5%</button>
-      <button data-stroke="cover4" aria-pressed="false">Drive v4 · Astra's · low finish · 25%</button>
-      <button data-stroke="square" aria-pressed="false">Square drive · wide ball · always</button>
-      <button data-stroke="punch" aria-pressed="false">Back-foot punch · short ball · always</button>
-      <button data-stroke="charge" aria-pressed="false">Charge over cover · meter</button>
-    </div>
-    <div class="seg" role="group" aria-label="Straight drive versions">
-      <span class="lab">Straight drive</span>
-      <button data-stroke="straight" aria-pressed="false">Drive v1 · classic · 20%</button>
-      <button data-stroke="straight2" aria-pressed="false">Drive v2 · Astra's Tendulkar study · 80%</button>
-      <button data-stroke="loft1" aria-pressed="false">Six v1 · Astra's · 70%</button>
-      <button data-stroke="loft2" aria-pressed="false">Six v2 · 30%</button>
-      <button data-stroke="straightCharge" aria-pressed="false">Straight charge · meter</button>
-    </div>
-    <div class="seg" role="group" aria-label="Flick versions">
-      <span class="lab">Flick</span>
-      <button data-stroke="flick" aria-pressed="false">Flick v1 · four or less · 75%</button>
-      <button data-stroke="supla" aria-pressed="false">Supla Shot · six · 50%</button>
-      <button data-stroke="pickup" aria-pressed="false">Pick-up Six · six · 50%</button>
-      <button data-stroke="flick2" aria-pressed="false">Flick v2 · full ball · 25%</button>
-      <button data-stroke="flick3" aria-pressed="false">Flick v3 · short of a length · always</button>
-    </div>
-    <div class="seg" role="group" aria-label="Pull versions">
-      <span class="lab">Pull</span>
-      <button data-stroke="pullV1" aria-pressed="false">Pull v1 · stands still · 20%</button>
-      <button data-stroke="pull" aria-pressed="false">Pull v2 · turns round · 40%</button>
-      <button data-stroke="pull3" aria-pressed="false">Pull v3 · Astra's · new · 40%</button>
-      <button data-stroke="spinpull" aria-pressed="false">Pull off the spinner · short ball · always</button>
-    </div>
-    <div class="seg" role="group" aria-label="Slog sweep">
-      <span class="lab">Slog sweep · meter</span>
-      <button data-stroke="slog" aria-pressed="false">Slog sweep v1 · 30%</button>
-      <button data-stroke="slog2" aria-pressed="false">Slog sweep v2 · Astra's · new · 70%</button>
-    </div>
-    <div class="seg" role="group" aria-label="Cut off the spinner">
-      <span class="lab">Cut off the spinner</span>
-      <button data-stroke="spincut" aria-pressed="false">Cut v1 · bat to the shoulder · 50%</button>
-      <button data-stroke="spincut2" aria-pressed="false">Cut v2 · deep in the crease, late · 50%</button>
-    </div>
-    <div class="seg" role="group" aria-label="Scoops">
-      <span class="lab">Scoops · meter</span>
-      <button data-stroke="scoop" aria-pressed="false">Scoop · Astra's · new · always</button>
-      <button data-stroke="reverse" aria-pressed="false">Reverse scoop · Astra's · new · always</button>
-    </div>
-    <div class="seg" role="group" aria-label="Gloves" id="gloves">
-      <span class="lab">Gloves</span>
-    </div>
-    <div class="seg" role="group" aria-label="Speed">
-      <span class="lab">Speed</span>
-      <button data-speed="0.1" aria-pressed="false">0.1×</button>
-      <button data-speed="0.25" aria-pressed="false">¼×</button>
-      <button data-speed="0.5" aria-pressed="true">½×</button>
-      <button data-speed="1" aria-pressed="false">1×</button>
-    </div>
-    <div class="seg" role="group" aria-label="Camera">
-      <span class="lab">Camera</span>
-      <button data-view="side" aria-pressed="true">Side-on (off side)</button>
-      <button data-view="bowler" aria-pressed="false">Bowler's end</button>
-      <button data-view="behind" aria-pressed="false">Game view</button>
-      <button data-view="leg" aria-pressed="false">Leg side</button>
-      <button data-view="high" aria-pressed="false">High</button>
-      <button data-view="close" aria-pressed="false">Close on the bat</button>
+    <div class="watch">
+      <div id="stage">
+        <div class="hud"><output id="phase">Stance</output><output id="time">0 ms</output></div>
+      </div>
+      <div class="transport">
+        <button id="play" aria-pressed="true">Pause</button>
+        <button id="back" aria-label="Back 10 milliseconds">−10</button>
+        <input id="scrub" type="range" step="1" value="0" aria-label="Time in the stroke">
+        <button id="fwd" aria-label="Forward 10 milliseconds">+10</button>
+      </div>
+      <div class="looks">
+        <div class="seg" role="group" aria-label="Camera">
+          <button data-view="side" aria-pressed="true">Off side</button>
+          <button data-view="bowler" aria-pressed="false">Bowler</button>
+          <button data-view="behind" aria-pressed="false">Game</button>
+          <button data-view="leg" aria-pressed="false">Leg side</button>
+          <button data-view="high" aria-pressed="false">High</button>
+          <button data-view="close" aria-pressed="false">Bat close-up</button>
+        </div>
+        <div class="seg" role="group" aria-label="Speed">
+          <button data-speed="0.1" aria-pressed="false">0.1×</button>
+          <button data-speed="0.25" aria-pressed="false">0.25×</button>
+          <button data-speed="0.5" aria-pressed="true">0.5×</button>
+          <button data-speed="1" aria-pressed="false">1×</button>
+        </div>
+      </div>
     </div>
   </div>
-
-  <h2>Key poses</h2>
-  <div id="frames" aria-label="Key poses, side-on"></div>
-  <p class="note"><span id="note-text">Version two, played three times in ten and four at most: Astra's first study of the cover drive, read frame by frame from a slow-motion clip. He strides out with the hands up by the back shoulder and is planted 73 ms after the swipe; the lead elbow rises early and leads the bat down a narrow line, and the ball is met beside the front pad at 160. The bat goes on after it up the same line, and he comes up tall into a two-handed finish above the helmet at 435, held for a quarter of a second. It keeps the ball down: middled, it is four, never six. From the plant on every pose is the study's own; the clock is hurried to sit beside the other drives, and the start, out of the game's stance, and the last of the way home are ours.</span> The ring marks where the ball is met. Tap a pose to stop on it; <kbd>Space</kbd> plays and pauses, <kbd>←</kbd> <kbd>→</kbd> step 10 ms, with <kbd>Shift</kbd> 50 ms.</p>
+  <div class="rest wrap">
+    <h2>Key poses</h2>
+    <div id="frames" aria-label="Key poses, side-on"></div>
+    <div class="more">
+      <details><summary>How he plays it</summary><p id="note-text"></p></details>
+      <details><summary>Change his gloves</summary><div id="gloves" role="group" aria-label="Gloves"></div></details>
+    </div>
+  </div>
 </div>
+<script>
+{
+  // Each stroke, when its versions are played, and how often: [key, name, what sets it apart, odds in a hundred or a word].
+  const FAMILIES = [
+    ['Cover drive', [
+      ['Full ball on off stump', [['cover1', 'Version 1', 'The original. The only one that goes for six', 40], ['cover2', 'Version 2', 'High finish', 30], ['cover3', 'Version 3', 'Met beside the front pad', 5], ['cover4', 'Version 4', 'Low, checked finish', 25]]],
+      ['Other balls, same swipe', [['punch', 'Back-foot punch', 'Short of a length', 'Always'], ['charge', 'Charge over cover', 'Down the pitch, meter full', 'Meter']]]]],
+    ['Square drive', [
+      ['When it goes for six', [['squareLoft', 'Lofted square drive', 'Tall and leaning back, bat over his head', 50], ['square', 'Square drive', 'Long low stride. Also every four or less', 50]]]]],
+    ['Straight drive', [
+      ['Along the ground', [['straight', 'Version 1', 'The classic', 20], ['straight2', 'Version 2', 'High elbow, checked finish', 80]]],
+      ['When it goes for six', [['loft1', 'Version 1', 'Both hands above the helmet', 70], ['loft2', 'Version 2', 'Toe of the bat to the sky', 30]]],
+      ['Meter full', [['straightCharge', 'Straight charge', 'Down the pitch at a length ball', 'Meter']]]]],
+    ['Flick', [
+      ['Full ball on the pads', [['flick', 'Version 1', 'Whipped to midwicket', 75], ['flick2', 'Version 2', 'Wrists rolled, four at most', 12.5], ['flick4', 'Version 3', 'Met out in front, four at most', 12.5]]],
+      ['When version 1 goes for six', [['supla', 'Supla Shot', 'Whipped round behind the helmet', 50], ['pickup', 'Pick-up Six', 'Picked up with the wrists', 50]]],
+      ['Short of a length', [['flick3', 'Back-foot flick', 'Tall on the back leg', 'Always']]]]],
+    ['Pull', [
+      ['Bouncer', [['pullV1', 'Version 1', 'Stands where he hit it', 20], ['pull', 'Version 2', 'Turns right round', 40], ['pull3', 'Version 3', 'Bat wrapped behind the helmet', 40]]],
+      ['Spinner drops it short', [['spinpull', 'Pull off the spinner', 'Up at the waist', 'Always']]]]],
+    ['Slog sweep', [
+      ['Off the spinner, meter full', [['slog', 'Version 1', 'Flat and round over the leg side', 30], ['slog2', 'Version 2', 'Chest turns right round the front knee', 70]]]]],
+    ['Square cut', [
+      ['Length ball', [['cut2', 'Version 2', 'Front foot, legs wide open', 80], ['cut', 'Version 1', 'Back foot', 20]]],
+      ['Short ball', [['cutTall', 'Version 1', 'With a jump', 50], ['cutHigh', 'Version 2', 'Lofted. Mostly four, six when perfect', 50]]]]],
+    ['Spin cut', [
+      ['Off the spinner, making room', [['spincut', 'Version 1', 'Finishes at the shoulder', 50], ['spincut2', 'Version 2', 'Deep in the crease, met late', 50]]]]],
+    ['Scoops', [
+      ['Meter full', [['scoop', 'Scoop', 'On middle or leg, over fine leg', 'Meter'], ['reverse', 'Reverse scoop', 'On off stump or wider, over third man', 'Meter']]]]],
+  ];
+  const asked = new URLSearchParams(location.search).get('stroke'), nav = document.querySelector('#families'), versions = document.querySelector('#versions');
+  const keys = f => f[1].flatMap(([, list]) => list.map(([key]) => key));
+  const open = FAMILIES.some(f => keys(f).includes(asked)) ? asked : 'squareLoft';
+  nav.innerHTML = FAMILIES.map(([name], i) => `<button data-family="${i}">${name}</button>`).join('');
+  versions.innerHTML = FAMILIES.map(([, groups], i) => `<div data-of="${i}">${groups.map(([when, list]) => `<p class="when">${when}</p><div class="cards">${list.map(([key, name, how, odds]) =>
+    `<button class="card" data-stroke="${key}" aria-pressed="${key === open}"><b>${name}</b><em${odds > 0 ? '' : ' class="word"'}>${odds > 0 ? odds + '%' : odds}</em><small>${how}</small>${odds > 0 ? `<i style="width:${odds}%"></i>` : ''}</button>`).join('')}</div>`).join('')}</div>`).join('');
+  const show = i => {
+    for (const p of versions.children) p.hidden = p.dataset.of !== String(i);
+    for (const b of nav.children) b.setAttribute('aria-pressed', String(b.dataset.family === String(i)));
+    const on = nav.children[i]; nav.scrollTo({ left: on.offsetLeft - nav.clientWidth / 2 + on.offsetWidth / 2 });
+  };
+  nav.onclick = e => { const b = e.target.closest('button'); if (!b) return; show(Number(b.dataset.family)); versions.querySelector(`[data-of="${b.dataset.family}"] .card`).click(); };
+  show(FAMILIES.findIndex(f => keys(f).includes(open)));
+}
+</script>
 <script type="module" src="/src/cover-drive-preview.ts"></script>
+</html>
