@@ -15,6 +15,7 @@
  */
 import * as THREE from 'three';
 import { TALL_HOP, HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from './entities/cut';
+import { LOFT_SQUARE, LOFT_SQUARE_CONTACT_MS, LOFT_SQUARE_MEETS_AT, LOFT_SQUARE_TOTAL_MS } from './entities/loftedSquare';
 import { SQUARE, SQUARE_DRIVE_CONTACT_MS, SQUARE_DRIVE_TOTAL_MS, SQUARE_MEETS_AT } from './entities/squareDrive';
 import { PULL_CLOCK, PULL_STUDY, PULL_V3_CONTACT_MS, PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } from './entities/pull';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_MEETS_AT, REVERSE_STUDY, REVERSE_TOTAL_MS, SCOOP_CLOCK, SCOOP_CONTACT_MS, SCOOP_MEETS_AT, SCOOP_STUDY, SCOOP_TOTAL_MS } from './entities/scoops';
@@ -292,7 +293,15 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Bat up', SQUARE.top], ['Foot down', SQUARE.plant], ['Late contact', SQUARE_DRIVE_CONTACT_MS], ['Arms long', SQUARE.long], ['Bat up in front', SQUARE.up], ['Over his head', SQUARE.finish], ['Home', 820]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SQUARE_DRIVE.angle), climb: .013 },
     facts: ['full, wide of off', `${SQUARE_DRIVE_TOTAL_MS} ms`],
-    note: 'The square drive, new, in place of the old one: what the cover drive\'s swipe always plays at a full ball wide of off stump. Read frame by frame from a coaching clip, from the bowler\'s end and square on. He takes a long stride with the bat going up beside the back shoulder, and is down over a bent front knee, the back leg long behind him on its toe, before the bat comes. The head goes out over the ball. The hands go through low with the blade lying back behind them, and the ball is met late beside the front pad, on the flat face, open square. Both arms go out long after it and the wrists open: the flat face turns to the sky and the curved back to the ground. The bat comes up in front of him, flat face to the bowler, and is laid back over his head with the flat face to the sky. Perfectly timed it goes square for six, a shade off for four, and badly mistimed it is caught behind.',
+    note: 'The square drive, new, in place of the old one: what the cover drive\'s swipe plays at a full ball wide of off stump: always for four or less, and half the time when it goes for six, the other half being the lofted one. Read frame by frame from a coaching clip, from the bowler\'s end and square on. He takes a long stride with the bat going up beside the back shoulder, and is down over a bent front knee, the back leg long behind him on its toe, before the bat comes. The head goes out over the ball. The hands go through low with the blade lying back behind them, and the ball is met late beside the front pad, on the flat face, open square. Both arms go out long after it and the wrists open: the flat face turns to the sky and the curved back to the ground. The bat comes up in front of him, flat face to the bowler, and is laid back over his head with the flat face to the sky. Perfectly timed it goes square for six, a shade off for four, and badly mistimed it is caught behind.',
+  },
+  squareLoft: {
+    label: 'Lofted square drive', shot: 'COVER_LONG_OFF', charging: false, single: true, lofted: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .54, z: GAME.contactZ + LOFT_SQUARE_MEETS_AT },
+    contact: LOFT_SQUARE_CONTACT_MS, end: LOFT_SQUARE_TOTAL_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Bat up', LOFT_SQUARE.top], ['Front foot down', LOFT_SQUARE.plant], ['Bat drops', LOFT_SQUARE.drop], ['Contact', LOFT_SQUARE_CONTACT_MS], ['Through the ball', LOFT_SQUARE.through], ['Bat level', LOFT_SQUARE.level], ['Over his head', LOFT_SQUARE.over], ['Finish held', LOFT_SQUARE.finish], ['Way home', LOFT_SQUARE.hold]],
+    out: { speed: .030, angle: THREE.MathUtils.degToRad(SQUARE_DRIVE.angle), climb: .021 },
+    facts: ['full, wide of off', `${LOFT_SQUARE_TOTAL_MS} ms`],
+    note: 'Hit up and over cover, only when the square drive goes for six. A short step, the front leg braced, the hips through and the back foot dragged after them on its toe; both hands finish over his head, the bat still pointing where the ball went.',
   },
   charge: {
     label: 'Charge over cover', shot: 'COVER_LONG_OFF', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },

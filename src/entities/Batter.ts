@@ -17,6 +17,7 @@ import type { BodyPart, ShotType } from '../game/types';
 import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, suplaTime } from './supla';
 import { COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, coverTime, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
+import { LOFT_SQUARE_CONTACT_MS, LOFT_SQUARE_LINE, LOFT_SQUARE_TOTAL_MS, loftSquareKeys, loftSquareMeeting, loftSquarePose } from './loftedSquare';
 import { SQUARE_DRIVE_CONTACT_MS, SQUARE_DRIVE_TOTAL_MS, SQUARE_LINE, squareKeys, squareMeeting, squarePose } from './squareDrive';
 import { BACK_CUT_LINE, backCutKeys, backCutPose, CUT_V2_BALL, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS, cutForm, type CutForm, cutKeys, cutMeeting, cutPose, HIGH_CUT, HIGH_CUT_LINE, highCutKeys, highCutMeeting, highCutPose, tallCutKeys, tallCutMeeting, tallCutPose } from './cut';
 import { PULL_CLOCK, PULL_V3_CONTACT_MS, PULL_V3_TOTAL_MS, pullKeys, pullMeeting, pullPose } from './pull';
@@ -1311,6 +1312,17 @@ const SQUARE_DRIVE_REACH: readonly [number, number] = [.16, .62];
 const SQUARE_DRIVE: StudyStroke = { contactMs: SQUARE_DRIVE_CONTACT_MS, totalMs: SQUARE_DRIVE_TOTAL_MS, line: SQUARE_LINE, reach: SQUARE_DRIVE_REACH,
   keys: (from, home, ball) => squareMeeting(squareKeys(GUARD, from, home), ball, flowing),
   pose: (keys, real, across) => squarePose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) };
+/** The lofted one (`loftedSquare.ts`), at the same ball, half the time it goes for six. */
+const LOFTED_SQUARE: StudyStroke = { contactMs: LOFT_SQUARE_CONTACT_MS, totalMs: LOFT_SQUARE_TOTAL_MS, line: LOFT_SQUARE_LINE, reach: SQUARE_DRIVE_REACH,
+  keys: (from, home, ball) => loftSquareMeeting(loftSquareKeys(GUARD, from, home), ball, flowing),
+  pose: (keys, real, across) => loftSquarePose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) };
+/** The square drive's two sixes: 1 the square drive itself, 2 the lofted one. For four or less it is always the first. */
+export type SquareSix = 1 | 2;
+/** How often each is played when it goes for six: half and half, the owner's figures. */
+export const SQUARE_SIX_ODDS: Record<SquareSix, number> = { 1: .5, 2: .5 };
+export function squareSixOf(seed: number, ball: number): SquareSix {
+  return coverRoll(seed ^ 0x2c95a47, ball) < SQUARE_SIX_ODDS[1] ? 1 : 2;
+}
 /**
  * The sweep's kneel, and the stroke the slog sweep was before it was rebuilt
  * from a recording (see `SLOG_SWEEP`). The orthodox sweep is still built on
@@ -3642,7 +3654,7 @@ export class Batter {
   /** A cut at a ball up around the chest is played standing tall, not crouched. */
   private cutting = false;
   /** Driving square of the wicket rather than through cover: see `squareDrive.ts`. */
-  private get squaring() { return this.study === SQUARE_DRIVE; }
+  private get squaring() { return this.study === SQUARE_DRIVE || this.study === LOFTED_SQUARE; }
   private lofted = false;
   private sweeping = false;
   /** The sweep that stays level: same body, same clock, a blade that never climbs. */
@@ -4211,7 +4223,7 @@ export class Batter {
     // cover. Charging overrides it, the way it overrides every other variation.
     // Asked to meet the ball behind the crease, the caller has already decided it is this one.
     const square = !charging && shot === 'COVER_LONG_OFF' && !this.punching
-      && (finalBallX >= SQUARE_DRIVE_BALL.minWidth || ballZ < GAME.contactZ - .05) && ballY <= SQUARE_DRIVE_BALL.maxBallY;
+      && (lofted || finalBallX >= SQUARE_DRIVE_BALL.minWidth || ballZ < GAME.contactZ - .05) && ballY <= SQUARE_DRIVE_BALL.maxBallY;
     // The six's follow-through, chosen by the caller off the same timing rule
     // the score is worked out from. Charging overrides it, as it does everything.
     this.lofted = !charging && (shot === 'STRAIGHT' || shot === 'LONG_ON') && lofted;
@@ -4230,7 +4242,7 @@ export class Batter {
     const cut = this.shot === 'SQUARE_CUT' && !charging && !this.spinCutting ? cutForm(version, finalBallX, ballY) : null;
     this.study = !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
-      : square ? SQUARE_DRIVE : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version] ?? null
+      : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version] ?? null
       : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP
       : cut ? SQUARE_CUTS[cut]
       : version !== 4 ? null : this.sweeping && !this.levelled ? SLOG_V2 : this.pulling ? PULL_V3 : null;

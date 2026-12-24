@@ -2374,6 +2374,20 @@ at it perfect, which is practice. `tests/square-drive.test.ts`, and
 `node scripts/straight-drive-clearance.mjs --square` sweeps it mesh against
 mesh.
 
+Hit for six it is the **lofted square drive** half the time
+(`src/entities/loftedSquare.ts`, `SQUARE_SIX_ODDS` 50/50, the owner's figures),
+from a phone clip shot from the stand on the off side: a short step on to the
+heel, the front leg braced, the hips through and the back foot dragged after
+them on its toe, the chest left back; the bat hanging straight down at the ball
+beside the front pad (`LOFT_SQUARE_MEETS_AT`), then up past his face and over
+his head, both arms up, still pointing out the way the ball went and held. The
+flat looks at the sky from just after the ball. `squareSix` reads the score's
+own rule before it is made, as `suplaShot` does: perfect in the Blast, and in a
+Test and a Marathon only at a ball in the slot; for four or less, and in the
+tutorial, it is always the square drive. The score is untouched. `?squarev=1`
+or `2` asks for one, with `?square=1` for the ball.
+`tests/lofted-square.test.ts`, and `--squareloft` for the mesh sweep.
+
 ## The square cut
 
 Which stroke is drawn goes by the version and the ball's height (`cutForm` in

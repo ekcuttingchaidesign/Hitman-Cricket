@@ -522,6 +522,15 @@ export function squareDrive(delivery: Delivery, attempt: ShotAttempt | null) {
   return !!attempt && attempt.shotType === 'COVER_LONG_OFF' && squareDrivable(delivery);
 }
 /**
+ * Whether the square drive is going to be paid six, which is when he may play
+ * it as the lofted one (`loftedSquare.ts`): the same reading of the score
+ * before it is made as `suplaShot`'s, on the mode's own grade, and `slot`
+ * whether the mode pays six for this ball at all.
+ */
+export function squareSix(delivery: Delivery, attempt: ShotAttempt | null, grade: TimingGrade, slot = true) {
+  return slot && squareDrive(delivery, attempt) && grade === 'PERFECT' && delivery.style !== 'SHORT';
+}
+/**
  * Whether this is the ball the back-foot punch answers: up above `PUNCH.minBallY`
  * when it reaches him, which every ball short of a length is and none pitched
  * up is. Read off the contact point, as the rig reads it, so the stroke he
