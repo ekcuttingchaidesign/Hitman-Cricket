@@ -70,6 +70,17 @@ describe('The left-arm fast bowler', () => {
     }
   });
 
+  it('drops his arms to his sides as he runs off, with neither elbow stuck out', () => {
+    const b = lefty();
+    for (let t = 1420; t <= ACTION_MS; t += 5) {
+      const p = at(b, t);
+      for (const i of [0, 1]) {
+        expect(p.elbows[i][1]).toBeLessThan(p.shoulders[i][1] - .15);
+        expect(Math.abs(p.elbows[i][0] - p.shoulders[i][0])).toBeLessThan(.22);
+      }
+    }
+  });
+
   it('runs in level, and never jumps, stretches or sinks a boot in the ground', () => {
     const b = lefty(), last = at(b, 0), heads: number[] = [];
     let gap = 0, error = 0, lowest = Infinity;
