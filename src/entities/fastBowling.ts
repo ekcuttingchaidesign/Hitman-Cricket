@@ -41,6 +41,8 @@ export interface Study {
   delivery(ms: number): number;
   nod(ms: number): number;
   elbows(ms: number, delivery: number): [Vector3, Vector3];
+  /** What bends each hand off its forearm (`Figure.pace.wrists`), his left and then his right. */
+  wrists?: Track;
 }
 export function sample(track: Track, t: number, column = 1) {
   const last = track.length - 1;
@@ -233,5 +235,7 @@ export function studyPose(p: Figure, ms: number, study: Study) {
     hand.clampLength(.235,ARM_REACH-.0011).add(shoulder);
   }
   p.pace = { feet, pitch, gaze: .88, elbows: study.elbows(ms, delivery) };
+  const w = study.wrists;
+  if (w) p.pace.wrists = [new Vector3(at(w,1),at(w,2),at(w,3)), new Vector3(at(w,4),at(w,5),at(w,6))];
   return distance;
 }

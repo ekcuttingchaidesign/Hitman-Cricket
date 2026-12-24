@@ -36,6 +36,8 @@ export interface Figure {
     feet: [number, number];
     pitch: [number, number];
     gaze: number;
+    /** What bends each hand off its forearm's line, added to that direction: nothing, and the wrist is straight. */
+    wrists?: [THREE.Vector3, THREE.Vector3];
   };
   root: THREE.Group;
   /** Pelvis centre and upper-chest centre; the spine runs between them. */
@@ -626,7 +628,7 @@ export class Cricketer {
       if (wrist.lengthSq() > .000001) {
         if (pose.pace) {
           const { from, rest } = WRIST_FRAMES[i];
-          arm.end.quaternion.setFromUnitVectors(from, wrist.normalize()).multiply(rest);
+          arm.end.quaternion.setFromUnitVectors(from, pose.pace.wrists ? wrist.normalize().add(pose.pace.wrists[i]).normalize() : wrist.normalize()).multiply(rest);
         } else arm.end.quaternion.setFromUnitVectors(UP, wrist.normalize());
       }
 
