@@ -1675,7 +1675,7 @@ spinner's ball it is hit for four off), `?pull=1` (every ball the bouncer on
 middle stump) and `?slog=1` (every ball the slog sweep's, the meter full), any
 fair swipe perfect,
 `?coverv=1`, `2`, `3` or `4` (always that version of the cover strokes),
-`?flickv=1`, `2` or `4` (always that version of the flick), or the
+`?flickv=1`, `2` or `3` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
 (`src/game/practice.ts`). The card says so in place of an offer, the career
 does not count it, and the browser's own best does not move; in a Rival Match
@@ -2071,8 +2071,8 @@ at first, so it never was.
 
 ## The flick, version two
 
-The leg-side input at a ball below pull height is the flick. Pitched up, it is in two versions
-(`FlickVersion`), three in four and one in four (`FLICK_ODDS`, `flickVersionOf` off the
+The leg-side input at a ball below pull height is the flick. Pitched up, it is in three versions
+(`FlickVersion`): one three times in four, two and three sharing the rest evenly (`FLICK_ODDS`, `flickVersionOf` off the
 innings' seed and the ball, mixed apart from the other strokes' rolls). The
 swing's version argument is the flick's for it (`flicking` in `Game.shoot`,
 `flickV2` in `Batter.ts`), and since the default version is two, every test
@@ -2105,13 +2105,13 @@ under four along the ground, held back or mistimed one, two or three (two at
 most in a Test) or chipped up and caught, `ok.caught` and `poor.caught`; across
 a ball it does not suit (under `SOLID_SHOT`) as good as mistimed; never six.
 Missed, or under `FLICK.minFit`, he is beaten as any stroke is. Since the
-version moves the score, `?flickv=1` or `2` is practice. It is `flick2` in the
+version moves the score, `?flickv=1`, `2` or `3` is practice. It is `flick2` in the
 batter tests' `PLAYS` and shared checks, with `describe('the flick, version
 two')`; `tests/flick.test.ts` holds the scoring; `scripts/flick-check.mjs`
 plays it in a browser on `?flickv=2`, in the Blast and in Survival; and
 `cover-drive.html` has every version (`?stroke=flick2` opens on it).
 
-## The flick, version four
+## The flick, version three
 
 `src/entities/wristFlick.ts`, a study stroke (`StudyStroke`) at the same full
 ball: read frame by frame from a slowed coaching clip in three angles. A short
@@ -2121,12 +2121,14 @@ hand rolls over the top one, the face goes round to leg after the ball, and the
 bat swings up off the hands, out in front, to lie across him at chin height
 with its face to the bowler. The hands stay below his chin and well out ahead
 of the grille all the way: any nearer and the handle goes into the helmet. It
-is not in the odds yet: only `?flickv=4` plays it, scored as version two
-(`flicked`); with `?supla=1` too, every ball is one for it. `tests/wrist-flick.test.ts` holds its shape, `flick4` in the
+shares version two's quarter of the flicks evenly with it, as the owner asked, and
+is scored as it is (`flicked`): four at the most. The swing is asked for it as 4
+(`flickSwing`), since 3 there is the back-foot flick. `?flickv=3` always plays
+it; with `?supla=1` too, every ball is one for it. `tests/wrist-flick.test.ts` holds its shape, `flick4` in the
 batter tests' `PLAYS` the shared checks, `--flick4` in
 `scripts/straight-drive-clearance.mjs` the mesh sweep.
 
-## The flick, version three: off the back foot
+## The back-foot flick
 
 A ball short of a length, one that reaches him above `DEFENCE_BACK_HEIGHT`
 and no higher than `PULL_HEIGHT` (back of a length, at the thigh), is flicked
@@ -2134,7 +2136,7 @@ off the back foot whatever the roll says (`flickBackFoot`, `flickVersion` in
 `Game.shoot`): a stride down the pitch is the wrong stroke at a ball rising to
 the thigh. The length picks it, as it picks the two defences, so `?flickv=`
 does not reach it; a bouncer is still pulled, and a ball pitched up keeps
-versions one and two. The game sends version three to the swing; the batter
+versions one to three. The game sends 3 to the swing (`BACK_FOOT_FLICK`); the batter
 plays `FLICK_V3` for it (`flickV3`) and never pulls it, though a ball still
 climbing can be over pull height where he meets it.
 
@@ -2155,7 +2157,7 @@ finish the flat face looks at the bowler and the curved back at his helmet. The 
 front through the tip-over: closer, the blade went through the back elbow.
 Scored as version two is (`flicked`, `FLICK`): four at the most. It is
 `flick3` in the batter tests' `PLAYS` and shared checks, with
-`describe('the flick, version three')`; `tests/flick.test.ts` holds the
+`describe('the back-foot flick')`; `tests/flick.test.ts` holds the
 length rule; `cover-drive.html` has it (`?stroke=flick3`).
 
 ## The Supla shot: version one of the flick, for six

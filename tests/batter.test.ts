@@ -37,7 +37,7 @@ const PLAYS: Record<string, { shot: ShotType; ballY: number; impact: number; rea
   // The flick, version two: off the pads from outside leg to middle, met beside the front pad.
   flick4: { shot: 'LEG', ballY: .54, impact: WRIST_CONTACT_MS, reach: [-.42, -.14, 0], settle: 440, meets: WRIST_MEETS_AT, version: 4 },
   flick2: { shot: 'LEG', ballY: .54, impact: STROKE_CONTACT_MS, reach: [-.42, -.14, 0], settle: 420, meets: FLICK_MEETS_AT, version: 2 },
-  // The flick, version three: off the back foot, at a ball short of a length met late in front of the front pad.
+  // The back-foot flick, at a ball short of a length met late in front of the front pad.
   heli: { shot: 'STRAIGHT', ballY: .19, impact: HELICOPTER_CONTACT_MS, reach: [-.14, 0, .14], settle: 440, helicopter: true, version: 1 },
   heliFull: { shot: 'LONG_ON', ballY: .35, impact: HELICOPTER_CONTACT_MS, reach: [-.14, 0], settle: 440, helicopter: true, version: 1 },
   heliOpen: { shot: 'STRAIGHT', ballY: .19, impact: HELICOPTER_CONTACT_MS, reach: [-.14, 0, .14], settle: 440, helicopter: true, version: 2 },
@@ -2269,14 +2269,14 @@ describe('the flick, version two', () => {
 });
 
 /**
- * The flick's version three, off the back foot at a ball short of a length:
+ * The back-foot flick, at a ball short of a length:
  * back and across with the front foot drawn back beside the back one, the
  * ball met late in front of the front pad with the face to the bowler, the
  * bat lifted, tipped across the front of his helmet and on up to a diagonal
  * finish there, the face to the bowler all the way. The shared checks hold
  * it to the grip, the reach and the clearances; this is the shape.
  */
-describe('the flick, version three', () => {
+describe('the back-foot flick', () => {
   const flick = (x: number) => { const batter = new Batter(); batter.prepare(1); batter.update(0); play(batter, 'flick3', x); return batter; };
   const guard = new Batter().inspect();
   it('goes back and across, the feet side by side, and meets the ball late in front of the front pad, the face to square leg', () => {

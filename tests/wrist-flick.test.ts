@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
-import { Batter, FLICK_ODDS, flickVersionOf } from '../src/entities/Batter';
+import { BACK_FOOT_FLICK, Batter, flickSwing } from '../src/entities/Batter';
 import { WRIST as W, WRIST_CONTACT_MS, WRIST_MEETS_AT, WRIST_TOTAL_MS } from '../src/entities/wristFlick';
 import { BALL, BLADE } from '../src/entities/pull';
 import { GAME } from '../src/config/gameplay';
@@ -18,11 +18,11 @@ const each = (check: (batter: Batter, where: string, ball: Vector3) => void) => 
 const flat = (batter: Batter) => new Vector3(0, 0, 1).applyQuaternion(batter.bat.quaternion);
 const toe = (batter: Batter) => new Vector3(0, -1, 0).applyQuaternion(batter.bat.quaternion);
 
-describe('the flick, version four', () => {
-  it('is only played when it is asked for, and that is practice', () => {
-    expect(Object.keys(FLICK_ODDS)).toEqual(['1', '2']);
-    for (let seed = 1; seed < 40; seed++) for (let ball = 0; ball < 30; ball++) expect(flickVersionOf(seed * 7919, ball)).toBeLessThan(3);
-    expect(practiceSwitches('?flickv=4')).toEqual(['flickv']);
+describe('the flick, version three', () => {
+  it('is asked of the swing as itself, never as the back-foot flick', () => {
+    expect([1, 2, 3].map(version => flickSwing(version as 1 | 2 | 3))).toEqual([1, 2, 4]);
+    expect(flickSwing(3)).not.toBe(BACK_FOOT_FLICK);
+    expect(practiceSwitches('?flickv=3')).toEqual(['flickv']);
     expect(played(-.14, .54)['contactTime']).toBe(WRIST_CONTACT_MS);
   });
   it('meets it out in front of the pad in the middle of the flat, the blade nearly upright and his head over it', () => each((batter, where, ball) => {

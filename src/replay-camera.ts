@@ -83,7 +83,7 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   straight: { name: 'Straight six', family: 'straight', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: 0, lofted: true, version: 1 },
   on: { name: 'On drive six', family: 'on', shot: 'LONG_ON', style: 'NORMAL', line: 'LEG', kph: 134, ahead: ON_DRIVE_MEETS_AT, lofted: true },
   flick: { name: 'Flick', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: FLICK_MEETS_AT, flicked: true },
-  flick4: { name: 'Flick v4', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: WRIST_MEETS_AT, flicked: true, version: 4 },
+  flick4: { name: 'Flick v3', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: WRIST_MEETS_AT, flicked: true, version: 4 },
   // The spinner's full ball, swept along the ground or slog-swept on a full meter.
   sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: 0, spin: 'sweep', levelled: true },
   pull3: { name: 'Pull v3', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_V3_MEETS_AT, version: 4 },

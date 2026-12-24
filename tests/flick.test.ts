@@ -72,28 +72,30 @@ describe('the flick, version two', () => {
     const wide = delivery({ line: 'OUTSIDE_OFF', baseTargetX: LINE_X.OUTSIDE_OFF, finalTargetX: LINE_X.OUTSIDE_OFF });
     expect(resolveShot(wide, flick(0), rng(.5)).madeBatContact).toBe(false);
   });
-  it('is played half the time, the same version off the same ball of the same seed', () => {
-    let twos = 0;
+  it('shares a quarter of the flicks evenly with version three, the same version off the same ball of the same seed', () => {
+    const had = { 1: 0, 2: 0, 3: 0 };
     for (let ball = 0; ball < 4000; ball++) {
       const version = flickVersionOf(1234567, ball);
       expect(flickVersionOf(1234567, ball)).toBe(version);
-      if (version === 2) twos++;
+      had[version]++;
     }
-    expect(twos / 4000).toBeCloseTo(FLICK_ODDS[2], 1);
+    expect(FLICK_ODDS).toEqual({ 1: .75, 2: .125, 3: .125 });
+    for (const version of [1, 2, 3] as const) expect(Math.abs(had[version] / 4000 - FLICK_ODDS[version]), `${version}`).toBeLessThan(.02);
   });
   it('asked for by the link, is practice: version two moves the score', () => {
     expect(practiceSwitches('?flickv=2')).toEqual(['flickv']);
     expect(practiceSwitches('?flickv=1')).toEqual(['flickv']);
-    expect(practiceSwitches('?flickv=3')).toEqual([]);
+    expect(practiceSwitches('?flickv=3')).toEqual(['flickv']);
+    expect(practiceSwitches('?flickv=4')).toEqual([]);
   });
 });
 
 /**
- * The flick's version three is the length's, not the roll's: at a ball short
+ * The back-foot flick is the length's, not the roll's: at a ball short
  * of a length, rising to the thigh, the leg-side input flicks off the back
- * foot. Pitched up it is versions one and two; a bouncer is pulled.
+ * foot. Pitched up it is versions one to three; a bouncer is pulled.
  */
-describe('the flick, version three', () => {
+describe('the back-foot flick', () => {
   it('is played at a ball short of a length and never at one pitched up or a bouncer', () => {
     // A yorker, a full ball, a good length, back of a length, a bouncer, as they reach him.
     expect([.19, .4, .54, .81, 1.13].map(flickBackFoot)).toEqual([false, false, false, true, false]);

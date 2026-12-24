@@ -55,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, BACK_FOOT_FLICK, flickSwing, type FlickSwing, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { LOFT_SQUARE_MEETS_AT } from './entities/loftedSquare';
 import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT, cutForm, shortCut } from './entities/cut';
@@ -926,23 +926,22 @@ export class Game {
   private drawnDeath(d: Delivery) { return !!d.death || this.deathAsked && !d.express && !spun(d); }
   /** `?spincutv=1` or `2`: always that version of the cut off the spinner, for looking at one. Scored the same, so not practice. */
   private readonly spinCutAsked = Number(new URLSearchParams(location.search).get('spincutv'));
-  /** `?flickv=1`, `2` or `4`: always that version of the flick, for looking at one. Practice, since the wristy ones are scored their own way; four (`wristFlick.ts`) is only played when asked for. */
+  /** `?flickv=1`, `2` or `3`: always that version of the flick, for looking at one. Practice, since the wristy ones are scored their own way. */
   private readonly flickAsked = Number(new URLSearchParams(location.search).get('flickv'));
   /**
    * Which version of the flick this ball is flicked with. A ball short of a
-   * length is flicked off the back foot, version three (`flickBackFoot`,
-   * `FLICK_V3`), whatever was asked for: a stride down the pitch is the wrong
+   * length is flicked off the back foot (`flickBackFoot`, `FLICK_V3`), whatever was asked for: a stride down the pitch is the wrong
    * stroke at a ball rising to the thigh. Otherwise by `FLICK_ODDS`: the flick
-   * as it always was, or worked off the pads with the wrists (`FLICK_V2`),
-   * four at the most (`FLICK`). Rolled off the innings' seed and the ball, as
+   * as it always was, or one of the two worked off the pads with the wrists
+   * (`FLICK_V2`, `wristFlick.ts`), four at the most (`FLICK`). Rolled off the innings' seed and the ball, as
    * the cover strokes' is, so the same ball plays the same version for
    * everybody on that seed, rivals included.
    */
-  private flickVersion(ballY: number): FlickVersion {
-    if (flickBackFoot(ballY)) return 3;
-    // With `?supla=1` for the ball, version four is had every time.
-    if (this.sixDrill) return this.flickAsked === 4 ? 4 : 1;
-    return this.flickAsked === 1 || this.flickAsked === 2 || this.flickAsked === 4 ? this.flickAsked : flickVersionOf(this.seed, this.score.balls);
+  private flickVersion(ballY: number): FlickSwing {
+    if (flickBackFoot(ballY)) return BACK_FOOT_FLICK;
+    const asked = this.flickAsked === 1 || this.flickAsked === 2 || this.flickAsked === 3 ? this.flickAsked : null;
+    // With `?supla=1` for the ball, the version asked for is had every time.
+    return flickSwing(asked ?? (this.sixDrill ? 1 : flickVersionOf(this.seed, this.score.balls)));
   }
   private nets: { bowler: NetsBowler; round: boolean } = { bowler: 'PACE', round: true };
   /** Hand the nets' choice to the bowling and show it on the keys. */
@@ -4411,7 +4410,7 @@ export class Game {
     this.meetsAt = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
     // Every version but the first keeps it down: four, never six (`grounded`).
     if ((driven && version >= 2) || punching) this.attempt = { ...this.attempt, grounded: true };
-    // Versions two and three of the flick, worked off the pads with the wrists: four at the most (`FLICK`).
+    // Versions two and three of the flick and the back-foot one, worked off the pads with the wrists: four at the most (`FLICK`).
     if (flicking && version >= 2) this.attempt = { ...this.attempt, flicked: true };
     // Version one hit for six is the Supla shot or the pick-up (`flickSix`), read off the score's own rule before it is made; for four or less it is the flick it always was.
     // Middled off the spinner it is always the pick-up, and four.

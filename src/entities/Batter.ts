@@ -560,7 +560,7 @@ interface StudyStroke {
   pose(keys: StudyKeys, real: number, across: number, ballY: number): { pose: Pose; age: number; fit: Fit };
 }
 /** The two ways version one of the flick is hit for six: the Supla shot (`supla.ts`) and the pick-up (`pickup.ts`). */
-/** The flick's version four (`wristFlick.ts`), at the lines the flick is for. Swung as version 4 at a ball below pull height. */
+/** The flick's version three (`wristFlick.ts`), at the lines the flick is for. Swung as version 4 at a ball below pull height (`flickSwing`). */
 const WRIST_FLICK: StudyStroke = { contactMs: WRIST_CONTACT_MS, totalMs: WRIST_TOTAL_MS, line: WRIST_LINE, reach: [-.42, .10],
   keys: (from, home, ball) => wristMeeting(wristKeys(GUARD, from, home), ball, flowing),
   pose: (keys, real, across) => wristPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) };
@@ -1689,21 +1689,28 @@ export function slogVersionOf(seed: number, ball: number): SlogVersion {
 /** Version two as the swing is asked for it: four, as the pull's study is; anything else is version one. */
 export const slogSwing = (version: SlogVersion): CoverVersion => version === 2 ? 4 : 1;
 /**
- * The flick's two versions: one the flick as it always was, the front foot
- * opened to leg and the bat whipped round level (`STROKES.LEG`); two the flick
- * off the pads rebuilt from a coaching film in four angles (`FLICK_V2`).
+ * The flick's three versions at a full ball: one the flick as it always was,
+ * the front foot opened to leg and the bat whipped round level
+ * (`STROKES.LEG`); two the flick off the pads rebuilt from a coaching film in
+ * four angles (`FLICK_V2`); three the one met out in front (`wristFlick.ts`).
  */
-export type FlickVersion = 1 | 2 | 3 | 4;
-/** How often each is played: three flicks in four version one, one version two. */
-export const FLICK_ODDS: Record<1 | 2, number> = { 1: .75, 2: .25 };
+export type FlickVersion = 1 | 2 | 3;
+/** How often each is played: three in four version one, and the wristy fours, two and three, share the rest evenly. */
+export const FLICK_ODDS: Record<FlickVersion, number> = { 1: .75, 2: .125, 3: .125 };
+/** The flick as the swing is asked for it: version three is four there, since three is the back-foot flick (`BACK_FOOT_FLICK`). */
+export type FlickSwing = 1 | 2 | 3 | 4;
+export const flickSwing = (version: FlickVersion): FlickSwing => version === 3 ? 4 : version;
+/** The back-foot flick as the swing is asked for it, at a ball short of a length: no version of the roll's. */
+export const BACK_FOOT_FLICK: FlickSwing = 3;
 /**
  * The version a ball plays, off the seed and the ball as the pull's is, with a
- * constant of its own. Version two is scored its own way (`FLICK`), so like
+ * constant of its own. Two and three are scored their own way (`FLICK`), so like
  * the cover strokes' the same ball plays the same version for everybody on
  * that seed, rivals included.
  */
-export function flickVersionOf(seed: number, ball: number): 1 | 2 {
-  return coverRoll(seed ^ 0x3b8f1d5, ball) < FLICK_ODDS[1] ? 1 : 2;
+export function flickVersionOf(seed: number, ball: number): FlickVersion {
+  const roll = coverRoll(seed ^ 0x3b8f1d5, ball);
+  return roll < FLICK_ODDS[1] ? 1 : roll < FLICK_ODDS[1] + FLICK_ODDS[2] ? 2 : 3;
 }
 /**
  * Version two of the flick meets the ball this much further down the pitch
@@ -1791,7 +1798,7 @@ export const FLICK_V3_CLOCK = { load: 85, lift: 240, across: 340, finish: 430, h
 /** How much longer than the stroke's own clock he holds the back-foot flick's finish. */
 export const FLICK_V3_HOLD_MS = 120;
 /**
- * The flick off the back foot, version three, from a net clip filmed from
+ * The back-foot flick, from a net clip filmed from
  * the bowler's end, at a ball short of a length rising to the thigh.
  *
  * The back foot goes back and across towards off stump and the front foot is
@@ -4949,7 +4956,7 @@ export class Batter {
       this.apply(pose);
       return;
     }
-    // The flick off the back foot, version three: back and across, the ball
+    // The back-foot flick: back and across, the ball
     // met late in front of the front pad, the bat lifted straight up after it,
     // tipped across the front of his helmet and on up to the diagonal, held,
     // and home. The face is kept to the bowler throughout. See `FLICK_V3`.
