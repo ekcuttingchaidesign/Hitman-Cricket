@@ -5,7 +5,8 @@
 | Time | Frame | Motion |
 | --- | --- | --- |
 | 280 ms | 118 | Ball lifted beside the head, the right hand still low |
-| 416 ms | 135 | Leap, both hands by the face |
+| 416 ms | 135 | Takes off, both hands by the face |
+| 488 ms | 144 | Top of the jump, hips about 23 cm above the run, both boots off the ground |
 | 568 ms | 154 | Right arm straight up, ball dropping past the chest |
 | 600 ms | 158 | Left foot plants |
 | 760 ms | 178 | Right boot braces |

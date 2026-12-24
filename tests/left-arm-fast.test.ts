@@ -70,6 +70,19 @@ describe('The left-arm fast bowler', () => {
     }
   });
 
+  it('jumps into the delivery, both boots well clear of the ground', () => {
+    const b = lefty();
+    const hip = (t: number) => at(b, t).hip[1], run = Math.max(...[100, 150, 200, 250, 300].map(hip));
+    const top = Math.max(...Array.from({ length: 80 }, (_, i) => hip(430 + i * 2)));
+    expect(top - run).toBeGreaterThan(.18);
+    const air = at(b, 488);
+    expect(Math.min(air.feet[0][1], air.feet[1][1])).toBeGreaterThan(.35);
+    let aloft = 0;
+    for (let t = 400; t < 640; t++) { b.animate(t); if (new Box3().setFromObject(b.figure['legs'][0].end, true).union(new Box3().setFromObject(b.figure['legs'][1].end, true)).min.y > .04) aloft++; }
+    expect(aloft).toBeGreaterThan(130);
+    expect(aloft).toBeLessThan(190);
+  });
+
   it('drops his arms to his sides as he runs off, with neither elbow stuck out', () => {
     const b = lefty();
     for (let t = 1420; t <= ACTION_MS; t += 5) {
