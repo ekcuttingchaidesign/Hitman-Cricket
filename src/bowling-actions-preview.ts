@@ -55,9 +55,9 @@ const ACTIONS: Record<string, Action> = {
   },
   rapid: {
     style: EXPRESS_ACTION_V3, name: 'Express bowler, new action', flight: 500, still: RAPID.point,
-    poses: [['Runs in', -140], ['Sprint', 85], ['Ball up', RAPID.lift], ['Leap', RAPID.leap + 50], ['Back foot', RAPID.back], ['Front arm up', RAPID.point], ['Front leg out', RAPID.kick + 20], ['Front foot', RAPID.brace], ['Release', RAPID.release], ['Fold', RAPID.fold], ['Front arm up behind', RAPID.arm], ['Lands', RAPID.land], ['Run-off', RAPID.recover]],
+    poses: [['Runs in', -140], ['Sprint', 85], ['Ball up', RAPID.lift], ['Leap', RAPID.leap + 80], ['Back foot', RAPID.back], ['Front arm up', RAPID.point], ['Front leg out', RAPID.kick + 20], ['Front foot', RAPID.brace], ['Release', RAPID.release], ['Fold', RAPID.fold], ['Front arm up behind', RAPID.arm], ['Lands', RAPID.land], ['Run-off', RAPID.recover]],
     where: 'Not in the game yet. As quick as the sling bowler, for the same overs.',
-    look: 'He sprints in leaning forward, both arms pumping. The ball goes up beside his head before the leap, then drops as the front arm goes straight up and the front leg is thrown out ahead. The arm comes over high and straight, and he folds until his back is level, the other arm up behind him.',
+    look: 'He sprints in leaning forward, both arms pumping. The ball goes up beside his head, his hands meet by his chin and the right knee drives up into a high leap. The front arm goes straight up and then straight at the batter as the front leg is thrown out ahead. The arm comes over high and straight, and he folds until his back is level, the other arm up behind him.',
   },
   sling2: {
     style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.release,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Vector3 } from 'three';
+import { Box3, Quaternion, Vector3 } from 'three';
 import { ACTION_MS, Bowler, EXPRESS_ACTION_V3 } from '../src/entities/Bowler';
 import { ARM_REACH, BUILD, SPINE } from '../src/entities/Cricketer';
 import { RAPID, RAPID_LEAD } from '../src/entities/rapidFast';
@@ -35,6 +35,34 @@ describe('The express bowler\'s other action', () => {
   it('takes the ball up beside his head before the leap', () => {
     const p = at(rapid(), RAPID.lift);
     expect(p.hands[1][1]).toBeGreaterThan(p.shoulders[1][1] + .3);
+  });
+
+  it('leaps high off a driven knee, his hands together by his chin', () => {
+    const b = rapid(), off = at(b, RAPID.leap - 20);
+    expect(off.knees[1][1]).toBeGreaterThan(off.hip[1] - .2);
+    expect(v(off.hands[0]).distanceTo(v(off.hands[1]))).toBeLessThan(.4);
+    const p = at(b, (RAPID.leap + RAPID.back) / 2 - 20);
+    expect(p.hip[1]).toBeGreaterThan(1.15);
+    for (const f of p.feet) expect(f[1]).toBeGreaterThan(.5);
+    let air = 0;
+    for (let t: number = RAPID.leap - 40; t < RAPID.back; t++) if (at(b, t).feet.every(f => f[1] > .2)) air++;
+    expect(air).toBeGreaterThan(150);
+  });
+
+  it('comes down with the front arm near straight, and never rolls it about itself', () => {
+    const b = rapid();
+    let dir: Vector3 | undefined, side: Vector3 | undefined, roll = 0;
+    for (let t: number = RAPID.leap; t <= 1500; t += 10) {
+      const p = at(b, t), s = v(p.shoulders[0]), u = v(p.elbows[0]).sub(s), d = v(p.hands[0]).sub(s);
+      if (t > 650 && t < 850) expect(d.length()).toBeGreaterThan(ARM_REACH * .9);
+      d.normalize();
+      const n = u.addScaledVector(d, -u.dot(d));
+      if (n.length() < .03) { dir = side = undefined; continue; }
+      n.normalize();
+      if (dir && side) roll = Math.max(roll, side.applyQuaternion(new Quaternion().setFromUnitVectors(dir, d)).angleTo(n));
+      dir = d; side = n;
+    }
+    expect(roll * 57.3).toBeLessThan(4);
   });
 
   it('throws the front arm straight up, and then the front leg out ahead', () => {
