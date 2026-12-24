@@ -2678,9 +2678,11 @@ behind his head; the owner had it straightened, as that is an illegal ball:
 no bowler's arm bends between the shoulder and the release (`bowling-arm.test.ts`). It bowls all his overs; `EXPRESS_ACTION`,
 the old one, is only in the viewers. `fast-bowler-clearance.mjs over sling`.
 
-A leg-spinner read off a clip (`SPIN_ACTION_V3`, `legSpin.ts`,
-`docs/leg-spin.md`) is on `?spinv=3` only: the owner has still to say whose
-overs he takes. `fast-bowler-clearance.mjs over spin`.
+The spinner's two actions are both read off clips now, half his overs each
+(`spinVersionOf`, `?spinv=1` or `2`): a leg-spinner (`SPIN_ACTION_V3`,
+`legSpin.ts`, `docs/leg-spin.md`) and an off-spinner (`SPIN_ACTION_V4`,
+`offSpin.ts`, `docs/off-spin.md`). Only the picture: the ball is the same.
+`fast-bowler-clearance.mjs over spin` and `over spin2`.
 
 The bowlers', fielders' and keeper's trousers are cut as a body (`shaped` in
 `ConnectedTrousers`, its `shape`): each row between the belt and the thigh is
@@ -2722,8 +2724,8 @@ sets his feet before `stand` settles his hips, or the hips are clamped to
 the marks the fall left a stride behind. Not the spinner, who bowls the same
 style standing, nor the sling and death bowlers, who keep theirs.
 
-The spinner has a second action too (`SPIN_ACTION_V2` in `Bowler.ts`), in
-half his overs (`spinVersionOf`): a leg-spinner, from a slow-motion clip the
+The spinner's old second action (`SPIN_ACTION_V2` in `Bowler.ts`), only in the
+viewers since the off-spinner took its overs: a leg-spinner, from a slow-motion clip the
 owner recorded and attached, read frame by frame with `ffmpeg` (a tiled
 sheet at four frames a second). The spinner's own short run (`SPIN_RUN`),
 bouncy, the ball cocked up beside his right ear and the other hand out in
@@ -2744,7 +2746,6 @@ the fast bowlers' shared suite, whose rules about momentum into the crease
 and the arm's sweep are not a spinner's: `describe("the spinner's second
 action")` holds its release point to the first spinner's within a few
 centimetres, its limbs, its feet, its run, the hand by the ear and the kick.
-`?spinv=1` or `2` asks for one and is not practice;
 `bowler-sheet.html?actions=spin,spin2` draws the two a row each. `hop` on a
 style (a fraction of the foot lift through the bound) was added for the
 second build and is unused now.

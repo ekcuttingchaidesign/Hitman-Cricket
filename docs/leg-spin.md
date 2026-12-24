@@ -20,7 +20,7 @@ The curl is a wrist bend (`wrists` in the study, `Figure.pace.wrists`), which no
 
 The clip's arm is a little bent as it comes up. Ours is straight, by the rule for every bowler (`tests/bowling-arm.test.ts`).
 
-No over has him yet. `?spinv=3` puts him in all the spinner's overs, and `?spin=1` makes every over a spinner's.
+He is the spinner's first action, in about half his overs (`spinVersionOf`), in place of the one that shared the fast bowler's style; the off-spinner (`docs/off-spin.md`) has the rest. `?spinv=1` puts him in all of them.
 
 ```sh
 npx vitest run --dir tests leg-spin

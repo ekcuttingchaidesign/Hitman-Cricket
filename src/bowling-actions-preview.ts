@@ -7,11 +7,12 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, type ActionStyle } from './entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4, type ActionStyle } from './entities/Bowler';
 import { SEAM, seamFlight } from './entities/fastBowling';
 import { LEFT } from './entities/leftArmFast';
 import { SLING } from './entities/slingFast';
 import { LEG_SPIN } from './entities/legSpin';
+import { OFF_SPIN } from './entities/offSpin';
 import { ballPosition, drawnAt, flightProgress } from './game/DeliveryTrajectory';
 import type { Delivery } from './game/types';
 import { GAME } from './config/gameplay';
@@ -42,7 +43,7 @@ const ACTIONS: Record<string, Action> = {
   },
   pace: {
     style: PACE_ACTION, name: 'Old fast bowler v1', flight: 575, still: at(PHASES.BACK_FOOT), poses: usual(),
-    where: "Replaced by Astra's. Spinner v1 still bowls the same action off a shorter run.",
+    where: "Replaced by Astra's. Kept here to compare.",
     look: "The game's first action. He leaps, turns side-on, comes over the braced front leg, folds and runs on four strides down the pitch.",
   },
   pace2: {
@@ -67,19 +68,25 @@ const ACTIONS: Record<string, Action> = {
     look: 'A short, choppy run. The ball arm swings out wide and up, both arms go high through a low hop, then the arm makes one full straight circle to the ball.',
   },
   spin3: {
-    style: SPIN_ACTION_V3, spin: true, name: 'Spinner, new action', flight: 930, still: LEG_SPIN.cocked,
+    style: SPIN_ACTION_V3, spin: true, name: 'Spinner v1, leg-spin', flight: 930, still: LEG_SPIN.cocked,
     poses: [['Walks in', 112], ['Ball by the ear', LEG_SPIN.cocked], ['Hop', LEG_SPIN.hop], ['Back foot', LEG_SPIN.back], ['Front arm up', LEG_SPIN.point], ['Front foot', LEG_SPIN.brace], ['Release', LEG_SPIN.release], ['Fold', LEG_SPIN.fold], ['Back leg up', LEG_SPIN.kick], ['Lands', LEG_SPIN.land], ['Walks off', LEG_SPIN.walk]],
-    where: 'Not in the overs yet. This is the preview.',
+    where: "Every mode, in about half the spinner's overs, in place of the old v1.",
     look: 'He walks in with the ball curled up beside his ear and the other hand held across his chest. A small hop, a deep crouch side-on, then a high straight arm. After the ball the back leg kicks up above his hips and the front arm flies up behind him.',
   },
+  spin4: {
+    style: SPIN_ACTION_V4, spin: true, name: 'Spinner v2, off-spin', flight: 930, still: OFF_SPIN.point,
+    poses: [['Walks in', 100], ['Hands by the face', OFF_SPIN.cocked], ['Hop', OFF_SPIN.hop + 50], ['Back foot', OFF_SPIN.back], ['Front leg out', OFF_SPIN.point], ['Front foot', OFF_SPIN.brace], ['Release', OFF_SPIN.release], ['Fold', OFF_SPIN.fold], ['Steps through', OFF_SPIN.through], ['Swung round', OFF_SPIN.turned], ['Walks off', OFF_SPIN.land + 100]],
+    where: "Every mode, in the other half of the spinner's overs, in place of the old v2.",
+    look: 'Both hands come up to his face with the right elbow high, and the right knee lifts out to the side. He turns until his back shows, the front arm folded over his head and the front leg swung out. After the ball he pivots right round to his left.',
+  },
   spin: {
-    style: PACE_ACTION, spin: true, name: 'Spinner v1', flight: 930, still: at(PHASES.FRONT_FOOT), poses: usual(),
-    where: "Every mode, in about half the spinner's overs.",
+    style: PACE_ACTION, spin: true, name: 'Old spinner v1', flight: 930, still: at(PHASES.FRONT_FOOT), poses: usual(),
+    where: 'Replaced by the leg-spinner. Kept here to compare.',
     look: "The fast bowler's v1 action off the spinner's short run. He stops after the ball instead of running on.",
   },
   spin2: {
-    style: SPIN_ACTION_V2, spin: true, name: 'Spinner v2', flight: 930, still: 330, poses: usual(),
-    where: "Every mode, in the other half of the spinner's overs.",
+    style: SPIN_ACTION_V2, spin: true, name: 'Old spinner v2', flight: 930, still: 330, poses: usual(),
+    where: 'Replaced by the off-spinner. Kept here to compare.',
     look: 'The leg-spinner. The ball is cocked beside his right ear, he hops, bowls with a high arm, then pitches over the front leg with the back leg kicked up behind.',
   },
 };
@@ -159,7 +166,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * .497; controls.minDistance = 2; controls.maxDistance = 26; controls.enablePan = false;
 controls.addEventListener('change', () => { dirty = true; });
 
-let id = 'spin3', versus = '', round = false, view = 'front', follow = true;
+let id = 'spin4', versus = '', round = false, view = 'front', follow = true;
 let ms = 0, speed = .5, playing = true, dirty = true, previous = performance.now(), hold = 0;
 const lastHips = new THREE.Vector3();
 function place(name: string) {

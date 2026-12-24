@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { Bowler, LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3 } from '../src/entities/Bowler';
+import { Bowler, LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../src/entities/Bowler';
 import { Cricketer, standPose } from '../src/entities/Cricketer';
 import type { ConnectedTrousers } from '../src/entities/ConnectedTrousers';
 
@@ -30,7 +30,7 @@ describe('The trousers below the belt', () => {
   });
 
   it('keep a raised thigh as thick at the hip as along it, with no pinch', () => {
-    for (const style of [LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3]) {
+    for (const style of [LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4]) {
       const b = new Bowler(); b.action(style);
       for (let ms = 0; ms <= 1500; ms += 20) {
         b.animate(ms);
