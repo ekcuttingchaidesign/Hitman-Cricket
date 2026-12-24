@@ -5,7 +5,7 @@ import { ConnectedJersey } from './ConnectedJersey';
 import { ConnectedTrousers } from './ConnectedTrousers';
 import { clothMaterial } from './characterMaterials';
 import { printable, printTextures, TORSO_SHARE, type KitPrint } from './kitPrint';
-import { jerseyGeometry } from './garment';
+import { jerseyGeometry, sewnPatch } from './garment';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Point, UP, segment, solveJoint } from './rig';
 import { helmetGeometry, helmetGrilleGeometry, helmetPeakGeometry } from './helmetGeometry';
@@ -120,8 +120,6 @@ const SHAPES = {
   limb: new THREE.CylinderGeometry(.5, .62, 1, 24, 1),
   tube: new THREE.CylinderGeometry(.5, .5, 1, 20, 1),
   soft: new RoundedBoxGeometry(1, 1, 1, 5, .3),
-  /** Thin sewn details, for the connected figure: six faces is all they need. */
-  detail: new THREE.BoxGeometry(1, 1, 1),
   collar: new THREE.TorusGeometry(.071, .012, 6, 24).rotateX(Math.PI / 2),
   /**
    * Shoulders down to the waist, and up into the neck, in one piece: the
@@ -129,6 +127,9 @@ const SHAPES = {
    * he is bowling to.
    */
   shirt: jerseyGeometry(16, 24),
+  /** Sewn on the shirt and lying on it, in the torso's own coordinates. */
+  placket: sewnPatch(0, .105, .024, .06, 1), badge: sewnPatch(-.087, .015, .035, .043, 1),
+  numberLeft: sewnPatch(-.055, -.04, .028, .125, -1), numberRight: sewnPatch(.055, -.04, .028, .125, -1),
   /** The pelvis, wide enough at the top for the shirt to tuck inside it. */
   pelvis: lathe([
     [-.20, .02], [-.185, .098], [-.125, .146], [-.02, .170], [.075, .167],
@@ -313,10 +314,10 @@ export class Cricketer {
     // The batter's collar, neck, placket, badge and the sewn number on the
     // back, on either kind of shirt: they are cut the same.
     this.mesh(this.torso, trim, [1, 1, .93], 'collar').position.y = .154;
-    this.mesh(this.torso, trim, [.024, .06, .008], 'detail').position.set(0, .105, .123);
+    this.mesh(this.torso, trim, [1, 1, 1], 'placket');
     this.mesh(this.torso, skin, [.115, .17, .115], 'tube').position.y = .205;
-    this.mesh(this.torso, trim, [.035, .043, .008], 'detail').position.set(-.087, .015, .134);
-    for (const x of [-.055, .055]) this.mesh(this.torso, trim, [.028, .125, .008], 'detail').position.set(x, -.04, -.143);
+    this.mesh(this.torso, trim, [1, 1, 1], 'badge');
+    for (const stroke of ['numberLeft', 'numberRight'] as const) this.mesh(this.torso, trim, [1, 1, 1], stroke);
 
     // Head: one shape, with the cap sitting on it.
     this.mesh(this.head, skin, [1, 1, 1], 'head');
