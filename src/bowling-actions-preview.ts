@@ -7,10 +7,11 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, type ActionStyle } from './entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, type ActionStyle } from './entities/Bowler';
 import { SEAM, seamFlight } from './entities/fastBowling';
 import { LEFT } from './entities/leftArmFast';
 import { SLING } from './entities/slingFast';
+import { LEG_SPIN } from './entities/legSpin';
 import { ballPosition, drawnAt, flightProgress } from './game/DeliveryTrajectory';
 import type { Delivery } from './game/types';
 import { GAME } from './config/gameplay';
@@ -52,18 +53,24 @@ const ACTIONS: Record<string, Action> = {
   sling2: {
     style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.release,
     poses: [['Run-in', 200], ['Ball low', SLING.swing], ['Leap', SLING.bound], ['Side-on', SLING.turn], ['Front arm up', SLING.point], ['Front foot', SLING.brace], ['Arm coming round', SLING.level], ['Release', SLING.release], ['Fold', SLING.fold], ['Back leg up', SLING.kick], ['Lands', SLING.land], ['Pulls up', SLING.stop]],
-    where: 'Not in the overs yet. This is the preview.',
+    where: 'Test Marathon, from the 11th over, as the express bowler. Super10, overs 5 and 9. In place of the old v1.',
     look: 'The ball hangs low and wide as he runs. He turns past side-on in the leap until his back shows, slings a straight arm round while the body falls far to his left. The back leg then kicks up hip high.',
   },
   sling: {
-    style: EXPRESS_ACTION, name: 'Sling bowler v1', flight: 500, still: at(.95), poses: usual(),
-    where: 'Test Marathon, from the 11th over, as the express bowler. Super10, overs 5 and 9.',
+    style: EXPRESS_ACTION, name: 'Old sling bowler v1', flight: 500, still: at(.95), poses: usual(),
+    where: 'Replaced by v2. Kept here to compare.',
     look: 'The arm comes round rather than over, leaning well out, while the body tilts away to his left. After the ball he spins round instead of folding.',
   },
   death: {
     style: DEATH_ACTION, name: 'Death bowler', flight: 600, still: 540, poses: usual([['Arm loop', 430]]),
     where: 'Super10 only, overs 8 and 10.',
     look: 'A short, choppy run. The ball arm swings out wide and up, both arms go high through a low hop, then the arm makes one full straight circle to the ball.',
+  },
+  spin3: {
+    style: SPIN_ACTION_V3, spin: true, name: 'Spinner, new action', flight: 930, still: LEG_SPIN.cocked,
+    poses: [['Walks in', 112], ['Ball by the ear', LEG_SPIN.cocked], ['Hop', LEG_SPIN.hop], ['Back foot', LEG_SPIN.back], ['Front arm up', LEG_SPIN.point], ['Front foot', LEG_SPIN.brace], ['Release', LEG_SPIN.release], ['Fold', LEG_SPIN.fold], ['Back leg up', LEG_SPIN.kick], ['Lands', LEG_SPIN.land], ['Walks off', LEG_SPIN.walk]],
+    where: 'Not in the overs yet. This is the preview.',
+    look: 'He walks in with the ball curled up beside his ear and the other hand held across his chest. A small hop, a deep crouch side-on, then a high straight arm. After the ball the back leg kicks up above his hips and the front arm flies up behind him.',
   },
   spin: {
     style: PACE_ACTION, spin: true, name: 'Spinner v1', flight: 930, still: at(PHASES.FRONT_FOOT), poses: usual(),
@@ -152,7 +159,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * .497; controls.minDistance = 2; controls.maxDistance = 26; controls.enablePan = false;
 controls.addEventListener('change', () => { dirty = true; });
 
-let id = 'sling2', versus = '', round = false, view = 'front', follow = true;
+let id = 'spin3', versus = '', round = false, view = 'front', follow = true;
 let ms = 0, speed = .5, playing = true, dirty = true, previous = performance.now(), hold = 0;
 const lastHips = new THREE.Vector3();
 function place(name: string) {

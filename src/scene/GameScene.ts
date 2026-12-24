@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type CoverVersion, type Hurt } from '../entities/Batter';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2 } from '../entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, LEFT_ARM_ACTION, PACE_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3 } from '../entities/Bowler';
 import { seamFlight } from '../entities/fastBowling';
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
 import { KEEPER_CHEER, KEEPER_SCALE, KEEPER_UP, STUMPING, stumpingAt } from '../game/stumping';
@@ -1700,11 +1700,11 @@ export class GameScene {
    * and the fast bowler's in everyone else's. Set beside `spinner`, every
    * ball, so an over can never inherit the last one's.
    */
-  /** The sling bowler's second action, asked for by `?slingv=2`: no over has it of its own yet. */
-  slingSecond = false;
+  /** The leg-spinner read off a clip, asked for by `?spinv=3`: no over has him of its own yet. */
+  spinThird = false;
   express(on: boolean, death = false, second = false) {
-    this.bowler.action(death ? DEATH_ACTION : on ? (this.slingSecond ? SLING_ACTION_V2 : EXPRESS_ACTION)
-      : this.spinning ? (second ? SPIN_ACTION_V2 : PACE_ACTION)
+    this.bowler.action(death ? DEATH_ACTION : on ? SLING_ACTION_V2
+      : this.spinning ? (this.spinThird ? SPIN_ACTION_V3 : second ? SPIN_ACTION_V2 : PACE_ACTION)
       : second ? LEFT_ARM_ACTION : SEAM_ACTION);
   }
   /**
@@ -1770,7 +1770,7 @@ export class GameScene {
   /** Which action is at the top of the mark, for the checks. */
   get bowlerAction() {
     const style = this.bowler.actionStyle;
-    return style === EXPRESS_ACTION ? 'express' : style === SLING_ACTION_V2 ? 'express2' : style === DEATH_ACTION ? 'death' : style === SPIN_ACTION_V2 ? 'spin2' : style === LEFT_ARM_ACTION ? 'pace2' : 'pace';
+    return style === SLING_ACTION_V2 ? 'express' : style === SPIN_ACTION_V3 ? 'spin3' : style === DEATH_ACTION ? 'death' : style === SPIN_ACTION_V2 ? 'spin2' : style === LEFT_ARM_ACTION ? 'pace2' : 'pace';
   }
   /**
    * And which side of the stumps he bowls it from: round the wicket in the

@@ -4,7 +4,7 @@ import { ease, span } from './rig';
 import { sample, studyPose, type Study, type Track } from './fastBowling';
 
 /**
- * The sling bowler's second action, read frame by frame from a slow-motion clip
+ * The sling bowler's action, read frame by frame from a slow-motion clip
  * filmed from the batter's end. A frame of the clip is 8ms of play (his steps
  * are 28 frames apart) and the ball leaves the fingers on frame 363, so frame f
  * is `(f - 258) * 8` on the match clock: from the last step of the run to the

@@ -2671,12 +2671,16 @@ bowler's second action (`?bowlv=2`, half his overs, `paceVersionOf`), in place
 of `PACE_ACTION_V2`, which only the viewer still shows.
 `scripts/fast-bowler-clearance.mjs over left` and `round left` sweep his meshes.
 
-The sling bowler has a second action too (`SLING_ACTION_V2`, `slingFast.ts`,
+The sling bowler's action is new too (`SLING_ACTION_V2`, `slingFast.ts`,
 `docs/sling-fast.md`), read off a clip on the same machinery: past side-on in
 the leap, a far lean away, the back leg kicked hip high. The clip's arm bends
 behind his head; the owner had it straightened, as that is an illegal ball:
-no bowler's arm bends between the shoulder and the release (`bowling-arm.test.ts`). `?slingv=2` bowls him in the sling bowler's overs; the owner
-has still to say how often he bowls. `fast-bowler-clearance.mjs over sling`.
+no bowler's arm bends between the shoulder and the release (`bowling-arm.test.ts`). It bowls all his overs; `EXPRESS_ACTION`,
+the old one, is only in the viewers. `fast-bowler-clearance.mjs over sling`.
+
+A leg-spinner read off a clip (`SPIN_ACTION_V3`, `legSpin.ts`,
+`docs/leg-spin.md`) is on `?spinv=3` only: the owner has still to say whose
+overs he takes. `fast-bowler-clearance.mjs over spin`.
 
 The bowlers', fielders' and keeper's trousers are cut as a body (`shaped` in
 `ConnectedTrousers`, its `shape`): each row between the belt and the thigh is

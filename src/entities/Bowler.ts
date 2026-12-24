@@ -5,6 +5,7 @@ import { ease, settle, span } from './rig';
 import { seamPose, SEAM } from './fastBowling';
 import { leftArmPose } from './leftArmFast';
 import { slingPose } from './slingFast';
+import { legSpinPose } from './legSpin';
 
 /**
  * A right-arm fast bowler, from the top of his mark to the end of his
@@ -334,10 +335,13 @@ export const SEAM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 export const LEFT_ARM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** The sling bowler's second action, read off a clip (`slingFast.ts`). */
 export const SLING_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .445 };
+/** The leg-spinner read off a clip (`legSpin.ts`). No over has him yet: `?spinv=3`. */
+export const SPIN_ACTION_V3: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** The actions drawn by their own tracks rather than by an `ActionStyle`'s numbers. */
 const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean }>([
   [SEAM_ACTION, { pose: seamPose, left: false }], [LEFT_ARM_ACTION, { pose: leftArmPose, left: true }],
   [SLING_ACTION_V2, { pose: slingPose, left: false }],
+  [SPIN_ACTION_V3, { pose: legSpinPose, left: false }],
 ]);
 
 /** Which of the fast bowler's two actions an over is bowled with: half each, off the innings' seed and the over. */
