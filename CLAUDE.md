@@ -2673,8 +2673,9 @@ of `PACE_ACTION_V2`, which only the viewer still shows.
 
 The sling bowler has a second action too (`SLING_ACTION_V2`, `slingFast.ts`,
 `docs/sling-fast.md`), read off a clip on the same machinery: past side-on in
-the leap, the arm bent behind his head and whipped out straight, the back leg
-kicked hip high. `?slingv=2` bowls him in the sling bowler's overs; the owner
+the leap, a far lean away, the back leg kicked hip high. The clip's arm bends
+behind his head; the owner had it straightened, as that is an illegal ball:
+no bowler's arm bends between the shoulder and the release (`bowling-arm.test.ts`). `?slingv=2` bowls him in the sling bowler's overs; the owner
 has still to say how often he bowls. `fast-bowler-clearance.mjs over sling`.
 
 The bowlers', fielders' and keeper's trousers are cut as a body (`shaped` in

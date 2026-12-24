@@ -15,7 +15,7 @@ import { sample, studyPose, type Study, type Track } from './fastBowling';
  * Across the pitch, +x is his left, away from the bowling arm.
  */
 export const SLING = {
-  swing: 296, bound: 376, turn: 520, back: 592, point: 616, brace: 732, cock: 784, release: 840, fold: 928, kick: 1032, land: 1204, stop: 1448,
+  swing: 296, bound: 376, turn: 520, back: 592, point: 616, brace: 732, level: 760, release: 840, fold: 928, kick: 1032, land: 1204, stop: 1448,
 } as const;
 
 const travel: Track = [
@@ -93,11 +93,18 @@ const elbows: Track = [
   [2010,1.2,-.85,.8, -1.25,-.86,.79],
 ];
 
+// The bowling arm from hanging behind him, up and over: angle from vertical, lateral
+// component. In the clip he bends it behind his head and whips it out. Here it is
+// straight all the way from below the shoulder: a bent one that straightens is a
+// throw, and the owner wants no such ball bowled. It still comes round, not over.
+const wheel: Track = [
+  [600,-2.88,-.25],[640,-2.70,-.22],[672,-2.38,-.16],[704,-1.94,-.12],[736,-1.46,-.13],[760,-1.08,-.18],[784,-.70,-.25],[800,-.45,-.30],
+  [816,-.20,-.34],[840,.18,-.36],[856,.62,-.31],[872,1.13,-.21],[888,1.64,-.08],[904,2.12,.06],[920,2.50,.17],[944,2.82,.24],[968,2.92,.26],
+];
+
 const study: Study = {
   travel, across, front, back, body, hands,
-  // The arm is bent as it is cocked behind his head and whips out straight, so
-  // it is his hand's own track throughout rather than a straight arm's circle.
-  wheel: [[0,0,0],[1,0,0]], delivery: () => 0,
+  wheel, delivery: ms => ease(span(ms,600,664)) * (1-ease(span(ms,912,968))),
   nod: ms => .04 - .1*ease(span(ms,540,640)) + .1*ease(span(ms,740,840)) + .16*ease(span(ms,860,960)) - .16*ease(span(ms,1200,1500)),
   elbows: ms => [0,3].map(k => new Vector3(...[1,2,3].map(i => sample(elbows,ms,k+i)) as [number,number,number])) as [Vector3,Vector3],
 };

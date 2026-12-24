@@ -8,8 +8,6 @@ import { GAME } from '../src/config/gameplay';
 const slinger = () => { const b = new Bowler(); b.action(SLING_ACTION_V2); return b; };
 const at = (b: Bowler, ms: number) => { b.animate(ms); return b.figure.inspect(); };
 const v = (p: readonly number[]) => new Vector3(p[0], p[1], p[2]);
-/** The bowling elbow, in degrees: 180 is a straight arm. */
-const elbow = (p: ReturnType<typeof at>) => v(p.shoulders[1]).sub(v(p.elbows[1])).angleTo(v(p.hands[1]).sub(v(p.elbows[1]))) * 180 / Math.PI;
 
 describe('The sling bowler\'s second action', () => {
   it('lets the ball go on the game\'s clock, off a straight arm', () => {
@@ -29,12 +27,6 @@ describe('The sling bowler\'s second action', () => {
     expect(p.shoulders[0][2]).toBeLessThan(p.shoulders[1][2] - .3);
     expect(p.shoulders[0][0]).toBeLessThan(p.shoulders[1][0]);
     expect(p.hands[0][1]).toBeGreaterThan(p.shoulders[0][1] + .55);
-  });
-
-  it('bends the arm behind his head and whips it out straight', () => {
-    const b = slinger();
-    expect(elbow(at(b, SLING.cock))).toBeLessThan(125);
-    expect(elbow(at(b, SLING.release))).toBeGreaterThan(165);
   });
 
   it('falls well away to his left, and kicks the back leg up hip high', () => {

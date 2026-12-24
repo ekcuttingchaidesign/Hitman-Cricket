@@ -10,13 +10,13 @@
 | 592 ms | 332 | Right foot plants across the crease |
 | 616 ms | 335 | Left arm straight up, his back showing |
 | 732 ms | 349 | Left boot braces |
-| 784 ms | 356 | Arm bent, the ball behind his head |
+| 760 ms | 353 | Arm level behind him, straight |
 | 840 ms | 363 | Release, the body fallen about forty degrees to his left |
 | 1,032 ms | 387 | Right boot kicked up hip high |
 | 1,204 ms | 408 | Right boot lands |
 | 1,448 ms | 439 | Pulls up in a wide crouch |
 
-The bowling arm is its hand's own track all the way, not a straight arm's circle, because it bends and whips. No over asks for him yet: `?slingv=2` puts him in the sling bowler's overs (`?express=1` brings those on from the first over of a Marathon).
+The clip's arm bends behind his head and whips out. The game's does not: from 664 ms, below the shoulder, to well after the ball it is a straight arm's circle, since a bent arm that straightens is a throw. No over asks for him yet: `?slingv=2` puts him in the sling bowler's overs (`?express=1` brings those on from the first over of a Marathon).
 
 ```sh
 npx vitest run --dir tests sling-fast

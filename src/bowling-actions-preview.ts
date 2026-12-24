@@ -50,10 +50,10 @@ const ACTIONS: Record<string, Action> = {
     look: 'The classical side-on quick. He leans into the run, leaps much higher with the front knee driven up, lands arched back, and runs off across the pitch.',
   },
   sling2: {
-    style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.cock,
-    poses: [['Run-in', 200], ['Ball low', SLING.swing], ['Leap', SLING.bound], ['Side-on', SLING.turn], ['Front arm up', SLING.point], ['Front foot', SLING.brace], ['Arm cocked', SLING.cock], ['Release', SLING.release], ['Fold', SLING.fold], ['Back leg up', SLING.kick], ['Lands', SLING.land], ['Pulls up', SLING.stop]],
+    style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.release,
+    poses: [['Run-in', 200], ['Ball low', SLING.swing], ['Leap', SLING.bound], ['Side-on', SLING.turn], ['Front arm up', SLING.point], ['Front foot', SLING.brace], ['Arm coming round', SLING.level], ['Release', SLING.release], ['Fold', SLING.fold], ['Back leg up', SLING.kick], ['Lands', SLING.land], ['Pulls up', SLING.stop]],
     where: 'Not in the overs yet. This is the preview.',
-    look: 'The ball hangs low and wide as he runs. He turns past side-on in the leap until his back shows, bends the arm behind his head and whips it round while the body falls far to his left. The back leg then kicks up hip high.',
+    look: 'The ball hangs low and wide as he runs. He turns past side-on in the leap until his back shows, slings a straight arm round while the body falls far to his left. The back leg then kicks up hip high.',
   },
   sling: {
     style: EXPRESS_ACTION, name: 'Sling bowler v1', flight: 500, still: at(.95), poses: usual(),
