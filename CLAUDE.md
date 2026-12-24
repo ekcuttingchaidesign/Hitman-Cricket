@@ -2666,11 +2666,21 @@ The left-arm fast bowler (`LEFT_ARM_ACTION`, `src/entities/leftArmFast.ts`,
 `docs/left-arm-fast.md`) is read from another slow-motion clip, frame `f` at
 `(f - 83) * 8` ms, written as a right-armer and mirrored at the end. Over the
 wicket he comes from the side a right-armer has round it (`Bowler.wide`), and
-the drawn ball goes straight from his hand to the same target. No over asks
-for him yet: `?bowlv=3` bowls him, and the owner has still to say how often.
+the drawn ball goes straight from his hand to the same target. He is the fast
+bowler's second action (`?bowlv=2`, half his overs, `paceVersionOf`), in place
+of `PACE_ACTION_V2`, which only the viewer still shows.
 `scripts/fast-bowler-clearance.mjs over left` and `round left` sweep his meshes.
 
-The fast bowler has a second action (`PACE_ACTION_V2` in `Bowler.ts`), bowled
+The bowlers', fielders' and keeper's trousers are cut as a body (`shaped` in
+`ConnectedTrousers`, its `shape`): each row between the belt and the thigh is
+the leg as it hangs, turned part of the way to where the thigh points, about
+the hip joint. The owner marked up the old cut: a ledge under the belt, a lump
+behind and a thigh pinched thin at its root, the tube wringing itself as it
+came up. `tests/trousers-shape.test.ts` holds it. The batter still wears the
+old cut, which his strokes and `lunge` were fitted in.
+
+The fast bowler's old second action (`PACE_ACTION_V2` in `Bowler.ts`), before the
+left-armer took its overs, was bowled
 in half his overs (`paceVersionOf` off the innings' seed and the over, so an
 over is one bowler's; never the spinner's, the sling bowler's or the death
 bowler's overs): the classical side-on quick, built without a reference clip.

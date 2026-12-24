@@ -27,9 +27,9 @@ const usual = (extra: Pose[] = [], fold = 1000): Pose[] => ([
 
 const ACTIONS: Record<string, Action> = {
   left: {
-    style: LEFT_ARM_ACTION, name: 'Left-arm fast bowler', flight: 575, still: LEFT.point,
+    style: LEFT_ARM_ACTION, name: 'Fast bowler v2, left-arm', flight: 575, still: LEFT.point,
     poses: [['Run-in', 200], ['Ball lifted', LEFT.carry], ['Leap', LEFT.bound], ['Front arm up', LEFT.point], ['Back foot', LEFT.back], ['Front foot', LEFT.brace], ['Release', LEFT.release], ['Fold', LEFT.fold], ['Follow-through', LEFT.trail], ['Run-off', LEFT.recover]],
-    where: 'Not in any mode yet. This is the preview.',
+    where: "Every mode, in about half the fast bowler's overs, in place of the old v2. One over is always one bowler.",
     look: 'The only left-armer. He lifts the ball beside his head while the other hand is still low, leaps tall with the front arm straight up, then falls well away to his right as the left arm comes over. After the ball he folds deep, with the right arm flung up behind him.',
   },
   astra: {
@@ -44,8 +44,8 @@ const ACTIONS: Record<string, Action> = {
     look: "The game's first action. He leaps, turns side-on, comes over the braced front leg, folds and runs on four strides down the pitch.",
   },
   pace2: {
-    style: PACE_ACTION_V2, name: 'Fast bowler v2', flight: 575, still: at(PHASES.BOUND) + 90, poses: usual(),
-    where: "Every mode, in the other half of the fast bowler's overs. One over is always one version.",
+    style: PACE_ACTION_V2, name: 'Old fast bowler v2', flight: 575, still: at(PHASES.BOUND) + 90, poses: usual(),
+    where: 'Replaced by the left-armer. Kept here to compare.',
     look: 'The classical side-on quick. He leans into the run, leaps much higher with the front knee driven up, lands arched back, and runs off across the pitch.',
   },
   sling: {

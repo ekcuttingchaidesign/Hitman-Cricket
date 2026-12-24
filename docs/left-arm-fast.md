@@ -16,7 +16,7 @@
 
 The tracks are written as a right-armer's and mirrored at the end. `Cricketer.paceBuild(on, leftArm)` puts the grip on the left hand, and `Bowler.action` moves the ball there. Round the wicket he keeps a wider lane, because his front arm swings down on the stumps' side.
 
-`?bowlv=3` bowls him in the overs of the ordinary fast bowler. No over asks for him otherwise.
+He is the fast bowler's second action, in half his overs by the innings' seed and the over (`paceVersionOf`). `?bowlv=2` bowls him in all of them.
 
 ```sh
 npx vitest run --dir tests left-arm fast-bowler

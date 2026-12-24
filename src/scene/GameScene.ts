@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type CoverVersion, type Hurt } from '../entities/Batter';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, SEAM_ACTION, SPIN_ACTION_V2 } from '../entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, SEAM_ACTION, SPIN_ACTION_V2 } from '../entities/Bowler';
 import { seamFlight } from '../entities/fastBowling';
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
 import { KEEPER_CHEER, KEEPER_SCALE, KEEPER_UP, STUMPING, stumpingAt } from '../game/stumping';
@@ -1700,10 +1700,10 @@ export class GameScene {
    * and the fast bowler's in everyone else's. Set beside `spinner`, every
    * ball, so an over can never inherit the last one's.
    */
-  express(on: boolean, death = false, second = false, left = false) {
+  express(on: boolean, death = false, second = false) {
     this.bowler.action(death ? DEATH_ACTION : on ? EXPRESS_ACTION
       : this.spinning ? (second ? SPIN_ACTION_V2 : PACE_ACTION)
-      : left ? LEFT_ARM_ACTION : second ? PACE_ACTION_V2 : SEAM_ACTION);
+      : second ? LEFT_ARM_ACTION : SEAM_ACTION);
   }
   /**
    * Super10's field: the six men drawn of its nine, put on their marks at the
@@ -1768,7 +1768,7 @@ export class GameScene {
   /** Which action is at the top of the mark, for the checks. */
   get bowlerAction() {
     const style = this.bowler.actionStyle;
-    return style === EXPRESS_ACTION ? 'express' : style === DEATH_ACTION ? 'death' : style === PACE_ACTION_V2 ? 'pace2' : style === SPIN_ACTION_V2 ? 'spin2' : style === LEFT_ARM_ACTION ? 'left' : 'pace';
+    return style === EXPRESS_ACTION ? 'express' : style === DEATH_ACTION ? 'death' : style === SPIN_ACTION_V2 ? 'spin2' : style === LEFT_ARM_ACTION ? 'pace2' : 'pace';
   }
   /**
    * And which side of the stumps he bowls it from: round the wicket in the

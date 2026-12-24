@@ -375,7 +375,7 @@ export class Cricketer {
       // The tubes and joint balls stay as the rig's controls, unseen; the
       // clothes are drawn over them.
       for (const limb of [...this.arms, ...this.legs]) for (const control of [limb.upper, limb.lower, limb.joint, limb.cap]) control.visible = false;
-      const jersey = new ConnectedJersey([shirt, skin], true), pants = new ConnectedTrousers(trousers);
+      const jersey = new ConnectedJersey([shirt, skin], true), pants = new ConnectedTrousers(trousers, true);
       pants.mesh.userData.role = 'trousers'; this.dressable.push(pants.mesh);
       this.garments = {
         jersey, trousers: pants,
@@ -645,8 +645,9 @@ export class Cricketer {
       leg.joint.position.copy(knee);
       leg.cap.position.copy(hipJoint);
       if (this.garments) {
-        this.limbStart.copy(hipJoint).lerp(hip, .5).addScaledVector(up, .065);
-        this.garments.legs[i].aim(this.limbStart, knee, foot, this.garments.trousers.reference(i, this.hips));
+        // The thigh turns about the hip joint, near enough, or its top rides up over the belt as it lifts.
+        this.limbStart.copy(hipJoint).lerp(hip, .32);
+        this.garments.legs[i].aim(this.limbStart, knee, foot, this.garments.trousers.reference(i, this.hips, this.limbStart, knee));
       }
       if (this.pads) {
         // The pad down the shin, its face out the front of it: away from the

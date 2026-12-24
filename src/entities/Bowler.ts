@@ -301,8 +301,8 @@ export const PACE_ACTION: ActionStyle = {
 };
 
 /**
- * The fast bowler's second action, bowled in half his overs (`paceVersionOf`):
- * the classical side-on quick, built without a reference clip. The same run,
+ * The fast bowler's old second action, which `LEFT_ARM_ACTION` took the overs of;
+ * kept to compare with, and bowled by nobody: the classical side-on quick, built without a reference clip. The same run,
  * clock, release point and moment as `PACE_ACTION`, so nothing about a ball
  * or its timing moves; what differs is the shape. He leans into the run and
  * pumps harder, bounds higher with the front knee driven up, lands side-on
@@ -329,7 +329,7 @@ export const PACE_ACTION_V2: ActionStyle = {
 /** The regular pace slot has its own motion. Spin still uses the original short approach. */
 export const SEAM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 
-/** The left-arm fast bowler, read off a clip: the first in the game to bowl with the other arm. Over the wicket he comes from the other side of the stumps. */
+/** The fast bowler's second action, in half his overs (`paceVersionOf`): a left-armer, read off a clip, the first in the game to bowl with the other arm. Over the wicket he comes from the other side of the stumps. */
 export const LEFT_ARM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** The actions drawn by their own tracks rather than by an `ActionStyle`'s numbers. */
 const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean }>([
