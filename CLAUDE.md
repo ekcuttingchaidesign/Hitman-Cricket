@@ -2352,7 +2352,20 @@ real swipe up and to the off, in the Blast and in Survival.
 
 ## The square cut
 
-The cut at pace (`CUT_STROKE`, `CUT_HIGH` and the `paceCut` branch in
+Version one is three strokes by the ball's height (`cutForm` in
+`src/entities/cut.ts`), asked of the swing as version three. Off a length and
+at the ribs (`backCutKeys`) it is off the back foot as it always was, with
+version two's bat and clock: its keys are version two's with the trunk set
+back. At a bouncer (`highCutKeys`, `HIGH_CUT_FROM.y`) it is the lofted cut,
+read off a clip from the bowler's end on the clip's own time: up with the ball
+on to his toes, met late with the hands at shoulder height, on over his head
+with the blade out square and its face to the bowler, and down in front of the
+lead shoulder. Both take a ball as close as `BACK_CUT_FROM.x`, so version two
+gives them the ones it has no room for. `?shortcut=1` bowls the bouncer as
+`?cut=1` does the length ball, and `--cut1` sweeps both.
+
+A yorker gets the first build of all, which is also what the swing plays when
+no version is asked: the cut at pace (`CUT_STROKE`, `CUT_HIGH` and the `paceCut` branch in
 `src/entities/Batter.ts`) keeps its crouch, its clock and its wrap over the
 front shoulder, and fixes three things. The face rides the handle (`riding`)
 and is turned to the bowler as the bat comes down, a little over the ball:
@@ -2380,8 +2393,8 @@ asks for only at a ball he will play it to); flung round flat with both arms
 out straight towards the bowler, and up with them still long, only the wrists
 laying it back over the front shoulder. Built first off the end-on clip alone,
 the arms stayed bent and the hands finished by his jaw: the side showed it.
-It needs room, so a ball inside `CUT_V2_FROM.x`, one below `CUT_V2_FROM.y` and the spinner's are cut as they always were, whatever is
-asked. `Batter.swing` is asked for it as version four (`cutSwing`), and
+It needs room, so a ball inside `CUT_V2_FROM.x` is version one's and one below `CUT_V2_FROM.y` the first build's, whatever is
+asked; the spinner's has its own. `Batter.swing` is asked for it as version four (`cutSwing`), and
 `Game.shoot` gives the cut its own version, not the cover drive's. `CUT_ODDS`
 plays it eight times in ten, and version one the other two (the owner's odds).
 `?cutv=2` asks for it and is not practice; `?cut=1` bowls a length ball outside

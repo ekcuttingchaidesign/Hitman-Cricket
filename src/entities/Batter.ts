@@ -17,7 +17,7 @@ import type { BodyPart, ShotType } from '../game/types';
 import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, suplaTime } from './supla';
 import { COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, coverTime, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
-import { CUT_V2_BALL, CUT_V2_CONTACT_MS, CUT_V2_FROM, CUT_V2_TOTAL_MS, cutKeys, cutMeeting, cutPose } from './cut';
+import { BACK_CUT_LINE, backCutKeys, backCutPose, CUT_V2_BALL, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS, cutForm, type CutForm, cutKeys, cutMeeting, cutPose, HIGH_CUT, HIGH_CUT_LINE, highCutKeys, highCutMeeting, highCutPose } from './cut';
 import { PULL_CLOCK, PULL_V3_CONTACT_MS, PULL_V3_TOTAL_MS, pullKeys, pullMeeting, pullPose } from './pull';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_LINE, REVERSE_TOTAL_MS, SCOOP_CONTACT_MS, SCOOP_LINE, SCOOP_TOTAL_MS, reverseKeys, reverseMeeting, reversePose, scoopClock, scoopKeys, scoopMeeting, scoopPose } from './scoops';
 import { SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_LINE, SLOG_V2_TOTAL_MS, slogKeys, slogMeeting, slogPose } from './slog';
@@ -723,6 +723,14 @@ const PULL_V3: StudyStroke = { contactMs: PULL_V3_CONTACT_MS, totalMs: PULL_V3_T
 const SQUARE_CUT_V2: StudyStroke = { contactMs: CUT_V2_CONTACT_MS, totalMs: CUT_V2_TOTAL_MS, line: CUT_V2_BALL.x, reach: [.11, .62],
   keys: (from, home, ball) => cutMeeting(cutKeys(GUARD, from, home), ball, flowing),
   pose: (keys, real, across) => cutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) };
+/** The square cut off pace (`cut.ts`): version two, and version one off a length and at a bouncer. */
+const SQUARE_CUTS: Record<CutForm, StudyStroke> = {
+  front: SQUARE_CUT_V2,
+  back: { ...SQUARE_CUT_V2, line: BACK_CUT_LINE, keys: (from, home, ball) => cutMeeting(backCutKeys(GUARD, from, home), ball, flowing),
+    pose: (keys, real, across) => backCutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
+  high: { contactMs: HIGH_CUT.impact, totalMs: HIGH_CUT.home, line: HIGH_CUT_LINE, reach: CUT_REACH, keys: (from, home, ball) => highCutMeeting(highCutKeys(GUARD, from, home), ball, flowing),
+    pose: (keys, real, across) => highCutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
+};
 /** The slog sweep's version two (`slog.ts`), at every line the spinner turns one to. */
 const SLOG_V2: StudyStroke = { contactMs: SLOG_V2_CONTACT_MS, totalMs: SLOG_V2_TOTAL_MS, line: SLOG_V2_LINE, reach: [-.42, .42],
   keys: (from, home, ball) => slogMeeting(slogKeys(GUARD, from, home), ball, flowing),
@@ -1853,8 +1861,8 @@ export const CUT_ODDS: Record<CutVersion, number> = { 1: .2, 2: .8 };
 export function cutVersionOf(seed: number, ball: number): CutVersion {
   return coverRoll(seed ^ 0x3b7d15f, ball) < CUT_ODDS[1] ? 1 : 2;
 }
-/** Version two as the swing is asked for it: four, as the pull's study is. */
-export const cutSwing = (version: CutVersion): CoverVersion => version === 2 ? 4 : 2;
+/** As the swing is asked for them: four for version two, as the pull's study is, and three for version one (`cutForm`). Two, the default, is the first build, which a yorker still gets. */
+export const cutSwing = (version: CutVersion): CoverVersion => version === 2 ? 4 : 3;
 /** The pull's three versions: one standing where he hit it (`PULL_V1`), two the hook's stroke with the turn (`PULL`), three Astra's study, the bat wrapped behind the helmet (`pull.ts`). */
 export type PullVersion = 1 | 2 | 3;
 /** How often each is played, the owner's figures. All score the same. */
@@ -4289,18 +4297,18 @@ export class Batter {
     this.spinPulling = !charging && !this.sweeping && shot === 'LEG' && spinPull;
     if (this.spinPulling) this.pulling = false;
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
+    const cut = this.shot === 'SQUARE_CUT' && !charging && !this.spinCutting ? cutForm(version, finalBallX, ballY) : null;
     this.study = !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
       : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching && !this.squaring ? COVER_DRIVES[version] ?? null
       : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP
-      : version === 4 && this.shot === 'SQUARE_CUT' && !this.spinCutting && finalBallX >= CUT_V2_FROM.x && ballY >= CUT_V2_FROM.y ? SQUARE_CUT_V2
+      : cut ? SQUARE_CUTS[cut]
       : version !== 4 ? null : this.sweeping && !this.levelled ? SLOG_V2 : this.pulling ? PULL_V3 : null;
     // The two cross-bat studies bend the arms and knees their own way, not the way the stroke they stand in for does.
     // Nor is it the on drive's six, whose swipe it may have come off: what clears that one's hands from his chin is not for this.
     if (this.study === SLOG_V2) this.sweeping = this.lofted = false;
     if (this.study === PULL_V3) this.pulling = false;
-    const cutV2 = this.study === SQUARE_CUT_V2;
-    if (cutV2) this.cutting = false;
+    if (cut) this.cutting = false;
     this.swingStart = now;
     this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
       : this.squaring ? SQUARE_DRIVE_CONTACT_MS
@@ -4310,7 +4318,7 @@ export class Batter {
     // side, the hook round behind it and the cut to the off. Every other stroke plays at its own height and
     // the ball passes over the bat, rather than the arms stretching to chase a
     // ball that stroke was never going to reach.
-    this.ballY = this.crossBat || this.cutting || cutV2 || this.backDefence || this.flickV3 ? ballY : this.punching ? Math.min(ballY, PUNCH_HIGHEST) : Math.min(ballY, .62);
+    this.ballY = this.crossBat || this.cutting || cut || this.backDefence || this.flickV3 ? ballY : this.punching ? Math.min(ballY, PUNCH_HIGHEST) : Math.min(ballY, .62);
   }
   /**
    * The bat from `from` to the guard, the face carried along with the handle

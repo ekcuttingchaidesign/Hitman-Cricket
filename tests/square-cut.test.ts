@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { Batter, CUT_ODDS, cutSwing, cutVersionOf, STROKE_CONTACT_MS, STROKE_DURATION_MS } from '../src/entities/Batter';
-import { CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from '../src/entities/cut';
+import { HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from '../src/entities/cut';
 import { BALL, BLADE } from '../src/entities/pull';
 import { GAME } from '../src/config/gameplay';
 
 const v = (p: readonly number[]) => new Vector3(p[0], p[1], p[2]);
 const played = (x: number, y: number, version: 1 | 2 | 3 | 4 = 4, spinCut = false) => {
   const batter = new Batter(); batter.prepare(1); batter.update(0);
-  batter.swing('SQUARE_CUT', 0, x, y, GAME.contactZ + (version === 4 && !spinCut ? CUT_V2_MEETS_AT : 0), false, false, false, false, version, spinCut);
+  batter.swing('SQUARE_CUT', 0, x, y, GAME.contactZ + (version >= 3 && !spinCut ? CUT_V2_MEETS_AT : 0), false, false, false, false, version, spinCut);
   return batter;
 };
 /** The heights a cut ball comes at: a length, the ribs and a bouncer; from off stump's edge to wide. */
@@ -17,14 +17,16 @@ const contactAt = (batter: Batter) => batter['contactTime'];
 
 describe('the square cut, version two', () => {
   it('is asked of the swing as version four, no longer than the first, and is bowled to nobody until its odds are given', () => {
-    expect([1, 2].map(n => cutSwing(n as 1 | 2))).toEqual([2, 4]);
+    expect([1, 2].map(n => cutSwing(n as 1 | 2))).toEqual([3, 4]);
     expect(CUT_V2_TOTAL_MS).toBe(STROKE_DURATION_MS); expect(CUT_ODDS).toEqual({ 1: .2, 2: .8 });
     let second = 0; for (let seed = 1; seed < 100; seed++) for (let ball = 0; ball < 60; ball++) if (cutVersionOf(seed * 7919, ball) === 2) second++;
     expect(Math.abs(second / 5940 - CUT_ODDS[2])).toBeLessThan(.03);
   });
   it('is for a ball with room off pace: a yorker, one on the stumps and the spinner\'s are cut as they always were', () => {
     expect(contactAt(played(.42, .54))).toBe(CUT_V2_CONTACT_MS);
-    for (const [x, y] of [[.42, .19], [.14, .54]]) expect(contactAt(played(x, y)), `${x} ${y}`).toBe(STROKE_CONTACT_MS);
+    for (const version of [3, 4] as const) expect(contactAt(played(.42, .19, version))).toBe(STROKE_CONTACT_MS);
+    // One too close to him for version two is version one's, and so is the stroke drawn.
+    for (const y of [.54, 1.13]) { const [asked, one] = [played(.14, y, 4), played(.14, y, 3)]; for (const t of [160, 320]) { asked.update(t); one.update(t); expect(asked.inspect().hands).toEqual(one.inspect().hands); } }
     expect(contactAt(played(.42, .54, 2))).toBe(STROKE_CONTACT_MS);
     expect(contactAt(played(.42, .54, 4, true))).toBe(contactAt(played(.42, .54, 2, true)));
   });
@@ -79,4 +81,56 @@ describe('the square cut, version two', () => {
       expect(last.frontFoot, spot).toEqual(guard.frontFoot);
     });
   }, 30_000);
+});
+
+describe('the square cut, version one', () => {
+  const spots = (ys: number[], check: (x: number, y: number, where: string) => void) => { for (const x of [.14, .24, .42, .62]) for (const y of ys) check(x, y, `x=${x} y=${y}`); };
+  it('is met late in the middle of a blade that looks back at the bowler, whatever the height', () => {
+    spots([.54, .81, 1.13], (x, y, where) => {
+      const batter = played(x, y, 3); batter.update(HIGH_CUT.impact); const p = batter.inspect();
+      expect(contactAt(batter), where).toBe(HIGH_CUT.impact); expect(HIGH_CUT.impact).toBe(CUT_V2_CONTACT_MS);
+      expect(batter.bat.worldToLocal(new Vector3(x, y, GAME.contactZ + CUT_V2_MEETS_AT)).distanceTo(new Vector3(0, -BLADE, BALL)), where).toBeLessThan(1e-3);
+      expect(p.batFace[2], where).toBeGreaterThan(.6); expect(p.hands[0][1], where).toBeGreaterThan(y);
+    });
+  });
+  it('off a length goes back on to the back foot, and swings as version two does', () => {
+    spots([.54, .81], (x, y, where) => {
+      const batter = played(x, y, 3), two = played(.42, y, 4); batter.update(0); const before = batter.inspect();
+      batter.update(CUT_V2.impact); const met = batter.inspect();
+      expect(met.backToe[2], where).toBeLessThan(before.backToe[2] - .12);
+      batter.update(CUT_V2.up); expect(v(batter.inspect().backToe).distanceTo(v(met.backToe)), where).toBeLessThan(.06);
+      for (const ms of [CUT_V2.level, CUT_V2.up, CUT_V2.finish]) { batter.update(ms); two.update(ms); const a = batter.inspect(), b = two.inspect();
+        const along = (p: typeof a) => v(p.bladeTip).sub(v(p.hands[0])).normalize(); expect(along(a).angleTo(along(b)), `${where} @${ms}`).toBeLessThan(.15); }
+    });
+  });
+  it('at a bouncer goes up with it on his toes, the hands over his head and the blade out square, and down in front of the lead shoulder', () => {
+    spots([1.13], (x, y, where) => {
+      const batter = played(x, y, 3); batter.update(85); const low = batter.inspect(); batter.update(HIGH_CUT.over); const top = batter.inspect();
+      expect(top.shoulders[0][1], where).toBeGreaterThan(low.shoulders[0][1] + .1);
+      expect(Math.min(...top.hands.map(h => h[1])), where).toBeGreaterThan(top.shoulders[0][1] + .3);
+      expect(top.bladeTip[0], where).toBeGreaterThan(top.hands[0][0] + .5); expect(top.batFace[2], where).toBeGreaterThan(.9);
+      batter.update(HIGH_CUT.finish); const end = batter.inspect();
+      expect(end.hands[0][1], where).toBeLessThan(top.hands[0][1] - .35); expect(end.bladeTip[1], where).toBeGreaterThan(end.hands[0][1] + .3); expect(end.bladeTip[2], where).toBeGreaterThan(end.shoulders[0][2]);
+    });
+  });
+  it('keeps both hands on the handle and every limb its own length, without a jump or a twist, and comes home to his guard', () => {
+    const still = played(.42, .54, 2); still.update(1500); const guard = still.inspect();
+    for (const x of [.14, .24, .42, .62]) for (const y of [.54, .81, 1.13]) { const spot = `x=${x} y=${y}`;
+      const batter = played(x, y, 3); let last = batter.inspect();
+      const bow = (p: typeof last, i: number) => { const along = v(p.wrists[i]).sub(v(p.shoulders[i])).normalize(), e = v(p.elbows[i]).sub(v(p.shoulders[i])); return e.addScaledVector(along, -e.dot(along)).normalize(); };
+      for (let t = 1; t <= CUT_V2_TOTAL_MS + 60; t++) {
+        batter.update(t); const p = batter.inspect(), where = `${spot} @${t}`;
+        for (const i of [0, 1]) {
+          expect(p.armLengths[i][1], where).toBeLessThan(.345); expect(p.legLengths[i][1], where).toBeLessThan(.445);
+          expect(p.cuffAim[i].socketError, where).toBeLessThan(1e-6); expect(p.cuffAim[i].flex, where).toBeLessThan(Math.PI / 2);
+          for (const part of ['wrists', 'elbows', 'knees'] as const) expect(v(p[part][i]).distanceTo(v(last[part][i])), `${part}${i} ${where}`).toBeLessThan(.016);
+          expect(bow(p, i).angleTo(bow(last, i)), `elbow${i} ${where}`).toBeLessThan(.06);
+        }
+        expect(p.bladeTip[1], where).toBeGreaterThan(.05);
+        last = p;
+      }
+      expect(v(last.bladeTip).distanceTo(v(guard.bladeTip)), spot).toBeLessThan(2e-3);
+      expect(last.frontFoot, spot).toEqual(guard.frontFoot);
+    }
+  }, 60_000);
 });

@@ -125,3 +125,119 @@ export function cutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flowin
     ] },
   }, age: t <= impact ? contact * t / impact : MathUtils.mapLinear(t, impact, home, contact, duration) };
 }
+
+/**
+ * Version one off a length and at the ribs: his own way of standing to it, back
+ * and across on to the back foot, crouched, the weight kept there; and version
+ * two's bat, on version two's clock. Drawn as version two's keys with the trunk
+ * set back over the back foot, so the two swings stay one.
+ */
+export const BACK_CUT_LINE = .58, BACK_CUT_FROM = { x: .10, y: .45 } as const;
+export function backCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
+  const moved = (p: Point, by: Point, much: number): Point => [p[0] + by[0] * much, p[1] + by[1] * much, p[2] + by[2] * much];
+  return cutKeys(GUARD, from, home).map(({ time, pose }) => {
+    const much = smooth(time, 0, 100) * (1 - smooth(time, 600, 800)), up = smooth(time, 200, 400);
+    return !much ? { time, pose } : { time, pose: { ...pose, hip: moved(pose.hip, [.06 - .06 * up, .02 + .07 * up, -.20], much), chest: moved(pose.chest, [-.03 - .05 * up, .02 + .07 * up, -.09 - .03 * up], much), grip: moved(pose.grip, [-.05, .02 + .07 * up, -.07 + .06 * up], much) } };
+  });
+}
+export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flowing,
+  across: number, contact: number, duration: number): { pose: Pose; age: number; fit: Fit } {
+  const drawn = cutPose(keys, t, GUARD, flowing, across, contact, duration), p = drawn.pose;
+  // Undo version two's settling on to the front knee: he stays over the back one.
+  const sink = .065 * (smooth(t, 370, 520) - smooth(t, 535, 640)), up = (q: Point): Point => [q[0], q[1] + sink, q[2]];
+  p.hip = up(p.hip); p.chest = up(p.chest); p.grip = up(p.grip);
+  // The back foot goes first, back and across and flat; the front one is drawn after it and rests on its toe.
+  const back = smooth(t, 0, 85) - smooth(t, 640, 800), front = smooth(t, 25, 115) - smooth(t, 600, 760);
+  const rest = smooth(t, 60, 130) - smooth(t, 610, 750), roll = smooth(t, 215, 400) - smooth(t, 600, 770);
+  p.backFootYaw = lerp(1.38, 1.12, roll); p.heel = .16 * roll;
+  const sole = .225 * Math.cos(2.4 * p.heel) - .07 * Math.sin(2.4 * p.heel);
+  p.backFoot = [-.13 + (.23 + across) * back + .225 * Math.sin(1.38) - sole * Math.sin(p.backFootYaw), .08 + .06 * Math.sin(Math.PI * back), -.25 - .19 * back + .225 * Math.cos(1.38) - sole * Math.cos(p.backFootYaw)];
+  p.toe = .12 * rest; p.frontFootYaw = lerp(GUARD.yaw * .77, .86, front);
+  const tread = .225 * Math.cos(2.4 * p.toe) - .07 * Math.sin(2.4 * p.toe) - .225;
+  p.frontFoot = [-.10 + (.17 + across) * front - tread * Math.sin(p.frontFootYaw), .08 + .06 * Math.sin(Math.PI * front), .27 - .09 * front - tread * Math.cos(p.frontFootYaw)];
+  return { ...drawn, fit: { ...drawn.fit, frontToeLift: 0, hipYaw: lerp(p.yaw, .95, .6 * back),
+    // The bottom arm's elbow out from his ribs, the trunk being further back from the ball.
+    elbows: { weight: drawn.fit.elbows!.weight, directions: [drawn.fit.elbows!.directions[0], mixed(drawn.fit.elbows!.directions[1] as Point, [1.1, -.8, -.5], smooth(t, 25, 70) - smooth(t, 165, 215))] } } };
+}
+
+/**
+ * Version one at a bouncer: the lofted cut, read frame by frame from a clip
+ * filmed from the bowler's end, live and slowed, on the clip's own time, which
+ * is the game's to ten milliseconds.
+ *
+ * He stands where he is, a little down with the bat up over the back shoulder,
+ * and goes up with the ball: the hands go out at shoulder height, the blade
+ * lying back behind them; it is met late, the toe a little under the hands,
+ * the legs straightening into it. The hands go on up over his head, up on his
+ * toes, the blade still out square and its face to the bowler all the way; and
+ * then come down in front of the lead shoulder, the blade up across him.
+ */
+export const HIGH_CUT = { top: 45, impact: 160, over: 320, finish: 580, hold: 650, home: 940 } as const;
+export const HIGH_CUT_LINE = .52, HIGH_CUT_FROM = { x: .10, y: .95 } as const;
+export function highCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
+  const keys: CrossKeys = [{ time: 0, pose: from }];
+  const key = (time: number, hip: Point, chest: Point, yaw: number, face: number, look: number, grip: Point, toe: Point, batFace: Point) => {
+    keys.push({ time, pose: { ...GUARD, hip, chest, yaw, face, look, grip, batUp: [-toe[0], -toe[1], -toe[2]], batFace } });
+  };
+  key(HIGH_CUT.top, [-.05, .87, -.06], [.08, 1.20, .02], 1.42, .16, .08, [.42, 1.15, .08], [.02, .95, -.30], [.97, .05, .2]);
+  key(85, [-.045, .872, -.04], [.075, 1.205, .03], 1.25, .22, .10, [.49, 1.20, .13], [-.10, .82, -.56], [.97, .15, .1]);
+  key(115, [-.04, .888, -.02], [.06, 1.23, .035], 1.05, .28, .10, [.51, 1.29, .20], [-.02, .38, -.925], [.99, .05, .0]);
+  key(140, [-.035, .905, -.01], [.045, 1.255, .035], .86, .32, .08, [.49, 1.35, .29], [.34, -.08, -.94], [.92, -.05, .34]);
+  key(HIGH_CUT.impact, [-.03, .92, 0], [.03, 1.275, .03], .69, .36, .05, [.43, 1.38, .37], [.78, -.33, -.53], [.54, .05, .84]);
+  key(182, [-.025, .933, .005], [.015, 1.29, .02], .53, .40, .02, [.37, 1.42, .45], [.96, -.27, -.05], [.05, .02, 1]);
+  key(210, [-.02, .945, .01], [0, 1.312, .015], .39, .44, -.02, [.30, 1.51, .52], [.94, -.26, .22], [-.22, .05, .97]);
+  key(245, [-.02, .968, .025], [-.015, 1.335, .01], .28, .48, -.05, [.22, 1.64, .53], [.93, -.29, .22], [-.2, .10, .97]);
+  key(285, [-.02, .982, .03], [-.025, 1.35, .005], .21, .52, -.07, [.15, 1.77, .48], [.93, -.32, .16], [-.12, .15, .98]);
+  key(HIGH_CUT.over, [-.02, .985, .03], [-.03, 1.353, .005], .18, .55, -.08, [.08, 1.84, .43], [.94, -.31, .10], [-.06, .14, .99]);
+  key(390, [-.02, .967, .02], [-.03, 1.335, .005], .16, .58, -.06, [0, 1.81, .42], [.97, -.22, .05], [-.03, .08, 1]);
+  key(450, [-.02, .925, -.01], [-.03, 1.288, .01], .15, .60, -.03, [-.09, 1.66, .45], [.99, .02, .10], [-.10, .02, 1]);
+  key(515, [-.025, .90, -.02], [-.03, 1.262, .015], .16, .60, 0, [-.16, 1.47, .47], [.91, .40, .12], [-.13, .0, .99]);
+  key(HIGH_CUT.finish, [-.03, .888, -.03], [-.03, 1.25, .02], .18, .60, 0, [-.19, 1.36, .46], [.77, .63, .08], [-.1, .0, .99]);
+  keys.push({ time: HIGH_CUT.hold, pose: keys[keys.length - 1].pose });
+  key(725, [-.035, .90, -.03], [-.01, 1.26, .025], .50, .42, 0, [.02, 1.23, .45], [.86, .50, -.05], [.08, -.02, 1]);
+  key(800, [-.04, .92, -.03], [.02, 1.27, .03], .90, .20, 0, [.20, 1.08, .37], [.70, .66, -.26], [.2, .18, .96]);
+  key(865, [-.045, .93, -.025], [.035, 1.272, .034], 1.15, .06, 0, [.32, .98, .24], [.42, .76, -.48], [.31, .5, .8]);
+  keys.push({ time: HIGH_CUT.home, pose: home });
+  return keys;
+}
+export const highCutMeeting = (keys: CrossKeys, ball: Vector3, flowing: Flowing) =>
+  crossMeeting(keys, ball, HIGH_CUT.impact, { 85: .15, 115: .5, 140: .85, [HIGH_CUT.impact]: 1, 182: .8, 210: .4, 245: .15 }, flowing);
+export function highCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flowing,
+  across: number, contact: number, duration: number): { pose: Pose; age: number; fit: Fit } {
+  const { top, impact, finish, hold, home } = HIGH_CUT;
+  const p = strokeAt(keys, t, finish, hold, flowing);
+  if (t < top) ridden(p, keys, true, smooth(t, 0, top));
+  else if (t > 800 && t < home) ridden(p, keys, false, 1 - smooth(t, 800, home));
+  const into = smooth(t, 0, top), step = smooth(t, 0, 80) - smooth(t, 690, 840), rise = smooth(t, 130, 270) - smooth(t, 385, 500);
+  // A small press forward, the pad to the bowler; up on both toes as he goes after it, and down again on to a bent back knee.
+  p.frontFootYaw = lerp(GUARD.yaw * .77, .30, step); p.toe = .20 * rise;
+  const tread = .225 * Math.cos(2.4 * p.toe) - .07 * Math.sin(2.4 * p.toe) - .225;
+  p.frontFoot = [-.10 + .04 * step - tread * Math.sin(p.frontFootYaw), .08 + .04 * Math.sin(Math.PI * step), .27 + .05 * step - tread * Math.cos(p.frontFootYaw)];
+  const pivot = smooth(t, 60, 230) - smooth(t, 680, 850);
+  p.heel = .24 * (smooth(t, 50, 170) - smooth(t, 680, 850)) + .06 * rise; p.backFootYaw = lerp(1.38, .72, pivot);
+  const sole = .225 * Math.cos(2.4 * p.heel) - .07 * Math.sin(2.4 * p.heel);
+  p.backFoot = [-.13 + .225 * Math.sin(1.38) - sole * Math.sin(p.backFootYaw), .08, -.25 + .225 * Math.cos(1.38) - sole * Math.cos(p.backFootYaw)];
+  p.stride = step;
+  if (across) {
+    // He leaves himself room, or goes to it, with both feet.
+    const over = across * (smooth(t, 0, 90) - smooth(t, 660, 860)), feet = across * step;
+    p.hip = across3(p.hip, over); p.chest = across3(p.chest, over); p.grip = across3(p.grip, over);
+    p.frontFoot = across3(p.frontFoot, feet); p.backFoot = across3(p.backFoot, feet);
+  }
+  const active = into - smooth(t, 800, 920), out = smooth(t, 50, 145), high = smooth(t, 185, 300) - smooth(t, 400, 520), wrap = smooth(t, 400, 540) - smooth(t, 660, 800);
+  return { pose: p, fit: {
+    weight: into - smooth(t, 800, home), wristRadius: .105, leadOpening: .16, hipYaw: lerp(p.yaw, .5, step * .5), headRoll: -.03, headLift: FULL_HEAD + .02,
+    elbows: { weight: active, directions: [
+      mixed(mixed(mixed([.1, -.9, .7], [-.5, -.45, .9], out), [-.9, -.35, .5], high), [-.9, -.7, .3], wrap),
+      mixed(mixed(mixed([.2, -.7, -.8], [1.1, -.8, -.5], out), [.8, -.6, .5], high), [1, -.7, .1], wrap),
+    ] },
+  }, age: t <= impact ? contact * t / impact : MathUtils.mapLinear(t, impact, home, contact, duration) };
+}
+
+/** Which way a cut off pace is played, by the version asked for (four is version two, three version one) and the ball where he meets it; none for a yorker, or one inside version two's room, which are cut the first way of all. */
+export type CutForm = 'front' | 'back' | 'high';
+export function cutForm(asked: number, x: number, y: number): CutForm | null {
+  if (asked === 4 && x >= CUT_V2_FROM.x && y >= CUT_V2_FROM.y) return 'front';
+  if (asked !== 3 && asked !== 4 || x < BACK_CUT_FROM.x || y < BACK_CUT_FROM.y) return null;
+  return y >= HIGH_CUT_FROM.y ? 'high' : 'back';
+}

@@ -14,7 +14,7 @@
  * `scripts/cover-drive-artifact.mjs` bundles it into one HTML file.
  */
 import * as THREE from 'three';
-import { CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from './entities/cut';
+import { HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from './entities/cut';
 import { PULL_CLOCK, PULL_STUDY, PULL_V3_CONTACT_MS, PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } from './entities/pull';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_MEETS_AT, REVERSE_STUDY, REVERSE_TOTAL_MS, SCOOP_CLOCK, SCOOP_CONTACT_MS, SCOOP_MEETS_AT, SCOOP_STUDY, SCOOP_TOTAL_MS } from './entities/scoops';
 import { SLOG_STUDY, SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } from './entities/slog';
@@ -222,20 +222,20 @@ const STROKES: Record<string, Stroke> = {
     note: 'The pull, off the swipe to leg or A at a bouncer on the stumps or the body, from a net session filmed from the bowler\'s end, square on the off side and close on the arms. Back and across with the bat taken high, square to the bowler, and the ball met at 200 ms 35 cm out in front of him with both arms long and the bat level, its flat face to the bowler. The arms swing it round flat, out in front at 255 and out to leg at 315, and only then fold: the bat wraps behind his head with the hands over the front shoulder, the curved back of the blade against it, and he turns on round on his feet until his back is to the bowler, held, then home. It is the hook\'s stroke, met in front of the body rather than outside off. Played four times in ten.',
   },
   cut: {
-    label: 'Square cut v1', shot: 'SQUARE_CUT', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: .54, z: GAME.contactZ },
-    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 5.2,
-    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Back', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Finish', 410], ['Home', 600]],
+    label: 'Square cut v1', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 3, ball: { x: LINE_X.OUTSIDE_OFF, y: .54, z: GAME.contactZ + CUT_V2_MEETS_AT },
+    contact: CUT_V2_CONTACT_MS, end: CUT_V2_TOTAL_MS, bounceZ: 5.2,
+    phases: [['Stance', -LEAD_MS], ['Back, bat up', CUT_V2.top], ['Bat laid back', 122], ['Late contact', CUT_V2_CONTACT_MS], ['Flung round', 203], ['Arms long', CUT_V2.level], ['Up', CUT_V2.up], ['Over the shoulder', CUT_V2.finish], ['Home', 720]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.SQUARE_CUT), climb: 0 },
-    facts: ['length, wide of off', `${STROKE_DURATION_MS} ms`],
-    note: 'Version one, off a length, played twice in ten, and always at a yorker or a ball too close to him for version two: the square cut off the swipe to off or D. Back and across onto the back foot, down in a crouch, leaning away from the ball, the bat brought down and across it with the arms out straight and the flat face to the bowler, sent square through point; then up in front of his face and wrapped over the front shoulder, the curved back of the blade against it.',
+    facts: ['length, wide of off', `${CUT_V2_TOTAL_MS} ms`],
+    note: 'Version one, played twice in ten at a ball off a length or at the ribs, and always at one too close to him for version two: off the back foot. He goes back and across and stays down over the back leg, the front foot drawn after it on its toe, as he always has; the bat now takes version two\'s path. It lies back behind the hands as they go out, the ball is met late beside him, both arms fling it round flat towards the bowler and go up with it still long, and only the wrists lay it back over the front shoulder.',
   },
   cutHigh: {
-    label: 'Square cut v1, standing tall', shot: 'SQUARE_CUT', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.13, z: GAME.contactZ },
-    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: STYLES.SHORT.bounce!,
-    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Back', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Finish', 410], ['Home', 600]],
-    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.SQUARE_CUT), climb: 0 },
-    facts: ['bouncer, wide of off', `${STROKE_DURATION_MS} ms`],
-    note: 'Version one again, at a ball up at the ribs or the chest: the same stroke off the back foot, but he stands up out of the crouch and cuts it from higher, then wraps the bat over the front shoulder as before. The game picks it by the height of the ball, never by chance.',
+    label: 'Square cut v1, short ball', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 3, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.13, z: GAME.contactZ + CUT_V2_MEETS_AT },
+    contact: HIGH_CUT.impact, end: HIGH_CUT.home, bounceZ: STYLES.SHORT.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Bat up', HIGH_CUT.top], ['Hands go out', 115], ['Late contact', HIGH_CUT.impact], ['Rising', 220], ['Over his head', HIGH_CUT.over], ['Coming down', 480], ['Across the shoulder', HIGH_CUT.finish], ['Home', 780]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.SQUARE_CUT), climb: .012 },
+    facts: ['bouncer, wide of off', `${HIGH_CUT.home} ms`],
+    note: 'Version one at a bouncer, new: the lofted cut, read frame by frame from a clip filmed from the bowler\'s end. He stands where he is, a little down with the bat up over the back shoulder, and goes up with the ball: the hands go out at shoulder height with the blade behind them, the ball is met late, and the legs straighten into it. The hands go on up over his head as he comes up on his toes, the blade still out square, and then down in front of the lead shoulder with the blade up across him.',
   },
   cut2: {
     label: 'Square cut v2', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 4, ball: { x: LINE_X.OUTSIDE_OFF, y: .81, z: GAME.contactZ + CUT_V2_MEETS_AT },

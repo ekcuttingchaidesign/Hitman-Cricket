@@ -56,7 +56,7 @@ import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
 import { type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
-import { CUT_V2_FROM, CUT_V2_MEETS_AT } from './entities/cut';
+import { CUT_V2_MEETS_AT, cutForm } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
 import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from './entities/scoops';
@@ -882,16 +882,16 @@ export class Game {
    * slog sweep, every ball the off spinner's pitched up on middle stump with
    * the meter always full. `?scoop=1` and `?revscoop=1`: the two scoops, off a
    * full ball on middle stump and one outside off, the meter always full too.
-   * `?cut=1`: the length ball outside off, and the cut at it.
+   * `?cut=1`: the length ball outside off, and the cut at it; `?shortcut=1`: a bouncer there.
    * For looking at them. Practice.
    */
   private get pullDrill() { return this.crossAsked === 'pull' && !this.challenge.playing; }
-  private get cutDrill() { return this.crossAsked === 'cut' && !this.challenge.playing; }
+  private get cutDrill() { return (this.crossAsked === 'cut' || this.crossAsked === 'shortcut') && !this.challenge.playing; }
   private get slogDrill() { return this.crossAsked === 'slog' && !this.challenge.playing; }
   private get scoopDrill(): 'SCOOP' | 'REVERSE_SCOOP' | null {
     return this.challenge.playing ? null : this.crossAsked === 'scoop' ? 'SCOOP' : this.crossAsked === 'revscoop' ? 'REVERSE_SCOOP' : null;
   }
-  private readonly crossAsked = (['pull', 'slog', 'scoop', 'revscoop', 'cut'] as const).find(name => new URLSearchParams(location.search).get(name) === '1');
+  private readonly crossAsked = (['pull', 'slog', 'scoop', 'revscoop', 'cut', 'shortcut'] as const).find(name => new URLSearchParams(location.search).get(name) === '1');
   /** `?bowlv=1` or `2`: always that one of the fast bowler's two actions, for looking at one: 2 is the left-armer. Only the picture, so not practice. */
   private readonly paceAsked = Number(new URLSearchParams(location.search).get('bowlv'));
   /** `?spinv=1` or `2`: always that one of the spinner's two actions. Only the picture, so not practice. */
@@ -3510,7 +3510,7 @@ export class Game {
     // `?supla=1` and `?pickup=1`: the flick's for six.
     else if (this.sixDrill) this.generator.drill(this.pickupSpin ? 'LEG_SPIN' : 'NORMAL', this.pickupSpin ? 'OUTSIDE_LEG' : 'LEG');
     else if (this.pullDrill) this.generator.drill('SHORT', 'MIDDLE');
-    else if (this.cutDrill) this.generator.drill('NORMAL', 'OUTSIDE_OFF');
+    else if (this.cutDrill) this.generator.drill(this.crossAsked === 'shortcut' ? 'SHORT' : 'NORMAL', 'OUTSIDE_OFF');
     else if (this.slogDrill) this.generator.drill('OFF_SPIN', 'MIDDLE');
     else if (this.scoopDrill) this.generator.drill('NORMAL', this.scoopDrill === 'SCOOP' ? 'MIDDLE' : 'OUTSIDE_OFF');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
@@ -4408,10 +4408,10 @@ export class Game {
     // The helicopter's version is its own, off a roll of its own: see `HelicopterVersion`.
     const heliVersion = this.heliAsked === 1 || this.heliAsked === 2 ? this.heliAsked : helicopterVersionOf(coverRoll(this.seed ^ 0x6a17c35, this.score.balls));
     const swung = helicopter ? heliVersion : cutting ? ((this.spinCutAsked === 1 || this.spinCutAsked === 2 ? this.spinCutAsked : spinCutVersionOf(this.seed, this.score.balls)) === 2 ? 1 : 2) : six || version;
-    // The cut off pace's second version too, at a ball with the room for it where he meets it; any other he cuts the old way (`cut.ts`).
-    if (shotType === 'SQUARE_CUT' && !cutting && !charging && version === 4) {
+    // The cut off pace is met late, beside him, whichever way he plays it; a yorker he cuts the old way (`cut.ts`).
+    if (shotType === 'SQUARE_CUT' && !cutting && !charging) {
       const meets = 1 - CUT_V2_MEETS_AT / (GAME.releaseZ - GAME.contactZ), ball = ballPosition(this.delivery!, meets);
-      if (ball.x >= CUT_V2_FROM.x && ball.y >= CUT_V2_FROM.y) this.meetsAt = meets;
+      if (cutForm(version, ball.x, ball.y)) this.meetsAt = meets;
     }
     // Version two lets the ball come and meets it late, beside him.
     if (cutting && swung === 1) this.meetsAt = 1 - SPIN_CUT_V2_MEETS_AT / (GAME.releaseZ - GAME.contactZ);
