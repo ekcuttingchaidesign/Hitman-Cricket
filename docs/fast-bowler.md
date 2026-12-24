@@ -30,6 +30,6 @@ The single front view shows the closing run and delivery in slow motion. Depth a
 
 ## Game integration
 
-`src/entities/fastBowling.ts` samples the two boots in pitch coordinates. The pelvis height is limited by both leg lengths. The trunk turns independently of the feet. The right arm follows a continuous arc through release. `Cricketer.paceBuild` adjusts the hand and shoe proportions (the study's smaller head is not used) and preserves kit colours. The seamer uses rounded bends from `BendingLimb.ts` and a separate wrist orientation to prevent a flip at the hip.
+`src/entities/fastBowling.ts` samples the two boots in pitch coordinates. The pelvis height is limited by both leg lengths. The trunk turns independently of the feet. Before the bound he runs on one line: the study's side-to-side lean is taken out and its hip and shoulder turn cut to about a third, because it read as a wobble from the batter's end. The right arm follows a continuous arc through release. `Cricketer.paceBuild` adjusts the hand and shoe proportions (the study's smaller head is not used) and preserves kit colours. The seamer uses rounded bends from `BendingLimb.ts` and a separate wrist orientation to prevent a flip at the hip.
 
 `Bowler.releaseOrigin()` measures the ball centre in the hand. `seamFlight` blends the drawn ball into its ordinary path before the bounce. Round-the-wicket deliveries keep the game's lateral path from the wider lane. Input, scoring, delivery speed and wicket decisions retain their existing clocks and trajectory.

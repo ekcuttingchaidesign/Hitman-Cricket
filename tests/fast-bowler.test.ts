@@ -38,6 +38,17 @@ describe('Regular pace', () => {
     expect(trail.feet[0][1]).toBeGreaterThan(.45);
   });
 
+  it('runs in on one line, without swaying from side to side', () => {
+    const b=fast(), head=new Vector3(), xs:number[]=[], hips:number[]=[];
+    for(let t=0;t<=430;t+=5){
+      b.animate(t);b.root.updateMatrixWorld(true);
+      xs.push(b.figure['head'].getWorldPosition(head).x);
+      hips.push(b.figure['posed'].yaw-Math.PI);
+    }
+    expect(Math.max(...xs)-Math.min(...xs)).toBeLessThan(.015);
+    expect(Math.max(...hips.map(Math.abs))).toBeLessThan(.1);
+  });
+
   it('keeps both delivery plants fixed in world space and the front boot behind the line', () => {
     const b=fast();
     for (const [i,start,end] of [[1,SEAM.back,654],[0,SEAM.brace,916],[1,SEAM.land,1150]]) {
