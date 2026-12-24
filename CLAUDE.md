@@ -1675,7 +1675,7 @@ spinner's ball it is hit for four off), `?pull=1` (every ball the bouncer on
 middle stump) and `?slog=1` (every ball the slog sweep's, the meter full), any
 fair swipe perfect,
 `?coverv=1`, `2`, `3` or `4` (always that version of the cover strokes),
-`?flickv=1` or `2` (always that version of the flick), or the
+`?flickv=1`, `2` or `4` (always that version of the flick), or the
 preview builds' `VITE_SPIN_ONLY` and `VITE_CHARGE_ONLY` — is practice
 (`src/game/practice.ts`). The card says so in place of an offer, the career
 does not count it, and the browser's own best does not move; in a Rival Match
@@ -2111,6 +2111,21 @@ two')`; `tests/flick.test.ts` holds the scoring; `scripts/flick-check.mjs`
 plays it in a browser on `?flickv=2`, in the Blast and in Survival; and
 `cover-drive.html` has every version (`?stroke=flick2` opens on it).
 
+## The flick, version four
+
+`src/entities/wristFlick.ts`, a study stroke (`StudyStroke`) at the same full
+ball: read frame by frame from a slowed coaching clip in three angles. A short
+stride, the front leg nearly straight and his chest on over it; met well out in
+front of the pad (`WRIST_MEETS_AT`), the blade nearly upright; then the bottom
+hand rolls over the top one, the face goes round to leg after the ball, and the
+bat swings up off the hands, out in front, to lie across him at chin height
+with its face to the bowler. The hands stay below his chin and well out ahead
+of the grille all the way: any nearer and the handle goes into the helmet. It
+is not in the odds yet: only `?flickv=4` plays it, scored as version two
+(`flicked`); with `?supla=1` too, every ball is one for it. `tests/wrist-flick.test.ts` holds its shape, `flick4` in the
+batter tests' `PLAYS` the shared checks, `--flick4` in
+`scripts/straight-drive-clearance.mjs` the mesh sweep.
+
 ## The flick, version three: off the back foot
 
 A ball short of a length, one that reaches him above `DEFENCE_BACK_HEIGHT`
@@ -2455,25 +2470,29 @@ off every time with any fair cut at it perfect, which is.
 
 ## The cut off the spinner
 
-The cut has a second build for a spinner's ball (`spinCut` in
+The cut has a build of its own for a spinner's ball (`spinCut` in
 `ShotResolver.ts`, `spun` on the delivery: off-spin, leg-spin and the arm
 ball), off the same swipe and the same D key. An off-spinner pitched outside
 off turns in at him and a leg-spinner pitched on leg turns away, and neither
-leaves the width the cut wants, so he makes it: back and away towards leg
-(`SPIN_CUT_ROOM`, the step taken off the ball's line), the front foot drawn
-back with him and the stance opened wide, the weight on the back foot and the
-bat high (`SPIN_CUT_LOAD_MS`). Built from a clip filmed from in front. He meets
-it on the back foot out in front of off stump at `SPIN_CUT_CONTACT_MS`, the
-arms out straight and the face over the ball; the hands go through level
-towards point, then up with the blade upright before his face, and stop at the
-peak of the helmet, the elbows down either side of his face, while the bat
-tips out past his leg-side ear and lands across the opposite shoulder
-(`SPIN_CUT_CLOCK`). Neither the hands nor the bat go over his head: built
-first that way, it read as forced. The face rides the handle (`riding`) and
-turns only as the forearms bring it down over the ball and as the bat goes
-onto the shoulder. Held there as the hook is (`SPIN_CUT_HOLD_MS`, the way home
-slowed with it), it comes off the way it went on and down into his guard; the
-way back over the top of his head went through the helmet.
+leaves the width the cut wants, so he makes it.
+
+Both versions (`src/entities/spinCut.ts`, half each, `spinCutVersionOf`) have
+the pace cut's bat, drawn from `backCutKeys` so the swings stay one: the blade
+lying back behind the hands, the ball met late beside him, the wrists flinging
+it round flat with both arms going out after it. The owner asked for that swing
+on them; the ones they had before came down from high on the ball. How he
+stands is each one's own. Version one makes room: the back foot back to his
+stumps, the front one out wide to leg, and the bat ends over the front
+shoulder. Version two, from a coaching clip, presses forward and then goes deep
+in the crease, the front foot left out in front, low on the back leg, and comes
+up to a high finish, the hands over the front shoulder and the blade up and
+back above it, clear of the helmet. Held out at full stretch past point, as it
+was first built, the owner called it totally wrong: not to be built again.
+Whatever the line, all of him goes across to where it leaves the ball
+`SPIN_CUT_LINE` out on his off side. Version two is asked of the swing as
+version 1 (2, every stroke's default, is the first). They are scored the same,
+so `?spincutv=1` or `2` is not practice.
+
 Which lines suit it is `SPIN_CUT.fit` in `gameplay.ts`, read through `fitOf`
 in both resolvers in place of the cut's own column, which wants width: off and
 middle as well as outside off, leg less. Outside leg — the off break pitched
@@ -2487,37 +2506,11 @@ leg side and bowls nobody. Never a boundary, and out only when misread and
 mistimed: edged every time, it was too harsh, and cut for six it made the cut
 one swipe for every ball the spinner bowls, the turn never read. `?spin=1` gives the spinner
 every over; `?spincut=1` (`spinCutsEvery`) gives him every ball in any mode,
-all of his on every line, the outside-leg ball included, and is practice. It is `spinCut` in the batter tests' `PLAYS`, and
-`cover-drive.html` has it beside the drives and the hook.
+all of his on every line, the outside-leg ball included, and is practice.
 
-## The cut off the spinner, version two
-
-The cut off the spinner comes in two versions, half each (`spinCutVersionOf`
-off the innings' seed and the ball, mixed apart from the other strokes'
-rolls), scored the same, so `?spincutv=1` or `2` asks for one and is not
-practice. Version one is the wrap onto the front shoulder, above. Version two
-(`SPIN_CUT_V2`, `SPIN_CUT_V2_CLOCK`, `spinCutV2` in `Batter.ts`) is built
-from a coaching clip the owner sent, side on from the off side
-(https://youtube.com/shorts/9rsfyC4m3ps): a small press forward with the
-front foot, then the back foot a long way back, deep in the crease, the
-front foot left out in front, so the feet are wide along the pitch where
-version one steps the front foot away to leg; down low on the back leg with
-the bat high; the ball let come and met late, beside him
-(`SPIN_CUT_V2_MEETS_AT` behind version one's contact, `meetsAt` in
-`src/Game.ts`), the arms long, the bat sloping down to it and the trunk leant
-out over it, steered square; then up out of the crouch as the chest comes
-round, to a high finish, the hands above the front shoulder and the blade
-back and up over it, clear of the helmet rather than wrapped down onto the
-shoulder. Held (`SPIN_CUT_HOLD_MS`, the clock slowed from its own finish),
-then upright in front of him and down into the guard. The first build of it,
-made without a reference and held out at full stretch past point, the owner
-called totally wrong: not to be built again. The swing asks for it as
-version 1 (2, every stroke's default, is the first build), so nothing that
-swung a cut at a spinner before plays it by accident. It is `spinCut2` in
-the batter tests' `PLAYS` and all their shared checks (the front leg
-over-stretched with the front foot further out, which they caught),
-`SPIN_CUT_V2` in `rig-sheet.html`, and `cover-drive.html` has it
-(`?stroke=spincut2`).
+They are `spinCut` and `spinCut2` in the batter tests' `PLAYS`, `spincut` and
+`spincut2` in `cover-drive.html`, and `--spincut1` and `--spincut2` in the mesh
+sweep (`scripts/straight-drive-clearance.mjs`).
 
 ## The pull off the spinner
 

@@ -55,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { LOFT_SQUARE_MEETS_AT } from './entities/loftedSquare';
 import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT, cutForm, shortCut } from './entities/cut';
@@ -65,6 +65,8 @@ import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from './entities/scoops';
 import { COUNTED, countStroke, freshTally, strokeMarks } from './game/stroke-tally';
 import { SUPLA_MEETS_AT } from './entities/supla';
 import { PICKUP_MEETS_AT } from './entities/pickup';
+import { WRIST_MEETS_AT } from './entities/wristFlick';
+import { SPIN_CUT_MEETS_AT, SPIN_CUT_V2_MEETS_AT } from './entities/spinCut';
 import { helicopterBall, advanceShot, steppedOut, gradeOf, gradeTiming, hookable, loftedDrive, pickupFour, squareSix, suplaShot, fitOf, playedAs, punch, spinCut, spinPull, scoopLine, scoopShot, scoopable, slogSweep, sweeps, chargeable, sweepable, squareDrivable, resolveShot, alwaysHowOut } from './game/ShotResolver';
 import { TUTORIAL, tutorialDelivery, tutorialOutcome } from './game/Tutorial';
 import type { Delivery, Ending, GamePhase, ShotAttempt, ShotOutcome, ShotType, TimingGrade } from './game/types';
@@ -924,7 +926,7 @@ export class Game {
   private drawnDeath(d: Delivery) { return !!d.death || this.deathAsked && !d.express && !spun(d); }
   /** `?spincutv=1` or `2`: always that version of the cut off the spinner, for looking at one. Scored the same, so not practice. */
   private readonly spinCutAsked = Number(new URLSearchParams(location.search).get('spincutv'));
-  /** `?flickv=1` or `2`: always that version of the flick, for looking at one. Practice, since version two is scored its own way. */
+  /** `?flickv=1`, `2` or `4`: always that version of the flick, for looking at one. Practice, since the wristy ones are scored their own way; four (`wristFlick.ts`) is only played when asked for. */
   private readonly flickAsked = Number(new URLSearchParams(location.search).get('flickv'));
   /**
    * Which version of the flick this ball is flicked with. A ball short of a
@@ -938,8 +940,9 @@ export class Game {
    */
   private flickVersion(ballY: number): FlickVersion {
     if (flickBackFoot(ballY)) return 3;
-    if (this.sixDrill) return 1;
-    return this.flickAsked === 1 || this.flickAsked === 2 ? this.flickAsked : flickVersionOf(this.seed, this.score.balls);
+    // With `?supla=1` for the ball, version four is had every time.
+    if (this.sixDrill) return this.flickAsked === 4 ? 4 : 1;
+    return this.flickAsked === 1 || this.flickAsked === 2 || this.flickAsked === 4 ? this.flickAsked : flickVersionOf(this.seed, this.score.balls);
   }
   private nets: { bowler: NetsBowler; round: boolean } = { bowler: 'PACE', round: true };
   /** Hand the nets' choice to the bowling and show it on the keys. */
@@ -4404,7 +4407,7 @@ export class Game {
       ? ballPosition(this.delivery!, 1).y > DEFENCE_BACK_HEIGHT ? DEFENCE_BACK_MEETS_AT : DEFENCE_FRONT_MEETS_AT : 0;
     // Version two of the straight drive along the ground meets it beside the front pad too (`STRAIGHT_V2_MEETS_AT`), judged the same.
     const ahead = helicopter ? HELICOPTER_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven ? COVER_DRIVE_MEETS_AT[version] : shotType === 'COVER_LONG_OFF' && !charging && !punching ? SQUARE_MEETS_AT : shotType === 'LONG_ON' && !charging ? ON_DRIVE_MEETS_AT
-      : shotType === 'HOOK' ? HOOK_MEETS_AT : shotType === 'SCOOP' ? SCOOP_MEETS_AT : shotType === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : pulled ? PULL_MEETS_AT : pulledV3 ? PULL_V3_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? (version === 4 ? SLOG_V2_MEETS_AT : SLOG_MEETS_AT) : punching ? PUNCH_MEETS_AT : blocked;
+      : shotType === 'HOOK' ? HOOK_MEETS_AT : shotType === 'SCOOP' ? SCOOP_MEETS_AT : shotType === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : pulled ? PULL_MEETS_AT : pulledV3 ? PULL_V3_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : flicking && version === 4 ? WRIST_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? (version === 4 ? SLOG_V2_MEETS_AT : SLOG_MEETS_AT) : punching ? PUNCH_MEETS_AT : blocked;
     this.meetsAt = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
     // Every version but the first keeps it down: four, never six (`grounded`).
     if ((driven && version >= 2) || punching) this.attempt = { ...this.attempt, grounded: true };
@@ -4422,9 +4425,9 @@ export class Game {
       && this.squareSixVersion() === 2;
     if (squareLofted) this.meetsAt = 1 - LOFT_SQUARE_MEETS_AT / (GAME.releaseZ - GAME.contactZ);
     this.flickPlayed = flicking;
-    // At the spinner the cut is played making room for it: see `SPIN_CUT`.
+    // At the spinner the cut is played making room for it: see `spinCut.ts`.
     const cutting = !charging && spinCut(this.delivery!, this.attempt);
-    // Its second version is asked of the swing as version 1 (2, the default, is the first build): see `SPIN_CUT_V2`.
+    // Its second version is asked of the swing as version 1 (2, the default, is the first).
     // The helicopter's version is its own, off a roll of its own: see `HelicopterVersion`.
     const heliVersion = this.heliAsked === 1 || this.heliAsked === 2 ? this.heliAsked : helicopterVersionOf(coverRoll(this.seed ^ 0x6a17c35, this.score.balls));
     const swung = helicopter ? heliVersion : cutting ? ((this.spinCutAsked === 1 || this.spinCutAsked === 2 ? this.spinCutAsked : spinCutVersionOf(this.seed, this.score.balls)) === 2 ? 1 : 2) : six || version;
@@ -4434,8 +4437,8 @@ export class Game {
       if (form) this.meetsAt = CUT_MET;
       if (form === 'high') this.attempt = { ...this.attempt, highCut: true };
     }
-    // Version two lets the ball come and meets it late, beside him.
-    if (cutting && swung === 1) this.meetsAt = 1 - SPIN_CUT_V2_MEETS_AT / (GAME.releaseZ - GAME.contactZ);
+    // Both let the ball come and meet it late, beside him.
+    if (cutting) this.meetsAt = 1 - (swung === 1 ? SPIN_CUT_V2_MEETS_AT : SPIN_CUT_MEETS_AT) / (GAME.releaseZ - GAME.contactZ);
     this.scene.swing(shotType, this.elapsed, this.delivery!, charging, loftedNow || !!six || squareLofted, sweeping, levelled, swung, this.meetsAt, cutting, spinPulling, helicopter);
     // Kept, for a replay of it: everything the scene was told, and when.
     // Which of the strokes a replay shows it is (`REPLAY_STROKES`), if any:
