@@ -253,7 +253,6 @@ export class Cricketer {
   paceBuild(on: boolean) {
     if (on === this.athletic) return;
     this.athletic = on;
-    this.head.scale.setScalar(on ? .83 : 1);
     for (const leg of this.legs) {
       if (on) leg.end.scale.set(1.51, 1.32, 1.56);
       else leg.end.scale.setScalar(1);
@@ -580,7 +579,7 @@ export class Cricketer {
     this.hips.quaternion.copy(hipYaw).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), pose.lean * .5));
     this.torso.position.copy(chest);
     this.torso.quaternion.copy(trunk);
-    this.head.position.copy(chest).addScaledVector(spine.clone().applyQuaternion(roll), this.athletic ? .306 : .33);
+    this.head.position.copy(chest).addScaledVector(spine.clone().applyQuaternion(roll), .33);
     this.head.quaternion.copy(trunk).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.headPitch, pose.headYaw, 0)));
     if (pose.pace) this.head.quaternion.slerp(new THREE.Quaternion().setFromEuler(
       new THREE.Euler(pose.headPitch, Math.PI, 0, 'YXZ')), pose.pace.gaze);

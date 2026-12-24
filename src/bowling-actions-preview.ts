@@ -26,14 +26,14 @@ const usual = (extra: Pose[] = [], fold = 1000): Pose[] => ([
 
 const ACTIONS: Record<string, Action> = {
   astra: {
-    style: SEAM_ACTION, name: "Fast bowler, Astra's", flight: 575, still: SEAM.point,
+    style: SEAM_ACTION, name: "Fast bowler v1, Astra's", flight: 575, still: SEAM.point,
     poses: [['Run-in', 200], ['Gather', SEAM.gather], ['Leap', SEAM.bound], ['Back foot', SEAM.back], ['Front arm up', SEAM.point], ['Front foot', SEAM.brace], ['Release', SEAM.release], ['Fold', SEAM.fold], ['Follow-through', SEAM.trail], ['Run-off', SEAM.recover]],
-    where: "Not in the game yet. Astra's handoff puts it in place of Fast bowler v1, so it would take half the fast bowler's overs and v2 would keep the other half.",
-    look: 'The hands gather low and rise past the face into the leap. The front arm reaches high, the front leg braces, and the straight bowling arm comes over the top before he folds forward over the front knee. The head, hands and shoes are also resized for this action.',
+    where: "Every mode, in about half the fast bowler's overs, in place of the old v1. In Super10 he bowls the swing and seam overs.",
+    look: 'The hands gather low and rise past the face into the leap. The front arm reaches high, the front leg braces, and the straight bowling arm comes over the top before he folds forward over the front knee. Set beside the old v1, he goes through the ball faster and folds much deeper.',
   },
   pace: {
-    style: PACE_ACTION, name: 'Fast bowler v1', flight: 575, still: at(PHASES.BACK_FOOT), poses: usual(),
-    where: "Every mode, in about half the fast bowler's overs. In Super10 he bowls the swing and seam overs.",
+    style: PACE_ACTION, name: 'Old fast bowler v1', flight: 575, still: at(PHASES.BACK_FOOT), poses: usual(),
+    where: "Replaced by Astra's. Spinner v1 still bowls the same action off a shorter run.",
     look: "The game's first action. He leaps, turns side-on, comes over the braced front leg, folds and runs on four strides down the pitch.",
   },
   pace2: {

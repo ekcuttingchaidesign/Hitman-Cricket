@@ -102,7 +102,10 @@ const pairs=Object.entries({
 
 // The ball belongs in the bowling hand up to release. Ignore that intentional
 // contact, the shoulder seams and the wrist to palm connections.
-for(const round of [false,true]) {
+// `over` or `round` as an argument checks that side alone, so the two can run at once.
+let crossed=0;
+for(const round of [false,true].filter(r=>!process.argv[2]||(process.argv[2]==='round')===r)) {
+  const found=new Map();
   b.round(round);
   for(let ms=0;ms<=ACTION_MS;ms++) {
     b.animate(ms);
@@ -111,10 +114,11 @@ for(const round of [false,true]) {
     const frame=Object.fromEntries([...parts].map(([name,update])=>[name,update()]));
     for(const [a,c] of pairs) {
       if(c==='ball' && ms>=GAME.runupMs) continue;
-      if(overlap(frame[a],frame[c])) throw new Error(
-        `${round?'Round':'Over'} the wicket, ${ms} ms: ${a} intersects ${c}`
-      );
+      if(overlap(frame[a],frame[c])) (found.get(a+' and '+c)??found.set(a+' and '+c,[]).get(a+' and '+c)).push(ms);
     }
   }
-  console.log(round?'Round':'Over','the wicket,',ACTION_MS+1,'poses,',pairs.length,'mesh pairs clear');
+  crossed+=found.size;
+  for(const [pair,at] of found) console.log(`${round?'Round':'Over'} the wicket: ${pair} cross at ${at[0]} to ${at.at(-1)} ms, ${at.length} poses`);
+  console.log(round?'Round':'Over','the wicket,',ACTION_MS+1,'poses,',pairs.length-found.size,'of',pairs.length,'mesh pairs clear');
 }
+if(crossed) process.exitCode=1;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bowling Actions · Hitman Cricket</title>
-<meta name="claude:search" content="A 3D animation viewer listing every bowling action in a cricket game: two for the fast bowler, the sling bowler, the death bowler, two for the spinner, and a new fast bowler that is not in the game yet. Pick an action to play it, scrub it, slow it down, turn the camera round it, or put two side by side. Dark page with a picture card for each action.">
+<meta name="claude:search" content="A 3D animation viewer listing every bowling action in a cricket game: two for the fast bowler, the sling bowler, the death bowler and two for the spinner, with the fast bowler's old first action to compare. Pick an action to play it, scrub it, slow it down, turn the camera round it, or put two side by side. Dark page with a picture card for each action.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jaro&family=Instrument+Sans:wght@400;600&display=swap">
@@ -54,16 +54,16 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent)}
 <div class="wrap">
   <header>
     <h1>Bowling actions</h1>
-    <p>The game has six. The seventh, Astra's new fast bowler, is here to look at and is not in the game yet.</p>
+    <p>The game has six. Astra's fast bowler is the new v1; the old v1 is kept here to compare it with.</p>
   </header>
   <div id="list" role="group" aria-label="Bowling actions">
-    <button class="card" type="button" data-action="astra"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Fast bowler, Astra's<em>New, not in the game</em></span></button>
-    <button class="card" type="button" data-action="pace"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Fast bowler v1<small>Half the fast overs</small></span></button>
+    <button class="card" type="button" data-action="astra"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Fast bowler v1<em>Astra's, new</em></span></button>
     <button class="card" type="button" data-action="pace2"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Fast bowler v2<small>Half the fast overs</small></span></button>
     <button class="card" type="button" data-action="sling"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Sling bowler<small>Test Marathon, Super10</small></span></button>
     <button class="card" type="button" data-action="death"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Death bowler<small>Super10</small></span></button>
     <button class="card" type="button" data-action="spin"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Spinner v1<small>Half the spin overs</small></span></button>
     <button class="card" type="button" data-action="spin2"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Spinner v2<small>Half the spin overs</small></span></button>
+    <button class="card" type="button" data-action="pace"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Old fast bowler v1<small>Replaced</small></span></button>
   </div>
   <div id="stage">
     <div class="hud"><span id="phase">Run-in</span><span id="time">0 ms</span></div>

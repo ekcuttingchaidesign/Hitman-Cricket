@@ -2649,6 +2649,19 @@ in any mode, and is practice.
 The bowler bowls bare-headed, with hair (`bareHead` on `Cricketer`): nobody
 bowls in a cap.
 
+The fast bowler's first action is Astra's rig (`SEAM_ACTION` in `Bowler.ts`,
+`src/entities/fastBowling.ts`, `docs/fast-bowler.md`), read from a slow-motion
+clip and drawn by its own tracks, not by an `ActionStyle`'s numbers. It
+replaced `PACE_ACTION`, which stays as the first spinner's. The owner asked
+for a check that it does not feel slow: it lets go at the same 840ms, covers
+the run at the old one's pace and goes through the ball faster (5.5 metres a
+second against 3.6), so its clock is the study's own. The study drew his head
+at .83; it is full size here, as every player's is, and
+`scripts/fast-bowler-clearance.mjs` (`over` or `round` for one side) holds the
+meshes clear at that size. `bowling-actions.html` lists every action in the
+game, any two side by side; `scripts/bowler-artifact.mjs out.html
+bowling-actions.html` builds it into one file.
+
 The fast bowler has a second action (`PACE_ACTION_V2` in `Bowler.ts`), bowled
 in half his overs (`paceVersionOf` off the innings' seed and the over, so an
 over is one bowler's; never the spinner's, the sling bowler's or the death
