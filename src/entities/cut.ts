@@ -167,7 +167,7 @@ export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Fl
  * jumped into: off both feet as the hands go out, the ball met in the air, and
  * down on to bent knees with the bat on its way over the shoulder (`TALL_HOP`).
  */
-export const TALL_HOP = { off: 78, top: 190, down: 325, settled: 470, high: .12, give: .05 } as const;
+export const TALL_HOP = { off: 74, top: 192, down: 345, settled: 490, high: .20, give: .07 } as const;
 /** How far off the turf he is, nought to one. */
 const hopAt = (t: number) => smooth(t, TALL_HOP.off, TALL_HOP.top) - smooth(t, TALL_HOP.top + 10, TALL_HOP.down);
 export function tallCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {

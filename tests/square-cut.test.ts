@@ -123,8 +123,8 @@ describe('the square cut, version one, and both at a bouncer', () => {
     spots([1.13], (x, y, where) => {
       const batter = played(x, y, 3), feet = (t: number) => { batter.update(t); const p = batter.inspect(); return [p.frontFoot[1], p.backToe[1]]; };
       const stood = feet(TALL_HOP.settled);
-      for (const [i, h] of feet(CUT_V2.impact).entries()) expect(h - stood[i], `${where} foot${i}`).toBeGreaterThan(.07);
-      for (const [i, h] of feet(TALL_HOP.top).entries()) expect(h - stood[i], `${where} foot${i}`).toBeLessThan(.22);
+      for (const [i, h] of feet(CUT_V2.impact).entries()) expect(h - stood[i], `${where} foot${i}`).toBeGreaterThan(.13);
+      for (const [i, h] of feet(TALL_HOP.top).entries()) expect(h - stood[i], `${where} foot${i}`).toBeLessThan(.32);
       for (let t = TALL_HOP.down; t <= 600; t += 5) for (const [i, h] of feet(t).entries()) expect(Math.abs(h - stood[i]), `${where} foot${i} @${t}`).toBeLessThan(.02);
     });
   });
