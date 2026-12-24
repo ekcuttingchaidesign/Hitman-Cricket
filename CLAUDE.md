@@ -2352,17 +2352,27 @@ real swipe up and to the off, in the Blast and in Survival.
 
 ## The square cut
 
-Version one is three strokes by the ball's height (`cutForm` in
-`src/entities/cut.ts`), asked of the swing as version three. Off a length and
-at the ribs (`backCutKeys`) it is off the back foot as it always was, with
-version two's bat and clock: its keys are version two's with the trunk set
-back. At a bouncer (`highCutKeys`, `HIGH_CUT_FROM.y`) it is the lofted cut,
-read off a clip from the bowler's end on the clip's own time: up with the ball
-on to his toes, met late with the hands at shoulder height, on over his head
-with the blade out square and its face to the bowler, and down in front of the
-lead shoulder. Both take a ball as close as `BACK_CUT_FROM.x`, so version two
-gives them the ones it has no room for. `?shortcut=1` bowls the bouncer as
-`?cut=1` does the length ball, and `--cut1` sweeps both.
+Which stroke is drawn goes by the version and the ball's height (`cutForm` in
+`src/entities/cut.ts`), version one asked of the swing as three and two as
+four. Off a length and at the ribs, version one (`backCutKeys`) is off the back
+foot as it always was, with version two's bat and clock: its keys are version
+two's with the trunk set back.
+
+At a bouncer (`HIGH_CUT_FROM.y`, `shortCut`) the two are others, half each
+(`SHORT_CUT_ODDS`). Version one (`tallCutKeys`) is the standing cut the game
+always had there, tall on the back foot and wrapped over the front shoulder,
+with that same bat, flatter at the ball. Version two (`highCutKeys`) is the
+lofted cut, read off a clip from the bowler's end on the clip's own time: up
+with the ball on to his toes, met late with the hands at shoulder height, on
+over his head with the blade out square and its face to the bowler, and down in
+front of the lead shoulder. It pays its own way (`highCut` on the attempt,
+`highCutPays`): where the cut would be four or six it is four over the infield
+(`pickedUp`, which the Super10 field leaves alone), and six only within
+`CUT.loftedSix` of the mode's own PERFECT window, so mostly fours, as the owner
+asked. Mistimed it is the cut it was. So `?cutv=` is practice. `?shortcut=1`
+bowls the bouncer as `?cut=1` does the length ball, any fair cut taken as within
+30 ms of his own timing so both the four and the six are seen; `--cut1` and
+`--cut2` sweep one of the two each.
 
 A yorker gets the first build of all, which is also what the swing plays when
 no version is asked: the cut at pace (`CUT_STROKE`, `CUT_HIGH` and the `paceCut` branch in
@@ -2396,8 +2406,8 @@ the arms stayed bent and the hands finished by his jaw: the side showed it.
 It needs room, so a ball inside `CUT_V2_FROM.x` is version one's and one below `CUT_V2_FROM.y` the first build's, whatever is
 asked; the spinner's has its own. `Batter.swing` is asked for it as version four (`cutSwing`), and
 `Game.shoot` gives the cut its own version, not the cover drive's. `CUT_ODDS`
-plays it eight times in ten, and version one the other two (the owner's odds).
-`?cutv=2` asks for it and is not practice; `?cut=1` bowls a length ball outside
+plays it eight times in ten off a length and at the ribs, and version one the
+other two (the owner's odds). `?cutv=2` asks for it; `?cut=1` bowls a length ball outside
 off every time with any fair cut at it perfect, which is.
 `tests/square-cut.test.ts`, and `node scripts/straight-drive-clearance.mjs
 --cut2` sweeps it mesh against mesh.

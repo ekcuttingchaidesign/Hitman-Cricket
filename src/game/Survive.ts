@@ -4,7 +4,7 @@ import {
 } from '../config/survive.js';
 import { ballPosition, stumpIntersection } from './DeliveryTrajectory.js';
 import { spun } from './DeliveryGenerator.js';
-import { howOut, cramped, crampedCut, droveFlighted, droveShort, fitOf, flicked, gradeTiming, hookable, lateCut, lateCutMeets, pickupFour, punch, spinPull, squareDrive, sweeps } from './ShotResolver.js';
+import { howOut, cramped, crampedCut, droveFlighted, droveShort, fitOf, flicked, gradeTiming, highCutPays, hookable, lateCut, lateCutMeets, pickupFour, punch, spinPull, squareDrive, sweeps } from './ShotResolver.js';
 
 export { spun };
 import type { BodyPart, Delivery, Ending, ShotAttempt, ShotOutcome, TimingSide } from './types.js';
@@ -429,7 +429,7 @@ export function surviveBall(
   }
 
   if (attempt.shotType === 'DEFEND') return defended(base, delivery, contact, delta, rng, skill.bands.clean);
-  if (delivery.style === 'SHORT') return shortBall(base, delivery, attempt.shotType, contact, rng);
+  if (delivery.style === 'SHORT') return highCutPays(shortBall(base, delivery, attempt.shotType, contact, rng), attempt, skill.timing.perfect * (tight ? SURVIVE.fastTimingScale : 1));
   // The cut at the spinner's ball going on down the leg side: cramped, and a
   // single at the most off this mode's grade. See `SPIN_CUT.cramped`.
   if (crampedCut(delivery, attempt)) return cramped(base, rng, 1);

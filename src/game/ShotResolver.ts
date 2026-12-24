@@ -411,6 +411,17 @@ export function playedAs(delivery: Delivery, attempt: ShotAttempt, charged: bool
 export function cuttable(delivery: Delivery) {
   return delivery.finalTargetX >= CUT.minWidth;
 }
+/**
+ * What the lofted cut at a bouncer pays (`ShotAttempt.highCut`), laid over the
+ * cut's own ladder in every mode: hit well it is over the infield for four, and
+ * six only `CUT.loftedSix` of the way out into the mode's own PERFECT window.
+ * Less than that, or edged, it is the cut it was.
+ */
+export function highCutPays(outcome: ShotOutcome, attempt: ShotAttempt | null, perfect: number): ShotOutcome {
+  if (!attempt?.highCut || !outcome.madeBatContact || outcome.isWicket || outcome.runs < 4) return outcome;
+  if (Math.abs(outcome.timingDeltaMs ?? Infinity) <= perfect * CUT.loftedSix) return outcome;
+  return { ...outcome, runs: 4, pickedUp: true, feedback: award(4) };
+}
 /** Feathered off the face and taken behind. */
 const edge = (outcome: ShotOutcome, feedback: string): ShotOutcome =>
   ({ ...outcome, madeBatContact: true, edged: true, isWicket: true, wicketType: 'CAUGHT', feedback });
@@ -687,7 +698,7 @@ function settle(
     // free the arms at it, and the stroke is judged on timing alone. Cutting at
     // one too close to the body is cramped, and cramped is the edge.
     if (attempt?.shotType === 'SQUARE_CUT' && cuttable(delivery) && timingGrade !== 'MISS')
-      return squareStroke(outcome, rng, CUT);
+      return highCutPays(squareStroke(outcome, rng, CUT), attempt, windows.perfect * (STYLES[delivery.style].tight ? GAME.fastTimingScale : 1));
     return { ...outcome, madeBatContact: false, feedback: attempt ? 'THROUGH TO THE KEEPER' : 'LEFT ALONE' };
   }
   // The block. Get the bat down in time and the ball dies at his feet: a dot,

@@ -161,7 +161,24 @@ export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Fl
 }
 
 /**
- * Version one at a bouncer: the lofted cut, read frame by frame from a clip
+ * Version one at a bouncer: the standing cut he always played there, tall on
+ * the back foot with the bat wrapped over the front shoulder, and version
+ * two's bat. Version one off a length again, stood up out of the crouch.
+ */
+export function tallCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
+  return backCutKeys(GUARD, from, home).map(({ time, pose }) => {
+    const much = smooth(time, 0, 90) * (1 - smooth(time, 620, 800)), up = smooth(time, 200, 400);
+    const by = (p: Point, early: number, late: number): Point => [p[0], p[1] + lerp(early, late, up) * much, p[2]];
+    // The hands go up to it once the bat is over the shoulder, and no sooner; and the blade comes at it flatter than at a low one.
+    const flat = .55 * (smooth(time, 122, 160) - smooth(time, 182, 245)), [ux, uy, uz] = pose.batUp;
+    return !much ? { time, pose } : { time, pose: { ...pose, batUp: [ux, uy * (1 - flat), uz], hip: by(pose.hip, .13, .06), chest: by(pose.chest, .18, .09), grip: by(pose.grip, lerp(.12, .22, smooth(time, 58, 160)), .12) } };
+  });
+}
+export const tallCutMeeting = (keys: CrossKeys, ball: Vector3, flowing: Flowing) =>
+  crossMeeting(keys, ball, CUT_V2.impact, { 100: .3, 122: .6, 141: .85, [CUT_V2.impact]: 1, 182: .7, 203: .4 }, flowing);
+
+/**
+ * Version two at a bouncer: the lofted cut, read frame by frame from a clip
  * filmed from the bowler's end, live and slowed, on the clip's own time, which
  * is the game's to ten milliseconds.
  *
@@ -234,10 +251,12 @@ export function highCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Fl
   }, age: t <= impact ? contact * t / impact : MathUtils.mapLinear(t, impact, home, contact, duration) };
 }
 
-/** Which way a cut off pace is played, by the version asked for (four is version two, three version one) and the ball where he meets it; none for a yorker, or one inside version two's room, which are cut the first way of all. */
-export type CutForm = 'front' | 'back' | 'high';
+/** Whether a ball is up where the short ball's two cuts are played, each with odds of its own. */
+export const shortCut = (y: number) => y >= HIGH_CUT_FROM.y;
+/** Which way a cut off pace is played, by the version asked for (four is version two, three version one) and the ball where he meets it; none for a yorker, which is cut the first way of all. One too close for version two off a length is version one's. */
+export type CutForm = 'front' | 'back' | 'tall' | 'high';
 export function cutForm(asked: number, x: number, y: number): CutForm | null {
-  if (asked === 4 && x >= CUT_V2_FROM.x && y >= CUT_V2_FROM.y) return 'front';
   if (asked !== 3 && asked !== 4 || x < BACK_CUT_FROM.x || y < BACK_CUT_FROM.y) return null;
-  return y >= HIGH_CUT_FROM.y ? 'high' : 'back';
+  if (shortCut(y)) return asked === 4 ? 'high' : 'tall';
+  return asked === 4 && x >= CUT_V2_FROM.x ? 'front' : 'back';
 }

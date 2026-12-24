@@ -229,13 +229,21 @@ const STROKES: Record<string, Stroke> = {
     facts: ['length, wide of off', `${CUT_V2_TOTAL_MS} ms`],
     note: 'Version one, played twice in ten at a ball off a length or at the ribs, and always at one too close to him for version two: off the back foot. He goes back and across and stays down over the back leg, the front foot drawn after it on its toe, as he always has; the bat now takes version two\'s path. It lies back behind the hands as they go out, the ball is met late beside him, both arms fling it round flat towards the bowler and go up with it still long, and only the wrists lay it back over the front shoulder.',
   },
+  cutTall: {
+    label: 'Short ball cut v1', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 3, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.13, z: GAME.contactZ + CUT_V2_MEETS_AT },
+    contact: CUT_V2_CONTACT_MS, end: CUT_V2_TOTAL_MS, bounceZ: STYLES.SHORT.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Back, bat up', CUT_V2.top], ['Bat laid back', 122], ['Late contact', CUT_V2_CONTACT_MS], ['Flung round', 203], ['Arms long', CUT_V2.level], ['Up', CUT_V2.up], ['Over the shoulder', CUT_V2.finish], ['Home', 720]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.SQUARE_CUT), climb: .012 },
+    facts: ['bouncer, wide of off', `${CUT_V2_TOTAL_MS} ms`],
+    note: 'Version one at a bouncer, half the time: the short ball cut the game always had, standing tall on the back foot with the bat finishing over the front shoulder, and now with the length ball cut\'s swing. The bat lies back behind the hands as they go out, the ball is met late beside him at chest height, both arms fling it round flat towards the bowler, and only the wrists lay it back over the front shoulder. Six when perfectly timed, four a shade under.',
+  },
   cutHigh: {
-    label: 'Square cut v1, short ball', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 3, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.13, z: GAME.contactZ + CUT_V2_MEETS_AT },
+    label: 'Short ball cut v2', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 4, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.13, z: GAME.contactZ + CUT_V2_MEETS_AT },
     contact: HIGH_CUT.impact, end: HIGH_CUT.home, bounceZ: STYLES.SHORT.bounce!,
     phases: [['Stance', -LEAD_MS], ['Bat up', HIGH_CUT.top], ['Hands go out', 115], ['Late contact', HIGH_CUT.impact], ['Rising', 220], ['Over his head', HIGH_CUT.over], ['Coming down', 480], ['Across the shoulder', HIGH_CUT.finish], ['Home', 780]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.SQUARE_CUT), climb: .012 },
     facts: ['bouncer, wide of off', `${HIGH_CUT.home} ms`],
-    note: 'Version one at a bouncer, new: the lofted cut, read frame by frame from a clip filmed from the bowler\'s end. He stands where he is, a little down with the bat up over the back shoulder, and goes up with the ball: the hands go out at shoulder height with the blade behind them, the ball is met late, and the legs straighten into it. The hands go on up over his head as he comes up on his toes, the blade still out square, and then down in front of the lead shoulder with the blade up across him.',
+    note: 'Version two at a bouncer, half the time: the lofted cut, read frame by frame from a clip filmed from the bowler\'s end. He stands where he is, a little down with the bat up over the back shoulder, and goes up with the ball: the hands go out at shoulder height with the blade behind them, the ball is met late, and the legs straighten into it. The hands go on up over his head as he comes up on his toes, the blade still out square, and then down in front of the lead shoulder with the blade up across him. Mostly four, over the infield; six only when the timing is dead on.',
   },
   cut2: {
     label: 'Square cut v2', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 4, ball: { x: LINE_X.OUTSIDE_OFF, y: .81, z: GAME.contactZ + CUT_V2_MEETS_AT },

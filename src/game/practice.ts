@@ -57,6 +57,8 @@ const ON: Record<string, (value: string) => boolean> = {
   scoop: v => v === '1',
   revscoop: v => v === '1',
   coverv: v => v === '1' || v === '2' || v === '3' || v === '4',
+  // The lofted cut, version two at a bouncer, is four where version one is six.
+  cutv: v => v === '1' || v === '2',
   // The flick's version two is four at the most, so asking for one moves the score.
   flickv: v => v === '1' || v === '2',
   // Every cut edged behind chopped on, every straight drive held hit back to the bowler: for looking at the two.

@@ -65,9 +65,10 @@ const PLAYS: Record<string, { shot: ShotType; ballY: number; impact: number; rea
   // Version two, off the front foot (tests/square-cut.test.ts has the rest of it): off a length and at the ribs.
   cut2: { shot: 'SQUARE_CUT', ballY: .54, impact: CUT_V2_CONTACT_MS, reach: [.26, .42, .62], settle: CUT_V2.finish, version: 4, meets: CUT_V2_MEETS_AT },
   cut2High: { shot: 'SQUARE_CUT', ballY: .81, impact: CUT_V2_CONTACT_MS, reach: [.26, .42, .62], settle: CUT_V2.finish, version: 4, meets: CUT_V2_MEETS_AT },
-  // Version one now, off the back foot with version two's bat, and at a bouncer; `cut` and `cutLow` are the first build, which a yorker still gets.
+  // Version one now, off the back foot with version two's bat, and the bouncer's two; `cut` and `cutLow` are the first build, which a yorker still gets.
   cut1: { shot: 'SQUARE_CUT', ballY: .54, impact: CUT_V2_CONTACT_MS, reach: [.14, .42, .62], settle: CUT_V2.finish, version: 3, meets: CUT_V2_MEETS_AT },
-  cut1High: { shot: 'SQUARE_CUT', ballY: 1.13, impact: HIGH_CUT.impact, reach: [.14, .42, .62], settle: HIGH_CUT.finish, version: 3, meets: CUT_V2_MEETS_AT },
+  cut1Tall: { shot: 'SQUARE_CUT', ballY: 1.13, impact: CUT_V2_CONTACT_MS, reach: [.14, .42, .62], settle: CUT_V2.finish, version: 3, meets: CUT_V2_MEETS_AT },
+  cut1High: { shot: 'SQUARE_CUT', ballY: 1.13, impact: HIGH_CUT.impact, reach: [.14, .42, .62], settle: HIGH_CUT.finish, version: 4, meets: CUT_V2_MEETS_AT },
   cutLow: { shot: 'SQUARE_CUT', ballY: .55, impact: STROKE_CONTACT_MS, reach: [.11, .40, .62], settle: 410 },
   // The slog sweep: the second special stroke, off the knee at a spinner's
   // length. It runs on the shared rig and so it takes the shared checks.

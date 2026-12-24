@@ -519,6 +519,8 @@ export const CUT = {
   /** Above this the ball is up at the chest and the stroke is played standing tall. */
   highBallY: 0.78,
   timing: { six: 'PERFECT', four: 'GOOD' } as const,
+  /** The lofted cut at a bouncer is four, and six only this far into the PERFECT window (the owner's: mostly fours). */
+  loftedSix: 0.4,
   edged: 'EDGED — CAUGHT BEHIND!',
 } as const;
 /**

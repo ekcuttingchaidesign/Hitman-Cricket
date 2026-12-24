@@ -56,7 +56,7 @@ import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
 import { type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
-import { CUT_V2_MEETS_AT, cutForm } from './entities/cut';
+import { CUT_V2_MEETS_AT, cutForm, shortCut } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
 import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from './entities/scoops';
@@ -203,6 +203,8 @@ const LIVE: GamePhase[] = ['READY', 'BOWLER_RUNUP', 'BALL_IN_FLIGHT', 'SHOT_RESO
 
 /** How long a counted innings waits before its second and final attempt. */
 const RETRY_MS = 4000;
+/** How far along its flight the cut off pace meets the ball (`CUT_V2_MEETS_AT`). */
+const CUT_MET = 1 - CUT_V2_MEETS_AT / (GAME.releaseZ - GAME.contactZ);
 /** This browser's storage, as the newcomer's count reads and writes it. Storage turned off reads as empty. */
 const readStored = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const writeStored = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* Then it is not kept. */ } };
@@ -864,11 +866,12 @@ export class Game {
   private pullVersion(): PullVersion {
     return this.pullAsked === 1 || this.pullAsked === 2 || this.pullAsked === 3 ? this.pullAsked : pullVersionOf(this.seed, this.score.balls);
   }
-  /** `?cutv=1` or `2`: always that version of the square cut off pace, for looking at one. Scored the same, so not practice. */
+  /** `?cutv=1` or `2`: always that version of the square cut off pace, for looking at one. The two pay differently at a bouncer, so practice. */
   private readonly cutAsked = Number(new URLSearchParams(location.search).get('cutv'));
-  /** Which of the square cut's two versions this one is, by `CUT_ODDS`: off the back foot, or the front (`cut.ts`). Only the picture changes. */
+  /** Which of the square cut's two versions this one is (`cut.ts`), by `CUT_ODDS`, or at a bouncer by `SHORT_CUT_ODDS`. Only the lofted one at a bouncer pays differently (`highCutPays`). */
   private cutVersion(): CutVersion {
-    return this.cutAsked === 1 || this.cutAsked === 2 ? this.cutAsked : cutVersionOf(this.seed, this.score.balls);
+    if ((this.cutAsked === 1 || this.cutAsked === 2) && !this.challenge.playing) return this.cutAsked;
+    return cutVersionOf(this.seed, this.score.balls, shortCut(ballPosition(this.delivery!, CUT_MET).y));
   }
   /** `?slogv=1` or `2`: always that version of the slog sweep, for looking at one. Scored the same, so not practice. */
   private readonly slogAsked = Number(new URLSearchParams(location.search).get('slogv'));
@@ -4323,7 +4326,8 @@ export class Game {
     // A scoop with nothing to spend on it, or at a bouncer, is the block: the
     // rig and the score read the same answer.
     if (((this.sixDrill || this.pullDrill || this.slogDrill) && shot === 'LEG' || this.loftDrill && shot === 'STRAIGHT' || this.cutDrill && shot === 'SQUARE_CUT' || shot === this.scoopDrill) && Math.abs(inputTimeMs - this.delivery!.idealContactTimeMs) <= GAME.timing.poor)
-      inputTimeMs = this.delivery!.idealContactTimeMs;
+      // The bouncer's cuts keep a little of his own timing, so the lofted one is seen for four as well as six.
+      inputTimeMs = this.delivery!.idealContactTimeMs + (this.crossAsked === 'shortcut' ? Math.max(-30, Math.min(30, inputTimeMs - this.delivery!.idealContactTimeMs)) : 0);
     this.attempt = playedAs(this.delivery!, { shotType: shot, inputTimeMs, swipe }, this.charged);
     const shotType = this.attempt.shotType;
     // Stepping out at the spinner and mistimed is a charge too: he walks at it
@@ -4410,8 +4414,9 @@ export class Game {
     const swung = helicopter ? heliVersion : cutting ? ((this.spinCutAsked === 1 || this.spinCutAsked === 2 ? this.spinCutAsked : spinCutVersionOf(this.seed, this.score.balls)) === 2 ? 1 : 2) : six || version;
     // The cut off pace is met late, beside him, whichever way he plays it; a yorker he cuts the old way (`cut.ts`).
     if (shotType === 'SQUARE_CUT' && !cutting && !charging) {
-      const meets = 1 - CUT_V2_MEETS_AT / (GAME.releaseZ - GAME.contactZ), ball = ballPosition(this.delivery!, meets);
-      if (cutForm(version, ball.x, ball.y)) this.meetsAt = meets;
+      const ball = ballPosition(this.delivery!, CUT_MET), form = cutForm(version, ball.x, ball.y);
+      if (form) this.meetsAt = CUT_MET;
+      if (form === 'high') this.attempt = { ...this.attempt, highCut: true };
     }
     // Version two lets the ball come and meets it late, beside him.
     if (cutting && swung === 1) this.meetsAt = 1 - SPIN_CUT_V2_MEETS_AT / (GAME.releaseZ - GAME.contactZ);
