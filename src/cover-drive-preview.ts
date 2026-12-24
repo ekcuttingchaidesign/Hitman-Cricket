@@ -14,7 +14,7 @@
  * `scripts/cover-drive-artifact.mjs` bundles it into one HTML file.
  */
 import * as THREE from 'three';
-import { CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS } from './entities/cut';
+import { CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from './entities/cut';
 import { PULL_CLOCK, PULL_STUDY, PULL_V3_CONTACT_MS, PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } from './entities/pull';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_MEETS_AT, REVERSE_STUDY, REVERSE_TOTAL_MS, SCOOP_CLOCK, SCOOP_CONTACT_MS, SCOOP_MEETS_AT, SCOOP_STUDY, SCOOP_TOTAL_MS } from './entities/scoops';
 import { SLOG_STUDY, SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } from './entities/slog';
@@ -238,12 +238,12 @@ const STROKES: Record<string, Stroke> = {
     note: 'Version one again, at a ball up at the ribs or the chest: the same stroke off the back foot, but he stands up out of the crouch and cuts it from higher, then wraps the bat over the front shoulder as before. The game picks it by the height of the ball, never by chance.',
   },
   cut2: {
-    label: 'Square cut v2', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 4, ball: { x: LINE_X.OUTSIDE_OFF, y: .81, z: GAME.contactZ },
+    label: 'Square cut v2', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 4, ball: { x: LINE_X.OUTSIDE_OFF, y: .81, z: GAME.contactZ + CUT_V2_MEETS_AT },
     contact: CUT_V2_CONTACT_MS, end: CUT_V2_TOTAL_MS, bounceZ: STYLES.RIB.bounce!,
-    phases: [['Stance', -LEAD_MS], ['Bat up, foot across', CUT_V2.top], ['Hands out', 118], ['Contact', CUT_V2_CONTACT_MS], ['Through', 190], ['Level', CUT_V2.level], ['Up', CUT_V2.up], ['Over the shoulder', CUT_V2.finish], ['Home', 720]],
+    phases: [['Stance', -LEAD_MS], ['Bat up, foot across', CUT_V2.top], ['Bat laid back', 122], ['Late contact', CUT_V2_CONTACT_MS], ['Flung round', 203], ['Arms long', CUT_V2.level], ['Up', CUT_V2.up], ['Over the shoulder', CUT_V2.finish], ['Home', 720]],
     out: { speed: .03, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.SQUARE_CUT), climb: 0 },
     facts: ['short, wide of off', `${CUT_V2_TOTAL_MS} ms`],
-    note: 'Version two, new and not in the live game yet: off the front foot, read frame by frame from a clip filmed from the bowler\'s end. The front foot goes across to the line with the back knee tucked in behind it and the back heel up, and he stays down over it. The bat goes up over the back shoulder; the hands go out at the ball first with the blade still lying back behind them, and only then the wrists throw it down on to the ball, met at 160 ms with the arms long and the hands above it. The blade comes round level, the wrists rolling over, then up as the chest opens to the bowler, and is laid over the front shoulder at 400, the hands beside his jaw and his eyes on the ball going square. Held a beat, then home, in the same time as version one. It wants room: a ball on the stumps, or a yorker, is still cut the old way.',
+    note: 'Version two, new and not in the live game yet: off the front foot, read frame by frame from two clips, one from the bowler\'s end and one from the side. The front foot goes across to the line with the back knee tucked in behind it and the back heel up, and he stays down over it. The bat goes up over the back shoulder; the hands go out at the ball first with the blade still lying back behind them, and the ball is let come and met late, beside him at 160 ms, 18 cm behind where version one meets it, the toe still behind the hands. Then the wrists fling the blade round flat in front of him and both arms go out straight towards the bowler after it. It comes up with the arms still long, and only the wrists lay it back over the front shoulder at 400, his eyes on the ball going square. Held a beat, then home, in the same time as version one. It wants room: a ball on the stumps, or a yorker, is still cut the old way.',
   },
   pull3: {
     label: 'Pull v3', shot: 'LEG', charging: false, single: true, pullVersion: 4, ball: { x: LINE_X.MIDDLE, y: 1.176, z: GAME.contactZ + PULL_V3_MEETS_AT },

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { Batter, CUT_ODDS, cutSwing, cutVersionOf, STROKE_CONTACT_MS, STROKE_DURATION_MS } from '../src/entities/Batter';
-import { CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS } from '../src/entities/cut';
+import { CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from '../src/entities/cut';
 import { BALL, BLADE } from '../src/entities/pull';
 import { GAME } from '../src/config/gameplay';
 
 const v = (p: readonly number[]) => new Vector3(p[0], p[1], p[2]);
 const played = (x: number, y: number, version: 1 | 2 | 3 | 4 = 4, spinCut = false) => {
   const batter = new Batter(); batter.prepare(1); batter.update(0);
-  batter.swing('SQUARE_CUT', 0, x, y, GAME.contactZ, false, false, false, false, version, spinCut);
+  batter.swing('SQUARE_CUT', 0, x, y, GAME.contactZ + (version === 4 && !spinCut ? CUT_V2_MEETS_AT : 0), false, false, false, false, version, spinCut);
   return batter;
 };
 /** The heights a cut ball comes at: a length, the ribs and a bouncer; from off stump's edge to wide. */
@@ -28,11 +28,12 @@ describe('the square cut, version two', () => {
     expect(contactAt(played(.42, .54, 2))).toBe(STROKE_CONTACT_MS);
     expect(contactAt(played(.42, .54, 4, true))).toBe(contactAt(played(.42, .54, 2, true)));
   });
-  it('meets the ball in the middle of a blade whose face looks back at the bowler, the arms long', () => {
+  it('meets the ball in the middle of a blade whose face looks back at the bowler, late, the toe behind the hands', () => {
     each((x, y, where) => {
       const batter = played(x, y); batter.update(CUT_V2_CONTACT_MS); const p = batter.inspect();
-      expect(batter.bat.worldToLocal(new Vector3(x, y, GAME.contactZ)).distanceTo(new Vector3(0, -BLADE, BALL)), where).toBeLessThan(1e-3);
-      expect(p.batFace[2], where).toBeGreaterThan(.75);
+      expect(batter.bat.worldToLocal(new Vector3(x, y, GAME.contactZ + CUT_V2_MEETS_AT)).distanceTo(new Vector3(0, -BLADE, BALL)), where).toBeLessThan(1e-3);
+      expect(p.batFace[2], where).toBeGreaterThan(.6);
+      expect(p.bladeTip[2], where).toBeLessThan(p.hands[0][2] - .3);
       expect(p.hands[0][1], where).toBeGreaterThan(y);
     });
   });
@@ -43,6 +44,9 @@ describe('the square cut, version two', () => {
       for (let t = 100; t <= CUT_V2.hold; t += 5) { batter.update(t); const p = batter.inspect();
         expect(v(p.frontFoot).distanceTo(v(down.frontFoot)), `${where} @${t}`).toBeLessThan(1e-6);
         expect(v(p.backToe).distanceTo(v(down.backToe)), `${where} @${t}`).toBeLessThan(.03); }
+      // Out in front of him after it and up: the back arm long, the front one a little bent, and both only softened at the finish.
+      for (const ms of [CUT_V2.level, CUT_V2.up, CUT_V2.finish]) { batter.update(ms); const p = batter.inspect();
+        for (const i of [0, 1]) expect(v(p.wrists[i]).distanceTo(v(p.shoulders[i])), `${where} arm${i} @${ms}`).toBeGreaterThan(ms === CUT_V2.finish || !i ? .52 : .6); }
       batter.update(CUT_V2.finish); const p = batter.inspect();
       expect(p.bladeTip[1], where).toBeGreaterThan(p.shoulders[0][1] + .3);
       expect(p.bladeTip[0], where).toBeLessThan(Math.min(...p.hands.map(h => h[0])));

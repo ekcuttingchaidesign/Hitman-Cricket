@@ -27,6 +27,7 @@ import { batOf, outfitOf, super10KitOf } from './game/dressing';
 import { gloveOf } from './entities/gloves';
 import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, STROKE_CAMERAS, replayPace, type ReplayStroke } from './game/replay';
 import type { CameraPose } from './game/ShotReel';
+import { CUT_V2_MEETS_AT } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
 import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from './entities/scoops';
@@ -59,7 +60,7 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   pull: { name: 'Pull', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_MEETS_AT },
   hook: { name: 'Hook', family: 'pull', shot: 'HOOK', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 142, ahead: HOOK_MEETS_AT },
   cut: { name: 'Square cut', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: 0 },
-  cut2: { name: 'Square cut v2', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: 0, version: 4 },
+  cut2: { name: 'Square cut v2', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 4 },
   // The spinner's, bowled by the game's own spinner (`spinner`): his ball for the cut, and his ball dropped short for the pull.
   spincut: { name: 'Cut off the spinner', family: 'spincut', shot: 'SQUARE_CUT', style: 'OFF_SPIN', line: 'OUTSIDE_OFF', kph: 90, ahead: 0, spin: 'cut' },
   spinpull: { name: 'Pull off the spinner', family: 'pull', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SPIN_PULL_MEETS_AT, spin: 'pull' },

@@ -28,7 +28,7 @@ const { COVER_TOTAL_MS, COVER_MEETS_AT } = await vite.ssrLoadModule('/src/entiti
 const { PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/pull.ts');
 const { REVERSE_MEETS_AT, REVERSE_TOTAL_MS, SCOOP_MEETS_AT, SCOOP_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/scoops.ts');
 const { SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/slog.ts');
-const { CUT_V2_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/cut.ts');
+const { CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/cut.ts');
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -114,7 +114,7 @@ const balls = cut ? [.54, .81, 1.13].flatMap(y => [.26, .42, .60].map(x => [x, y
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',').map(Number);
 for (const [x, y] of only ? only.map(n => balls[n]) : balls) {
   const rig = new Batter(); rig.prepare(1); rig.update(0);
-  if (cut) rig.swing('SQUARE_CUT', 0, x, y, GAME.contactZ, false, false, false, false, 4);
+  if (cut) rig.swing('SQUARE_CUT', 0, x, y, GAME.contactZ + CUT_V2_MEETS_AT, false, false, false, false, 4);
   else if (scoop) rig.swing(scoop, 0, x, y, GAME.contactZ + { SCOOP: SCOOP_MEETS_AT, REVERSE_SCOOP: REVERSE_MEETS_AT }[scoop]);
   else if (six) rig.swing('LEG', 0, x, y, GAME.contactZ + [SUPLA_MEETS_AT, PICKUP_MEETS_AT][six - 1], false, true, false, false, six);
   else if (cross) rig.swing('LEG', 0, x, y, GAME.contactZ + { pull: PULL_V3_MEETS_AT, slog: SLOG_V2_MEETS_AT }[cross], false, false, cross === 'slog', false, 4);
