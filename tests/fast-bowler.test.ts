@@ -146,6 +146,18 @@ describe('Regular pace', () => {
     expect(lowest).toBeGreaterThan(.004);
   });
 
+  it('brings the lead arm down in one sweep after the ball, the elbow never springing back up', () => {
+    const b=fast();
+    let low=Infinity;
+    for(let t=1120;t<=1500;t+=5){
+      b.animate(t);
+      const p=b.figure.inspect(), elbow=p.elbows[0][1]-p.shoulders[0][1];
+      expect(elbow).toBeLessThan(low+.004);
+      low=Math.min(low,elbow);
+      if(t>=1400) expect(elbow).toBeLessThan(-.15);
+    }
+  });
+
   it('restores the original figure on a change to spin', () => {
     const b=fast(), baseline=new Bowler();
     b.animate(810);

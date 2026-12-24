@@ -145,8 +145,12 @@ const hands = [
   [1080,.278,.692,.394, .184,-.135,-.327],
   [1160,.397,.575,.36, .056,-.245,-.451],
   [1235,.634,.298,.389, .041,-.37,-.387],
-  [1330,.378,-.213,.16, -.157,-.354,-.334],
-  [1425,.249,-.418,.086, -.103,-.211,-.38],
+  // The lead arm comes down in one sweep, out past the hip and in to his side.
+  [1285,.63,.01,.40, -.07,-.365,-.351],
+  [1330,.56,-.25,.32, -.157,-.354,-.334],
+  [1375,.44,-.42,.19, -.132,-.284,-.355],
+  [1425,.34,-.49,.07, -.103,-.211,-.38],
+  [1500,.23,-.46,-.09, -.171,-.286,-.231],
   [1610,.114,-.3,-.307, -.292,-.42,.034],
   [1810,.21,-.45,-.05, -.19,-.38,-.211],
   [2010,.279,-.528,-.077, -.279,-.528,-.077],
@@ -158,6 +162,11 @@ const wheel = [
   [948,2.69,.41],[986,2.92,.53],[1040,3.06,.64],
 ];
 
+// Which way the lead elbow points as that arm comes down after the ball: over
+// the top of the arm and round behind him. Going under it, as it did, it dipped
+// and then sprang back up to the shoulder about 480ms after the release.
+const lead: Track = [[1080,1.21,-.17,.12],[1160,1.15,.1,.1],[1230,1,.3,.2],[1290,.9,.2,.6],[1370,.75,-.15,1],[1480,.95,-.6,.95],[1560,1.21,-.85,.82]];
+
 const seam: Study = {
   travel, front, back, body, hands, wheel,
   delivery: ms => ease(span(ms,635,703)) * (1-ease(span(ms,945,1040))),
@@ -167,8 +176,10 @@ const seam: Study = {
     const pull = ease(span(ms,713,822)) - ease(span(ms,910,1060));
     const gather = ease(span(ms,365,456)) - ease(span(ms,467,563));
     const trail = ease(span(ms,874,1030)) - ease(span(ms,1220,1360));
+    const at = (i: number) => sample(lead,ms,i), drop = ease(span(ms,1080,1230)) - ease(span(ms,1560,1700));
     return [
-      new Vector3(1.21-1.04*lift+.18*pull,-.85+.62*lift+.68*trail,.82-2.2*lift-1.47*pull-.7*trail),
+      new Vector3(1.21-1.04*lift+.18*pull,-.85+.62*lift+.68*trail,.82-2.2*lift-1.47*pull-.7*trail)
+        .lerp(new Vector3(at(1),at(2),at(3)),drop),
       new Vector3(-1.25+.55*delivery+.91*gather,-.86+.84*delivery-.44*gather,.79-1.58*lift+1.04*delivery),
     ];
   },
