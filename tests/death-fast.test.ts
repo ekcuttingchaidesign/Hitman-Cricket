@@ -18,6 +18,17 @@ describe('The death bowler, read off two clips', () => {
     expect(p.chest[0] - p.hip[0]).toBeGreaterThan(.2);
   });
 
+  it('brings the bowling arm out and down after the ball without a jerk', () => {
+    const b = bowler();
+    const arm = (ms: number) => { const p = at(b, ms); return v(p.hands[1]).sub(v(p.shoulders[1])); };
+    for (let ms = 1240; ms <= 1900; ms += 5) {
+      const now = arm(ms), change = arm(ms + 10).add(arm(ms - 10)).addScaledVector(now, -2);
+      expect(change.length(), `${ms} ms`).toBeLessThan(.014);
+    }
+    // Held out at the side, not folded up behind him.
+    for (const ms of [1400, 1450, 1500]) expect(arm(ms).length()).toBeGreaterThan(ARM_REACH * .85);
+  });
+
   it('sets off before the run-up clock, running with the ball in both hands, and so does nobody else', () => {
     const b = bowler();
     expect(b.lead).toBe(DEATH.lead);
