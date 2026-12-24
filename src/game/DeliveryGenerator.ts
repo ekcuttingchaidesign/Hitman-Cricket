@@ -624,6 +624,18 @@ export class DeliveryGenerator {
     return this.plan.blocks ? this.schedule[over] ?? 'PACE' : null;
   }
   /**
+   * Which of the sling bowler's two actions his over `over` is bowled with:
+   * turn about, the first then the second, so an innings' sling overs are
+   * shared evenly. An innings with one alone (Super Knockout's) tosses for it
+   * off `seed`. Only the picture; nothing is drawn from the balls' own stream.
+   */
+  slingVersion(over: number, seed: number): 1 | 2 {
+    if (this.netting) return over % 2 ? 2 : 1;
+    const his = this.schedule.flatMap((kind, i) => kind === 'EXPRESS' ? [i] : []);
+    if (his.length === 1) return seed >>> 5 & 1 ? 2 : 1;
+    return his.filter(i => i < over).length % 2 ? 2 : 1;
+  }
+  /**
    * Put the nets' bowler on, from the next ball, from this side of the
    * stumps. The next ball starts an over of his own, so everything he plans
    * at the top of one — the express bowler's bouncer and yorker, the

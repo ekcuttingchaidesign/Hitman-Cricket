@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { Bowler, DEATH_ACTION, DEATH_ACTION_V2, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../src/entities/Bowler';
+import { Bowler, DEATH_ACTION, DEATH_ACTION_V2, EXPRESS_ACTION, EXPRESS_ACTION_V3, LEFT_ARM_ACTION, PACE_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../src/entities/Bowler';
 import { GAME } from '../src/config/gameplay';
 
 /** A bent arm that straightens as the ball goes is a throw: fifteen degrees of it is the law's limit. */
 describe('Every bowler\'s arm', () => {
   for (const [name, style, i, spin] of [
-    ['fast v1', SEAM_ACTION, 1, false], ['fast v2', LEFT_ARM_ACTION, 0, false], ['sling v1', EXPRESS_ACTION, 1, false], ['sling v2', SLING_ACTION_V2, 1, false],
+    ['fast v1', SEAM_ACTION, 1, false], ['fast v2', LEFT_ARM_ACTION, 0, false], ['sling v1', EXPRESS_ACTION, 1, false], ['sling v2', SLING_ACTION_V2, 1, false], ['express v3', EXPRESS_ACTION_V3, 1, false],
     ['death', DEATH_ACTION, 1, false], ['death v2', DEATH_ACTION_V2, 1, false], ['spin v1', PACE_ACTION, 1, true], ['spin v2', SPIN_ACTION_V2, 1, true], ['spin v3', SPIN_ACTION_V3, 1, true], ['spin v4', SPIN_ACTION_V4, 1, true],
   ] as const) it(`${name}: is straight from below the shoulder to the release, and never straightens into it`, () => {
     const b = new Bowler(); b.spinner(spin); b.action(style);

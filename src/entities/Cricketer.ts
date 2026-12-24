@@ -33,6 +33,8 @@ export interface Figure {
    * facing the pitch while the shoulders turn through the delivery. */
   pace?: {
     elbows: [THREE.Vector3, THREE.Vector3];
+    /** The front knee pointed up instead of ahead, 0 to 1 (`Study.kneeLift`). */
+    kneeLift?: number;
     feet: [number, number];
     pitch: [number, number];
     gaze: number;
@@ -641,7 +643,7 @@ export class Cricketer {
       const bearing = pose.pace?.feet[i] ?? pose.yaw - side * .55 * out;
       const kneeForward = pose.pace ? new THREE.Vector3(Math.sin(bearing),0,Math.cos(bearing)) : forward;
       const knee = solveJoint(hipJoint, foot, BUILD.thigh, BUILD.shin,
-        hipJoint.clone().addScaledVector(kneeForward, .8).addScaledVector(UP, -.15)
+        hipJoint.clone().addScaledVector(kneeForward, .8).addScaledVector(UP, i === 0 && pose.pace?.kneeLift ? -.15 + .75 * pose.pace.kneeLift : -.15)
           .addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(hipYaw), side * .8 * out));
       segment(leg.upper, hipJoint, knee, LEG_UPPER, LEG_UPPER * 1.04);
       segment(leg.lower, knee, foot, LEG_LOWER, LEG_LOWER * 1.04);

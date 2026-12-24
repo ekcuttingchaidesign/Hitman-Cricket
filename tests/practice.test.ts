@@ -87,6 +87,7 @@ describe('every switch the game reads', () => {
     loftv: 'which of the lofted straight drive\'s two finishes is drawn; the six is the same six either way',
     sdv: 'which of the straight drive\'s two versions is drawn along the ground; the four is the same four either way',
     spinv: 'which of the spinner\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
+    slingv: 'which of the sling bowler\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
     deathv: 'the death bowler\'s action drawn on the fast bowler\'s balls; the ball leaves at the same moment from the same point either way',
     bowlv: 'which of the fast bowler\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
     spincutv: 'which of the two cuts off the spinner is drawn; the swipe is judged and the ball scored the same either way',
