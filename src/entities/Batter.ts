@@ -1848,8 +1848,8 @@ export function spinCutVersionOf(seed: number, ball: number): SpinCutVersion {
  * a length: at any other, whatever is asked, it is version one.
  */
 export type CutVersion = 1 | 2;
-/** How often each is played. Version two is only for looking at (`?cutv=2`) until the owner gives its odds. */
-export const CUT_ODDS: Record<CutVersion, number> = { 1: 1, 2: 0 };
+/** How often each is played, where the ball allows version two; `?cutv=1` or `?cutv=2` asks for one. */
+export const CUT_ODDS: Record<CutVersion, number> = { 1: .2, 2: .8 };
 export function cutVersionOf(seed: number, ball: number): CutVersion {
   return coverRoll(seed ^ 0x3b7d15f, ball) < CUT_ODDS[1] ? 1 : 2;
 }

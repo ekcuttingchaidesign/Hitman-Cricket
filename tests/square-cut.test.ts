@@ -18,7 +18,7 @@ const contactAt = (batter: Batter) => batter['contactTime'];
 describe('the square cut, version two', () => {
   it('is asked of the swing as version four, no longer than the first, and is bowled to nobody until its odds are given', () => {
     expect([1, 2].map(n => cutSwing(n as 1 | 2))).toEqual([2, 4]);
-    expect(CUT_V2_TOTAL_MS).toBe(STROKE_DURATION_MS); expect(CUT_ODDS[1] + CUT_ODDS[2]).toBe(1);
+    expect(CUT_V2_TOTAL_MS).toBe(STROKE_DURATION_MS); expect(CUT_ODDS).toEqual({ 1: .2, 2: .8 });
     let second = 0; for (let seed = 1; seed < 100; seed++) for (let ball = 0; ball < 60; ball++) if (cutVersionOf(seed * 7919, ball) === 2) second++;
     expect(Math.abs(second / 5940 - CUT_ODDS[2])).toBeLessThan(.03);
   });

@@ -2382,8 +2382,8 @@ laying it back over the front shoulder. Built first off the end-on clip alone,
 the arms stayed bent and the hands finished by his jaw: the side showed it.
 It needs room, so a ball inside `CUT_V2_FROM.x`, one below `CUT_V2_FROM.y` and the spinner's are cut as they always were, whatever is
 asked. `Batter.swing` is asked for it as version four (`cutSwing`), and
-`Game.shoot` gives the cut its own version, not the cover drive's. **It is not
-played yet**: `CUT_ODDS` gives it nothing until the owner says how often.
+`Game.shoot` gives the cut its own version, not the cover drive's. `CUT_ODDS`
+plays it eight times in ten, and version one the other two (the owner's odds).
 `?cutv=2` asks for it and is not practice; `?cut=1` bowls a length ball outside
 off every time with any fair cut at it perfect, which is.
 `tests/square-cut.test.ts`, and `node scripts/straight-drive-clearance.mjs
