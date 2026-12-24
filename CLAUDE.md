@@ -2361,7 +2361,9 @@ two's with the trunk set back.
 At a bouncer (`HIGH_CUT_FROM.y`, `shortCut`) the two are others, half each
 (`SHORT_CUT_ODDS`). Version one (`tallCutKeys`) is the standing cut the game
 always had there, tall on the back foot and wrapped over the front shoulder,
-with that same bat, flatter at the ball. Version two (`highCutKeys`) is the
+with that same bat, flatter at the ball, and jumped into (`TALL_HOP`, the
+owner's idea): off both feet as the hands go out, met in the air, landed on bent
+knees by the time the bat is up. Version two (`highCutKeys`) is the
 lofted cut, read off a clip from the bowler's end on the clip's own time: up
 with the ball on to his toes, met late with the hands at shoulder height, on
 over his head with the blade out square and its face to the bowler, and down in

@@ -17,7 +17,7 @@ import type { BodyPart, ShotType } from '../game/types';
 import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, suplaTime } from './supla';
 import { COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, coverTime, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
-import { BACK_CUT_LINE, backCutKeys, backCutPose, CUT_V2_BALL, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS, cutForm, type CutForm, cutKeys, cutMeeting, cutPose, HIGH_CUT, HIGH_CUT_LINE, highCutKeys, highCutMeeting, highCutPose, tallCutKeys, tallCutMeeting } from './cut';
+import { BACK_CUT_LINE, backCutKeys, backCutPose, CUT_V2_BALL, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS, cutForm, type CutForm, cutKeys, cutMeeting, cutPose, HIGH_CUT, HIGH_CUT_LINE, highCutKeys, highCutMeeting, highCutPose, tallCutKeys, tallCutMeeting, tallCutPose } from './cut';
 import { PULL_CLOCK, PULL_V3_CONTACT_MS, PULL_V3_TOTAL_MS, pullKeys, pullMeeting, pullPose } from './pull';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_LINE, REVERSE_TOTAL_MS, SCOOP_CONTACT_MS, SCOOP_LINE, SCOOP_TOTAL_MS, reverseKeys, reverseMeeting, reversePose, scoopClock, scoopKeys, scoopMeeting, scoopPose } from './scoops';
 import { SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_LINE, SLOG_V2_TOTAL_MS, slogKeys, slogMeeting, slogPose } from './slog';
@@ -729,7 +729,7 @@ const SQUARE_CUTS: Record<CutForm, StudyStroke> = {
   back: { ...SQUARE_CUT_V2, line: BACK_CUT_LINE, keys: (from, home, ball) => cutMeeting(backCutKeys(GUARD, from, home), ball, flowing),
     pose: (keys, real, across) => backCutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
   tall: { ...SQUARE_CUT_V2, line: BACK_CUT_LINE, reach: CUT_REACH, keys: (from, home, ball) => tallCutMeeting(tallCutKeys(GUARD, from, home), ball, flowing),
-    pose: (keys, real, across) => backCutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
+    pose: (keys, real, across) => tallCutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
   high: { contactMs: HIGH_CUT.impact, totalMs: HIGH_CUT.home, line: HIGH_CUT_LINE, reach: CUT_REACH, keys: (from, home, ball) => highCutMeeting(highCutKeys(GUARD, from, home), ball, flowing),
     pose: (keys, real, across) => highCutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
 };

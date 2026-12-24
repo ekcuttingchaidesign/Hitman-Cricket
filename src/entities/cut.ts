@@ -141,7 +141,7 @@ export function backCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
   });
 }
 export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flowing,
-  across: number, contact: number, duration: number): { pose: Pose; age: number; fit: Fit } {
+  across: number, contact: number, duration: number, air = 0): { pose: Pose; age: number; fit: Fit } {
   const drawn = cutPose(keys, t, GUARD, flowing, across, contact, duration), p = drawn.pose;
   // Undo version two's settling on to the front knee: he stays over the back one.
   const sink = .065 * (smooth(t, 370, 520) - smooth(t, 535, 640)), up = (q: Point): Point => [q[0], q[1] + sink, q[2]];
@@ -149,10 +149,10 @@ export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Fl
   // The back foot goes first, back and across and flat; the front one is drawn after it and rests on its toe.
   const back = smooth(t, 0, 85) - smooth(t, 640, 800), front = smooth(t, 25, 115) - smooth(t, 600, 760);
   const rest = smooth(t, 60, 130) - smooth(t, 610, 750), roll = smooth(t, 215, 400) - smooth(t, 600, 770);
-  p.backFootYaw = lerp(1.38, 1.12, roll); p.heel = .16 * roll;
+  p.backFootYaw = lerp(1.38, 1.12, roll); p.heel = .16 * roll + .22 * air;
   const sole = .225 * Math.cos(2.4 * p.heel) - .07 * Math.sin(2.4 * p.heel);
   p.backFoot = [-.13 + (.23 + across) * back + .225 * Math.sin(1.38) - sole * Math.sin(p.backFootYaw), .08 + .06 * Math.sin(Math.PI * back), -.25 - .19 * back + .225 * Math.cos(1.38) - sole * Math.cos(p.backFootYaw)];
-  p.toe = .12 * rest; p.frontFootYaw = lerp(GUARD.yaw * .77, .86, front);
+  p.toe = .12 * rest + .14 * air; p.frontFootYaw = lerp(GUARD.yaw * .77, .86, front);
   const tread = .225 * Math.cos(2.4 * p.toe) - .07 * Math.sin(2.4 * p.toe) - .225;
   p.frontFoot = [-.10 + (.17 + across) * front - tread * Math.sin(p.frontFootYaw), .08 + .06 * Math.sin(Math.PI * front), .27 - .09 * front - tread * Math.cos(p.frontFootYaw)];
   return { ...drawn, fit: { ...drawn.fit, frontToeLift: 0, hipYaw: lerp(p.yaw, .95, .6 * back),
@@ -163,8 +163,13 @@ export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Fl
 /**
  * Version one at a bouncer: the standing cut he always played there, tall on
  * the back foot with the bat wrapped over the front shoulder, and version
- * two's bat. Version one off a length again, stood up out of the crouch.
+ * two's bat. Version one off a length again, stood up out of the crouch, and
+ * jumped into: off both feet as the hands go out, the ball met in the air, and
+ * down on to bent knees with the bat on its way over the shoulder (`TALL_HOP`).
  */
+export const TALL_HOP = { off: 78, top: 190, down: 325, settled: 470, high: .12, give: .05 } as const;
+/** How far off the turf he is, nought to one. */
+const hopAt = (t: number) => smooth(t, TALL_HOP.off, TALL_HOP.top) - smooth(t, TALL_HOP.top + 10, TALL_HOP.down);
 export function tallCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
   return backCutKeys(GUARD, from, home).map(({ time, pose }) => {
     const much = smooth(time, 0, 90) * (1 - smooth(time, 620, 800)), up = smooth(time, 200, 400);
@@ -174,8 +179,21 @@ export function tallCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
     return !much ? { time, pose } : { time, pose: { ...pose, batUp: [ux, uy * (1 - flat), uz], hip: by(pose.hip, .13, .06), chest: by(pose.chest, .18, .09), grip: by(pose.grip, lerp(.12, .22, smooth(time, 58, 160)), .12) } };
   });
 }
+/** The keys are drawn standing, and all of him goes up with the jump, so the ball is met that much lower in them. */
 export const tallCutMeeting = (keys: CrossKeys, ball: Vector3, flowing: Flowing) =>
-  crossMeeting(keys, ball, CUT_V2.impact, { 100: .3, 122: .6, 141: .85, [CUT_V2.impact]: 1, 182: .7, 203: .4 }, flowing);
+  crossMeeting(keys, ball.clone().setY(ball.y - TALL_HOP.high * hopAt(CUT_V2.impact)), CUT_V2.impact, { 100: .3, 122: .6, 141: .85, [CUT_V2.impact]: 1, 182: .7, 203: .4 }, flowing);
+
+export function tallCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flowing,
+  across: number, contact: number, duration: number): { pose: Pose; age: number; fit: Fit } {
+  const air = hopAt(t), drawn = backCutPose(keys, t, GUARD, flowing, across, contact, duration, air), p = drawn.pose;
+  // The knees give before he goes and again as he lands; the front foot hangs a little higher than the back.
+  const { off, down, settled, high, give } = TALL_HOP;
+  const bend = give * (.6 * (smooth(t, 20, off) - smooth(t, off, off + 60)) + smooth(t, down - 45, down + 25) - smooth(t, down + 45, settled));
+  const up = (q: Point, by: number): Point => [q[0], q[1] + by, q[2]];
+  p.hip = up(p.hip, high * air - bend); p.chest = up(p.chest, high * air - bend * .9); p.grip = up(p.grip, high * air - bend * .8);
+  p.backFoot = up(p.backFoot, high * air); p.frontFoot = up(p.frontFoot, high * 1.25 * air);
+  return drawn;
+}
 
 /**
  * Version two at a bouncer: the lofted cut, read frame by frame from a clip

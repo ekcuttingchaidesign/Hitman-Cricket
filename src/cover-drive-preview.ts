@@ -14,7 +14,7 @@
  * `scripts/cover-drive-artifact.mjs` bundles it into one HTML file.
  */
 import * as THREE from 'three';
-import { HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from './entities/cut';
+import { TALL_HOP, HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from './entities/cut';
 import { PULL_CLOCK, PULL_STUDY, PULL_V3_CONTACT_MS, PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } from './entities/pull';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_MEETS_AT, REVERSE_STUDY, REVERSE_TOTAL_MS, SCOOP_CLOCK, SCOOP_CONTACT_MS, SCOOP_MEETS_AT, SCOOP_STUDY, SCOOP_TOTAL_MS } from './entities/scoops';
 import { SLOG_STUDY, SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } from './entities/slog';
@@ -232,10 +232,10 @@ const STROKES: Record<string, Stroke> = {
   cutTall: {
     label: 'Short ball cut v1', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 3, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.13, z: GAME.contactZ + CUT_V2_MEETS_AT },
     contact: CUT_V2_CONTACT_MS, end: CUT_V2_TOTAL_MS, bounceZ: STYLES.SHORT.bounce!,
-    phases: [['Stance', -LEAD_MS], ['Back, bat up', CUT_V2.top], ['Bat laid back', 122], ['Late contact', CUT_V2_CONTACT_MS], ['Flung round', 203], ['Arms long', CUT_V2.level], ['Up', CUT_V2.up], ['Over the shoulder', CUT_V2.finish], ['Home', 720]],
+    phases: [['Stance', -LEAD_MS], ['Back, bat up', CUT_V2.top], ['Jumps', 115], ['Contact in the air', CUT_V2_CONTACT_MS], ['Flung round', 203], ['Arms long', CUT_V2.level], ['Lands', TALL_HOP.down], ['Over the shoulder', CUT_V2.finish], ['Home', 720]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.SQUARE_CUT), climb: .012 },
     facts: ['bouncer, wide of off', `${CUT_V2_TOTAL_MS} ms`],
-    note: 'Version one at a bouncer, half the time: the short ball cut the game always had, standing tall on the back foot with the bat finishing over the front shoulder, and now with the length ball cut\'s swing. The bat lies back behind the hands as they go out, the ball is met late beside him at chest height, both arms fling it round flat towards the bowler, and only the wrists lay it back over the front shoulder. Six when perfectly timed, four a shade under.',
+    note: 'Version one at a bouncer, half the time: the short ball cut the game always had, standing tall on the back foot with the bat finishing over the front shoulder, and now with the length ball cut\'s swing and a small jump: he goes off both feet as the hands go out, meets the ball in the air and lands on bent knees. The bat lies back behind the hands as they go out, the ball is met late beside him at chest height, both arms fling it round flat towards the bowler, and only the wrists lay it back over the front shoulder. Six when perfectly timed, four a shade under.',
   },
   cutHigh: {
     label: 'Short ball cut v2', shot: 'SQUARE_CUT', charging: false, single: true, driveVersion: 4, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.13, z: GAME.contactZ + CUT_V2_MEETS_AT },

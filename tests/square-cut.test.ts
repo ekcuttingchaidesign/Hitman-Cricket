@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { Batter, CUT_ODDS, SHORT_CUT_ODDS, cutSwing, cutVersionOf, STROKE_CONTACT_MS, STROKE_DURATION_MS } from '../src/entities/Batter';
-import { HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from '../src/entities/cut';
+import { TALL_HOP, HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT, CUT_V2_TOTAL_MS } from '../src/entities/cut';
 import { BALL, BLADE } from '../src/entities/pull';
 import { CUT, GAME } from '../src/config/gameplay';
 import { SURVIVE } from '../src/config/survive';
@@ -117,6 +117,15 @@ describe('the square cut, version one, and both at a bouncer', () => {
       for (const ms of [CUT_V2.level, CUT_V2.up, CUT_V2.finish]) { batter.update(ms); low.update(ms); const a = batter.inspect(), b = low.inspect();
         const along = (p: typeof a) => v(p.bladeTip).sub(v(p.hands[0])).normalize(); expect(along(a).angleTo(along(b)), `${where} @${ms}`).toBeLessThan(.15); }
       expect(batter.inspect().bladeTip[1], where).toBeGreaterThan(batter.inspect().shoulders[0][1] + .3);
+    });
+  });
+  it('at a bouncer version one jumps: both boots off the turf at the ball, together, and down again to stay', () => {
+    spots([1.13], (x, y, where) => {
+      const batter = played(x, y, 3), feet = (t: number) => { batter.update(t); const p = batter.inspect(); return [p.frontFoot[1], p.backToe[1]]; };
+      const stood = feet(TALL_HOP.settled);
+      for (const [i, h] of feet(CUT_V2.impact).entries()) expect(h - stood[i], `${where} foot${i}`).toBeGreaterThan(.07);
+      for (const [i, h] of feet(TALL_HOP.top).entries()) expect(h - stood[i], `${where} foot${i}`).toBeLessThan(.22);
+      for (let t = TALL_HOP.down; t <= 600; t += 5) for (const [i, h] of feet(t).entries()) expect(Math.abs(h - stood[i]), `${where} foot${i} @${t}`).toBeLessThan(.02);
     });
   });
   it('at a bouncer version two is four over the infield in every mode, and six only dead on time; version one pays as it did', () => {
