@@ -885,6 +885,8 @@ export class Game {
   private readonly crossAsked = (['pull', 'slog', 'scoop', 'revscoop'] as const).find(name => new URLSearchParams(location.search).get(name) === '1');
   /** `?bowlv=1` or `2`: always that one of the fast bowler's two actions, for looking at one: 2 is the left-armer. Only the picture, so not practice. */
   private readonly paceAsked = Number(new URLSearchParams(location.search).get('bowlv'));
+  /** `?slingv=2`: the sling bowler's second action, wherever he bowls. Only the picture, so not practice. */
+  private readonly slingAsked = Number(new URLSearchParams(location.search).get('slingv'));
   /** `?spinv=1` or `2`: always that one of the spinner's two actions. Only the picture, so not practice. */
   private readonly spinAsked = Number(new URLSearchParams(location.search).get('spinv'));
   private paceSecond = false;
@@ -6081,6 +6083,7 @@ export class Game {
       // The fast bowler's second action, in half his overs: only the picture (`LEFT_ARM_ACTION`).
       { const over = Math.floor(this.score.balls / 6), spin = spun(this.delivery), asked = spin ? this.spinAsked : this.paceAsked;
         this.paceSecond = (asked === 1 || asked === 2 ? asked : spin ? spinVersionOf(this.seed, over) : paceVersionOf(this.seed, over)) === 2; }
+      this.scene.slingSecond = this.slingAsked === 2;
       this.scene.express(!!this.delivery.express, !!this.delivery.death, this.paceSecond);
       this.scene.round(!!this.delivery.round);
       this.showConfidence(); this.setPhase('BOWLER_RUNUP');

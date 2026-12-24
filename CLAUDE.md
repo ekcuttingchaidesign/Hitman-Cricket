@@ -2671,6 +2671,12 @@ bowler's second action (`?bowlv=2`, half his overs, `paceVersionOf`), in place
 of `PACE_ACTION_V2`, which only the viewer still shows.
 `scripts/fast-bowler-clearance.mjs over left` and `round left` sweep his meshes.
 
+The sling bowler has a second action too (`SLING_ACTION_V2`, `slingFast.ts`,
+`docs/sling-fast.md`), read off a clip on the same machinery: past side-on in
+the leap, the arm bent behind his head and whipped out straight, the back leg
+kicked hip high. `?slingv=2` bowls him in the sling bowler's overs; the owner
+has still to say how often he bowls. `fast-bowler-clearance.mjs over sling`.
+
 The bowlers', fielders' and keeper's trousers are cut as a body (`shaped` in
 `ConnectedTrousers`, its `shape`): each row between the belt and the thigh is
 the leg as it hangs, turned part of the way to where the thigh points, about

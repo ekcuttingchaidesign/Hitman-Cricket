@@ -7,9 +7,10 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SPIN_ACTION_V2, type ActionStyle } from './entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, type ActionStyle } from './entities/Bowler';
 import { SEAM, seamFlight } from './entities/fastBowling';
 import { LEFT } from './entities/leftArmFast';
+import { SLING } from './entities/slingFast';
 import { ballPosition, drawnAt, flightProgress } from './game/DeliveryTrajectory';
 import type { Delivery } from './game/types';
 import { GAME } from './config/gameplay';
@@ -48,8 +49,14 @@ const ACTIONS: Record<string, Action> = {
     where: 'Replaced by the left-armer. Kept here to compare.',
     look: 'The classical side-on quick. He leans into the run, leaps much higher with the front knee driven up, lands arched back, and runs off across the pitch.',
   },
+  sling2: {
+    style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.cock,
+    poses: [['Run-in', 200], ['Ball low', SLING.swing], ['Leap', SLING.bound], ['Side-on', SLING.turn], ['Front arm up', SLING.point], ['Front foot', SLING.brace], ['Arm cocked', SLING.cock], ['Release', SLING.release], ['Fold', SLING.fold], ['Back leg up', SLING.kick], ['Lands', SLING.land], ['Pulls up', SLING.stop]],
+    where: 'Not in the overs yet. This is the preview.',
+    look: 'The ball hangs low and wide as he runs. He turns past side-on in the leap until his back shows, bends the arm behind his head and whips it round while the body falls far to his left. The back leg then kicks up hip high.',
+  },
   sling: {
-    style: EXPRESS_ACTION, name: 'Sling bowler', flight: 500, still: at(.95), poses: usual(),
+    style: EXPRESS_ACTION, name: 'Sling bowler v1', flight: 500, still: at(.95), poses: usual(),
     where: 'Test Marathon, from the 11th over, as the express bowler. Super10, overs 5 and 9.',
     look: 'The arm comes round rather than over, leaning well out, while the body tilts away to his left. After the ball he spins round instead of folding.',
   },
@@ -145,7 +152,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * .497; controls.minDistance = 2; controls.maxDistance = 26; controls.enablePan = false;
 controls.addEventListener('change', () => { dirty = true; });
 
-let id = 'left', versus = '', round = false, view = 'front', follow = true;
+let id = 'sling2', versus = '', round = false, view = 'front', follow = true;
 let ms = 0, speed = .5, playing = true, dirty = true, previous = performance.now(), hold = 0;
 const lastHips = new THREE.Vector3();
 function place(name: string) {

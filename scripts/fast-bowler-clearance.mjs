@@ -2,14 +2,14 @@
 import {createServer} from 'vite';
 import {Box3,Ray,Vector3,Group} from 'three';
 const vite=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false,watch:null}});
-const {Bowler,SEAM_ACTION,LEFT_ARM_ACTION,ACTION_MS}=await vite.ssrLoadModule('/src/entities/Bowler.ts');
+const {Bowler,SEAM_ACTION,LEFT_ARM_ACTION,SLING_ACTION_V2,ACTION_MS}=await vite.ssrLoadModule('/src/entities/Bowler.ts');
 const {buildWicket}=await vite.ssrLoadModule('/src/scene/wicket.ts');
 const {GAME}=await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 const b=new Bowler();
-// `left` as the second argument checks the left-armer.
+// `left` as the second argument checks the left-armer, `sling` the sling bowler's second action.
 const lefty=process.argv[3]==='left', bowls=lefty?0:1;
-b.action(lefty?LEFT_ARM_ACTION:SEAM_ACTION);
+b.action(lefty?LEFT_ARM_ACTION:process.argv[3]==='sling'?SLING_ACTION_V2:SEAM_ACTION);
 const rig=b.figure, jersey=rig.garments.jersey;
 const wicket=new Group();
 buildWicket(wicket,GAME.stumpHeight,18.7);

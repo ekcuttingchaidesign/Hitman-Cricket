@@ -4,6 +4,7 @@ import { GAME } from '../config/gameplay';
 import { ease, settle, span } from './rig';
 import { seamPose, SEAM } from './fastBowling';
 import { leftArmPose } from './leftArmFast';
+import { slingPose } from './slingFast';
 
 /**
  * A right-arm fast bowler, from the top of his mark to the end of his
@@ -331,9 +332,12 @@ export const SEAM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 
 /** The fast bowler's second action, in half his overs (`paceVersionOf`): a left-armer, read off a clip, the first in the game to bowl with the other arm. Over the wicket he comes from the other side of the stumps. */
 export const LEFT_ARM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
+/** The sling bowler's second action, read off a clip (`slingFast.ts`). */
+export const SLING_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** The actions drawn by their own tracks rather than by an `ActionStyle`'s numbers. */
 const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean }>([
   [SEAM_ACTION, { pose: seamPose, left: false }], [LEFT_ARM_ACTION, { pose: leftArmPose, left: true }],
+  [SLING_ACTION_V2, { pose: slingPose, left: false }],
 ]);
 
 /** Which of the fast bowler's two actions an over is bowled with: half each, off the innings' seed and the over. */
