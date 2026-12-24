@@ -49,6 +49,14 @@ describe('the flick, version four', () => {
     batter.update(W.finish); const end = batter.inspect();
     expect(end.backFoot[2], where).toBeGreaterThan(before.backFoot[2] + .05);
   }));
+  it('never breaks a wrist: the cuffs stay in line with the gloves as the bat goes over', () => each((batter, where) => {
+    // Read by the owner as a stretched, broken wrist at 78 degrees, on a wrist held 15cm off the handle.
+    for (let t = W.plant; t < 760; t += 5) {
+      batter.update(t); const [top, bottom] = batter.inspect().cuffAim;
+      expect(top.flex, `${where} top @${t}`).toBeLessThan(.80);
+      expect(bottom.flex, `${where} bottom @${t}`).toBeLessThan(t < W.impact ? 1.36 : .80);
+    }
+  }));
   it('keeps every limb its own length and the bat steady in his hands, without a jerk, and comes home to his guard', () => {
     const still = new Batter(); still.update(0); const guard = still.inspect();
     each((batter, where) => {

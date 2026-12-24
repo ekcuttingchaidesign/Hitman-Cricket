@@ -38,17 +38,17 @@ export function wristKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
   // The hands wait by the back hip, the bat stood up behind him, while he steps.
   key(C.top, [-.05,.905,.03], [.05,1.21,.14], 1.28, .12, .16, [.33,1.0,.12], [.10,.94,-.33]);
   key(C.plant, [-.045,.90,.09], [.06,1.18,.25], 1.24, .16, .24, [.32,.97,.22], [.14,.72,-.68]);
-  key(C.drop, [-.04,.89,.15], [.06,1.15,.335], 1.18, .20, .32, [.355,.935,.44], [.20,-.10,-.97]);
+  key(C.drop, [-.04,.89,.15], [.06,1.15,.335], 1.18, .20, .32, [.38,.95,.48], [.33,-.10,-.94]);
   key(C.impact, [-.035,.888,.185], [.055,1.14,.385], 0.87, .24, .36, [.14,1.04,.69], [.18,-.92,-.34]);
   // The blade through under his hands and the wrists going over after the ball.
   key(C.down, [-.033,.888,.20], [.045,1.137,.405], 0.72, .26, .35, [0.12,1.028,0.855], [.11,-.99,.08], [-.68,.0,.73]);
   key(203, [-.03,.888,.21], [.035,1.14,.415], 0.61, .28, .32, [0.095,1.048,0.918], [.12,-.87,.48], [-.84,.18,.50]);
   key(C.out, [-.03,.89,.215], [.025,1.145,.415], 0.56, .30, .27, [0.055,1.070,0.959], [.22,-.58,.79], [-.86,.26,.44]);
-  key(266, [-.03,.892,.215], [.015,1.152,.41], 0.53, .31, .22, [0.01,1.124,0.959], [.40,-.24,.88], [-.82,.16,.55]);
+  key(266, [-.03,.892,.215], [.015,1.152,.41], 0.53, .31, .22, [.035,1.099,.959], [.40,-.24,.88], [-.82,.16,.55]);
   // Out in front of him, and swung on up across him off the hands.
-  key(C.level, [-.03,.895,.213], [.005,1.162,.40], 0.51, .32, .17, [-0.035,1.191,0.935], [.60,.05,.80], [-.74,.08,.67]);
-  key(345, [-.03,.90,.208], [-.005,1.175,.388], .53, .32, .12, [-.08,1.265,.92], [.78,.25,.57], [-.52,.02,.85]);
-  key(392, [-.03,.905,.203], [-.01,1.187,.376], .49, .32, .09, [-.115,1.315,.905], [.87,.37,.32], [-.30,-.04,.95]);
+  key(C.level, [-.03,.895,.213], [.005,1.162,.40], 0.51, .32, .17, [.015,1.141,.935], [.60,.05,.80], [-.74,.08,.67]);
+  key(345, [-.03,.90,.208], [-.005,1.175,.388], .53, .32, .12, [-.03,1.215,.92], [.78,.25,.57], [-.52,.02,.85]);
+  key(392, [-.03,.905,.203], [-.01,1.187,.376], .49, .32, .09, [-.085,1.28,.905], [.87,.37,.32], [-.30,-.04,.95]);
   key(C.finish, [-.03,.908,.20], [-.013,1.193,.37], .47, .32, .08, [-.135,1.34,.895], [.90,.42,.14], [-.14,-.03,.99]);
   key(C.hold, [-.03,.908,.20], [-.013,1.193,.37], .47, .32, .08, [-.135,1.34,.895], [.90,.42,.14], [-.14,-.03,.99]);
   // Up off it, the bat stood up in front of him and let down into his guard.
@@ -88,11 +88,11 @@ export function wristPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flow
   const active = smooth(t, 0, top) - smooth(t, 820, 930), lead = smooth(t, 85, 155), roll = smooth(t, 165, 260), high = smooth(t, 270, 400) - smooth(t, hold, 760);
   p.slide = -.02 * active;
   return { pose: p, fit: {
-    weight: smooth(t, 0, top) - smooth(t, 830, home), wristRadius: .105 + .045 * (smooth(t, 185, 260) - smooth(t, 640, 740)), leadOpening: .16, hipYaw: lerp(p.yaw, .85, .6 * planted), headRoll: -.05, headLift: FULL_HEAD + .02,
+    weight: smooth(t, 0, top) - smooth(t, 830, home), wristRadius: .105, leadOpening: .16, hipYaw: lerp(p.yaw, .85, .6 * planted), headRoll: -.05, headLift: FULL_HEAD + .02,
     frontToeLift: .30 * (smooth(t, 10, 50) - smooth(t, plant - 15, plant + 20)),
     elbows: { weight: active, directions: [
       // The top elbow is high all the way, over the hands; the bottom one stays under them.
-      mixed(mixed(mixed([.1, -.8, .7], [-.35, 0, .9], lead), [-.9, .35, .5], roll), [-1, .15, .35], high),
+      mixed(mixed(mixed([.1, -.8, .7], [-.35, 0, .9], lead), [-.9, .8, .3], roll), [-.9, .6, .2], high),
       mixed(mixed(mixed([.3, -.7, -.8], [1.12, -.88, -.27], lead), [1.4, -.55, .3], roll), [1.2, -.8, .2], high),
     ] },
   }, age: t <= impact ? contact * t / impact : MathUtils.mapLinear(t, impact, home, contact, duration) };
