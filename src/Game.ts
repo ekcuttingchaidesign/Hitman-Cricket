@@ -892,6 +892,8 @@ export class Game {
   private readonly deathAsked = new URLSearchParams(location.search).get('deathv') === '1';
   /** How long this ball's bowler runs before the run-up's clock (`Bowler.lead`): the wait for the ball is that much longer, the ball the same. */
   private runLead = 0;
+  /** `?expressv=2`: the express bowler's other action on every express ball, for looking at it. Only the picture. */
+  private readonly rapidAsked = new URLSearchParams(location.search).get('expressv') === '2';
   private drawnDeath(d: Delivery) { return !!d.death || this.deathAsked && !d.express && !spun(d); }
   /** `?spincutv=1` or `2`: always that version of the cut off the spinner, for looking at one. Scored the same, so not practice. */
   private readonly spinCutAsked = Number(new URLSearchParams(location.search).get('spincutv'));
@@ -6086,7 +6088,7 @@ export class Game {
       // The fast bowler's second action, in half his overs: only the picture (`LEFT_ARM_ACTION`).
       { const over = Math.floor(this.score.balls / 6), spin = spun(this.delivery), asked = spin ? this.spinAsked : this.paceAsked;
         this.paceSecond = (asked === 1 || asked === 2 ? asked : spin ? spinVersionOf(this.seed, over) : paceVersionOf(this.seed, over)) === 2; }
-      this.scene.express(!!this.delivery.express, this.drawnDeath(this.delivery), this.paceSecond);
+      this.scene.express(!!this.delivery.express, this.drawnDeath(this.delivery), this.paceSecond, this.rapidAsked);
       this.scene.round(!!this.delivery.round);
       this.runLead = this.scene.bowlerLead;
       this.delivery.releaseTimeMs += this.runLead; this.delivery.idealContactTimeMs += this.runLead;
@@ -6550,7 +6552,7 @@ export class Game {
     this.scene.cinematic(null);
     // A Test match by day: whites, the red ball against them, the Tests' own ground.
     this.scene.whites(true); this.scene.stands(groundFor(ASKED_GROUND, 'test', VENUE_COIN.test)); this.scene.brand(false); this.scene.time('day');
-    this.scene.reset(); this.scene.spinner(false); this.scene.round(false); this.scene.express(true);
+    this.scene.reset(); this.scene.spinner(false); this.scene.round(false); this.scene.express(true, false, false, this.rapidAsked);
     // The stands murmur under it off the cover, where they are quiet; after an innings they are already there.
     const crowd = this.phase === 'START';
     if (crowd) this.audio.crowd(MURMUR.blast);
@@ -6684,7 +6686,7 @@ export class Game {
     this.scene.replayField(true, this.super10 ? this.s10.field?.men ?? null : null);
     this.scene.reset(); this.scene.homeField();
     this.scene.spinner(spun(kept.delivery));
-    this.scene.express(!!kept.delivery.express, this.drawnDeath(kept.delivery), this.paceSecond);
+    this.scene.express(!!kept.delivery.express, this.drawnDeath(kept.delivery), this.paceSecond, this.rapidAsked);
     this.scene.round(!!kept.delivery.round);
     const start = this.elapsed, shift = start + times.release - kept.delivery.releaseTimeMs;
     replay.start = start;

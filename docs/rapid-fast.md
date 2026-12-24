@@ -1,0 +1,32 @@
+# Express bowler, the other action
+
+`EXPRESS_ACTION_V3`, drawn by `rapidPose` in `src/entities/rapidFast.ts` on the machinery of the other fast bowlers (`studyPose` in `fastBowling.ts`). Read from two slow-motion clips of one man, neither in the repository: the first has the front and the side of the same ball next to each other, so depth is seen, not estimated; the second is closer, from the front.
+
+Both clips change speed as he goes, so their frames give the poses and the order, and the times are ours, on the match's clock: a step every 112 ms, back foot to release in 212 ms, front foot to release in 77.
+
+| Time | Frame of the first clip | Motion |
+| --- | --- | --- |
+| to 253 ms | to 31 | Sprints in leaning forward, both arms pumping |
+| 382 ms | 53 | Ball up beside his head, coming upright |
+| 467 ms | 63 | Takes off from the left foot |
+| 628 ms | 82 | Back foot down, leaning back, the front arm going up |
+| 664 ms | 93 | Front arm straight up, front knee high |
+| 678 to 704 ms | 97 to 105 | Front leg thrown out ahead at hip height |
+| 763 ms | 123 | Front foot braces, both arms level |
+| 840 ms | 147 | Release, high and straight, leaning to his left |
+| 950 ms | 174 | Folded until his back is level |
+| 1,085 to 1,140 ms | 202 to 212 | Front arm straight up behind him |
+| 1,140 ms | 212 | Back foot through and down |
+| from 1,330 ms | 266 | Runs on low and pulls up |
+
+He sets off 400 ms before the run-up's clock (`RAPID_LEAD`). The first steps, and the pull-up at the end, are ours.
+
+Two things differ from the clips. The bowling arm is one straight arm's circle from the hip to after the ball, since a bent arm that straightens is a throw. And it hangs a little wider of the hip in the leap than his does, as our sleeves and trousers are thicker.
+
+He is in no over yet. `?expressv=2` draws him on the express balls, so `?mode=marathon&express=1&expressv=2` shows him from the first over of a Marathon.
+
+```sh
+npx vitest run --dir tests rapid-fast
+node scripts/fast-bowler-clearance.mjs over rapid
+node scripts/fast-bowler-clearance.mjs round rapid
+```

@@ -4,6 +4,7 @@ import { GAME } from '../config/gameplay';
 import { ease, settle, span } from './rig';
 import { seamPose, SEAM } from './fastBowling';
 import { leftArmPose } from './leftArmFast';
+import { RAPID_LEAD, rapidPose } from './rapidFast';
 import { SLING_LEAD, slingPose } from './slingFast';
 import { legSpinPose } from './legSpin';
 import { offSpinPose } from './offSpin';
@@ -337,6 +338,8 @@ export const SEAM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 export const LEFT_ARM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** The sling bowler's second action, read off a clip (`slingFast.ts`). */
 export const SLING_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .445 };
+/** Another action for the same overs, read off two clips (`rapidFast.ts`): a sprint in, a high arm and a deep fold. */
+export const EXPRESS_ACTION_V3: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** The spinner's first action, in half his overs: a leg-spinner read off a clip (`legSpin.ts`). */
 export const SPIN_ACTION_V3: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** And his second, in the other half: an off-spinner, off another clip (`offSpin.ts`). */
@@ -348,6 +351,7 @@ export const DEATH_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .47 };
 const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean; lead?: number }>([
   [SEAM_ACTION, { pose: seamPose, left: false }], [LEFT_ARM_ACTION, { pose: leftArmPose, left: true }],
   [SLING_ACTION_V2, { pose: slingPose, left: false, lead: SLING_LEAD }],
+  [EXPRESS_ACTION_V3, { pose: rapidPose, left: false, lead: RAPID_LEAD }],
   [SPIN_ACTION_V3, { pose: legSpinPose, left: false }],
   [SPIN_ACTION_V4, { pose: offSpinPose, left: false }],
   [DEATH_ACTION_V2, { pose: deathPose, left: false, lead: DEATH_LEAD }],

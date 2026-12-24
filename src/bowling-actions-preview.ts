@@ -7,9 +7,10 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ACTION_MS, Bowler, DEATH_ACTION, DEATH_ACTION_V2, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4, type ActionStyle } from './entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, DEATH_ACTION_V2, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, EXPRESS_ACTION_V3, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4, type ActionStyle } from './entities/Bowler';
 import { SEAM, seamFlight } from './entities/fastBowling';
 import { LEFT } from './entities/leftArmFast';
+import { RAPID } from './entities/rapidFast';
 import { SLING } from './entities/slingFast';
 import { LEG_SPIN } from './entities/legSpin';
 import { OFF_SPIN } from './entities/offSpin';
@@ -51,6 +52,12 @@ const ACTIONS: Record<string, Action> = {
     style: PACE_ACTION_V2, name: 'Old fast bowler v2', flight: 575, still: at(PHASES.BOUND) + 90, poses: usual(),
     where: 'Replaced by the left-armer. Kept here to compare.',
     look: 'The classical side-on quick. He leans into the run, leaps much higher with the front knee driven up, lands arched back, and runs off across the pitch.',
+  },
+  rapid: {
+    style: EXPRESS_ACTION_V3, name: 'Express bowler, new action', flight: 500, still: RAPID.point,
+    poses: [['Runs in', -140], ['Sprint', 85], ['Ball up', RAPID.lift], ['Leap', RAPID.leap + 50], ['Back foot', RAPID.back], ['Front arm up', RAPID.point], ['Front leg out', RAPID.kick + 20], ['Front foot', RAPID.brace], ['Release', RAPID.release], ['Fold', RAPID.fold], ['Front arm up behind', RAPID.arm], ['Lands', RAPID.land], ['Run-off', RAPID.recover]],
+    where: 'Not in the game yet. As quick as the sling bowler, for the same overs.',
+    look: 'He sprints in leaning forward, both arms pumping. The ball goes up beside his head before the leap, then drops as the front arm goes straight up and the front leg is thrown out ahead. The arm comes over high and straight, and he folds until his back is level, the other arm up behind him.',
   },
   sling2: {
     style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.release,
@@ -174,7 +181,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * .497; controls.minDistance = 2; controls.maxDistance = 26; controls.enablePan = false;
 controls.addEventListener('change', () => { dirty = true; });
 
-let id = 'death2', versus = '', round = false, view = 'front', follow = true;
+let id = 'rapid', versus = '', round = false, view = 'front', follow = true;
 let ms = 0, speed = .5, playing = true, dirty = true, previous = performance.now(), hold = 0;
 const lastHips = new THREE.Vector3();
 function place(name: string) {

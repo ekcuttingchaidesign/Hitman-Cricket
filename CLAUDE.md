@@ -2682,6 +2682,12 @@ the old one, is only in the viewers. `fast-bowler-clearance.mjs over sling`.
 He runs in from nearly ten metres, the ball low at his hip as in the clip, and
 so sets off 400ms before the run-up's clock (`SLING_LEAD`).
 
+A second express action (`EXPRESS_ACTION_V3`, `rapidFast.ts`,
+`docs/rapid-fast.md`), read off two clips, one with the front and the side
+together: a leaning sprint, the ball up beside the head, a high straight arm
+and a fold to level. In no over yet: `?expressv=2` draws it on the express
+balls (`?mode=marathon&express=1&expressv=2`). `fast-bowler-clearance.mjs over rapid`.
+
 Whoever bowls, the ball is on the game's own path (`ballPosition`, `drawnAt`
 round the wicket) within 8 in 100 of the way from his fingers (`seamFlight`).
 It first closed on it over the first quarter, and a hand half a metre off the

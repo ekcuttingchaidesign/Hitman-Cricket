@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type CoverVersion, type Hurt } from '../entities/Batter';
-import { ACTION_MS, Bowler, DEATH_ACTION_V2, LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION_V2, EXPRESS_ACTION_V3, LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../entities/Bowler';
 import { seamFlight } from '../entities/fastBowling';
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
 import { KEEPER_CHEER, KEEPER_SCALE, KEEPER_UP, STUMPING, stumpingAt } from '../game/stumping';
@@ -1702,8 +1702,8 @@ export class GameScene {
    * and the fast bowler's in everyone else's. Set beside `spinner`, every
    * ball, so an over can never inherit the last one's.
    */
-  express(on: boolean, death = false, second = false) {
-    this.bowler.action(death ? DEATH_ACTION_V2 : on ? SLING_ACTION_V2
+  express(on: boolean, death = false, second = false, rapid = false) {
+    this.bowler.action(death ? DEATH_ACTION_V2 : on ? (rapid ? EXPRESS_ACTION_V3 : SLING_ACTION_V2)
       : this.spinning ? (second ? SPIN_ACTION_V4 : SPIN_ACTION_V3)
       : second ? LEFT_ARM_ACTION : SEAM_ACTION);
   }
@@ -1770,7 +1770,7 @@ export class GameScene {
   /** Which action is at the top of the mark, for the checks. */
   get bowlerAction() {
     const style = this.bowler.actionStyle;
-    return style === SLING_ACTION_V2 ? 'express' : style === SPIN_ACTION_V3 ? 'spin' : style === DEATH_ACTION_V2 ? 'death' : style === SPIN_ACTION_V4 ? 'spin2' : style === LEFT_ARM_ACTION ? 'pace2' : 'pace';
+    return style === SLING_ACTION_V2 ? 'express' : style === EXPRESS_ACTION_V3 ? 'express2' : style === SPIN_ACTION_V3 ? 'spin' : style === DEATH_ACTION_V2 ? 'death' : style === SPIN_ACTION_V4 ? 'spin2' : style === LEFT_ARM_ACTION ? 'pace2' : 'pace';
   }
   /**
    * And which side of the stumps he bowls it from: round the wicket in the

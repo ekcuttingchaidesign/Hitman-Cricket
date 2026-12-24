@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Bowler, DEATH_ACTION_V2, LEFT_ARM_ACTION, PACE_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4, type ActionStyle } from '../src/entities/Bowler';
+import { Bowler, DEATH_ACTION_V2, EXPRESS_ACTION_V3, LEFT_ARM_ACTION, PACE_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4, type ActionStyle } from '../src/entities/Bowler';
 import { seamFlight } from '../src/entities/fastBowling';
 import { GAME } from '../src/config/gameplay';
 import { MARATHON_PLAN, SUPER10_PLAN, DeliveryGenerator } from '../src/game/DeliveryGenerator';
 import { ballPosition, drawnAt } from '../src/game/DeliveryTrajectory';
 import { SeededRandom } from '../src/game/SeededRandom';
 
-const QUICKS = { fast: SEAM_ACTION, 'left-armer': LEFT_ARM_ACTION, sling: SLING_ACTION_V2, death: DEATH_ACTION_V2 };
+const QUICKS = { fast: SEAM_ACTION, 'left-armer': LEFT_ARM_ACTION, sling: SLING_ACTION_V2, express: EXPRESS_ACTION_V3, death: DEATH_ACTION_V2 };
 const bowling = (style: ActionStyle) => { const b = new Bowler(); b.action(style); return b; };
 
 /** When each boot comes down for the last time before the ball: the back one, then the front. */
