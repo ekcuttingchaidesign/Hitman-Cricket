@@ -12,8 +12,11 @@
  * after it towards the bowler, the blade coming up in front of him, and on up
  * over his head, the bat laid back over the helmet, his chest come round.
  *
- * From the ball on nothing turns the bat in his hands: the face rides the
- * handle (`carry`). On the clip's own time from the plant to the finish,
+ * The ball is met on the flat of the blade, and his wrists open after it: the
+ * flat goes to the sky and the bowler and the curved back to the ground, it
+ * looks at the bowler as the bat stands up, and at the sky again laid over his
+ * head, the back of the blade to the helmet. The stickers in the clip show
+ * which is which. On the clip's own time from the plant to the finish,
  * a little quickened after it. Handed what it needs of `Batter.ts`, as `cut.ts` is.
  */
 import { MathUtils, Quaternion, Vector3 } from 'three';
@@ -34,8 +37,8 @@ const smooth = MathUtils.smoothstep, lerp = MathUtils.lerp;
 const FACE: Point = [.81, .19, .575];
 
 export function squareKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
-  const drawn: { time: number; hip: Point; chest: Point; yaw: number; face: number; look: number; grip: Point; toe: Point }[] = [];
-  const key = (time: number, hip: Point, chest: Point, yaw: number, face: number, look: number, grip: Point, toe: Point) => { drawn.push({ time, hip, chest, yaw, face, look, grip, toe }); };
+  const drawn: { time: number; hip: Point; chest: Point; yaw: number; face: number; look: number; grip: Point; toe: Point; flat?: Point }[] = [];
+  const key = (time: number, hip: Point, chest: Point, yaw: number, face: number, look: number, grip: Point, toe: Point, flat?: Point) => { drawn.push({ time, hip, chest, yaw, face, look, grip, toe, flat }); };
   // Up beside the back shoulder as the foot goes out; down on it before the bat comes.
   key(SQUARE.top, [-.03,.82,.10], [.12,1.14,.08], 1.42, .10, .10, [.45,1.05,-.03], [.02,.97,-.20]);
   key(SQUARE.plant, [-.01,.74,.19], [.145,1.075,.145], 1.44, .16, .18, [.52,.98,.05], [.10,.80,-.60]);
@@ -44,28 +47,27 @@ export function squareKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
   key(SQUARE.impact, [.01,.70,.262], [.165,1.055,.18], 1.24, .28, .32, [.50,.80,.54], [.57,-.58,-.58]);
   key(178, [.013,.698,.272], [.165,1.055,.18], 1.09, .34, .32, [.47,.84,.64], [.78,-.60,-.15]);
   // Out long towards the bowler, the blade up in front of him.
-  key(200, [.017,.70,.28], [.165,1.055,.18], .82, .42, .28, [.45,.94,.70], [.78,-.28,.55]);
-  key(SQUARE.long, [.02,.704,.285], [.165,1.06,.18], .57, .48, .22, [.43,1.08,.735], [.62,.12,.77]);
-  key(275, [.027,.712,.29], [.165,1.07,.18], .40, .54, .14, [.41,1.29,.735], [.44,.60,.67]);
-  key(SQUARE.up, [.035,.722,.295], [.17,1.085,.19], .38, .55, .06, [.385,1.46,.69], [.28,.94,.18]);
-  key(395, [.043,.733,.30], [.175,1.095,.205], .39, .55, .02, [.36,1.59,.66], [.22,.84,-.49]);
-  key(450, [.048,.74,.30], [.18,1.10,.215], .43, .55, 0, [.335,1.655,.61], [.26,.42,-.87]);
-  key(SQUARE.finish, [.05,.745,.30], [.18,1.105,.22], .42, .55, 0, [.32,1.68,.575], [.32,.10,-.94]);
-  key(SQUARE.hold, [.05,.745,.30], [.18,1.105,.22], .42, .55, 0, [.32,1.68,.575], [.32,.10,-.94]);
+  key(200, [.017,.70,.28], [.165,1.055,.18], .82, .42, .28, [.45,.94,.70], [.84,-.25,.48], [-.10,.82,.57]);
+  key(SQUARE.long, [.02,.704,.285], [.165,1.06,.18], .57, .48, .22, [.43,1.08,.735], [.74,.12,.66], [-.54,.62,.49]);
+  key(275, [.027,.712,.29], [.165,1.07,.18], .40, .54, .14, [.41,1.29,.735], [.60,.62,.50], [-.66,.12,.64]);
+  key(SQUARE.up, [.035,.722,.295], [.17,1.085,.19], .38, .55, .06, [.385,1.46,.69], [.44,.89,.12], [-.22,0,.97]);
+  key(395, [.043,.733,.30], [.175,1.095,.205], .39, .55, .02, [.36,1.59,.66], [.38,.80,-.46], [-.10,.45,.88]);
+  key(450, [.048,.74,.30], [.18,1.10,.215], .43, .55, 0, [.335,1.655,.61], [.34,.38,-.86], [-.05,.90,.42]);
+  key(SQUARE.finish, [.05,.745,.30], [.18,1.105,.22], .42, .55, 0, [.32,1.68,.575], [.32,-.02,-.95], [0,1,0]);
+  key(SQUARE.hold, [.05,.745,.30], [.18,1.105,.22], .42, .55, 0, [.32,1.68,.575], [.32,-.02,-.95], [0,1,0]);
   // Back up off the front foot, the bat down in front of him and into his guard.
-  key(715, [.055,.785,.24], [.20,1.14,.195], 0.62, 0.42, 0, [.40,1.52,.66], [.20,.90,-.40]);
-  key(785, [.03,.84,.16], [.155,1.185,.145], 0.84, 0.26, 0, [.43,1.27,.56], [.20,.95,-.22]);
-  key(850, [0,.885,.08], [.10,1.23,.09], 1.02, 0.12, 0, [.40,1.09,.38], [.32,.87,-.37]);
-  key(915, [-.03,.92,.01], [.05,1.26,.05], 1.17, .05, 0, [.345,.98,.24], [.40,.76,-.49]);
-  // The face each way from the ball is only what the handle carries it to.
+  key(715, [.055,.785,.24], [.20,1.14,.195], 0.62, 0.42, 0, [.40,1.52,.66], [.20,.90,-.40], [.10,.42,.90]);
+  key(785, [.03,.84,.16], [.155,1.185,.145], 0.84, 0.26, 0, [.43,1.27,.56], [.20,.95,-.22], [.55,.10,.82]);
+  key(850, [0,.885,.08], [.10,1.23,.09], 1.02, 0.12, 0, [.40,1.09,.38], [.32,.87,-.37], [.88,-.20,.35]);
+  key(915, [-.03,.92,.01], [.05,1.26,.05], 1.17, .05, 0, [.345,.98,.24], [.40,.76,-.49], [.90,-.43,.12]);
+  // Which way the flat of the blade looks. Drawn from just after the ball on; into it, only what the handle carries it to.
   const hit = drawn.findIndex(k => k.time === SQUARE.impact), up = (i: number) => new Vector3(...drawn[i].toe).normalize().negate();
-  const out = new Vector3(...FACE), at = up(hit);
-  out.addScaledVector(at, -out.dot(at)).normalize();
-  const carry = (i: number, prev: number, seen: Vector3) => seen.clone().applyQuaternion(new Quaternion().setFromUnitVectors(up(prev), up(i)));
-  const faces: Vector3[] = []; faces[hit] = out;
-  for (let i = hit + 1; i < drawn.length; i++) faces[i] = carry(i, i - 1, faces[i - 1]);
-  for (let i = hit - 1; i >= 0; i--) faces[i] = carry(i, i + 1, faces[i + 1]);
-  return [{ time: 0, pose: from }, ...drawn.map(({ time, toe, ...body }, i) => ({ time, pose: { ...GUARD, ...body, batUp: [-toe[0], -toe[1], -toe[2]] as Point, batFace: faces[i].toArray() as unknown as Point } })), { time: SQUARE.home, pose: home }];
+  const square = (i: number, looks: Point) => { const face = new Vector3(...looks), axis = up(i); return face.addScaledVector(axis, -face.dot(axis)).normalize(); };
+  const carry = (i: number, prev: number) => faces[prev].clone().applyQuaternion(new Quaternion().setFromUnitVectors(up(prev), up(i)));
+  const faces: Vector3[] = []; faces[hit] = square(hit, FACE);
+  for (let i = hit + 1; i < drawn.length; i++) { const { flat } = drawn[i]; faces[i] = flat ? square(i, flat) : carry(i, i - 1); }
+  for (let i = hit - 1; i >= 0; i--) faces[i] = carry(i, i + 1);
+  return [{ time: 0, pose: from }, ...drawn.map(({ time, toe, flat: _, ...body }, i) => ({ time, pose: { ...GUARD, ...body, batUp: [-toe[0], -toe[1], -toe[2]] as Point, batFace: faces[i].toArray() as unknown as Point } })), { time: SQUARE.home, pose: home }];
 }
 /** To the game's own ball: the hands down for a full one, and he a little lower with them. */
 export function squareMeeting(keys: CrossKeys, ball: Vector3, flowing: Flowing): CrossKeys {

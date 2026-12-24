@@ -2362,6 +2362,10 @@ toe, before the bat comes; the hands through low with the blade lying back;
 the ball met late beside the front pad (`SQUARE_MEETS_AT`, behind the crease,
 and `Game.shoot`'s `meetsAt` with it); both arms out long after it, the bat up
 in front of him and laid back over his head, held, both feet down throughout.
+The ball is met on the flat of the blade; then the wrists open, the flat to the
+sky and the bowler and the curved back to the ground, at the bowler with the
+bat stood up, and at the sky over his head with the back to the helmet (the
+owner's correction: left to ride the handle, it turned round to leg).
 He stands off the ball enough for the front arm to be long at it: over the top
 of it, that arm folded up. Asked to meet a ball that far back, `Batter.swing`
 takes it as this stroke whatever its width there, so the rig and the score

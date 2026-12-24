@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { Batter } from '../src/entities/Batter';
 import { SQUARE, SQUARE_DRIVE_CONTACT_MS, SQUARE_DRIVE_TOTAL_MS, SQUARE_MEETS_AT } from '../src/entities/squareDrive';
 import { BALL, BLADE } from '../src/entities/pull';
@@ -37,12 +37,21 @@ describe('the square drive off the clip', () => {
       last = pose;
     }
   }));
-  it('never turns the bat in his hands from the ball to the hold', () => { const batter = played(.42, .54);
-    let up: Vector3 | null = null, face = new Vector3();
-    for (let t = SQUARE.impact; t <= SQUARE.hold; t += 5) { batter.update(t);
-      const now = down(batter), looks = new Vector3(0, 0, 1).applyQuaternion(batter.bat.quaternion);
-      if (up) { const spun = face.clone().applyAxisAngle(new Vector3().crossVectors(up, now).normalize(), up.angleTo(now)); expect(spun.angleTo(looks), `@${t}`).toBeLessThan(.12); }
-      up = now; face = looks; } });
+  it('hits it with the flat of the blade, then opens it to the sky and the bowler, the curved back to the ground and to his helmet', () => each((batter, where, ball) => {
+    const flat = (t: number) => { batter.update(t); return new Vector3(0, 0, 1).applyQuaternion(batter.bat.quaternion); };
+    // The ball lies on the flat side, which looks out to the off and back at the bowler.
+    const hit = flat(SQUARE.impact); batter.root.updateMatrixWorld(true);
+    expect(batter.bat.worldToLocal(ball.clone()).z, where).toBeGreaterThan(.03);
+    expect(hit.x, where).toBeGreaterThan(.7); expect(hit.z, where).toBeGreaterThan(.45);
+    // Never to the ground or back at the keeper from there to the end of the hold.
+    for (let t = SQUARE.impact; t <= SQUARE.hold; t += 5) { const now = flat(t); expect(now.y, `${where} @${t}`).toBeGreaterThan(-.1); expect(now.z, `${where} @${t}`).toBeGreaterThan(-.1); }
+    for (const t of [200, SQUARE.long]) expect(flat(t).y, `${where} @${t}`).toBeGreaterThan(.6);
+    expect(flat(SQUARE.up).z, where).toBeGreaterThan(.9);
+    for (const t of [SQUARE.finish, SQUARE.hold]) expect(flat(t).y, `${where} @${t}`).toBeGreaterThan(.95);
+    // The wrists open over the stroke, and are never flicked.
+    let last = flat(0), up = down(batter); for (let t = 2; t <= SQUARE.home; t += 2) { const now = flat(t), axis = down(batter);
+      const kept = last.clone().applyQuaternion(new Quaternion().setFromUnitVectors(up, axis)); expect(kept.angleTo(now) / 2, `${where} @${t}`).toBeLessThan(.03); last = now; up = axis; }
+  }));
   it('is home in his guard at the end of it', () => { const batter = played(.42, .54), guard = new Batter(); guard.update(0);
     batter.update(SQUARE.home + 5);
     expect(new Vector3(...batter.inspect().grip).distanceTo(new Vector3(...guard.inspect().grip))).toBeLessThan(.01); });
