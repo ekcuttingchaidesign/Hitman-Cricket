@@ -41,9 +41,16 @@ describe('the square cut, version two', () => {
     each((x, y, where) => {
       const batter = played(x, y); batter.update(0); const before = batter.inspect(); batter.update(100); const down = batter.inspect();
       if (x > .3) expect(down.frontFoot[0], where).toBeGreaterThan(before.frontFoot[0] + .15);
-      for (let t = 100; t <= CUT_V2.hold; t += 5) { batter.update(t); const p = batter.inspect();
-        expect(v(p.frontFoot).distanceTo(v(down.frontFoot)), `${where} @${t}`).toBeLessThan(1e-6);
-        expect(v(p.backToe).distanceTo(v(down.backToe)), `${where} @${t}`).toBeLessThan(.03); }
+      // The legs open wide: the back boot is driven back as the front one goes forward, half as far apart again as he stood. Both then stand still through the ball.
+      batter.update(CUT_V2.impact); const met = batter.inspect(), apart = (p: typeof met) => v(p.frontFoot).distanceTo(v(p.backFoot));
+      expect(apart(met), where).toBeGreaterThan(apart(before) * 1.5);
+      for (let t = 150; t <= 285; t += 5) { batter.update(t); const p = batter.inspect();
+        expect(v(p.frontFoot).distanceTo(v(down.frontFoot)), `${where} @${t}`).toBeLessThan(.02);
+        expect(v(p.backToe).distanceTo(v(met.backToe)), `${where} @${t}`).toBeLessThan(.03); }
+      // The ball gone, the front foot is drawn back in under him behind its knee, and the back one stays.
+      batter.update(CUT_V2.hold); const drawn = batter.inspect();
+      expect(drawn.frontFoot[2], where).toBeLessThan(met.frontFoot[2] - .3); expect(drawn.knees[0][2], where).toBeGreaterThan(drawn.frontFoot[2] + .1);
+      expect(v(drawn.backToe).distanceTo(v(met.backToe)), where).toBeLessThan(.03);
       // Out in front of him after it and up: the back arm long, the front one a little bent, and both only softened at the finish.
       for (const ms of [CUT_V2.level, CUT_V2.up, CUT_V2.finish]) { batter.update(ms); const p = batter.inspect();
         for (const i of [0, 1]) expect(v(p.wrists[i]).distanceTo(v(p.shoulders[i])), `${where} arm${i} @${ms}`).toBeGreaterThan(ms === CUT_V2.finish || !i ? .52 : .6); }

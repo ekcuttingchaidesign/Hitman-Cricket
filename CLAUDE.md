@@ -2370,14 +2370,17 @@ batter tests' `PLAYS` and in their shared checks.
 Version two (`src/entities/cut.ts`, `CutVersion`) is off the front foot, read
 frame by frame from two clips, from the bowler's end and from the side: a `StudyStroke`, on
 the game's own clock, met at `CUT_V2_CONTACT_MS` and home when version one is.
-The front foot goes across to the line, the back knee tucked in behind it; the
-hands go out first with the blade lying back behind them, then the wrists throw
+The front foot strides out to the line, toe up, as the back boot is driven back
+the other way on its toe, until the legs are half as wide again as he stood;
+both hold still through the ball, and once it is gone the front foot is drawn
+back in on its toe behind its own knee (the owner found the first form's legs
+hardly moved). The hands go out first with the blade lying back behind them, then the wrists throw
 it on to the ball, met late beside him (`CUT_V2_MEETS_AT`, which `Game.shoot`
 asks for only at a ball he will play it to); flung round flat with both arms
 out straight towards the bowler, and up with them still long, only the wrists
 laying it back over the front shoulder. Built first off the end-on clip alone,
-the arms stayed bent and the hands finished by his jaw: the side showed it. It needs room, so a ball inside `CUT_V2_FROM.x`, one below
-`CUT_V2_FROM.y` and the spinner's are cut as they always were, whatever is
+the arms stayed bent and the hands finished by his jaw: the side showed it.
+It needs room, so a ball inside `CUT_V2_FROM.x`, one below `CUT_V2_FROM.y` and the spinner's are cut as they always were, whatever is
 asked. `Batter.swing` is asked for it as version four (`cutSwing`), and
 `Game.shoot` gives the cut its own version, not the cover drive's. **It is not
 played yet**: `CUT_ODDS` gives it nothing until the owner says how often.
