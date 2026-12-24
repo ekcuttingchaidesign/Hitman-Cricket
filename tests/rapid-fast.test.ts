@@ -73,6 +73,16 @@ describe('The express bowler\'s other action', () => {
     expect(k.hip[2] - k.feet[0][2]).toBeGreaterThan(.55);
   });
 
+  it('keeps the front knee on top of that leg, never fallen out sideways', () => {
+    const b = rapid();
+    for (let t: number = RAPID.back; t <= RAPID.release; t += 2) {
+      const p = at(b, t), [hip, knee, foot] = [p.hip, p.knees[0], p.feet[0]];
+      expect(Math.abs(knee[0] - (hip[0] + foot[0]) / 2 - .05)).toBeLessThan(.1);
+      const along = (hip[2] - knee[2]) / (hip[2] - foot[2]);
+      if (t > 655 && t < 740) expect(knee[1]).toBeGreaterThan(hip[1] + (foot[1] - hip[1]) * along);
+    }
+  });
+
   it('folds until his back is level, the front arm up behind him', () => {
     const b = rapid(), p = at(b, RAPID.fold);
     expect(p.chest[1] - p.hip[1]).toBeLessThan(.15);

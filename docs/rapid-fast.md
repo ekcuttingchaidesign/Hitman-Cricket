@@ -23,7 +23,7 @@ Both clips change speed as he goes, so their frames give the poses and the order
 
 He sets off 430 ms before the run-up's clock (`RAPID_LEAD`). The first steps, and the pull-up at the end, are ours.
 
-The front arm is near straight from its top until after the ball, and its elbow is carried round with it: worked out from the arm's own path, so the arm never rolls about itself, which reads as a twist.
+The front arm is near straight from its top until after the ball, and its elbow is carried round with it: worked out from the arm's own path, so the arm never rolls about itself, which reads as a twist. The front knee is held up on top of the leg while it is thrown out level (`kneeLift`), as in the clip: pointed ahead, like every other knee, it fell out sideways.
 
 The leap is drawn a little higher than the clips', as the owner asked. Two things differ from them. The bowling arm is one straight arm's circle from the hip to after the ball, since a bent arm that straightens is a throw. And it hangs a little wider of the hip in the leap than his does, as our sleeves and trousers are thicker.
 

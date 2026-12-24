@@ -54,6 +54,8 @@ export interface Study {
   delivery(ms: number): number;
   nod(ms: number): number;
   elbows(ms: number, delivery: number): [Vector3, Vector3];
+  /** How far the front knee points up instead of ahead, 0 to 1: a leg thrown out level has no other way to bend, and its knee falls out sideways. */
+  kneeLift?(ms: number): number;
   /** What bends each hand off its forearm (`Figure.pace.wrists`), his left and then his right. */
   wrists?: Track;
 }
@@ -213,7 +215,7 @@ export function studyPose(p: Figure, clock: number, study: Study) {
     if (i) hand.lerp(direction.clone().multiplyScalar(ARM_REACH-.0011),delivery);
     hand.clampLength(.235,ARM_REACH-.0011).add(shoulder);
   }
-  p.pace = { feet, pitch, gaze: .88, elbows: study.elbows(ms, delivery) };
+  p.pace = { feet, pitch, gaze: .88, elbows: study.elbows(ms, delivery), kneeLift: study.kneeLift?.(ms) };
   const w = study.wrists;
   if (w) p.pace.wrists = [new Vector3(at(w,1),at(w,2),at(w,3)), new Vector3(at(w,4),at(w,5),at(w,6))];
   return distance;

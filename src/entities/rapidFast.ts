@@ -121,6 +121,7 @@ const study: Study = {
   travel, across, front, back, body, hands,
   wheel, delivery: ms => ease(span(ms,646,700)) * (1-ease(span(ms,886,946))),
   nod: ms => .02 - .12*ease(span(ms,440,600)) + .12*ease(span(ms,740,850)) + .1*ease(span(ms,860,950)) - .3*ease(span(ms,1040,1230)) + .22*ease(span(ms,1400,1700)),
+  kneeLift: ms => ease(span(ms,585,635)) * (1-ease(span(ms,770,840))),
   elbows: ms => [0,3].map(k => new Vector3(...[1,2,3].map(i => sample(elbows,ms,k+i)) as [number,number,number])) as [Vector3,Vector3],
 };
 export const rapidPose = (p: Figure, ms: number) => studyPose(p, ms, study);
