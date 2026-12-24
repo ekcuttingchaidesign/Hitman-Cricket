@@ -141,7 +141,7 @@ export function backCutKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
   });
 }
 export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flowing,
-  across: number, contact: number, duration: number, air = 0): { pose: Pose; age: number; fit: Fit } {
+  across: number, contact: number, duration: number): { pose: Pose; age: number; fit: Fit } {
   const drawn = cutPose(keys, t, GUARD, flowing, across, contact, duration), p = drawn.pose;
   // Undo version two's settling on to the front knee: he stays over the back one.
   const sink = .065 * (smooth(t, 370, 520) - smooth(t, 535, 640)), up = (q: Point): Point => [q[0], q[1] + sink, q[2]];
@@ -149,10 +149,10 @@ export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Fl
   // The back foot goes first, back and across and flat; the front one is drawn after it and rests on its toe.
   const back = smooth(t, 0, 85) - smooth(t, 640, 800), front = smooth(t, 25, 115) - smooth(t, 600, 760);
   const rest = smooth(t, 60, 130) - smooth(t, 610, 750), roll = smooth(t, 215, 400) - smooth(t, 600, 770);
-  p.backFootYaw = lerp(1.38, 1.12, roll); p.heel = .16 * roll + .22 * air;
+  p.backFootYaw = lerp(1.38, 1.12, roll); p.heel = .16 * roll;
   const sole = .225 * Math.cos(2.4 * p.heel) - .07 * Math.sin(2.4 * p.heel);
   p.backFoot = [-.13 + (.23 + across) * back + .225 * Math.sin(1.38) - sole * Math.sin(p.backFootYaw), .08 + .06 * Math.sin(Math.PI * back), -.25 - .19 * back + .225 * Math.cos(1.38) - sole * Math.cos(p.backFootYaw)];
-  p.toe = .12 * rest + .14 * air; p.frontFootYaw = lerp(GUARD.yaw * .77, .86, front);
+  p.toe = .12 * rest; p.frontFootYaw = lerp(GUARD.yaw * .77, .86, front);
   const tread = .225 * Math.cos(2.4 * p.toe) - .07 * Math.sin(2.4 * p.toe) - .225;
   p.frontFoot = [-.10 + (.17 + across) * front - tread * Math.sin(p.frontFootYaw), .08 + .06 * Math.sin(Math.PI * front), .27 - .09 * front - tread * Math.cos(p.frontFootYaw)];
   return { ...drawn, fit: { ...drawn.fit, frontToeLift: 0, hipYaw: lerp(p.yaw, .95, .6 * back),
@@ -164,8 +164,8 @@ export function backCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Fl
  * Version one at a bouncer: the standing cut he always played there, tall on
  * the back foot with the bat wrapped over the front shoulder, and version
  * two's bat. Version one off a length again, stood up out of the crouch, and
- * jumped into: off both feet as the hands go out, the ball met in the air, and
- * down on to bent knees with the bat on its way over the shoulder (`TALL_HOP`).
+ * jumped into: off the back foot with the front knee driven up as the hands go
+ * out, the ball met in the air, and down on the back foot and then the front with the bat on its way over the shoulder (`TALL_HOP`).
  */
 export const TALL_HOP = { off: 74, top: 192, down: 345, settled: 490, high: .20, give: .07 } as const;
 /** How far off the turf he is, nought to one. */
@@ -185,13 +185,31 @@ export const tallCutMeeting = (keys: CrossKeys, ball: Vector3, flowing: Flowing)
 
 export function tallCutPose(keys: CrossKeys, t: number, GUARD: Pose, flowing: Flowing,
   across: number, contact: number, duration: number): { pose: Pose; age: number; fit: Fit } {
-  const air = hopAt(t), drawn = backCutPose(keys, t, GUARD, flowing, across, contact, duration, air), p = drawn.pose;
-  // The knees give before he goes and again as he lands; the front foot hangs a little higher than the back.
+  const air = hopAt(t), drawn = backCutPose(keys, t, GUARD, flowing, across, contact, duration), p = drawn.pose;
+  // The knees give before he goes and again as he lands.
   const { off, down, settled, high, give } = TALL_HOP;
   const bend = give * (.6 * (smooth(t, 20, off) - smooth(t, off, off + 60)) + smooth(t, down - 45, down + 25) - smooth(t, down + 45, settled));
   const up = (q: Point, by: number): Point => [q[0], q[1] + by, q[2]];
   p.hip = up(p.hip, high * air - bend); p.chest = up(p.chest, high * air - bend * .9); p.grip = up(p.grip, high * air - bend * .8);
-  p.backFoot = up(p.backFoot, high * air); p.frontFoot = up(p.frontFoot, high * 1.25 * air);
+  // Landed, his weight comes forward between his feet and he stays down in his knees until he steps home.
+  const settle = smooth(t, 300, 425) - smooth(t, 640, 790), on = (q: Point, fall: number, go: number): Point => [q[0], q[1] - fall * settle, q[2] + go * settle];
+  p.hip = on(p.hip, .085, .13); p.chest = on(p.chest, .075, .08); p.grip = on(p.grip, .07, .04);
+  // Back on to the back foot and off it, the leg left long behind him with the toe hanging; it comes in under him and is down first, turned further round.
+  const back = smooth(t, 0, 80), hang = smooth(t, off - 14, off + 70) - smooth(t, 235, down), under = smooth(t, 205, down), home = smooth(t, 640, 800);
+  const rock = smooth(t, 420, 540) - smooth(t, 610, 760);
+  p.heel = .34 * hang + .10 * (smooth(t, down - 50, down) - smooth(t, down, down + 60)) + .12 * rock;
+  p.backFootYaw = lerp(lerp(1.38, .98, under), 1.38, home);
+  const sole = (pitch: number) => .225 * Math.cos(2.4 * pitch) - .07 * Math.sin(2.4 * pitch);
+  const backX = lerp(-.13 + (.23 + across) * back - .07 * under, -.13, home), backZ = lerp(-.25 - .19 * back - .05 * hang + .11 * under, -.25, home);
+  p.backFoot = [backX + .225 * Math.sin(1.38) - sole(p.heel) * Math.sin(p.backFootYaw), .08 + .05 * Math.sin(Math.PI * back) + high * .92 * air + .05 * Math.sin(Math.PI * home), backZ + .225 * Math.cos(1.38) - sole(p.heel) * Math.cos(p.backFootYaw)];
+  // The front knee is driven up and across in front of him, the foot hanging under it; then the leg swings out and round and is put down last, wide and open to the bowler.
+  const drawnIn = smooth(t, 20, 90), knee = smooth(t, 60, 185) - smooth(t, 200, 372), out = smooth(t, 205, 372), step = smooth(t, 600, 760);
+  p.toe = .08 * drawnIn * (1 - out) + .24 * knee;
+  p.frontFootYaw = lerp(lerp(lerp(GUARD.yaw * .77, .95, drawnIn), .42, out), GUARD.yaw * .77, step);
+  const frontX = lerp(-.10 + (.17 + across) * drawnIn + .05 * knee - .17 * out, -.10, step), frontZ = lerp(.27 - .09 * drawnIn - .12 * knee + .10 * out, .27, step);
+  p.frontFoot = [frontX - (sole(p.toe) - .225) * Math.sin(p.frontFootYaw), .08 + .03 * Math.sin(Math.PI * drawnIn) + high * .75 * knee + .16 * knee + .05 * Math.sin(Math.PI * step), frontZ - (sole(p.toe) - .225) * Math.cos(p.frontFootYaw)];
+  // His hips open with that leg.
+  drawn.fit.hipYaw = lerp(p.yaw, lerp(.95, .5, out), .6 * (back - home));
   return drawn;
 }
 

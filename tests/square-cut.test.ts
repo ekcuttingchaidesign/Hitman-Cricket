@@ -119,13 +119,16 @@ describe('the square cut, version one, and both at a bouncer', () => {
       expect(batter.inspect().bladeTip[1], where).toBeGreaterThan(batter.inspect().shoulders[0][1] + .3);
     });
   });
-  it('at a bouncer version one jumps: both boots off the turf at the ball, together, and down again to stay', () => {
+  it('at a bouncer version one jumps: off the back foot with the front knee driven up, both boots off the turf at the ball, and down back foot first with the front leg swung out', () => {
     spots([1.13], (x, y, where) => {
       const batter = played(x, y, 3), feet = (t: number) => { batter.update(t); const p = batter.inspect(); return [p.frontFoot[1], p.backToe[1]]; };
-      const stood = feet(TALL_HOP.settled);
-      for (const [i, h] of feet(CUT_V2.impact).entries()) expect(h - stood[i], `${where} foot${i}`).toBeGreaterThan(.13);
-      for (const [i, h] of feet(TALL_HOP.top).entries()) expect(h - stood[i], `${where} foot${i}`).toBeLessThan(.32);
-      for (let t = TALL_HOP.down; t <= 600; t += 5) for (const [i, h] of feet(t).entries()) expect(Math.abs(h - stood[i]), `${where} foot${i} @${t}`).toBeLessThan(.02);
+      const stood = feet(420), landed = batter.inspect();
+      for (const [i, h] of feet(CUT_V2.impact).entries()) expect(h - stood[i], `${where} foot${i}`).toBeGreaterThan(.1);
+      for (const [i, h] of feet(TALL_HOP.top).entries()) expect(h - stood[i], `${where} foot${i}`).toBeLessThan(.34);
+      const top = batter.inspect(); expect(top.knees[0][1] - top.knees[1][1], where).toBeGreaterThan(.12);
+      expect(landed.frontFoot[2] - top.frontFoot[2], where).toBeGreaterThan(.15); expect(landed.frontFoot[0], where).toBeLessThan(top.frontFoot[0] - .1);
+      const [front, back] = feet(TALL_HOP.down); expect(back - stood[1], where).toBeLessThan(.02); expect(front - stood[0], where).toBeGreaterThan(.015);
+      for (let t = 385; t <= 600; t += 5) for (const [i, h] of feet(t).entries()) expect(Math.abs(h - stood[i]), `${where} foot${i} @${t}`).toBeLessThan(.02);
     });
   });
   it('at a bouncer version two is four over the infield in every mode, and six only dead on time; version one pays as it did', () => {
