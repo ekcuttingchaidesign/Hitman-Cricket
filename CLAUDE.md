@@ -2918,7 +2918,11 @@ dipping slower ball, half the time a slower bouncer, the rest full and quick at
 145 to 158 (about 141 to 147 on the gun; at 135 to 145 a playtest found him
 too slow for the death), every ball flagged `death`.
 
-His action (`DEATH_ACTION`, `DEATH_RUN` in `src/entities/Bowler.ts`) was built
+His action is `DEATH_ACTION_V2` (`deathFast.ts`, `docs/death-fast.md`), read off
+two clips on the fast bowlers' machinery; `?deathv=1` draws it on every fast
+bowler's ball and is not practice. `fast-bowler-clearance.mjs over death`.
+
+His old action, now only in the viewers (`DEATH_ACTION`, `DEATH_RUN` in `src/entities/Bowler.ts`), was built
 from slow-motion clips of the most famous death bowler, from behind the batter
 and side on, and he is never named: no bowler is, in any mode, and players tell
 them apart by their actions and the speed gun, which Super10 shows on every

@@ -7,6 +7,7 @@ import { leftArmPose } from './leftArmFast';
 import { slingPose } from './slingFast';
 import { legSpinPose } from './legSpin';
 import { offSpinPose } from './offSpin';
+import { deathPose } from './deathFast';
 
 /**
  * A right-arm fast bowler, from the top of his mark to the end of his
@@ -340,12 +341,15 @@ export const SLING_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .445 };
 export const SPIN_ACTION_V3: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** And his second, in the other half: an off-spinner, off another clip (`offSpin.ts`). */
 export const SPIN_ACTION_V4: ActionStyle = { ...PACE_ACTION, lane: .52 };
+/** The death bowler's second action, read off two clips (`deathFast.ts`): all his overs. */
+export const DEATH_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .47 };
 /** The actions drawn by their own tracks rather than by an `ActionStyle`'s numbers. */
 const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean }>([
   [SEAM_ACTION, { pose: seamPose, left: false }], [LEFT_ARM_ACTION, { pose: leftArmPose, left: true }],
   [SLING_ACTION_V2, { pose: slingPose, left: false }],
   [SPIN_ACTION_V3, { pose: legSpinPose, left: false }],
   [SPIN_ACTION_V4, { pose: offSpinPose, left: false }],
+  [DEATH_ACTION_V2, { pose: deathPose, left: false }],
 ]);
 
 /** Which of the fast bowler's two actions an over is bowled with: half each, off the innings' seed and the over. */

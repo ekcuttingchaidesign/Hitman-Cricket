@@ -7,12 +7,13 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4, type ActionStyle } from './entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, DEATH_ACTION_V2, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4, type ActionStyle } from './entities/Bowler';
 import { SEAM, seamFlight } from './entities/fastBowling';
 import { LEFT } from './entities/leftArmFast';
 import { SLING } from './entities/slingFast';
 import { LEG_SPIN } from './entities/legSpin';
 import { OFF_SPIN } from './entities/offSpin';
+import { DEATH } from './entities/deathFast';
 import { ballPosition, drawnAt, flightProgress } from './game/DeliveryTrajectory';
 import type { Delivery } from './game/types';
 import { GAME } from './config/gameplay';
@@ -62,9 +63,15 @@ const ACTIONS: Record<string, Action> = {
     where: 'Replaced by v2. Kept here to compare.',
     look: 'The arm comes round rather than over, leaning well out, while the body tilts away to his left. After the ball he spins round instead of folding.',
   },
+  death2: {
+    style: DEATH_ACTION_V2, name: 'Death bowler v2', flight: 600, still: 480,
+    poses: [['Runs in', 60], ['Arm swings out', DEATH.swing], ['Arm up', DEATH.high], ['Leap', DEATH.hop + 40], ['Back foot', DEATH.back], ['Full circle', DEATH.whirl], ['Front leg up', DEATH.kick], ['Front foot', DEATH.brace], ['Release', DEATH.release], ['Fold', DEATH.fold], ['Front arm up', DEATH.arm], ['Lands', DEATH.land], ['Arm out', DEATH.flare]],
+    where: 'Super10 overs 8 and 10, and the Super Knockout final over, in place of the old one.',
+    look: 'The ball arm swings out wide and up before the leap, straight, with the other fist at his chin. Then the front leg goes up in front of him and the ball arm comes once all the way round. After the ball he folds right over, back leg and front arm up behind.',
+  },
   death: {
-    style: DEATH_ACTION, name: 'Death bowler', flight: 600, still: 540, poses: usual([['Arm loop', 430]]),
-    where: 'Super10 only, overs 8 and 10.',
+    style: DEATH_ACTION, name: 'Old death bowler', flight: 600, still: 540, poses: usual([['Arm loop', 430]]),
+    where: 'Replaced by v2. Kept here to compare.',
     look: 'A short, choppy run. The ball arm swings out wide and up, both arms go high through a low hop, then the arm makes one full straight circle to the ball.',
   },
   spin3: {
@@ -166,7 +173,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * .497; controls.minDistance = 2; controls.maxDistance = 26; controls.enablePan = false;
 controls.addEventListener('change', () => { dirty = true; });
 
-let id = 'spin4', versus = '', round = false, view = 'front', follow = true;
+let id = 'death2', versus = '', round = false, view = 'front', follow = true;
 let ms = 0, speed = .5, playing = true, dirty = true, previous = performance.now(), hold = 0;
 const lastHips = new THREE.Vector3();
 function place(name: string) {
