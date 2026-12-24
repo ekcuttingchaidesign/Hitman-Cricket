@@ -33,7 +33,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const base = (process.argv[2] ?? 'http://127.0.0.1:5201').replace(/\/$/, '');
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const SHOTS = 'test-results/week';
-/** `PART=week`, `PART=sunday`, `PART=crown`, `PART=share`, `PART=bell` or `PART=rewards` walks that part of it, so they can run side by side. */
+/** `PART=week`, `PART=sunday`, `PART=crown`, `PART=share`, `PART=bell`, `PART=rewards` or `PART=unlock` (its locker and its unlock on a slow phone alone) walks that part of it, so they can run side by side. */
 const PART = process.env.PART ?? '';
 const runs = part => !PART || PART === part;
 mkdirSync(SHOTS, { recursive: true });
@@ -618,7 +618,7 @@ if (runs('sunday')) {
 }
 
 // The week's kits and bats: what the store counts is stood in for, the screens are the game's.
-if (runs('rewards')) {
+if (runs('rewards') || PART === 'unlock') {
   const who = `Kit${run}`, { id } = await seed(who, 82, 4);
   const mine = await (await fetch(`${base}/api/board?week=1&player=${id}`)).json();
   check(mine.rewards?.weeks === 0 && mine.rewards?.days === 1, 'the store’s own count: one day in, no week yet', JSON.stringify(mine.rewards));
@@ -696,7 +696,69 @@ if (runs('rewards')) {
     check(!errors.length, 'no page errors', errors.join(' | '));
     await context.close();
   };
-  await third(); await monday();
+  // PLAY pressed while an unlock's pieces are still arriving, as on a slow phone: it never lands over the innings, and
+  // plays on that innings's card instead; and that card's own answer, five seconds late, is waited for and drawn.
+  const walkedOut = async () => {
+    const other = `Out${run}`, { id: them } = await seed(other, 82, 4);
+    const won = { weeks: 1, top3: 0, crowns: 0, days: 1, week: mine.week };
+    let asked = false, arrive = () => {};
+    const arrived = new Promise(done => { arrive = done; });
+    await new Promise(done => setTimeout(done, 10_500));
+    const { context, page, errors, snap } = await crease(other, them, '', null, async on => {
+      await on.route(url => url.pathname === '/api/board' && url.searchParams.has('player') && url.searchParams.has('week'), async route => {
+        const answer = await route.fetch(), body = await answer.json();
+        await route.fulfill({ response: answer, json: Object.assign(body, { rewards: { ...won, until: 0 } }) });
+      });
+      await on.route('**/api/innings', async route => {
+        const answer = await route.fetch(), body = await answer.json();
+        if (body.week?.rewards) Object.assign(body.week.rewards, won);
+        await new Promise(done => setTimeout(done, 5000));
+        await route.fulfill({ response: answer, json: body }).catch(() => {});
+      });
+      await on.route(url => /\/ui\/Unlock\.ts$/.test(url.pathname), async route => { asked = true; await arrived; await route.continue(); });
+    });
+    // Choose a mode, left and opened again now that the week's answer is in: the unlock is asked for.
+    await page.locator('#start').click({ force: true });
+    await page.waitForSelector('#modes-week.is-ranked', { timeout: 15_000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    if (!asked) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); await page.evaluate(() => document.getElementById('start').click()); }
+    for (let i = 0; i < 40 && !asked; i++) await page.waitForTimeout(200);
+    check(asked, 'an unlock is on its way on Choose a mode');
+    await page.evaluate(() => document.getElementById('mode-classic').click());
+    for (let i = 0; i < 40 && (await snap()).phase !== 'READY'; i++) await page.waitForTimeout(200);
+    arrive();
+    let over = 0;
+    for (let i = 0; i < 12; i++) { over += await page.locator('.ul-overlay').count(); await page.waitForTimeout(250); }
+    check(!over && !['START', 'INNINGS_END'].includes((await snap()).phase), 'walked out before it arrived, it does not land over the innings', `${over} ${(await snap()).phase}`);
+    await write(page, [...Array(10).fill(4), ...Array(20).fill(0)]);
+    await page.waitForSelector('#week-end .ew-big', { timeout: 15_000 }).catch(() => {});
+    check(/\+\d+/.test(await text(page, '#week-end')), 'a store that takes five seconds is still heard on the end card', await text(page, '#week-end'));
+    await page.waitForSelector('.ul-overlay.is-revealed', { timeout: 30_000 }).catch(() => {});
+    check(/LACED/i.test(await text(page, '.ul-overlay')), 'and the unlock plays on the card, once the innings is over', await text(page, '.ul-overlay'));
+    check(!errors.length, 'no page errors', errors.join(' | '));
+    await context.close();
+  };
+  // The locker: every tile square and inside the page, every section clear of the next.
+  const locker = async () => {
+    const { context, page } = await crease(who, id, '&dressing=1');
+    await page.getByRole('button', { name: '6 WEEKS' }).click({ force: true });
+    for (const sel of ['#dressing-tab-weekly', '#dressing-grid']) { await page.waitForSelector(sel, { state: 'attached', timeout: 20_000 }).catch(() => {}); await page.evaluate(s => document.querySelector(s)?.click(), sel); await page.waitForTimeout(300); }
+    const laid = await page.evaluate(() => {
+      const box = e => e.getBoundingClientRect(), root = document.querySelector('#dressing-locker'), parts = [...root.children];
+      return {
+        spill: root.scrollWidth - root.clientWidth,
+        gaps: parts.slice(1).map((e, i) => Math.round(box(e).top - Math.max(box(parts[i]).bottom, ...[...parts[i].querySelectorAll('.wl-tile')].map(t => box(t).bottom)))),
+        square: [...root.querySelectorAll('.wl-tile')].every(t => Math.abs(box(t).width - box(t).height) < 1.5), tiles: root.querySelectorAll('.wl-tile').length,
+      };
+    });
+    check(laid.tiles > 40 && laid.spill <= 0 && laid.square && laid.gaps.every(gap => gap >= 20), 'the Weekly Locker: square tiles inside the page, room between its sections', JSON.stringify(laid));
+    await page.evaluate(() => document.querySelector('.by-top3').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${SHOTS}/16d-locker.png` });
+    await context.close();
+  };
+  await locker();
+  await Promise.all([walkedOut(), PART === 'unlock' ? null : third().then(monday)]);
 }
 
 await browser.close();

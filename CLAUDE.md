@@ -548,7 +548,12 @@ widget says +0, not counted, and the store counts it (`week-unseen`,
 `week-quick` in `TALLIES`). It is not proof an innings was batted: somebody who
 bats a real innings and changes the runs on the way out gets past it. The seed
 on the start and the balls on the post, replayed on the server, is the second
-phase in the report. The dev server wants the start but not the time, since the
+phase in the report. An innings' post is given fifteen seconds
+(`COUNT_TIMEOUT_MS`), not the four a read gets, and one sent twice is told of
+the week what it was told the first time (`answerWeek`, `weekpost:<id>`, ten
+minutes): given up on at four seconds and told nothing on the retry, a slow
+answer left the end card loading and then empty with the points in the store.
+The dev server wants the start but not the time, since the
 checks write an innings in seconds; a script that posts an innings for the week
 posts its start first (`seed` in `week-check`).
 
@@ -594,7 +599,13 @@ One won is an unlock like any other, over the end card on the third day's
 innings; a bat's key is EQUIP IT everywhere (it was TAKE IT IN, and PICK IT UP
 on the shelf). The Slogger's Monday is the Champion's Locker, once a week
 (`weekRewardsDue`, `hitman-champion-locker`), after the week's end screen and
-before what else the week brought. The tiles are one sheet
+before what else the week brought. An unlock is marked as had only
+as it goes up (`playUnlocks`' `up`), never when it is asked for: its pieces take
+seconds on a slow phone, and one asked for on Choose a mode landed over the
+first ball of an innings begun meanwhile and cost the owner a wicket (24
+December 2026). Gone from that screen by then, it is let go unmarked and plays
+on the next card, and one still up as an innings starts is put away, what it
+had left waiting in the room (`unlocksToRoom`). The tiles are one sheet
 (`src/assets/weekly/pictures.webp`, `scripts/weekly-pictures.mjs <dev
 server>`): run it again when a piece, the order or the batter's look changes.
 `?dressing=1` has keys for it: 6 WEEKS, 3RD DAY, MONDAY and CHAMPION, over

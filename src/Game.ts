@@ -227,6 +227,8 @@ const PROFILE_PATIENCE_MS = 8000;
 const RATING_DELAY_MS = 1600;
 /** How long the end card stands before an unlock goes over it. */
 const UNLOCK_DELAY_MS = 1100;
+/** The piece an unlock is of, as the Dressing Room's record names it. */
+const unlockKey = ({ moment }: UnlockItem) => moment.kind === 'bat' ? seenKey('bat', moment.bat.id) : seenKey('kit', moment.to.id);
 /** How long after a change to the Dressing Room it is sent to the store: a run of taps is one save. */
 const DRESSING_SEND_MS = 1500;
 /** Which innings is being played. The two share a loop and almost nothing else. */
@@ -1690,16 +1692,24 @@ export class Game {
     this.dressingPreview = previewRecord(scenario);
     this.openDressing('modes');
   }
-  /** Puts the unlocks up; a preview's wear nothing and mark nothing. */
-  private playUnlocks(items: UnlockItem[], preview = false) {
+  /**
+   * Puts the unlocks up; a preview's wear nothing and mark nothing. `up` marks
+   * a real one, as it goes up and not when it is asked for: its pieces take
+   * seconds to arrive on a slow phone, and a player who has walked out to bat
+   * by then must never have it land over the ball. It is left as it was, and
+   * celebrated on the next card or the next look at Choose a mode.
+   */
+  private playUnlocks(items: UnlockItem[], preview = false, up?: () => void) {
+    const innings = this.innings;
     void Promise.all([import('./ui/Unlock'), import('./scene/DressingStage')]).then(([{ UnlockMoment }, { DressingStage }]) => {
       if (this.unlock || this.disposed) return;
-      // New #1 went up while the room's pieces loaded: these wait in the room for their keys instead.
-      if (this.topSpot && !preview) {
-        const keys = items.map(one => one.moment.kind === 'bat' ? seenKey('bat', one.moment.bat.id) : seenKey('kit', one.moment.to.id));
-        const held = readDressing();
-        writeDressing({ ...held, shown: held.shown.filter(key => !keys.includes(key)) });
-        return;
+      if (!preview) {
+        // One asked for with a key in the room belongs over the room; any other, over the card or Choose a mode it was asked on.
+        if (this.innings !== innings || this.levelUp) return;
+        if (up ? this.dressing || !(this.hud.modesOpen || this.phase === 'INNINGS_END') : !this.dressing) return;
+        // New #1 went up while the room's pieces loaded: these wait in the room for their keys instead.
+        if (this.topSpot) { this.unlocksToRoom(items); return; }
+        up?.();
       }
       this.unlock = new UnlockMoment(this.hud.viewport, items, new DressingStage(), {
         wear: (shelf, id) => {
@@ -1737,6 +1747,11 @@ export class Game {
     document.getElementById('modes-dressing')?.focus();
   }
 
+  /** Unlocks known to be earned and not celebrated: they wait in the Dressing Room, each with its dot and its own UNLOCK key. */
+  private unlocksToRoom(items: readonly UnlockItem[]) {
+    const keys = items.filter(one => !one.locker).map(unlockKey), held = readDressing();
+    writeDressing({ ...held, seen: [...new Set([...held.seen, ...keys])], shown: held.shown.filter(key => !keys.includes(key)) });
+  }
   /** The unlock on show, if one is. */
   private unlock: UnlockMoment | null = null;
   /** Once this innings is counted: its unlocks, over its card, a moment after it is up. */
@@ -1788,19 +1803,16 @@ export class Game {
     }
     const items = this.freshUnlocks();
     if (!items.length) return;
-    const held = readDressing();
-    const keys = items.map(one => one.moment.kind === 'bat' ? seenKey('bat', one.moment.bat.id) : seenKey('kit', one.moment.to.id));
-    if (this.topSpot || (this.phase === 'INNINGS_END' && this.topTaken === this.innings)) {
-      writeDressing({ ...held, seen: [...new Set([...held.seen, ...keys])] });
-      return;
-    }
-    writeDressing({ ...held, seen: [...new Set([...held.seen, ...keys])], shown: [...new Set([...held.shown, ...keys])] });
-    this.putRatingAway();
-    for (const one of items) {
-      const [shelf, id] = one.moment.kind === 'bat' ? ['bat', one.moment.bat.id] : ['kit', one.moment.to.id];
-      this.dressingMark(`dressing-unlock-${shelf}-${id}`, `Earned the ${shelf} ${id}`);
-    }
-    this.playUnlocks(items);
+    if (this.topSpot || (this.phase === 'INNINGS_END' && this.topTaken === this.innings)) { this.unlocksToRoom(items); return; }
+    this.playUnlocks(items, false, () => {
+      const held = readDressing(), keys = items.map(unlockKey);
+      writeDressing({ ...held, seen: [...new Set([...held.seen, ...keys])], shown: [...new Set([...held.shown, ...keys])] });
+      this.putRatingAway();
+      for (const one of items) {
+        const [shelf, id] = one.moment.kind === 'bat' ? ['bat', one.moment.bat.id] : ['kit', one.moment.to.id];
+        this.dressingMark(`dressing-unlock-${shelf}-${id}`, `Earned the ${shelf} ${id}`);
+      }
+    });
   }
 
   /**
@@ -3478,6 +3490,8 @@ export class Game {
       return;
     }
     this.innings++;
+    // An unlock still up as an innings begins (a friend's match counted down under it) never stands over the ball: what it had not got to waits in the room.
+    if (this.unlock) { this.unlocksToRoom(this.unlock.left); this.unlock.close(); this.unlock = null; }
     this.quitMarked = false; this.fieldLooked = false;
     this.putRatingAway();
     this.inningsFrom = this.playedMs;
@@ -5100,10 +5114,11 @@ export class Game {
 
   /** The store's answer for the innings on the end card: the widget drawn from it (R7, R8), or put away when there is none. */
   private weekPosted(post: WeekPost | WeekHeld | null) {
-    window.clearTimeout(this.weekWaitTimer);
     if (this.phase !== 'INNINGS_END') return;
-    this.weekPostFor = this.innings;
     this.hud.weekEnd(post && isWeekMode(post.mode) ? endWeekView({ post, sending: false, guest: !readPlayer(), now: Date.now(), began: this.weekBegan, ended: this.weekEnded }) : null, this.weekWhere);
+    // Its patience is let go only once the answer is on the card.
+    this.weekPostFor = this.innings;
+    window.clearTimeout(this.weekWaitTimer);
     if (post) forgetWeek();
   }
 
@@ -5130,12 +5145,13 @@ export class Game {
     if (!this.hud.modesOpen || this.hud.noticesOpen || this.weekOverUp || this.unlock || this.dressing || this.practising || this.demoing) return;
     const counts = heldRewards(this.player), week = this.weekAnswers[0]?.last?.week;
     if (counts.champion && week && readStored(CHAMPION_KEY) !== week) {
-      writeStored(CHAMPION_KEY, week);
-      const kept = rewardsBy('crowns').filter(one => rewardKept(one, counts)).map(one => seenKey(one.shelf, one.id)), held = readDressing();
-      // The pieces kept have their moment here, with the rest.
-      writeDressing({ ...held, seen: [...new Set([...held.seen, ...kept])], shown: [...new Set([...held.shown, ...kept])] });
-      this.dressingMark('champion-locker', 'The Champion’s Locker opened for the week’s Slogger');
-      this.playUnlocks([this.lockerMoment(counts.crowns)]);
+      this.playUnlocks([this.lockerMoment(counts.crowns)], false, () => {
+        writeStored(CHAMPION_KEY, week);
+        const kept = rewardsBy('crowns').filter(one => rewardKept(one, counts)).map(one => seenKey(one.shelf, one.id)), held = readDressing();
+        // The pieces kept have their moment here, with the rest.
+        writeDressing({ ...held, seen: [...new Set([...held.seen, ...kept])], shown: [...new Set([...held.shown, ...kept])] });
+        this.dressingMark('champion-locker', 'The Champion’s Locker opened for the week’s Slogger');
+      });
       return;
     }
     this.celebrateUnlocks();

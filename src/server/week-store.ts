@@ -1,4 +1,5 @@
 import { isPlayerId } from './board-store.js';
+import type { WeekHeld } from './week-guard.js';
 import { handleOf } from '../game/handle.js';
 import { weekOf } from '../game/knockout-points.js';
 import { DAYS_A_WEEK } from '../game/week-rewards.js';
@@ -42,7 +43,14 @@ export interface WeekStore {
   passed(week: string, playerId: string): Promise<{ by: string; at: number } | null>;
   /** Puts a week's result in place of the one it was settled with (`voidWeek`). */
   replace(week: string, result: WeekResult): Promise<void>;
+  /** What a player's last innings was told of the week, under that innings' own id, for a while (`POST_TTL_SECONDS`). */
+  remember(playerId: string, nonce: string, told: WeekPost | WeekHeld): Promise<void>;
+  /** The same again, for the innings sent twice; null for any other. */
+  recall(playerId: string, nonce: string): Promise<WeekPost | WeekHeld | null>;
 }
+
+/** An answer lost on its way back is asked for again within seconds. */
+export const POST_TTL_SECONDS = 600;
 
 /** How long a week's records and ranking are kept: five weeks, so the last two closed are always there. */
 export const WEEK_TTL_SECONDS = 35 * 86_400;
@@ -422,6 +430,7 @@ export function memoryWeek(): WeekStore & { clear(): void } {
   const metas = new Map<string, WeekMeta>();
   const results = new Map<string, WeekResult>();
   const passes = new Map<string, { by: string; at: number }>();
+  const told = new Map<string, { nonce: string; week: WeekPost | WeekHeld }>();
   const ranking = (week: string) => [...(ranks.get(week) ?? new Map()).entries()]
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? 1 : -1))
     .map(([id, score]) => ({ id, score }));
@@ -453,6 +462,8 @@ export function memoryWeek(): WeekStore & { clear(): void } {
     async notePass(week, by, ids, at) { for (const id of ids) passes.set(`${week}:${id}`, { by, at }); },
     async passed(week, id) { return passes.get(`${week}:${id}`) ?? null; },
     async replace(week, result) { results.set(week, result); },
-    clear() { passes.clear(); records.clear(); ranks.clear(); metas.clear(); results.clear(); },
+    async remember(id, nonce, week) { told.set(id, { nonce, week }); },
+    async recall(id, nonce) { const last = told.get(id); return last?.nonce === nonce ? last.week : null; },
+    clear() { told.clear(); passes.clear(); records.clear(); ranks.clear(); metas.clear(); results.clear(); },
   };
 }

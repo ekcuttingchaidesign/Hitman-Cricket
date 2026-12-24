@@ -20,8 +20,8 @@ import {
 import { memoryCareer } from './src/server/memory-career';
 import { memoryDressing, readSaved, saveDressing } from './src/server/dressing-save';
 import { memoryRecap, recordInnings, recordUnlocks } from './src/server/recap-store';
-import { memoryStarts, openStart, takeWeekInnings, type WeekHeld } from './src/server/week-guard';
-import { memoryWeek, readWeek, readWeekStanding, weekAgo, type WeekPost } from './src/server/week-store';
+import { answerWeek, memoryStarts, openStart } from './src/server/week-guard';
+import { memoryWeek, readWeek, readWeekStanding, weekAgo } from './src/server/week-store';
 import { cameraOf, inningsLookOf } from './src/game/recap';
 import { memoryRecovery } from './src/server/memory-recovery';
 import { foldName } from './src/server/board-store';
@@ -290,16 +290,13 @@ function boardEndpoints(): Plugin {
               await recordInnings(recap, { playerId: counting.playerId, mode: countingMode, tally, look: inningsLookOf(sent.look, countingMode), at: Date.now(), camera: cameraOf(sent.camera) });
             }
             // What `api/innings.ts` does for the week, over memory.
-            let week: WeekPost | WeekHeld | null = null;
-            if (counted.counted && tally) {
-              // The start is asked for as it is live; the time it took is not, since the checks write an innings in seconds.
-              week = await takeWeekInnings(weekly, starts, {
-                playerId: counting.playerId, mode: countingMode, total: tally.runs, balls: tally.balls,
-                career: counted.career as { innings: number; highest: number }, name: counted.name, avatar: counted.avatar,
-                look: inningsLookOf(sent.look, countingMode),
-                now: Date.now(), endedAt: sent.endedAt,
-              }, 0);
-            }
+            // The start is asked for as it is live; the time it took is not, since the checks write an innings in seconds.
+            const week = !tally ? null : await answerWeek(weekly, starts, counted.counted, counting.nonce, {
+              playerId: counting.playerId, mode: countingMode, total: tally.runs, balls: tally.balls,
+              career: counted.career as { innings: number; highest: number }, name: counted.name, avatar: counted.avatar,
+              look: inningsLookOf(sent.look, countingMode),
+              now: Date.now(), endedAt: sent.endedAt,
+            }, 0);
             if (counted.name) await rememberHandle(profiles.players, counting.playerId);
             return send(200, week ? { ...counted, week } : counted);
           }

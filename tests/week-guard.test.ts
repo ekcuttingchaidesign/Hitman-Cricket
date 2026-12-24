@@ -7,7 +7,7 @@ import { handleOf } from '../src/game/handle';
 import { GRACE_MS, cleanWeek, weekEnd, weekStart, type WeekMode } from '../src/game/week-race';
 import { InningsStart, START_RETRY_MS } from '../src/game/week-start';
 import { endWeekView, weekScreenView } from '../src/game/week-view';
-import { BALL_FLOOR_MS, START_LIMIT, isHeld, memoryStarts, openStart, takeWeekInnings, type StartStore } from '../src/server/week-guard';
+import { BALL_FLOOR_MS, START_LIMIT, answerWeek, isHeld, memoryStarts, openStart, takeWeekInnings, type StartStore } from '../src/server/week-guard';
 import { memoryWeek, readWeek, readWeekBoard, readWeekStanding, recordWeekInnings, settleWeek, voidWeek, type WeekPost } from '../src/server/week-store';
 
 const WEEK = '2026-12-14';
@@ -80,6 +80,40 @@ describe('an innings the store saw start', () => {
     expect(await openStart(starts, { playerId: 'nope', mode: 'classic', address: 'x', now: NOON })).toMatchObject({ status: 400 });
     for (let i = 0; i < START_LIMIT; i++) await open(starts, 0, 'classic', NOON, 'busy');
     expect(await open(starts, 0, 'classic', NOON, 'busy')).toMatchObject({ status: 429 });
+  });
+});
+
+describe('an innings sent twice, its answer lost on the way', () => {
+  const input = (now: number) => ({ playerId: ids[0], mode: 'classic', total: 160, balls: 30, career: { innings: 30, highest: 170 }, name: 'Pa', avatar: 1, now });
+  it('is told the same thing again, and adds nothing', async () => {
+    const week = memoryWeek(), starts = memoryStarts();
+    await open(starts, 0, 'classic', NOON);
+    const first = await answerWeek(week, starts, true, 'nonce-one', input(NOON + 150_000));
+    expect(first).toMatchObject({ points: 100, total: 102, place: 1 });
+    // The next innings has begun by the time the repeat lands: its start is left alone.
+    await open(starts, 0, 'classic', NOON + 158_000);
+    expect(await answerWeek(week, starts, false, 'nonce-one', input(NOON + 160_000))).toEqual(first);
+    expect(cleanWeek(await week.read(WEEK, ids[0]), WEEK).kept).toHaveLength(1);
+    expect(await starts.take(ids[0], 'classic')).toBe(NOON + 158_000);
+  });
+  it('and one the week turned away is told so again', async () => {
+    const week = memoryWeek(), starts = memoryStarts();
+    const first = await answerWeek(week, starts, true, 'nonce-two', input(NOON));
+    expect(first).toMatchObject({ held: 'unseen' });
+    expect(await answerWeek(week, starts, false, 'nonce-two', input(NOON))).toEqual(first);
+  });
+  it('but an innings the career did not take is told nothing', async () => {
+    const week = memoryWeek(), starts = memoryStarts();
+    await open(starts, 0, 'classic', NOON);
+    await answerWeek(week, starts, true, 'nonce-one', input(NOON + 150_000));
+    expect(await answerWeek(week, starts, false, 'nonce-other', input(NOON + 155_000))).toBeNull();
+  });
+  it('and an answer that could not be kept is still given', async () => {
+    const week = memoryWeek(), starts = memoryStarts();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    week.remember = async () => { throw new Error('out of reach'); };
+    await open(starts, 0, 'classic', NOON);
+    expect(await answerWeek(week, starts, true, 'nonce-one', input(NOON + 150_000))).toMatchObject({ points: 100 });
   });
 });
 

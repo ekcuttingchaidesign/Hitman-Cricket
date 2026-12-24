@@ -75,6 +75,8 @@ export class UnlockMoment {
 
   /** The one on show, for the checks. */
   get showing() { return this.items[this.index]; }
+  /** Those not yet taken or put by, the one on show among them. */
+  get left() { return this.items.slice(this.index); }
 
   close() {
     cancelAnimationFrame(this.raf); this.layout.disconnect();

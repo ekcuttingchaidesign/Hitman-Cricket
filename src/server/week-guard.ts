@@ -87,6 +87,22 @@ export async function takeWeekInnings(
   return recordWeekInnings(week, { ...input, took });
 }
 
+/**
+ * What an innings is told of the week. One counted now goes into it, and what
+ * it was told is kept for a while; one sent again, its answer lost or too slow
+ * on the way back, is told the same thing and adds nothing. Before, a repeat
+ * was told nothing, and the points the week had taken never showed.
+ */
+export async function answerWeek(
+  week: WeekStore, starts: StartStore, counted: boolean, nonce: string, input: Parameters<typeof takeWeekInnings>[2], pace = 1,
+): Promise<WeekPost | WeekHeld | null> {
+  if (!isPlayerId(input.playerId) || !isWeekMode(input.mode)) return null;
+  if (!counted) return week.recall(input.playerId, nonce);
+  const told = await takeWeekInnings(week, starts, input, pace);
+  if (told) await week.remember(input.playerId, nonce, told).catch(error => console.error('The week could not keep its answer.', error));
+  return told;
+}
+
 /** In memory, for the dev server and the tests. */
 export function memoryStarts(): StartStore {
   const open = new Map<string, number>(), hits = new Map<string, number>();

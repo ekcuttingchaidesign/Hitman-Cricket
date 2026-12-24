@@ -23,6 +23,13 @@ const API = import.meta.env.VITE_BOARD_API ?? '';
 
 /** How long a career call gets before the game stops waiting for it. */
 const TIMEOUT_MS = 4000;
+/**
+ * An innings being counted is given longer than a figure being read: it is a
+ * dozen commands to a database that may be an ocean from the function, and a
+ * phone on a weak signal. Given up on at four seconds, it had been counted all
+ * the same, and the end card never heard.
+ */
+const COUNT_TIMEOUT_MS = 15_000;
 /** How long fetched boards are reused before asking again. */
 const FRESH_MS = 60_000;
 /** Where this browser's own figures are mirrored. */
@@ -105,7 +112,7 @@ export async function countInnings<C extends AnyCareer>(
       playerId, mode, innings, nonce, look, camera, endedAt,
       name: who?.name ?? '', avatar: who?.avatar ?? 0,
     }),
-  });
+  }, COUNT_TIMEOUT_MS);
   if (!answer || answer.error) return null;
   const mine = {
     career: answer.career, name: answer.name, avatar: answer.avatar, granted: answer.granted ?? null,
@@ -199,9 +206,9 @@ function numberOf(value: unknown): number {
  * `board-api.ts` uses, and for the same reasons. A rejected fetch, a timeout
  * and a body that is not JSON all mean the same thing to the caller.
  */
-async function ask<T>(url: string, init: RequestInit = {}): Promise<T | null> {
+async function ask<T>(url: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T | null> {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => stop.abort(), timeoutMs);
   try {
     const response = await fetch(url, { ...init, signal: stop.signal });
     const body = await response.json().catch(() => null);

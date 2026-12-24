@@ -3,8 +3,8 @@
 // what keeps it honest.
 import { countInnings, refusedCareer } from '../src/server/career-store.js';
 import { NoDatabase, raiseTally, redisFromEnv, upstashCareer, upstashPlayers, upstashRecap, upstashStarts, upstashWeek } from '../src/server/upstash.js';
-import { isHeld, takeWeekInnings, type WeekHeld } from '../src/server/week-guard.js';
-import { leftOutOf, type WeekPost } from '../src/server/week-store.js';
+import { answerWeek, isHeld } from '../src/server/week-guard.js';
+import { leftOutOf } from '../src/server/week-store.js';
 import { rememberHandle } from '../src/server/player-store.js';
 import { recordInnings } from '../src/server/recap-store.js';
 import { cameraOf, inningsLookOf } from '../src/game/recap.js';
@@ -84,29 +84,29 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         { ...who, tally: tally as ReturnType<typeof readBlastTally> },
       );
     if (refusedCareer(outcome)) return failed(res, outcome.status, outcome.reason);
-    // The year recap takes the innings the career took, once: a repeat is
-    // answered but not counted. Never the reason an innings fails.
-    if (outcome.counted && tally) {
-      await recordInnings(upstashRecap(redisFromEnv()), {
-        playerId: who.playerId, mode, tally, look: inningsLookOf(body.look, mode), at: Date.now(), camera: cameraOf(body.camera),
-      }).catch(error => console.error('The year recap could not take an innings.', error));
-    }
-    // The Weekly Slogger Leaderboard takes the same innings, once, in the
-    // modes in its race (`week-race.ts`), if the store saw it start
-    // (`week-guard.ts`). Never the reason an innings fails.
-    let week: WeekPost | WeekHeld | null = null;
-    if (outcome.counted && tally) {
-      const career = outcome.career as { innings: number; highest: number };
-      const redis = redisFromEnv();
-      week = await takeWeekInnings(upstashWeek(redis), upstashStarts(redis), {
-        playerId: who.playerId, mode, total: tally.runs, balls: tally.balls, career, name: outcome.name, avatar: outcome.avatar, look: inningsLookOf(body.look, mode),
+    const redis = redisFromEnv();
+    // None of the three waits on another, and somebody is looking at a card that waits on them all.
+    const [week] = await Promise.all([
+      // The Weekly Slogger Leaderboard takes the same innings, once, in the
+      // modes in its race (`week-race.ts`), if the store saw it start; sent
+      // twice, it is told the same twice (`week-guard.ts`). Never the reason an innings fails.
+      !tally ? null : answerWeek(upstashWeek(redis), upstashStarts(redis), outcome.counted, who.nonce, {
+        playerId: who.playerId, mode, total: tally.runs, balls: tally.balls, career: outcome.career as { innings: number; highest: number },
+        name: outcome.name, avatar: outcome.avatar, look: inningsLookOf(body.look, mode),
         now: Date.now(), endedAt: body.endedAt, leftOut: leftOutOf(process.env.WEEK_LEFT_OUT),
-      }).catch(error => { console.error('The week could not take an innings.', error); return null; });
-      // How often honest innings are turned away is the figure to watch (`scripts/weekly-report.ts`).
-      if (week && isHeld(week)) await raiseTally(redis, `week-${week.held}`).catch(() => undefined);
-    }
-    // The handle a named career's rows go by, so they open its profile.
-    if (outcome.name) await rememberHandle(upstashPlayers(redisFromEnv()), who.playerId);
+      }).then(async told => {
+        // How often honest innings are turned away is the figure to watch (`scripts/weekly-report.ts`).
+        if (outcome.counted && told && isHeld(told)) await raiseTally(redis, `week-${told.held}`).catch(() => undefined);
+        return told;
+      }).catch(error => { console.error('The week could not take an innings.', error); return null; }),
+      // The year recap takes the innings the career took, once: a repeat is
+      // answered but not counted. Never the reason an innings fails.
+      outcome.counted && tally ? recordInnings(upstashRecap(redis), {
+        playerId: who.playerId, mode, tally, look: inningsLookOf(body.look, mode), at: Date.now(), camera: cameraOf(body.camera),
+      }).catch(error => console.error('The year recap could not take an innings.', error)) : null,
+      // The handle a named career's rows go by, so they open its profile.
+      outcome.name ? rememberHandle(upstashPlayers(redis), who.playerId) : null,
+    ]);
     // A career is one player's own figures. Nobody else's cache may hold it.
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).json(week ? { ...outcome, week } : outcome);

@@ -34,7 +34,8 @@
 .wl-locker{display:none}
 .dr-screen.on-grid .wl-locker{display:flex;flex-direction:column;gap:calc(var(--u) * 28);flex:1;min-height:0;margin-top:calc(var(--u) * 10);padding:calc(var(--u) * 8) calc(var(--u) * 20) calc(var(--u) * 20);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .wl-locker::-webkit-scrollbar{display:none}
-.wl-locker>*{flex:none}
+/* The design's width at most, or a wider column stretches the tiles out of square. */
+.wl-locker>*{flex:none;box-sizing:border-box;width:100%;max-width:calc(var(--u) * 362);margin-inline:auto}
 .dr-screen.on-grid{padding-bottom:env(safe-area-inset-bottom,0px);background:linear-gradient(#1b1613,#0d0c0d 48%,#0a0b0d)}
 .dr-screen.on-grid>.dr-stage,.dr-screen.on-grid>.dr-space,.dr-screen.on-grid>.dr-foot{display:none}
 .wl-week{display:flex;align-items:center;gap:calc(var(--u) * 18);min-height:calc(var(--u) * 112);padding:0 calc(var(--u) * 16) 0 calc(var(--u) * 18);border-radius:calc(var(--u) * 22);border:calc(var(--u) * 1) solid #2a313a;background:linear-gradient(#1d222a,#12161b)}
@@ -48,8 +49,9 @@
 .wl-locker h3 b{margin-left:auto;font-weight:400}
 .wl-section.by-weeks h3 b{color:#ff9468}
 .wl-section.by-top3 h3 b{color:#c9d3de}
-.wl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u) * 10)}
-.wl-tile{position:relative;display:block;aspect-ratio:1;padding:0;border-radius:calc(var(--u) * 18);border:calc(var(--u) * 1) solid #2a313a;background:linear-gradient(#1b2129,#101419);color:var(--c-text);cursor:pointer}
+/* A tile's height is said, never worked out from its width: an iPhone sized the columns off the rows of an aspect-ratio tile, which pushed them past the edge and onto the next heading. */
+.wl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u) * 10)}
+.wl-tile{position:relative;display:block;box-sizing:border-box;min-width:0;height:calc(var(--u) * 83);padding:0;border-radius:calc(var(--u) * 18);border:calc(var(--u) * 1) solid #2a313a;background:linear-gradient(#1b2129,#101419);color:var(--c-text);cursor:pointer}
 .wl-week .wl-tile{width:calc(var(--u) * 83);flex:none}
 .wl-tile .wl-plate{left:calc(var(--u) * 6);bottom:calc(var(--u) * 6);height:calc(var(--u) * 18);min-width:calc(var(--u) * 18);font-size:calc(var(--u) * 11.5)}
 .wl-tile.is-locked .wl-pic{opacity:.42}
@@ -67,7 +69,8 @@
 .wl-champion h3{font-size:calc(var(--u) * 22);letter-spacing:.02em;color:#ffd98a}
 .wl-champion h3 .wl-crown{width:calc(var(--u) * 22);color:var(--c-gold)}
 .wl-champion h3 b{font:800 calc(var(--u) * 10)/1 var(--f-ui);letter-spacing:.1em;color:var(--c-gold)}
-.wl-champion .wl-grid{grid-template-columns:repeat(3,1fr)}
+.wl-champion .wl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wl-champion .wl-tile{height:calc(var(--u) * 102)}
 .wl-champion .wl-tile.is-locked .wl-plate{background:#3a2f16;color:#ffd98a}
 .wl-champion.is-open{border-color:var(--c-gold);background:linear-gradient(#4a3710,#1d160a);box-shadow:0 0 calc(var(--u) * 40) #f5b83d3a}
 .wl-champion .is-kept,.wl-tile.is-lent,.wl-six .wl-tile{border-color:var(--c-gold);background:linear-gradient(#5a4417,#241a0a)}
@@ -83,6 +86,6 @@
 @keyframes wl-stand{0%{opacity:0;transform:translateY(26px)}}
 @keyframes wl-bails{0%{opacity:0;transform:translateY(-18px)}}
 .wl-six{display:flex;gap:calc(var(--u) * 8);margin:calc(var(--u) * 8) 0 calc(var(--u) * 6)}
-.wl-six .wl-tile{width:calc(var(--u) * 53);border-radius:calc(var(--u) * 14);cursor:default}
+.wl-six .wl-tile{width:calc(var(--u) * 53);height:calc(var(--u) * 53);border-radius:calc(var(--u) * 14);cursor:default}
 .ul-name.is-locker{font-size:calc(var(--u) * 41);letter-spacing:0;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.wl-tile.is-ready{animation:none}.ul-overlay.is-revealed .wl-over .wl-stump,.ul-overlay.is-revealed .wl-over .wl-bails{animation:none}}

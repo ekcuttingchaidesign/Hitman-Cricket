@@ -11,11 +11,11 @@ import type { RecoveryStore } from './recovery-store.js';
 import type { DressingStore } from './dressing-save.js';
 import type { SavedDressing } from '../game/dressing-sync.js';
 import type { RecapStore } from './recap-store.js';
-import { WEEK_TTL_SECONDS, type WeekStore } from './week-store.js';
+import { POST_TTL_SECONDS, WEEK_TTL_SECONDS, type WeekPost, type WeekStore } from './week-store.js';
 import type { WeekResult } from '../game/week-race.js';
 import type { YearRecap } from '../game/recap.js';
 import { tallyFields, type Tally } from './tally.js';
-import { START_TTL_SECONDS, type StartStore } from './week-guard.js';
+import { START_TTL_SECONDS, type StartStore, type WeekHeld } from './week-guard.js';
 import { FEEDBACK_KEPT, type FeedbackStore, type StoredFeedback } from './feedback-store.js';
 import type { ActivityEvent, PlayerStore, StoredBio } from './player-store.js';
 import type { ProfileStores } from './profile-endpoint.js';
@@ -684,6 +684,11 @@ export function upstashWeek(redis: Redis): WeekStore {
     async result(week) { return (await redis.get<WeekResult>(result(week))) ?? null; },
     async keep(week, kept) { return (await redis.set(result(week), kept, { nx: true })) === 'OK'; },
     async replace(week, kept) { await redis.set(result(week), kept); },
+    async remember(id, nonce, week) { await redis.set(`${SCOPE}weekpost:${id}`, { nonce, week }, { ex: POST_TTL_SECONDS }); },
+    async recall(id, nonce) {
+      const last = await redis.get<{ nonce?: unknown; week?: WeekPost | WeekHeld }>(`${SCOPE}weekpost:${id}`);
+      return last?.nonce === nonce ? last.week ?? null : null;
+    },
     async notePass(week, by, ids, at) {
       if (!ids.length) return;
       const pipe = redis.pipeline();
