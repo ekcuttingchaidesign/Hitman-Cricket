@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect } from 'vitest';
 import { COVER_CONTACT_MS, COVER_FINISH_MS, COVER_MEETS_AT } from '../src/entities/cover';
 import { LOFTED, LOFTED_CONTACT_MS, LOFTED_TOTAL_MS } from '../src/entities/lofted';
 import { REVERSE_CONTACT_MS, REVERSE_MEETS_AT, SCOOP_CONTACT_MS, SCOOP_MEETS_AT } from '../src/entities/scoops';
+import { CUT_V2, CUT_V2_CONTACT_MS } from '../src/entities/cut';
 import { Batter, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, helicopterTurn, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, HUNDRED_JUMP, HUNDRED_STYLES, hundredPose, FIFTY_MS, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_CUT_CONTACT_MS, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_HOLD_MS, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, SQUARE_DRIVE_CONTACT_MS, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, straightVersionOf, straightSwing, pullVersionOf, PULL_ODDS, SLOG_ODDS, slogVersionOf, type AfterBall } from '../src/entities/Batter';
 import { ADVANCE, GAME, LINE_X, SHOTS, SQUARE_DRIVE } from '../src/config/gameplay';
 import type { ShotType } from '../src/game/types';
@@ -61,6 +62,9 @@ const PLAYS: Record<string, { shot: ShotType; ballY: number; impact: number; rea
   // The standing cut, at the chest-high ball it answers.
   cut: { shot: 'SQUARE_CUT', ballY: .92, impact: STROKE_CONTACT_MS, reach: [.11, .40, .62], settle: 410 },
   // And off a length, crouched.
+  // Version two, off the front foot (tests/square-cut.test.ts has the rest of it): off a length and at the ribs.
+  cut2: { shot: 'SQUARE_CUT', ballY: .54, impact: CUT_V2_CONTACT_MS, reach: [.26, .42, .62], settle: CUT_V2.finish, version: 4 },
+  cut2High: { shot: 'SQUARE_CUT', ballY: .81, impact: CUT_V2_CONTACT_MS, reach: [.26, .42, .62], settle: CUT_V2.finish, version: 4 },
   cutLow: { shot: 'SQUARE_CUT', ballY: .55, impact: STROKE_CONTACT_MS, reach: [.11, .40, .62], settle: 410 },
   // The slog sweep: the second special stroke, off the knee at a spinner's
   // length. It runs on the shared rig and so it takes the shared checks.

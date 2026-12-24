@@ -1,12 +1,12 @@
 // The straight drive's version two in the game's own batter, mesh against mesh:
-//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --scoop | --reverse]
+//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --cut2 | --scoop | --reverse]
 // `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
 // ball and the fuller one on outside leg, leg and middle; `--pickup` the flick's
 // other six (`src/entities/pickup.ts`) at the same; `--loft` the straight six's version
 // one (`src/entities/lofted.ts`) at the same two on the lines it is hit from;
 // `--cover2` and `--cover4` the cover drive's versions two and four (`src/entities/cover.ts`) the same way.
 // `--pull3` the pull's version three (`src/entities/pull.ts`) at the bouncer it is played to, and `--slog2` the slog sweep's version two
-// (`src/entities/slog.ts`) at the spinner's. `--scoop` and `--reverse` the two scoops (`src/entities/scoops.ts`), down to a yorker.
+// (`src/entities/slog.ts`) at the spinner's. `--cut2` the square cut's version two (`src/entities/cut.ts`), off a length, at the ribs and at a bouncer. `--scoop` and `--reverse` the two scoops (`src/entities/scoops.ts`), down to a yorker.
 // Astra's sweep from the study (branch codex/straight-drive-v2) on the game's
 // rig: every millisecond of the stroke at a ball on off, middle and leg, 66
 // pairs of rendered surfaces tested triangle against triangle. Intended joins
@@ -28,6 +28,7 @@ const { COVER_TOTAL_MS, COVER_MEETS_AT } = await vite.ssrLoadModule('/src/entiti
 const { PULL_V3_MEETS_AT, PULL_V3_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/pull.ts');
 const { REVERSE_MEETS_AT, REVERSE_TOTAL_MS, SCOOP_MEETS_AT, SCOOP_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/scoops.ts');
 const { SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/slog.ts');
+const { CUT_V2_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/cut.ts');
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -106,13 +107,15 @@ const resting = new Set(surfaces(still)());
 let failed = false;
 const six = process.argv.includes('--supla') ? 1 : process.argv.includes('--pickup') ? 2 : 0, loft = process.argv.includes('--loft'), cover = process.argv.includes('--cover2') ? 2 : process.argv.includes('--cover4') ? 4 : 0;
 const cross = process.argv.includes('--pull3') ? 'pull' : process.argv.includes('--slog2') ? 'slog' : '', scoop = process.argv.includes('--scoop') ? 'SCOOP' : process.argv.includes('--reverse') ? 'REVERSE_SCOOP' : '';
-const end = scoop ? { SCOOP: SCOOP_TOTAL_MS, REVERSE_SCOOP: REVERSE_TOTAL_MS }[scoop] : cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
-const balls = scoop ? [.565, .37, .18, .46, .27].flatMap(y => (scoop === 'SCOOP' ? [-.30, -.07, .17] : [.05, .28, .62]).map(x => [x, y])) : cross === 'pull' ? [1.16, 1.19].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : cross ? [.567, .59].flatMap(y => [-.41, -.14, 0, .14, .41].map(x => [x, y])) : cover ? [.568, .485, .368].flatMap(y => [-.14, 0, .14, .29].map(x => [x, y])) : loft ? [.54, .37].flatMap(y => [-.28, 0, .28].map(x => [x, y])) : six ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
+const cut = process.argv.includes('--cut2');
+const end = cut ? CUT_V2_TOTAL_MS : scoop ? { SCOOP: SCOOP_TOTAL_MS, REVERSE_SCOOP: REVERSE_TOTAL_MS }[scoop] : cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
+const balls = cut ? [.54, .81, 1.13].flatMap(y => [.26, .42, .60].map(x => [x, y])) : scoop ? [.565, .37, .18, .46, .27].flatMap(y => (scoop === 'SCOOP' ? [-.30, -.07, .17] : [.05, .28, .62]).map(x => [x, y])) : cross === 'pull' ? [1.16, 1.19].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : cross ? [.567, .59].flatMap(y => [-.41, -.14, 0, .14, .41].map(x => [x, y])) : cover ? [.568, .485, .368].flatMap(y => [-.14, 0, .14, .29].map(x => [x, y])) : loft ? [.54, .37].flatMap(y => [-.28, 0, .28].map(x => [x, y])) : six ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [-.17, 0, .17].map(x => [x, .54]);
 // `--only=0,3`: just those of its balls, so a sweep can be split between runs side by side.
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',').map(Number);
 for (const [x, y] of only ? only.map(n => balls[n]) : balls) {
   const rig = new Batter(); rig.prepare(1); rig.update(0);
-  if (scoop) rig.swing(scoop, 0, x, y, GAME.contactZ + { SCOOP: SCOOP_MEETS_AT, REVERSE_SCOOP: REVERSE_MEETS_AT }[scoop]);
+  if (cut) rig.swing('SQUARE_CUT', 0, x, y, GAME.contactZ, false, false, false, false, 4);
+  else if (scoop) rig.swing(scoop, 0, x, y, GAME.contactZ + { SCOOP: SCOOP_MEETS_AT, REVERSE_SCOOP: REVERSE_MEETS_AT }[scoop]);
   else if (six) rig.swing('LEG', 0, x, y, GAME.contactZ + [SUPLA_MEETS_AT, PICKUP_MEETS_AT][six - 1], false, true, false, false, six);
   else if (cross) rig.swing('LEG', 0, x, y, GAME.contactZ + { pull: PULL_V3_MEETS_AT, slog: SLOG_V2_MEETS_AT }[cross], false, false, cross === 'slog', false, 4);
   else if (cover) rig.swing('COVER_LONG_OFF', 0, x, y, GAME.contactZ + COVER_MEETS_AT, false, false, false, false, cover);

@@ -2367,6 +2367,22 @@ shoulder at the wrap. On the way there the bat goes up in front of his face
 there to the wrap went through his helmet. It is `cut` and `cutLow` in the
 batter tests' `PLAYS` and in their shared checks.
 
+Version two (`src/entities/cut.ts`, `CutVersion`) is off the front foot, read
+frame by frame from a clip filmed from the bowler's end: a `StudyStroke`, on
+the game's own clock, met at `CUT_V2_CONTACT_MS` and home when version one is.
+The front foot goes across to the line, the back knee tucked in behind it; the
+hands go out first with the blade lying back behind them, then the wrists throw
+it on to the ball; round level, the wrists rolling, and up on to the front
+shoulder. It needs room, so a ball inside `CUT_V2_FROM.x`, one below
+`CUT_V2_FROM.y` and the spinner's are cut as they always were, whatever is
+asked. `Batter.swing` is asked for it as version four (`cutSwing`), and
+`Game.shoot` gives the cut its own version, not the cover drive's. **It is not
+played yet**: `CUT_ODDS` gives it nothing until the owner says how often.
+`?cutv=2` asks for it and is not practice; `?cut=1` bowls a length ball outside
+off every time with any fair cut at it perfect, which is.
+`tests/square-cut.test.ts`, and `node scripts/straight-drive-clearance.mjs
+--cut2` sweeps it mesh against mesh.
+
 ## The cut off the spinner
 
 The cut has a second build for a spinner's ball (`spinCut` in
