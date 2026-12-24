@@ -6,6 +6,7 @@ import { FOLLOW, FollowThrough } from './followThrough';
 import { bladeGeometry, gripGeometry } from './batGeometry';
 import { BendingLimb } from './BendingLimb';
 import { ConnectedJersey } from './ConnectedJersey';
+import { sewnPatch } from './garment';
 import { ConnectedTrousers } from './ConnectedTrousers';
 import { clothMaterial, willowMaterial } from './characterMaterials';
 import { GRILLE_MOUNT, helmetGeometry, helmetGrilleGeometry, helmetPeakGeometry, helmetRimGeometry } from './helmetGeometry';
@@ -3768,6 +3769,8 @@ export class Batter {
   private shapes = {
     soft: new RoundedBoxGeometry(1, 1, 1, 2, .3),
     ball: new THREE.SphereGeometry(1, 24, 16),
+    placket: sewnPatch(0, .112, .017, .045, 1), badge: sewnPatch(-.087, .015, .028, .034, 1),
+    numberLeft: sewnPatch(-.055, -.04, .028, .125, -1), numberRight: sewnPatch(.055, -.04, .028, .125, -1),
     helmet: helmetGeometry(),
     helmetRim: helmetRimGeometry(),
     peak: helmetPeakGeometry(),
@@ -4001,9 +4004,9 @@ export class Batter {
     const neck = this.mesh(this.torso, this.palette.skin, [.115, .17, .115], 'tube'); neck.position.y = .175;
     // Jersey seam, collar, and back number make rotation legible from the camera.
     this.mesh(this.torso, this.palette.accent, [1, 1, .93], 'collar').position.y = .154;
-    this.mesh(this.torso, this.palette.accent, [.017, .045, .007], 'flat').position.set(0, .112, .116);
-    this.mesh(this.torso, this.palette.accent, [.028, .034, .008], 'soft').position.set(-.087, .015, .133);
-    for (const x of [-.055, .055]) this.mesh(this.torso, this.palette.number, [.028, .125, .008], 'soft').position.set(x, -.04, -.143);
+    this.mesh(this.torso, this.palette.accent, [1, 1, 1], 'placket');
+    this.mesh(this.torso, this.palette.accent, [1, 1, 1], 'badge');
+    for (const stroke of ['numberLeft', 'numberRight'] as const) this.mesh(this.torso, this.palette.number, [1, 1, 1], stroke);
     const face = this.mesh(this.head, this.palette.skin, [.148, .17, .15], 'ball'); face.position.y = -.03;
     // No nose, no chin: behind the grille the face is one smooth shape.
     this.mesh(this.head, this.palette.helmet, [1, 1, 1], 'helmet');

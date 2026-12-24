@@ -883,11 +883,16 @@ export class Game {
     return this.challenge.playing ? null : this.crossAsked === 'scoop' ? 'SCOOP' : this.crossAsked === 'revscoop' ? 'REVERSE_SCOOP' : null;
   }
   private readonly crossAsked = (['pull', 'slog', 'scoop', 'revscoop'] as const).find(name => new URLSearchParams(location.search).get(name) === '1');
-  /** `?bowlv=1` or `2`: always that one of the fast bowler's two actions, for looking at one. Only the picture, so not practice. */
+  /** `?bowlv=1` or `2`: always that one of the fast bowler's two actions, for looking at one: 2 is the left-armer. Only the picture, so not practice. */
   private readonly paceAsked = Number(new URLSearchParams(location.search).get('bowlv'));
   /** `?spinv=1` or `2`: always that one of the spinner's two actions. Only the picture, so not practice. */
   private readonly spinAsked = Number(new URLSearchParams(location.search).get('spinv'));
   private paceSecond = false;
+  /** `?deathv=1`: the death bowler's action on every fast bowler's ball, for looking at it without batting seven overs. Only the picture, so not practice. */
+  private readonly deathAsked = new URLSearchParams(location.search).get('deathv') === '1';
+  /** How long this ball's bowler runs before the run-up's clock (`Bowler.lead`): the wait for the ball is that much longer, the ball the same. */
+  private runLead = 0;
+  private drawnDeath(d: Delivery) { return !!d.death || this.deathAsked && !d.express && !spun(d); }
   /** `?spincutv=1` or `2`: always that version of the cut off the spinner, for looking at one. Scored the same, so not practice. */
   private readonly spinCutAsked = Number(new URLSearchParams(location.search).get('spincutv'));
   /** `?flickv=1` or `2`: always that version of the flick, for looking at one. Practice, since version two is scored its own way. */
@@ -6078,25 +6083,27 @@ export class Game {
       this.scene.reset(true); this.input.reset();
       // After the reset, which hands the ball back to the quick bowler.
       this.scene.spinner(spun(this.delivery));
-      // The fast bowler's second action, in half his overs: only the picture (`PACE_ACTION_V2`).
+      // The fast bowler's second action, in half his overs: only the picture (`LEFT_ARM_ACTION`).
       { const over = Math.floor(this.score.balls / 6), spin = spun(this.delivery), asked = spin ? this.spinAsked : this.paceAsked;
         this.paceSecond = (asked === 1 || asked === 2 ? asked : spin ? spinVersionOf(this.seed, over) : paceVersionOf(this.seed, over)) === 2; }
-      this.scene.express(!!this.delivery.express, !!this.delivery.death, this.paceSecond);
+      this.scene.express(!!this.delivery.express, this.drawnDeath(this.delivery), this.paceSecond);
       this.scene.round(!!this.delivery.round);
+      this.runLead = this.scene.bowlerLead;
+      this.delivery.releaseTimeMs += this.runLead; this.delivery.idealContactTimeMs += this.runLead;
       this.showConfidence(); this.setPhase('BOWLER_RUNUP');
       // The first time a spinner comes on in this browser: the keeper is up
       // at the stumps, and the card says so before the ball (`KEEPER_STEP`).
       if (spun(this.delivery)) this.teachKeeper();
       // The stands lift as he runs in, and settle once the ball has gone.
-      this.audio.swellCrowd(1 + RUNUP.swell, GAME.runupMs / 1000, RUNUP.settle, 0, GAME.runupMs / 3000);
+      this.audio.swellCrowd(1 + RUNUP.swell, (this.runLead + GAME.runupMs) / 1000, RUNUP.settle, 0, GAME.runupMs / 3000);
     } else if (this.phase === 'BOWLER_RUNUP' && this.elapsed < this.keeperHeld) {
       // At his mark while the keeper's card is up, and from the top of his run when it is put away:
       // his action held at its start too, or it ran on through a ball nobody saw and the real one
       // came out of him stood still at the end of it.
       this.phaseStart = this.elapsed; this.scene.holdAtMark();
     } else if (this.phase === 'BOWLER_RUNUP') {
-      this.scene.runup(Math.min(1, age / GAME.runupMs));
-      if (age >= GAME.runupMs) {
+      this.scene.runup(Math.min(1, (age - this.runLead) / GAME.runupMs));
+      if (age >= this.runLead + GAME.runupMs) {
         this.delivery!.releaseTimeMs = this.elapsed; this.delivery!.idealContactTimeMs = this.elapsed + this.delivery!.durationMs; this.setPhase('BALL_IN_FLIGHT');
         // Out of the hand, onto the gun: the Marathon's, and Super10's, whose
         // five bowlers are told apart by their pace as much as their actions.
@@ -6677,7 +6684,7 @@ export class Game {
     this.scene.replayField(true, this.super10 ? this.s10.field?.men ?? null : null);
     this.scene.reset(); this.scene.homeField();
     this.scene.spinner(spun(kept.delivery));
-    this.scene.express(!!kept.delivery.express, !!kept.delivery.death, this.paceSecond);
+    this.scene.express(!!kept.delivery.express, this.drawnDeath(kept.delivery), this.paceSecond);
     this.scene.round(!!kept.delivery.round);
     const start = this.elapsed, shift = start + times.release - kept.delivery.releaseTimeMs;
     replay.start = start;
@@ -9110,9 +9117,9 @@ export class Game {
   }
   /** One frame of a watched ball, as `update` plays the player's: run-up, flight, their stroke, the ball away. */
   private watchFrame(ball: RoomBall) {
-    const d = ball.delivery, since0 = this.elapsed - ball.start, release = ball.start + WATCH_LEAD + GAME.runupMs;
+    const d = ball.delivery, since0 = this.elapsed - ball.start, lead = WATCH_LEAD + this.scene.bowlerLead, release = ball.start + lead + GAME.runupMs;
     if (since0 < WATCH_LEAD) return;
-    if (this.elapsed < release) { this.scene.runup(Math.min(1, (since0 - WATCH_LEAD) / GAME.runupMs)); return; }
+    if (this.elapsed < release) { this.scene.runup(Math.min(1, (since0 - lead) / GAME.runupMs)); return; }
     if (!ball.struck) {
       if (d.releaseTimeMs !== release) { d.releaseTimeMs = release; d.idealContactTimeMs = release + d.durationMs; }
       const since = this.elapsed - release, progress = flightProgress(d, since);

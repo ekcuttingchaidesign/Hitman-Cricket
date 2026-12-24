@@ -119,7 +119,7 @@ const taps = await page.evaluate(() => {
 });
 check(taps.big && taps.shown && !taps.after, 'a tap enlarges the map from its corner, and another puts it back', JSON.stringify(taps));
 
-const ACTION = { PACE: 'pace', SPIN: 'pace', EXPRESS: 'express', DEATH: 'death' };
+const ACTION = { PACE: 'pace', SPIN: 'spin', EXPRESS: 'express', DEATH: 'death' };
 const kinds = [];
 const actions = {};
 const speeds = [];
@@ -219,7 +219,7 @@ const middle = [kinds[5], kinds[6]].sort().join(',');
 check(kinds.every((k, i) => want[i] === null || want[i] === k) && (kinds.length < 7 || middle === 'PACE,SPIN'),
   'the five bowlers come on in the schedule\'s order', kinds.join(' '));
 const real = Object.values(actions);
-check(real.length === REAL.size && real.every(o => o.action === ACTION[o.kind]),
+check(real.length === REAL.size && real.every(o => o.action.replace(/2$/, '') === ACTION[o.kind]),
   'the swing, spin, sling and death bowlers each run in with their own action', JSON.stringify(actions));
 check(real.every(o => o.death === (o.kind === 'DEATH') && o.express === (o.kind === 'EXPRESS')),
   'and the death and sling bowlers\' balls are flagged as theirs');

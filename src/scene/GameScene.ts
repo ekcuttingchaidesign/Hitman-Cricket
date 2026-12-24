@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type CoverVersion, type Hurt } from '../entities/Batter';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, PACE_ACTION, PACE_ACTION_V2, SPIN_ACTION_V2 } from '../entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION_V2, LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../entities/Bowler';
+import { seamFlight } from '../entities/fastBowling';
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
 import { KEEPER_CHEER, KEEPER_SCALE, KEEPER_UP, STUMPING, stumpingAt } from '../game/stumping';
 import { FIGURE_ASSETS } from '../entities/Cricketer';
@@ -1676,14 +1677,16 @@ export class GameScene {
    * when he is let go, in step with the ball.
    */
   holdAtMark() {
-    this.runup(0);
+    this.runup(-this.bowlerLead / GAME.runupMs);
     this.actionStartedAt = Infinity;
   }
+  /** How long before the run-up's clock this bowler sets off (`Bowler.lead`). Read after `express`. */
+  get bowlerLead() { return this.bowler.lead; }
   runup(t: number) {
-    // The bowler sets off and the field walks in with him.
-    if (!this.bowling) this.field.walkIn(this.clock);
+    // The field walks in on the run-up's clock, whoever has set off before it.
+    if (t >= 0 && (!this.bowling || this.runupProgress < 0)) this.field.walkIn(this.clock);
     this.bowling = true; this.runupProgress = t;
-    this.batter.runup(t);
+    this.batter.runup(Math.max(0, t));
   }
   /**
    * Which bowler is at the top of the mark. Set after `reset` and before the
@@ -1699,7 +1702,11 @@ export class GameScene {
    * and the fast bowler's in everyone else's. Set beside `spinner`, every
    * ball, so an over can never inherit the last one's.
    */
-  express(on: boolean, death = false, second = false) { this.bowler.action(death ? DEATH_ACTION : on ? EXPRESS_ACTION : second ? (this.spinning ? SPIN_ACTION_V2 : PACE_ACTION_V2) : PACE_ACTION); }
+  express(on: boolean, death = false, second = false) {
+    this.bowler.action(death ? DEATH_ACTION_V2 : on ? SLING_ACTION_V2
+      : this.spinning ? (second ? SPIN_ACTION_V4 : SPIN_ACTION_V3)
+      : second ? LEFT_ARM_ACTION : SEAM_ACTION);
+  }
   /**
    * Super10's field: the six men drawn of its nine, put on their marks at the
    * start of an innings, and stood on the new ones when it changes in it.
@@ -1763,7 +1770,7 @@ export class GameScene {
   /** Which action is at the top of the mark, for the checks. */
   get bowlerAction() {
     const style = this.bowler.actionStyle;
-    return style === EXPRESS_ACTION ? 'express' : style === DEATH_ACTION ? 'death' : style === PACE_ACTION_V2 ? 'pace2' : style === SPIN_ACTION_V2 ? 'spin2' : 'pace';
+    return style === SLING_ACTION_V2 ? 'express' : style === SPIN_ACTION_V3 ? 'spin' : style === DEATH_ACTION_V2 ? 'death' : style === SPIN_ACTION_V4 ? 'spin2' : style === LEFT_ARM_ACTION ? 'pace2' : 'pace';
   }
   /**
    * And which side of the stumps he bowls it from: round the wicket in the
@@ -1774,8 +1781,13 @@ export class GameScene {
   get bowlerSide() { return this.bowler.isRound ? 'round' : 'over'; }
   /** Where the ball leaves his hand across the pitch, in the stage's frame: mirrored with him for a left-hander. */
   private get releaseX() { return this.bowlerHolder.scale.x * this.bowler.releaseX(); }
-  /** Where the ball is drawn: from his hand, round the wicket. See `drawnAt`. */
+  /** Keep the visible ball on the releasing fingers, converging on the original target. */
   private flight(delivery: Delivery, progress: number) {
+    if (this.bowler.studied) {
+      const hand = this.bowler.releaseOrigin();
+      hand.x *= this.bowlerHolder.scale.x;
+      return seamFlight(delivery, progress, hand, this.bowler.wide);
+    }
     return delivery.round ? drawnAt(delivery, progress, this.releaseX) : ballPosition(delivery, progress);
   }
   /** And at any point of a flight, by asking rather than by catching the frame: for the checks. */
