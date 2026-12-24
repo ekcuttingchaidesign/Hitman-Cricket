@@ -54,20 +54,20 @@ const ACTIONS: Record<string, Action> = {
     look: 'The classical side-on quick. He leans into the run, leaps much higher with the front knee driven up, lands arched back, and runs off across the pitch.',
   },
   rapid: {
-    style: EXPRESS_ACTION_V3, name: 'Express bowler, new action', flight: 500, still: RAPID.point,
+    style: EXPRESS_ACTION_V3, name: 'Sling bowler v2', flight: 500, still: RAPID.point,
     poses: [['Runs in', -140], ['Sprint', 85], ['Ball up', RAPID.lift], ['Leap', RAPID.leap + 80], ['Back foot', RAPID.back], ['Front arm up', RAPID.point], ['Front leg out', RAPID.kick + 20], ['Front foot', RAPID.brace], ['Release', RAPID.release], ['Fold', RAPID.fold], ['Front arm up behind', RAPID.arm], ['Lands', RAPID.land], ['Run-off', RAPID.recover]],
-    where: 'Not in the game yet. As quick as the sling bowler, for the same overs.',
+    where: 'Shares the sling bowler\'s overs with v1, turn about: in Super10 v1 bowls the 5th and v2 the 9th; in a Test Marathon every other sling over is v2\'s. Just as quick.',
     look: 'He sprints in leaning forward, both arms pumping. The ball goes up beside his head, his hands meet by his chin and the right knee drives up into a high leap. The front arm goes straight up and then straight at the batter as the front leg is thrown out ahead. The arm comes over high and straight, and he folds until his back is level, the other arm up behind him.',
   },
   sling2: {
-    style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.release,
+    style: SLING_ACTION_V2, name: 'Sling bowler v1', flight: 500, still: SLING.release,
     poses: [['Runs in', -210], ['Run-in', 20], ['Ball low', SLING.swing], ['Leap', SLING.bound], ['Side-on', SLING.turn], ['Front arm up', SLING.point], ['Front foot', SLING.brace], ['Arm coming round', SLING.level], ['Release', SLING.release], ['Fold', SLING.fold], ['Back leg up', SLING.kick], ['Lands', SLING.land], ['Pulls up', SLING.stop]],
-    where: 'Test Marathon, from the 11th over, as the express bowler. Super10, overs 5 and 9. In place of the old v1.',
+    where: 'Test Marathon, from the 11th over, as the express bowler. Super10, over 5. Shares the overs with v2, turn about.',
     look: 'The ball hangs low and wide as he runs. He turns past side-on in the leap until his back shows, slings a straight arm round while the body falls far to his left. The back leg then kicks up hip high.',
   },
   sling: {
-    style: EXPRESS_ACTION, name: 'Old sling bowler v1', flight: 500, still: at(.95), poses: usual(),
-    where: 'Replaced by v2. Kept here to compare.',
+    style: EXPRESS_ACTION, name: 'Old sling bowler', flight: 500, still: at(.95), poses: usual(),
+    where: 'Not in the game any more. Kept here to compare.',
     look: 'The arm comes round rather than over, leaning well out, while the body tilts away to his left. After the ball he spins round instead of folding.',
   },
   death2: {

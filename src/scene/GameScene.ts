@@ -1702,8 +1702,8 @@ export class GameScene {
    * and the fast bowler's in everyone else's. Set beside `spinner`, every
    * ball, so an over can never inherit the last one's.
    */
-  express(on: boolean, death = false, second = false, rapid = false) {
-    this.bowler.action(death ? DEATH_ACTION_V2 : on ? (rapid ? EXPRESS_ACTION_V3 : SLING_ACTION_V2)
+  express(on: boolean, death = false, second = false, slingSecond = false) {
+    this.bowler.action(death ? DEATH_ACTION_V2 : on ? (slingSecond ? EXPRESS_ACTION_V3 : SLING_ACTION_V2)
       : this.spinning ? (second ? SPIN_ACTION_V4 : SPIN_ACTION_V3)
       : second ? LEFT_ARM_ACTION : SEAM_ACTION);
   }

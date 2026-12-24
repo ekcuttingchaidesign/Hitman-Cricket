@@ -2677,16 +2677,18 @@ The sling bowler's action is new too (`SLING_ACTION_V2`, `slingFast.ts`,
 `docs/sling-fast.md`), read off a clip on the same machinery: past side-on in
 the leap, a far lean away, the back leg kicked hip high. The clip's arm bends
 behind his head; the owner had it straightened, as that is an illegal ball:
-no bowler's arm bends between the shoulder and the release (`bowling-arm.test.ts`). It bowls all his overs; `EXPRESS_ACTION`,
+no bowler's arm bends between the shoulder and the release (`bowling-arm.test.ts`). It bowls every other over of his; `EXPRESS_ACTION`,
 the old one, is only in the viewers. `fast-bowler-clearance.mjs over sling`.
 He runs in from nearly ten metres, the ball low at his hip as in the clip, and
 so sets off 400ms before the run-up's clock (`SLING_LEAD`).
 
-A second express action (`EXPRESS_ACTION_V3`, `rapidFast.ts`,
+The sling bowler has a second action (`EXPRESS_ACTION_V3`, `rapidFast.ts`,
 `docs/rapid-fast.md`), read off two clips, one with the front and the side
-together: a leaning sprint, the ball up beside the head, a high straight arm
-and a fold to level. In no over yet: `?expressv=2` draws it on the express
-balls (`?mode=marathon&express=1&expressv=2`). `fast-bowler-clearance.mjs over rapid`.
+together: a leaning sprint, a high leap, a high straight arm and a fold to
+level. His overs go turn about, first action then second
+(`DeliveryGenerator.slingVersion`): Super10's fifth and ninth, every other one
+in a Marathon, a coin off the seed for Super Knockout's one. `?slingv=1` or `2`
+(`?mode=marathon&express=1&slingv=2`). `fast-bowler-clearance.mjs over rapid`.
 
 Whoever bowls, the ball is on the game's own path (`ballPosition`, `drawnAt`
 round the wicket) within 8 in 100 of the way from his fingers (`seamFlight`).

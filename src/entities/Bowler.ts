@@ -336,9 +336,9 @@ export const SEAM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 
 /** The fast bowler's second action, in half his overs (`paceVersionOf`): a left-armer, read off a clip, the first in the game to bowl with the other arm. Over the wicket he comes from the other side of the stumps. */
 export const LEFT_ARM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
-/** The sling bowler's second action, read off a clip (`slingFast.ts`). */
+/** The sling bowler's first action, read off a clip (`slingFast.ts`). */
 export const SLING_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .445 };
-/** Another action for the same overs, read off two clips (`rapidFast.ts`): a sprint in, a high arm and a deep fold. */
+/** The sling bowler's second action, in every other over of his (`DeliveryGenerator.slingVersion`; `SLING_ACTION_V2` is his first), read off two clips (`rapidFast.ts`): a sprint in, a high arm and a deep fold. */
 export const EXPRESS_ACTION_V3: ActionStyle = { ...PACE_ACTION, lane: .445 };
 /** The spinner's first action, in half his overs: a leg-spinner read off a clip (`legSpin.ts`). */
 export const SPIN_ACTION_V3: ActionStyle = { ...PACE_ACTION, lane: .445 };

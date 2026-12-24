@@ -4,6 +4,8 @@ import { ACTION_MS, Bowler, EXPRESS_ACTION_V3 } from '../src/entities/Bowler';
 import { ARM_REACH, BUILD, SPINE } from '../src/entities/Cricketer';
 import { RAPID, RAPID_LEAD } from '../src/entities/rapidFast';
 import { GAME } from '../src/config/gameplay';
+import { DeliveryGenerator, MARATHON_PLAN, SUPER10_PLAN, knockoutPlan, type BowlingPlan } from '../src/game/DeliveryGenerator';
+import { SeededRandom } from '../src/game/SeededRandom';
 
 const rapid = () => { const b = new Bowler(); b.action(EXPRESS_ACTION_V3); return b; };
 const at = (b: Bowler, ms: number) => { b.animate(ms); return b.figure.inspect(); };
@@ -109,5 +111,28 @@ describe('The express bowler\'s other action', () => {
     expect(gap).toBeLessThan(.037);
     expect(error).toBeLessThan(1e-6);
     expect(lowest).toBeGreaterThan(.004);
+  });
+});
+
+describe('The sling bowler\'s overs, between his two actions', () => {
+  const shared = (seed: number, plan: BowlingPlan, overs: number) => {
+    const balls = new DeliveryGenerator(new SeededRandom(seed), plan);
+    return Array.from({ length: overs }, (_, over) => over).filter(over => balls.overKind(over) === 'EXPRESS').map(over => balls.slingVersion(over, seed));
+  };
+  it('gives one of Super10\'s two to each', () => {
+    for (let seed = 1; seed <= 40; seed++) expect(shared(seed, SUPER10_PLAN, 10)).toEqual([1, 2]);
+  });
+  it('goes turn about in a Marathon', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const all = shared(seed, MARATHON_PLAN, MARATHON_PLAN.blocks!.ofOvers);
+      expect(all.length).toBeGreaterThan(3);
+      all.forEach((v, i) => expect(v).toBe(i % 2 ? 2 : 1));
+    }
+  });
+  it('tosses for Super Knockout\'s one, about half each', () => {
+    const drawn = Array.from({ length: 400 }, (_, i) => shared(i * 7919 + 3, knockoutPlan(false, i), 5));
+    expect(drawn.every(d => d.length === 1)).toBe(true);
+    const second = drawn.filter(d => d[0] === 2).length;
+    expect(second).toBeGreaterThan(150); expect(second).toBeLessThan(250);
   });
 });

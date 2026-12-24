@@ -1,4 +1,4 @@
-# Express bowler, the other action
+# Sling bowler, second action
 
 `EXPRESS_ACTION_V3`, drawn by `rapidPose` in `src/entities/rapidFast.ts` on the machinery of the other fast bowlers (`studyPose` in `fastBowling.ts`). Read from two slow-motion clips of one man, neither in the repository: the first has the front and the side of the same ball next to each other, so depth is seen, not estimated; the second is closer, from the front.
 
@@ -27,7 +27,7 @@ The front arm is near straight from its top until after the ball, and its elbow 
 
 The leap is drawn a little higher than the clips', as the owner asked. Two things differ from them. The bowling arm is one straight arm's circle from the hip to after the ball, since a bent arm that straightens is a throw. And it hangs a little wider of the hip in the leap than his does, as our sleeves and trousers are thicker.
 
-He is in no over yet. `?expressv=2` draws him on the express balls, so `?mode=marathon&express=1&expressv=2` shows him from the first over of a Marathon.
+He shares the sling bowler's overs turn about with the first action (`DeliveryGenerator.slingVersion`): in Super10 the first bowls the fifth and he the ninth, in a Marathon every other sling over is his, and Super Knockout's one is a coin off the seed, the same for everyone in the room. `?slingv=1` or `2` keeps to one: `?mode=marathon&express=1&slingv=2` shows him from the first over of a Marathon.
 
 ```sh
 npx vitest run --dir tests rapid-fast
