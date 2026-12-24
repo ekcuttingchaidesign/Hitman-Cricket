@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Box3, Vector3 } from 'three';
-import { ACTION_MS, Bowler, DEATH_ACTION_V2 } from '../src/entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, DEATH_ACTION_V2, SEAM_ACTION, SLING_ACTION_V2 } from '../src/entities/Bowler';
 import { ARM_REACH, BUILD, SPINE } from '../src/entities/Cricketer';
 import { DEATH } from '../src/entities/deathFast';
 import { GAME } from '../src/config/gameplay';
@@ -18,14 +18,32 @@ describe('The death bowler, read off two clips', () => {
     expect(p.chest[0] - p.hip[0]).toBeGreaterThan(.2);
   });
 
-  it('swings the ball out wide and up over his head before the leap, straight, the other fist at his chin', () => {
+  it('sets off before the run-up clock, running with the ball in both hands, and so does nobody else', () => {
+    const b = bowler();
+    expect(b.lead).toBe(DEATH.lead);
+    b.reset(); const mark = b.root.position.z, seen = [0, 0], was = [true, true];
+    for (let t = -DEATH.lead; t <= 0; t += 4) {
+      const p = at(b, t);
+      expect(v(p.hands[0]).distanceTo(v(p.hands[1]))).toBeLessThan(.26);
+      for (const i of [0, 1]) { const down = p.feet[i][1] < .075; if (down && !was[i]) seen[i]++; was[i] = down; }
+    }
+    expect(seen).toEqual([2, 2]);
+    expect(mark - b.root.position.z).toBeGreaterThan(1.4);
+    for (const style of [SEAM_ACTION, SLING_ACTION_V2, DEATH_ACTION]) { b.action(style); expect(b.lead).toBe(0); }
+  });
+
+  it('swings the ball out wide and up over his head before the leap, straight, the other arm straight at the batter', () => {
     const b = bowler(), out = at(b, DEATH.swing), up = at(b, DEATH.high);
     expect(out.hands[1][0]).toBeLessThan(out.shoulders[1][0] - .45);
     expect(Math.abs(out.hands[1][1] - out.shoulders[1][1])).toBeLessThan(.2);
     expect(up.hands[1][1]).toBeGreaterThan(up.shoulders[1][1] + .4);
     for (const p of [out, up]) expect(v(p.hands[1]).distanceTo(v(p.shoulders[1]))).toBeGreaterThan(ARM_REACH * .95);
-    expect(up.hands[0][2]).toBeLessThan(up.shoulders[0][2] - .25);
-    expect(up.hands[0][1]).toBeLessThan(up.shoulders[0][1] + .2);
+    // The other arm out straight at the batter, and held there through the leap.
+    for (const ms of [300, DEATH.high, DEATH.hop, 500]) {
+      const p = at(b, ms), arm = v(p.hands[0]).sub(v(p.shoulders[0]));
+      expect(arm.length()).toBeGreaterThan(ARM_REACH * .95);
+      expect(arm.normalize().z).toBeLessThan(-.95);
+    }
   });
 
   it('takes the ball once right round, always forward, from over his head to the release', () => {
@@ -57,9 +75,9 @@ describe('The death bowler, read off two clips', () => {
   });
 
   it('never jumps, stretches or sinks a boot in the ground', () => {
-    const b = bowler(), last = at(b, 0);
+    const b = bowler(), last = at(b, -DEATH.lead);
     let gap = 0, error = 0, lowest = Infinity;
-    for (let t = 0; t <= ACTION_MS; t++) {
+    for (let t = -DEATH.lead; t <= ACTION_MS; t++) {
       const p = at(b, t);
       error = Math.max(error, Math.abs(v(p.chest).distanceTo(v(p.hip)) - SPINE));
       for (const i of [0, 1]) {

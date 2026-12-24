@@ -4,9 +4,9 @@
 
 | Time | First clip | Second clip | Motion |
 | --- | --- | --- | --- |
-| 0 ms | 62 | 187 | Runs in, both hands on the ball at his belly |
+| −480 to 20 ms | 2 to 65 | 44 to 193 | Runs in, a step every 115 ms, both hands on the ball at his belly |
 | 237 ms | 92 | 258 | The ball arm swings out to the side, straight, level with his shoulder |
-| 344 ms | 105 | 290 | The ball up over his head, the other fist at his chin, right knee up |
+| 344 ms | 105 | 290 | The ball up over his head, the other arm straight out at the batter, right knee up |
 | 432 ms | 116 | 316 | Leaps off the left foot, the arm waiting up there |
 | 518 ms | 127 | 342 | On the right foot, still open to the batter |
 | 592 ms | 136 | 364 | The ball arm starts forward and down, the left arm goes up |
@@ -16,6 +16,8 @@
 | 1,000 ms | 187 | 486 | Folded right over, back leg and left arm up behind |
 | 1,126 ms | 203 | 523 | Right foot lands |
 | 1,400 ms | 237 | | Runs on, the right arm flung out wide |
+
+His run is longer than the run-up's 840 ms holds, so he sets off 480 ms before it (`DEATH.lead`, `Bowler.lead`): the wait for his ball is that much longer, and the release, the flight and the timing are everybody's. A fist at the chin in the clips is a straight arm seen end on.
 
 The clips' arm bends as it comes down in front of him, and ours a little. From his hip, round behind and over to the ball, ours is straight, by the rule for every bowler (`tests/bowling-arm.test.ts`).
 

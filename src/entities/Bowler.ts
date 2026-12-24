@@ -7,7 +7,7 @@ import { leftArmPose } from './leftArmFast';
 import { slingPose } from './slingFast';
 import { legSpinPose } from './legSpin';
 import { offSpinPose } from './offSpin';
-import { deathPose } from './deathFast';
+import { DEATH, deathPose } from './deathFast';
 
 /**
  * A right-arm fast bowler, from the top of his mark to the end of his
@@ -344,12 +344,13 @@ export const SPIN_ACTION_V4: ActionStyle = { ...PACE_ACTION, lane: .52 };
 /** The death bowler's second action, read off two clips (`deathFast.ts`): all his overs. */
 export const DEATH_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .47 };
 /** The actions drawn by their own tracks rather than by an `ActionStyle`'s numbers. */
-const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean }>([
+/** `lead`: how long he is running before the run-up's clock starts, so before nought on his tracks. */
+const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean; lead?: number }>([
   [SEAM_ACTION, { pose: seamPose, left: false }], [LEFT_ARM_ACTION, { pose: leftArmPose, left: true }],
   [SLING_ACTION_V2, { pose: slingPose, left: false }],
   [SPIN_ACTION_V3, { pose: legSpinPose, left: false }],
   [SPIN_ACTION_V4, { pose: offSpinPose, left: false }],
-  [DEATH_ACTION_V2, { pose: deathPose, left: false }],
+  [DEATH_ACTION_V2, { pose: deathPose, left: false, lead: DEATH.lead }],
 ]);
 
 /** Which of the fast bowler's two actions an over is bowled with: half each, off the innings' seed and the over. */
@@ -660,12 +661,19 @@ export class Bowler {
     this.frontAcross = acrossAt(FRONT_FOOT, style);
     // GameScene resets before selecting the next bowler. Show his own
     // starting pose throughout the ready interval, including over changes.
-    if (refit && this.shown[0] === 0) this.runup(0);
+    if (refit && this.shown[0] <= 0) this.runup(this.start);
   }
   /** Whose action it is, for the scene and the checks. */
   get actionStyle() { return this.style; }
   /** Whether he is drawn off a clip's tracks: the ball is then drawn from his fingers (`seamFlight`). */
   get studied() { return STUDIES.has(this.style); }
+  /**
+   * How long he runs before the run-up's clock starts, in milliseconds. The
+   * clock to the ball is the same for everybody: one with a longer run sets off
+   * sooner (`runup` below nought).
+   */
+  get lead() { return STUDIES.get(this.style)?.lead ?? 0; }
+  private get start() { return -this.lead / RUNUP_MS; }
   /** Whether the ball comes from the other side of the stumps to a right-armer's over the wicket. */
   get wide() { return this.roundTheWicket !== !!STUDIES.get(this.style)?.left; }
   /**
@@ -676,7 +684,7 @@ export class Bowler {
   /** Bowl round the wicket from the next ball, or back over it. */
   round(on: boolean) {
     this.roundTheWicket = on;
-    if (this.studied && this.shown[0] === 0) this.runup(0);
+    if (this.studied && this.shown[0] <= 0) this.runup(this.start);
   }
   get isRound() { return this.roundTheWicket; }
   /**
@@ -741,7 +749,7 @@ export class Bowler {
 
   reset() {
     this.ball.visible = true;
-    this.runup(0);
+    this.runup(this.start);
   }
 
   /**
@@ -771,7 +779,7 @@ export class Bowler {
    * delivery's own trajectory takes it over.
    */
   runup(t: number) {
-    const clamped = THREE.MathUtils.clamp(t, 0, 1);
+    const clamped = THREE.MathUtils.clamp(t, this.start, 1);
     this.apply(clamped, 0, 0);
     this.ball.visible = clamped < 1;
   }

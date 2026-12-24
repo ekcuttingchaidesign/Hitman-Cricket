@@ -1677,14 +1677,16 @@ export class GameScene {
    * when he is let go, in step with the ball.
    */
   holdAtMark() {
-    this.runup(0);
+    this.runup(-this.bowlerLead / GAME.runupMs);
     this.actionStartedAt = Infinity;
   }
+  /** How long before the run-up's clock this bowler sets off (`Bowler.lead`). Read after `express`. */
+  get bowlerLead() { return this.bowler.lead; }
   runup(t: number) {
-    // The bowler sets off and the field walks in with him.
-    if (!this.bowling) this.field.walkIn(this.clock);
+    // The field walks in on the run-up's clock, whoever has set off before it.
+    if (t >= 0 && (!this.bowling || this.runupProgress < 0)) this.field.walkIn(this.clock);
     this.bowling = true; this.runupProgress = t;
-    this.batter.runup(t);
+    this.batter.runup(Math.max(0, t));
   }
   /**
    * Which bowler is at the top of the mark. Set after `reset` and before the

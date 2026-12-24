@@ -65,9 +65,9 @@ const ACTIONS: Record<string, Action> = {
   },
   death2: {
     style: DEATH_ACTION_V2, name: 'Death bowler v2', flight: 600, still: 480,
-    poses: [['Runs in', 60], ['Arm swings out', DEATH.swing], ['Arm up', DEATH.high], ['Leap', DEATH.hop + 40], ['Back foot', DEATH.back], ['Full circle', DEATH.whirl], ['Front leg up', DEATH.kick], ['Front foot', DEATH.brace], ['Release', DEATH.release], ['Fold', DEATH.fold], ['Front arm up', DEATH.arm], ['Lands', DEATH.land], ['Arm out', DEATH.flare]],
+    poses: [['Runs in', -340], ['Ball in both hands', -20], ['Arm swings out', DEATH.swing], ['Arm up', DEATH.high], ['Leap', DEATH.hop + 40], ['Back foot', DEATH.back], ['Full circle', DEATH.whirl], ['Front leg up', DEATH.kick], ['Front foot', DEATH.brace], ['Release', DEATH.release], ['Fold', DEATH.fold], ['Front arm up', DEATH.arm], ['Lands', DEATH.land], ['Arm out', DEATH.flare]],
     where: 'Super10 overs 8 and 10, and the Super Knockout final over, in place of the old one.',
-    look: 'The ball arm swings out wide and up before the leap, straight, with the other fist at his chin. Then the front leg goes up in front of him and the ball arm comes once all the way round. After the ball he folds right over, back leg and front arm up behind.',
+    look: 'He runs in with the ball in both hands at his belly. The ball arm swings out wide and up before the leap, straight, with the other arm straight out at the batter. Then the front leg goes up in front of him and the ball arm comes once all the way round. After the ball he folds right over, back leg and front arm up behind.',
   },
   death: {
     style: DEATH_ACTION, name: 'Old death bowler', flight: 600, still: 540, poses: usual([['Arm loop', 430]]),
@@ -142,6 +142,7 @@ class Man {
     world.add(this.bowler.root);
     this.bowler.root.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
   }
+  get from() { return -this.bowler.lead; }
   take(id: string, round: boolean) {
     const a = ACTIONS[id]; this.id = id;
     this.bowler.spinner(!!a.spin); this.bowler.action(a.style); this.bowler.round(round);
@@ -231,7 +232,7 @@ function read() {
   all('.frame').forEach((f, i) => f.classList.toggle('on', i === poseAt(ms)));
 }
 function play(on: boolean) { playing = on; hold = 0; $('#play').textContent = on ? 'Pause' : 'Play'; }
-function seek(t: number) { play(false); ms = Math.max(0, Math.min(ACTION_MS, t)); dirty = true; }
+function seek(t: number) { play(false); ms = Math.max(men[0].from, Math.min(ACTION_MS, t)); dirty = true; }
 
 function choose(next: string, first = false) {
   id = next; const a = ACTIONS[id];
@@ -251,7 +252,7 @@ function choose(next: string, first = false) {
   }));
   frames.scrollLeft = 0;
   if (!first) { try { history.replaceState(null, '', `#${id}`); } catch { /* a frame that will not */ } }
-  compare(versus); ms = 0; hold = 0; place(view);
+  compare(versus); ms = men[0].from; scrub.min = String(ms); hold = 0; place(view);
 }
 function compare(next: string) {
   versus = next; restore();
@@ -268,7 +269,7 @@ for (const b of all('[data-action]')) {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 $<HTMLSelectElement>('#versus').onchange = e => compare((e.target as HTMLSelectElement).value);
-$('#play').onclick = () => { if (!playing && ms >= ACTION_MS) ms = 0; play(!playing); };
+$('#play').onclick = () => { if (!playing && ms >= ACTION_MS) ms = men[0].from; play(!playing); };
 $('#back').onclick = () => seek(Math.round(ms) - 10); $('#fwd').onclick = () => seek(Math.round(ms) + 10);
 scrub.oninput = () => seek(+scrub.value);
 all('[data-speed]').forEach(b => { b.onclick = () => { speed = +b.dataset.speed!; press('[data-speed]', o => o === b); }; });
@@ -291,7 +292,7 @@ function frame(now: number) {
   const dt = Math.min(64, now - previous); previous = now;
   if (playing) {
     if (ms < ACTION_MS) ms = Math.min(ACTION_MS, ms + dt * speed);
-    else if ((hold += dt) > 700) { ms = 0; hold = 0; }
+    else if ((hold += dt) > 700) { ms = men[0].from; hold = 0; }
     dirty = true;
   }
   if (dirty) { dirty = false; draw(); read(); }

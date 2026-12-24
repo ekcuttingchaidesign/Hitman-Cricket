@@ -2920,7 +2920,9 @@ too slow for the death), every ball flagged `death`.
 
 His action is `DEATH_ACTION_V2` (`deathFast.ts`, `docs/death-fast.md`), read off
 two clips on the fast bowlers' machinery; `?deathv=1` draws it on every fast
-bowler's ball and is not practice. `fast-bowler-clearance.mjs over death`.
+bowler's ball and is not practice. He sets off 480 ms before the run-up's
+clock (`Bowler.lead`, `runLead` in `Game.ts`), so his run is longer and the
+ball's timing is not. `fast-bowler-clearance.mjs over death`.
 
 His old action, now only in the viewers (`DEATH_ACTION`, `DEATH_RUN` in `src/entities/Bowler.ts`), was built
 from slow-motion clips of the most famous death bowler, from behind the batter

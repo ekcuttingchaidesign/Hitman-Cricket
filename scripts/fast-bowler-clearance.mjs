@@ -110,7 +110,7 @@ let crossed=0;
 for(const round of [false,true].filter(r=>!process.argv[2]||(process.argv[2]==='round')===r)) {
   const found=new Map();
   b.round(round);
-  for(let ms=0;ms<=ACTION_MS;ms++) {
+  for(let ms=-b.lead;ms<=ACTION_MS;ms++) {
     b.animate(ms);
     rig.drape();
     rig.root.updateMatrixWorld(true);
@@ -122,6 +122,6 @@ for(const round of [false,true].filter(r=>!process.argv[2]||(process.argv[2]==='
   }
   crossed+=found.size;
   for(const [pair,at] of found) console.log(`${round?'Round':'Over'} the wicket: ${pair} cross at ${at[0]} to ${at.at(-1)} ms, ${at.length} poses`);
-  console.log(round?'Round':'Over','the wicket,',ACTION_MS+1,'poses,',pairs.length-found.size,'of',pairs.length,'mesh pairs clear');
+  console.log(round?'Round':'Over','the wicket,',ACTION_MS+b.lead+1,'poses,',pairs.length-found.size,'of',pairs.length,'mesh pairs clear');
 }
 if(crossed) process.exitCode=1;
