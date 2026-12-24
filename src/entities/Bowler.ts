@@ -3,6 +3,7 @@ import { ARM_REACH, BUILD, Cricketer, Figure, Kit, SPINE } from './Cricketer';
 import { GAME } from '../config/gameplay';
 import { ease, settle, span } from './rig';
 import { seamPose, SEAM } from './fastBowling';
+import { leftArmPose } from './leftArmFast';
 
 /**
  * A right-arm fast bowler, from the top of his mark to the end of his
@@ -328,6 +329,13 @@ export const PACE_ACTION_V2: ActionStyle = {
 /** The regular pace slot has its own motion. Spin still uses the original short approach. */
 export const SEAM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
 
+/** The left-arm fast bowler, read off a clip: the first in the game to bowl with the other arm. Over the wicket he comes from the other side of the stumps. */
+export const LEFT_ARM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
+/** The actions drawn by their own tracks rather than by an `ActionStyle`'s numbers. */
+const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean }>([
+  [SEAM_ACTION, { pose: seamPose, left: false }], [LEFT_ARM_ACTION, { pose: leftArmPose, left: true }],
+]);
+
 /** Which of the fast bowler's two actions an over is bowled with: half each, off the innings' seed and the over. */
 export function paceVersionOf(seed: number, over: number): 1 | 2 {
   let h = (seed ^ 0x7b1d3f5) + Math.imul(over + 1, 0x9e3779b1);
@@ -625,10 +633,11 @@ export class Bowler {
   private frontAcross = acrossAt(FRONT_FOOT, PACE_ACTION);
   /** Bowl with this action from the next ball: the express bowler's, the death bowler's, or back to the fast bowler's. */
   action(style: ActionStyle) {
-    const refit = this.style === SEAM_ACTION || style === SEAM_ACTION;
+    const study = STUDIES.get(style), refit = this.studied || !!study;
     this.style = style;
-    this.figure.paceBuild(style === SEAM_ACTION);
-    if (style === SEAM_ACTION) this.ball.position.set(0,.107,0);
+    this.figure.paceBuild(!!study, study?.left);
+    this.figure.hands[study?.left ? 0 : 1].add(this.ball);
+    if (study) this.ball.position.set(0,.107,0);
     else this.ball.position.set(0,.045,.03);
     this.backAcross = acrossAt(BACK_FOOT, style);
     this.frontAcross = acrossAt(FRONT_FOOT, style);
@@ -638,6 +647,10 @@ export class Bowler {
   }
   /** Whose action it is, for the scene and the checks. */
   get actionStyle() { return this.style; }
+  /** Whether he is drawn off a clip's tracks: the ball is then drawn from his fingers (`seamFlight`). */
+  get studied() { return STUDIES.has(this.style); }
+  /** Whether the ball comes from the other side of the stumps to a right-armer's over the wicket. */
+  get wide() { return this.roundTheWicket !== !!STUDIES.get(this.style)?.left; }
   /**
    * Which side of the stumps he runs in on. Set before the action starts and
    * held for the whole of it, like the run and the action.
@@ -646,7 +659,7 @@ export class Bowler {
   /** Bowl round the wicket from the next ball, or back over it. */
   round(on: boolean) {
     this.roundTheWicket = on;
-    if (this.style === SEAM_ACTION && this.shown[0] === 0) this.runup(0);
+    if (this.studied && this.shown[0] === 0) this.runup(0);
   }
   get isRound() { return this.roundTheWicket; }
   /**
@@ -688,8 +701,11 @@ export class Bowler {
    * his right — either way off the line of the pitch rather than down it.
    */
   private laneX(veer: number) {
-    const roundLane = this.style === SEAM_ACTION ? SEAM_ACTION.lane : ROUND_LANE;
-    return this.roundTheWicket ? -roundLane - veer : this.style.lane + veer;
+    const study = STUDIES.get(this.style), roundLane = study ? this.style.lane : ROUND_LANE;
+    // A left-armer over the wicket runs in on the side a right-armer has round it. Round it, his
+    // front arm swings down on the stumps' side, so he keeps a hand's width further out.
+    if (study?.left && this.roundTheWicket) return roundLane + .15 + veer;
+    return this.roundTheWicket || study?.left ? -roundLane - veer : this.style.lane + veer;
   }
 
   constructor(kit?: Kit) {
@@ -766,11 +782,12 @@ export class Bowler {
   private apply(t: number, after: number, recover = 0) {
     this.shown = [t, after, recover];
     if (after <= 0) this.ranOn = 0;
-    if (this.style === SEAM_ACTION) {
+    const study = STUDIES.get(this.style);
+    if (study) {
       const pose = this.figure.stand();
       const ms = after < 1 ? t * SEAM.release + after * FOLLOWED * FOLLOW_MS
         : (FOLLOWED + this.runK * (RAN_ON - FOLLOWED)) * FOLLOW_MS + SEAM.release;
-      const distance = seamPose(pose, ms);
+      const distance = study.pose(pose, ms);
       this.root.position.set(this.laneX(0), 0, RELEASE_HIP_Z-distance);
       this.figure.apply(pose);
       return;

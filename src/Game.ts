@@ -883,7 +883,7 @@ export class Game {
     return this.challenge.playing ? null : this.crossAsked === 'scoop' ? 'SCOOP' : this.crossAsked === 'revscoop' ? 'REVERSE_SCOOP' : null;
   }
   private readonly crossAsked = (['pull', 'slog', 'scoop', 'revscoop'] as const).find(name => new URLSearchParams(location.search).get(name) === '1');
-  /** `?bowlv=1` or `2`: always that one of the fast bowler's two actions, for looking at one. Only the picture, so not practice. */
+  /** `?bowlv=1` or `2`: always that one of the fast bowler's two actions, for looking at one; `3` is the left-armer, whom no over asks for yet. Only the picture, so not practice. */
   private readonly paceAsked = Number(new URLSearchParams(location.search).get('bowlv'));
   /** `?spinv=1` or `2`: always that one of the spinner's two actions. Only the picture, so not practice. */
   private readonly spinAsked = Number(new URLSearchParams(location.search).get('spinv'));
@@ -6081,7 +6081,7 @@ export class Game {
       // The fast bowler's second action, in half his overs: only the picture (`PACE_ACTION_V2`).
       { const over = Math.floor(this.score.balls / 6), spin = spun(this.delivery), asked = spin ? this.spinAsked : this.paceAsked;
         this.paceSecond = (asked === 1 || asked === 2 ? asked : spin ? spinVersionOf(this.seed, over) : paceVersionOf(this.seed, over)) === 2; }
-      this.scene.express(!!this.delivery.express, !!this.delivery.death, this.paceSecond);
+      this.scene.express(!!this.delivery.express, !!this.delivery.death, this.paceSecond, this.paceAsked === 3);
       this.scene.round(!!this.delivery.round);
       this.showConfidence(); this.setPhase('BOWLER_RUNUP');
       // The first time a spinner comes on in this browser: the keeper is up
@@ -6677,7 +6677,7 @@ export class Game {
     this.scene.replayField(true, this.super10 ? this.s10.field?.men ?? null : null);
     this.scene.reset(); this.scene.homeField();
     this.scene.spinner(spun(kept.delivery));
-    this.scene.express(!!kept.delivery.express, !!kept.delivery.death, this.paceSecond);
+    this.scene.express(!!kept.delivery.express, !!kept.delivery.death, this.paceSecond, this.paceAsked === 3);
     this.scene.round(!!kept.delivery.round);
     const start = this.elapsed, shift = start + times.release - kept.delivery.releaseTimeMs;
     replay.start = start;

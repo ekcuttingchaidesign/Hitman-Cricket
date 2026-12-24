@@ -157,7 +157,7 @@ describe('Regular pace', () => {
     }
     expect(b.figure.inspect()).toEqual(baseline.figure.inspect());
     expect(b.figure['head'].scale.x).toBe(1);
-    expect(b.figure['grip']?.visible).toBe(false);
+    expect(b.figure['grips'][1]?.visible).toBe(false);
     expect(b.releasePoint()).toEqual(baseline.releasePoint());
   });
 });

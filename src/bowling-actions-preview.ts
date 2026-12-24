@@ -7,8 +7,9 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SPIN_ACTION_V2, type ActionStyle } from './entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, LEFT_ARM_ACTION, PACE_ACTION, PACE_ACTION_V2, PHASES, SEAM_ACTION, SPIN_ACTION_V2, type ActionStyle } from './entities/Bowler';
 import { SEAM, seamFlight } from './entities/fastBowling';
+import { LEFT } from './entities/leftArmFast';
 import { ballPosition, drawnAt, flightProgress } from './game/DeliveryTrajectory';
 import type { Delivery } from './game/types';
 import { GAME } from './config/gameplay';
@@ -25,6 +26,12 @@ const usual = (extra: Pose[] = [], fold = 1000): Pose[] => ([
 ] as Pose[]).sort((a, b) => a[1] - b[1]);
 
 const ACTIONS: Record<string, Action> = {
+  left: {
+    style: LEFT_ARM_ACTION, name: 'Left-arm fast bowler', flight: 575, still: LEFT.point,
+    poses: [['Run-in', 200], ['Ball lifted', LEFT.carry], ['Leap', LEFT.bound], ['Front arm up', LEFT.point], ['Back foot', LEFT.back], ['Front foot', LEFT.brace], ['Release', LEFT.release], ['Fold', LEFT.fold], ['Follow-through', LEFT.trail], ['Run-off', LEFT.recover]],
+    where: 'Not in any mode yet. This is the preview.',
+    look: 'The only left-armer. He lifts the ball beside his head while the other hand is still low, leaps tall with the front arm straight up, then falls well away to his right as the left arm comes over. After the ball he folds deep, with the right arm flung up behind him.',
+  },
   astra: {
     style: SEAM_ACTION, name: "Fast bowler v1, Astra's", flight: 575, still: SEAM.point,
     poses: [['Run-in', 200], ['Gather', SEAM.gather], ['Leap', SEAM.bound], ['Back foot', SEAM.back], ['Front arm up', SEAM.point], ['Front foot', SEAM.brace], ['Release', SEAM.release], ['Fold', SEAM.fold], ['Follow-through', SEAM.trail], ['Run-off', SEAM.recover]],
@@ -120,7 +127,7 @@ class Man {
     if (!ball.visible) return;
     const delivery = { style: a.spin ? 'LEG_SPIN' : 'FAST', baseTargetX: a.spin ? -.12 : 0, finalTargetX: a.spin ? .12 : 0, bounceZ: GAME.bounceZ, rise: a.spin ? .8 : GAME.rise, durationMs: a.flight, round } as Delivery;
     const k = flightProgress(delivery, since);
-    const p = a.style === SEAM_ACTION ? seamFlight(delivery, k, this.origin) : round ? drawnAt(delivery, k, this.origin.x) : ballPosition(delivery, k);
+    const p = this.bowler.studied ? seamFlight(delivery, k, this.origin, this.bowler.wide) : round ? drawnAt(delivery, k, this.origin.x) : ballPosition(delivery, k);
     ball.position.set(p.x, p.y, p.z);
   }
   hips() { return new THREE.Vector3(-this.bowler.root.position.x, 0, this.bowler.root.position.z); }
@@ -138,7 +145,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI * .497; controls.minDistance = 2; controls.maxDistance = 26; controls.enablePan = false;
 controls.addEventListener('change', () => { dirty = true; });
 
-let id = 'astra', versus = '', round = false, view = 'front', follow = true;
+let id = 'left', versus = '', round = false, view = 'front', follow = true;
 let ms = 0, speed = .5, playing = true, dirty = true, previous = performance.now(), hold = 0;
 const lastHips = new THREE.Vector3();
 function place(name: string) {

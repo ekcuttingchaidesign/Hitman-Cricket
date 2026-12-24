@@ -14,13 +14,15 @@ export const SEAM = {
 
 // Match the actual fingertips at handoff. Ease the small vertical and depth
 // offsets out before the bounce, without changing the delivery clock or result.
-export function seamFlight(delivery: Delivery, progress: number, hand: Vector3) {
-  const p = delivery.round ? drawnAt(delivery, progress, hand.x) : ballPosition(delivery, progress);
+// `wide` is a hand on the far side of the stumps from a right-armer's: the line
+// is then straight from it to the target, rather than bent across before the bounce.
+export function seamFlight(delivery: Delivery, progress: number, hand: Vector3, wide = !!delivery.round) {
+  const p = wide ? drawnAt(delivery, progress, hand.x) : ballPosition(delivery, progress);
   const bounce = (GAME.releaseZ-delivery.bounceZ)/(GAME.releaseZ-GAME.contactZ);
   const weight = 1-ease(span(progress,0,Math.min(.28,bounce)));
   if (weight > 0) {
     const start = ballPosition(delivery,0);
-    if (!delivery.round) p.x += (hand.x-start.x)*weight;
+    if (!wide) p.x += (hand.x-start.x)*weight;
     p.y += (hand.y-start.y)*weight;
     p.z += (hand.z-start.z)*weight;
   }
@@ -29,8 +31,18 @@ export function seamFlight(delivery: Delivery, progress: number, hand: Vector3) 
 
 // Shape-preserving cubic interpolation. Turnarounds flatten, while intermediate
 // keys (in particular the release) share a single nonzero tangent.
-type Track = readonly (readonly number[])[];
-function sample(track: Track, t: number, column = 1) {
+export type Track = readonly (readonly number[])[];
+/** One bowler read off a clip: his tracks, and the few things that are not a track. */
+export interface Study {
+  travel: Track; front: Track; back: Track; body: Track; hands: Track; wheel: Track;
+  /** Where the hips are across the pitch, for one who does not run dead straight. */
+  across?: Track;
+  /** How much of the bowling arm is the straight arm's circle (`wheel`) rather than its hand's track. */
+  delivery(ms: number): number;
+  nod(ms: number): number;
+  elbows(ms: number, delivery: number): [Vector3, Vector3];
+}
+export function sample(track: Track, t: number, column = 1) {
   const last = track.length - 1;
   if (t <= track[0][0]) return track[0][column];
   if (t >= track[last][0]) return track[last][column];
@@ -146,7 +158,26 @@ const wheel = [
   [948,2.69,.41],[986,2.92,.53],[1040,3.06,.64],
 ];
 
-export function seamPose(p: Figure, ms: number) {
+const seam: Study = {
+  travel, front, back, body, hands, wheel,
+  delivery: ms => ease(span(ms,635,703)) * (1-ease(span(ms,945,1040))),
+  nod: ms => .04 + .26*ease(span(ms,858,1010)) - .26*ease(span(ms,1140,1500)),
+  elbows(ms, delivery) {
+    const lift = ease(span(ms,390,533)) - ease(span(ms,666,803));
+    const pull = ease(span(ms,713,822)) - ease(span(ms,910,1060));
+    const gather = ease(span(ms,365,456)) - ease(span(ms,467,563));
+    const trail = ease(span(ms,874,1030)) - ease(span(ms,1220,1360));
+    return [
+      new Vector3(1.21-1.04*lift+.18*pull,-.85+.62*lift+.68*trail,.82-2.2*lift-1.47*pull-.7*trail),
+      new Vector3(-1.25+.55*delivery+.91*gather,-.86+.84*delivery-.44*gather,.79-1.58*lift+1.04*delivery),
+    ];
+  },
+};
+export const seamPose = (p: Figure, ms: number) => studyPose(p, ms, seam);
+
+/** Put a study's bowler at `ms`; what comes back is how far down the pitch his hips are. */
+export function studyPose(p: Figure, ms: number, study: Study) {
+  const { travel, front, back, body, hands, wheel } = study;
   const at = (track: Track, i: number) => sample(track,ms,i);
   const distance = at(travel,1);
   const bearing = (f: Track) => Math.PI + at(f,5);
@@ -157,6 +188,7 @@ export function seamPose(p: Figure, ms: number) {
   p.twist = Math.PI + turn-p.yaw;
   p.lean = 0;
   let height = at(body,1);
+  const hipX = study.across ? at(study.across,1) : 0;
   for (const i of [0,1]) {
     const f = i ? back : front, side = i ? 1 : -1;
     const foot = i ? p.rightFoot : p.leftFoot;
@@ -164,20 +196,20 @@ export function seamPose(p: Figure, ms: number) {
     const clearance = Math.max(.066*Math.cos(toe)+Math.max(.20*Math.sin(toe),-.07*Math.sin(toe)),
       .016*Math.cos(toe)+.20*Math.sin(toe)+Math.hypot(.045*Math.cos(toe),.057*Math.sin(toe)));
     foot.set(at(f,2),Math.max(at(f,3),clearance+.006),distance-at(f,1));
-    const dx = foot.x + side*BUILD.hipX*Math.cos(hipTurn);
+    const dx = foot.x - hipX + side*BUILD.hipX*Math.cos(hipTurn);
     const dz = foot.z - side*BUILD.hipX*Math.sin(hipTurn);
     const reach = BUILD.thigh+BUILD.shin-.004;
     height = Math.min(height, foot.y+.04+Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz)));
   }
-  p.hip.set(0,height,0);
+  p.hip.set(hipX,height,0);
   const bend = at(body,5), lean = at(body,4);
   const up = new Vector3(Math.sin(lean)*Math.cos(bend),Math.cos(lean)*Math.cos(bend),-Math.sin(bend));
   p.chest.copy(p.hip).addScaledVector(up,SPINE);
-  p.headPitch = .04 + .26*ease(span(ms,858,1010)) - .26*ease(span(ms,1140,1500));
+  p.headPitch = study.nod(ms);
   p.headYaw = 0;
   const trunk = new Quaternion().setFromUnitVectors(UP,up).multiply(new Quaternion().setFromAxisAngle(UP,Math.PI+turn));
   const right = new Vector3(1,0,0).applyQuaternion(trunk);
-  const delivery = ease(span(ms,635,703)) * (1-ease(span(ms,945,1040)));
+  const delivery = study.delivery(ms);
   const angle = at(wheel,1), lateral = at(wheel,2);
   const direction = new Vector3(lateral, Math.cos(angle)*Math.sqrt(1-lateral*lateral), -Math.sin(angle)*Math.sqrt(1-lateral*lateral));
   for (const i of [0,1]) {
@@ -189,16 +221,6 @@ export function seamPose(p: Figure, ms: number) {
     if (i) hand.lerp(direction.clone().multiplyScalar(ARM_REACH-.0011),delivery);
     hand.clampLength(.235,ARM_REACH-.0011).add(shoulder);
   }
-  const lift = ease(span(ms,390,533)) - ease(span(ms,666,803));
-  const pull = ease(span(ms,713,822)) - ease(span(ms,910,1060));
-  const gather = ease(span(ms,365,456)) - ease(span(ms,467,563));
-  const trail = ease(span(ms,874,1030)) - ease(span(ms,1220,1360));
-  p.pace = {
-    feet,pitch,gaze:.88,
-    elbows:[
-      new Vector3(1.21-1.04*lift+.18*pull,-.85+.62*lift+.68*trail,.82-2.2*lift-1.47*pull-.7*trail),
-      new Vector3(-1.25+.55*delivery+.91*gather,-.86+.84*delivery-.44*gather,.79-1.58*lift+1.04*delivery),
-    ],
-  };
+  p.pace = { feet, pitch, gaze: .88, elbows: study.elbows(ms, delivery) };
   return distance;
 }

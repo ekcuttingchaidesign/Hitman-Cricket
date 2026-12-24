@@ -2,11 +2,14 @@
 import {createServer} from 'vite';
 import {Box3,Ray,Vector3,Group} from 'three';
 const vite=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false,watch:null}});
-const {Bowler,SEAM_ACTION,ACTION_MS}=await vite.ssrLoadModule('/src/entities/Bowler.ts');
+const {Bowler,SEAM_ACTION,LEFT_ARM_ACTION,ACTION_MS}=await vite.ssrLoadModule('/src/entities/Bowler.ts');
 const {buildWicket}=await vite.ssrLoadModule('/src/scene/wicket.ts');
 const {GAME}=await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
-const b=new Bowler();b.action(SEAM_ACTION);
+const b=new Bowler();
+// `left` as the second argument checks the left-armer.
+const lefty=process.argv[3]==='left', bowls=lefty?0:1;
+b.action(lefty?LEFT_ARM_ACTION:SEAM_ACTION);
 const rig=b.figure, jersey=rig.garments.jersey;
 const wicket=new Group();
 buildWicket(wicket,GAME.stumpHeight,18.7);
@@ -90,13 +93,13 @@ for (const [i,side] of ['L','R'].entries()){
  part(side+'arm',jersey.mesh,ids=>Math.max(...ids)>=start && Math.max(...ids)<end);
  part(side+'sleeve',jersey.mesh,ids=>Math.min(...ids)>=start+4*24 && Math.max(...ids)<end);
  part(side+'shoe',rig.legs[i].end);
- part(side+'hand',i?rig.grip:rig.hands[i]);
+ part(side+'hand',i===bowls?rig.grips[i]:rig.hands[i]);
 }
 const pairs=Object.entries({
  head:'Larm Rarm Lhand Rhand ball torso',
  wicket:'Lshoe Rshoe legs torso Larm Rarm ball Lhand Rhand',
- Lhand:'Rhand Rarm torso legs ball',Rhand:'Larm torso legs',
- Larm:'Rarm legs ball',Rarm:'legs',Lshoe:'Rshoe',
+ Lhand:'Rhand Rarm torso legs'+(lefty?'':' ball'),Rhand:'Larm torso legs'+(lefty?' ball':''),
+ Larm:'Rarm legs'+(lefty?'':' ball'),Rarm:'legs'+(lefty?' ball':''),Lshoe:'Rshoe',
  torso:'Lsleeve Rsleeve ball',legs:'ball',
 }).flatMap(([a,list])=>list.split(' ').map(b=>[a,b]));
 

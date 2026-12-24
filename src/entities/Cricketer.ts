@@ -247,26 +247,30 @@ export class Cricketer {
   private limbStart = new THREE.Vector3();
   private palette: { role: DressRole; mat: THREE.Material }[] = [];
   private athletic = false;
-  private grip?: THREE.Group;
+  private leftArm = false;
+  private grips: (THREE.Group | undefined)[] = [];
 
   /** Switch proportions on the existing player so a kit change survives a change of over. */
-  paceBuild(on: boolean) {
-    if (on === this.athletic) return;
-    this.athletic = on;
+  paceBuild(on: boolean, leftArm = false) {
+    if (on === this.athletic && leftArm === this.leftArm) return;
+    this.athletic = on; this.leftArm = leftArm;
     for (const leg of this.legs) {
       if (on) leg.end.scale.set(1.51, 1.32, 1.56);
       else leg.end.scale.setScalar(1);
     }
-    this.hands[0].scale.setScalar(on ? .86 : 1);
-    const hand = this.hands[1];
-    if (!this.grip) {
-      const grip = this.grip = new THREE.Group();
+    const bowls = leftArm ? 0 : 1;
+    this.hands[1 - bowls].scale.setScalar(on ? .86 : 1); this.hands[bowls].scale.setScalar(1);
+    const hand = this.hands[bowls];
+    if (!this.grips[bowls]) {
+      const grip = this.grips[bowls] = new THREE.Group();
+      // The same fingers on the other hand: across it, everything the other way round.
+      const over = leftArm ? -1 : 1;
       const skin = this.dressable.find(m => m.userData.role === 'skin')!.material as THREE.Material;
       const pad = (size: Point, at: Point, angle = 0) => {
         const part = this.mesh(grip, skin, size, 'ball');
         part.userData.role = 'skin';
-        part.position.set(...at);
-        part.rotation.z = angle;
+        part.position.set(at[0] * over, at[1], at[2]);
+        part.rotation.z = angle * over;
       };
       pad([.046,.065,.041], [0,.013,0]);
       for (const side of [-1,1]) pad([.012,.045,.014], [side*.025,.078,.027], side*.09);
@@ -274,8 +278,11 @@ export class Cricketer {
       pad([.019,.029,.025], [.035,.05,.001], -.3);
       hand.add(grip);
     }
-    for (const child of hand.children) if (child.userData.role === 'skin') child.visible = !on;
-    this.grip.visible = on;
+    for (const i of [0, 1]) {
+      const holds = on && i === bowls, grip = this.grips[i];
+      for (const child of this.hands[i].children) if (child.userData.role === 'skin') child.visible = !holds;
+      if (grip) grip.visible = holds;
+    }
   }
 
   constructor(kit: Kit = KIT, { connected = false, lazy = false } = {}) {

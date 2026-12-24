@@ -2662,6 +2662,14 @@ meshes clear at that size. `bowling-actions.html` lists every action in the
 game, any two side by side; `scripts/bowler-artifact.mjs out.html
 bowling-actions.html` builds it into one file.
 
+The left-arm fast bowler (`LEFT_ARM_ACTION`, `src/entities/leftArmFast.ts`,
+`docs/left-arm-fast.md`) is read from another slow-motion clip, frame `f` at
+`(f - 83) * 8` ms, written as a right-armer and mirrored at the end. Over the
+wicket he comes from the side a right-armer has round it (`Bowler.wide`), and
+the drawn ball goes straight from his hand to the same target. No over asks
+for him yet: `?bowlv=3` bowls him, and the owner has still to say how often.
+`scripts/fast-bowler-clearance.mjs over left` and `round left` sweep his meshes.
+
 The fast bowler has a second action (`PACE_ACTION_V2` in `Bowler.ts`), bowled
 in half his overs (`paceVersionOf` off the innings' seed and the over, so an
 over is one bowler's; never the spinner's, the sling bowler's or the death
