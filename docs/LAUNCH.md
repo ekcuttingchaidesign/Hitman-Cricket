@@ -191,3 +191,92 @@ value every time, so running it again is harmless.
 
    It prints how many named players it found and writes nothing.
 3. **Do it**: the same line with `--write` on the end.
+
+# The Weekly Slogger Leaderboard
+
+What ships: the weekly race, its board, the homescreen redrawn, the week's end
+screen, the share picture, and the weekly kits and bats. The branch is
+`claude/youthful-knuth-tg02s7`. Nothing has to be seeded and no database step
+is needed: production has none of the race's keys, so everybody starts on 0.
+
+**The day is Monday 4 January 2027, in the morning.** The race runs Monday to
+Sunday in India's time, and a week won takes three days batted. Shipped in the
+middle of a week, the first one is short and probably crowns nobody. In
+December the year recap's story also stands in front of this one's.
+
+## 1. Before the day
+
+- [ ] **Decide on the crown rule.** A Slogger is named only when three players
+      each batted on three days or more, with a name and either ten innings or
+      a week behind them (`CROWN_FROM`, `DAYS_TO_CROWN` in
+      `src/game/week-race.ts`). In the four weeks from 16 November the game saw
+      10 to 27 devices a week, so a week with no Slogger is likely. Know the
+      answer before shipping, not on the first Monday.
+- [ ] **Read the database's usage.** Upstash console, the database, Usage. The
+      race adds about 15 to 20 commands an innings and about as many a visit.
+      A free database stops answering past 500,000 a month, and that takes
+      every board down, not only this one.
+- [ ] **`WEEK_LEFT_OUT`, if the owner is to stay off the ranking.** Vercel,
+      Settings, Environment Variables, Production only, the owner's player id.
+      It is `hitman-player` in the browser's local storage on
+      `hitmancricket.in`, on a computer signed in to the same player. The id is
+      a secret: into Vercel and nowhere else. Set it before the merge, since a
+      deployment keeps the values it was built with. Left out, the owner is not
+      one of the three the crown needs either.
+- [ ] **Merge production into the branch**, then run everything again on the
+      result: `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`,
+      `node scripts/function-check.mjs`, each part of `week-check.mjs`,
+      `dressing-check.mjs` and `scene-check.mjs`. Production moves: it was three
+      commits ahead on 24 December 2026 (the new scoops), and a trial merge had
+      no conflicts.
+- [ ] **On a real iPhone, on the preview:** an innings to its end card with the
+      week's points filled in; the Weekly Locker; SHARE from `?weekend=1`
+      opening the share sheet with the picture in it; and an unlock not landing
+      over an innings.
+- [ ] **On the preview on Sunday 27 December, 11:30 PM to 12:05 AM in India:**
+      the chip going red, the board saying it is closed, the week turning over
+      at 12:02. It is the one real week's end there is to watch before launch.
+
+## 2. The day
+
+1. Merge into `codex/cricket-batting-game`. Vercel deploys it by itself.
+2. Open `https://hitmancricket.in/api/board?week=1`. It should answer with
+   `rows` and no error.
+3. Open the game: the new homescreen, the week's card on it, and PLAY telling
+   the Weekly Slogger's story.
+4. Bat one Blast to its end card with a named player. The widget should fill
+   with points, and the weekly board should have the player on it (not one in
+   `WEEK_LEFT_OUT`).
+5. Check the Pages build went green: it runs the whole test suite on the merge.
+
+A browser left open from before the merge never told the store its innings
+started, so that innings earns no weekly points (`week-unseen`) until the page
+is loaded again. Some of those on the first day are expected. The career and the
+other boards count it as always.
+
+## 3. If it goes wrong
+
+Vercel, Deployments, the one before, **Instant Rollback**. On the Hobby plan
+only the production deployment just before can be gone back to, so merge nothing
+else until this one is settled. After a rollback new merges do not go live by
+themselves until a deployment is promoted.
+
+No career or board is lost by going back, and the race's records wait in the
+database. From the first Wednesday somebody may be wearing a weekly kit, which
+the old game does not know: it puts that player back in OG Navy and forgets
+which unlocks they have seen.
+
+## 4. The first week
+
+- [ ] **Each day:** `scripts/weekly-report.ts`, read-only, with
+      `VERCEL_ENV=production`. After the first day *start not seen* should be
+      near nought; a rise is honest players losing points.
+- [ ] **Wednesday 6 January:** the first weekly bat or kit can be won, on a
+      player's third day.
+- [ ] **Sunday 10 January, late evening:** the report once more, for anybody
+      marked QUICK or BIG near the top. `scripts/weekly-void.ts` takes a player
+      off the week for good.
+- [ ] **Monday 11 January, after 12:02 AM:** the first Slogger, or none, and the
+      week's end screen for everybody who scored.
+- [ ] **After two weeks:** how many entered, how many came back the second week
+      (the report's target is 60%) and how many batted on three days.
