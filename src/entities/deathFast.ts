@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { Figure } from './Cricketer';
 import { ease, span } from './rig';
-import { sample, studyPose, type Study, type Track } from './fastBowling';
+import { hurried, sample, studyPose, type Study, type Track } from './fastBowling';
 
 /**
  * The death bowler's action, read frame by frame from two slow-motion clips of
@@ -13,11 +13,11 @@ import { sample, studyPose, type Study, type Track } from './fastBowling';
  *
  * Across the pitch, +x is his left, away from the bowling arm.
  */
-export const DEATH = {
-  /** How long before the match clock's run-up he sets off (`Bowler.lead`). */
-  lead: 480,
+export const DEATH = hurried(1.25, {
   swing: 237, high: 344, hop: 432, back: 518, whirl: 592, kick: 648, brace: 750, release: 840, fold: 928, arm: 1000, land: 1126, flare: 1400,
-} as const;
+});
+/** How long before the match clock's run-up he sets off (`Bowler.lead`). */
+export const DEATH_LEAD = 216;
 
 const travel: Track = [
   [-480,-5.25],[-430,-5.19],[-350,-4.95],[-235,-4.54],[-125,-4.13],[-5,-3.68],[80,-3.38],[140,-3.17],
@@ -106,6 +106,7 @@ const wheel: Track = [
 ];
 
 const study: Study = {
+  rate: 1.25,
   travel, across, front, back, body, hands,
   wheel, delivery: ms => ease(span(ms,628,676)) * (1-ease(span(ms,898,956))),
   nod: ms => .04 - .08*ease(span(ms,200,320)) + .08*ease(span(ms,740,850)) - .1*ease(span(ms,880,980)) + .1*ease(span(ms,1400,1700)),

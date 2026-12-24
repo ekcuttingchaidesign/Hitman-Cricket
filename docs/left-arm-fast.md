@@ -23,3 +23,5 @@ npx vitest run --dir tests left-arm fast-bowler
 node scripts/fast-bowler-clearance.mjs over left
 node scripts/fast-bowler-clearance.mjs round left
 ```
+
+The times above are the clip's. In the game he is played 1.2 times as fast about the release (`rate`), so a mark at `t` comes at `840 + (t - 840) / 1.2`.

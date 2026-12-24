@@ -11,6 +11,9 @@ import type { Delivery } from '../src/game/types';
 function lefty() { const b = new Bowler(); b.action(LEFT_ARM_ACTION); b.reset(); return b; }
 const at = (b: Bowler, ms: number) => { b.animate(ms); return b.figure.inspect(); };
 
+/** A time on the clip's own clock, on the match's: he is bowled 1.2 times as fast (`hurried`). */
+const clock = (ms: number) => GAME.runupMs + (ms - GAME.runupMs) / 1.2;
+
 // Hands and feet are [left, right]; his left is +x in the pitch's own frame, and forward is -z.
 describe('The left-arm fast bowler', () => {
   it('makes the shapes of the clip', () => {
@@ -44,7 +47,7 @@ describe('The left-arm fast bowler', () => {
     expect(b.figure['grips'].map(g => !!g?.visible)).toEqual([false, true]);
   });
 
-  it('comes from the other side of the stumps, the ball going straight from his hand to the same target', () => {
+  it('comes from the other side of the stumps, the ball going from his hand onto the same path', () => {
     const b = lefty(), right = new Bowler(); right.action(SEAM_ACTION);
     for (const round of [false, true]) {
       b.round(round); right.round(round);
@@ -52,17 +55,14 @@ describe('The left-arm fast bowler', () => {
     }
     b.round(false);
     const hand = b.releaseOrigin(), d = { baseTargetX: .1, finalTargetX: .1, bounceZ: GAME.bounceZ, rise: GAME.rise } as Delivery;
-    const first = seamFlight(d, 0, hand, b.wide);
+    const first = seamFlight(d, 0, hand);
     expect(hand.distanceTo(new Vector3(first.x, first.y, first.z))).toBeLessThan(1e-6);
-    expect(seamFlight(d, 1, hand, b.wide)).toEqual(ballPosition(d, 1));
-    const xs = [0, .1, .2, .3, .4].map(k => seamFlight(d, k, hand, b.wide).x);
-    const steps = xs.slice(1).map((x, i) => x - xs[i]);
-    expect(Math.max(...steps) - Math.min(...steps)).toBeLessThan(.03);
+    for (const k of [.08, .3, .6, 1]) expect(seamFlight(d, k, hand)).toEqual(ballPosition(d, k));
   });
 
   it('keeps his plants still and his front boot behind the line', () => {
     const b = lefty();
-    for (const [i, start, end] of [[0, LEFT.back, 704], [1, LEFT.brace + 2, 920], [0, LEFT.land, 1150]]) {
+    for (const [i, start, end] of [[0, LEFT.back + 1, Math.floor(clock(704))], [1, LEFT.brace + 2, Math.floor(clock(920))], [0, LEFT.land + 1, Math.floor(clock(1150))]]) {
       b.animate(start);
       const shoe = b.figure['legs'][i].end, plant = shoe.getWorldPosition(new Vector3());
       if (i) expect(new Box3().setFromObject(shoe, true).min.z).toBeGreaterThan(18.7 - GAME.creaseZ);
@@ -72,15 +72,15 @@ describe('The left-arm fast bowler', () => {
 
   it('jumps into the delivery, both boots well clear of the ground', () => {
     const b = lefty();
-    const hip = (t: number) => at(b, t).hip[1], run = Math.max(...[100, 150, 200, 250, 300].map(hip));
-    const top = Math.max(...Array.from({ length: 80 }, (_, i) => hip(430 + i * 2)));
+    const hip = (t: number) => at(b, t).hip[1], run = Math.max(...[100, 150, 200, 250, 300].map(ms => hip(clock(ms))));
+    const top = Math.max(...Array.from({ length: 80 }, (_, i) => hip(clock(430 + i * 2))));
     expect(top - run).toBeGreaterThan(.18);
-    const air = at(b, 488);
+    const air = at(b, clock(488));
     expect(Math.min(air.feet[0][1], air.feet[1][1])).toBeGreaterThan(.35);
     let aloft = 0;
-    for (let t = 400; t < 640; t++) { b.animate(t); if (new Box3().setFromObject(b.figure['legs'][0].end, true).union(new Box3().setFromObject(b.figure['legs'][1].end, true)).min.y > .04) aloft++; }
-    expect(aloft).toBeGreaterThan(130);
-    expect(aloft).toBeLessThan(190);
+    for (let t = 470; t < 675; t++) { b.animate(t); if (new Box3().setFromObject(b.figure['legs'][0].end, true).union(new Box3().setFromObject(b.figure['legs'][1].end, true)).min.y > .04) aloft++; }
+    expect(aloft).toBeGreaterThan(130 / 1.2);
+    expect(aloft).toBeLessThan(190 / 1.2);
   });
 
   it('drops his arms to his sides as he runs off, with neither elbow stuck out', () => {
@@ -99,7 +99,7 @@ describe('The left-arm fast bowler', () => {
     let gap = 0, error = 0, lowest = Infinity;
     for (let t = 0; t <= ACTION_MS; t++) {
       const p = at(b, t);
-      if (t <= 400) { b.root.updateMatrixWorld(true); heads.push(b.figure['head'].getWorldPosition(new Vector3()).x); }
+      if (t <= 470) { b.root.updateMatrixWorld(true); heads.push(b.figure['head'].getWorldPosition(new Vector3()).x); }
       error = Math.max(error, Math.abs(new Vector3(...p.chest).distanceTo(new Vector3(...p.hip)) - SPINE));
       for (const i of [0, 1]) {
         const [u, l] = p.armLengths[i], [th, sh] = p.legLengths[i];
@@ -112,7 +112,7 @@ describe('The left-arm fast bowler', () => {
       }
     }
     expect(Math.max(...heads) - Math.min(...heads)).toBeLessThan(.02);
-    expect(gap).toBeLessThan(.03);
+    expect(gap).toBeLessThan(.036);
     expect(error).toBeLessThan(1e-6);
     expect(lowest).toBeGreaterThan(.004);
   });

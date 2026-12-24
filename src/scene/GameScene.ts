@@ -1781,12 +1781,12 @@ export class GameScene {
   get bowlerSide() { return this.bowler.isRound ? 'round' : 'over'; }
   /** Where the ball leaves his hand across the pitch, in the stage's frame: mirrored with him for a left-hander. */
   private get releaseX() { return this.bowlerHolder.scale.x * this.bowler.releaseX(); }
-  /** Keep the visible ball on the releasing fingers, converging on the original target. */
+  /** Out of the releasing fingers and onto the ball's own path at once. */
   private flight(delivery: Delivery, progress: number) {
     if (this.bowler.studied) {
       const hand = this.bowler.releaseOrigin();
       hand.x *= this.bowlerHolder.scale.x;
-      return seamFlight(delivery, progress, hand, this.bowler.wide);
+      return seamFlight(delivery, progress, hand);
     }
     return delivery.round ? drawnAt(delivery, progress, this.releaseX) : ballPosition(delivery, progress);
   }

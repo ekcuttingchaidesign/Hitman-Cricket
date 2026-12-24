@@ -17,7 +17,9 @@
 | 1,126 ms | 203 | 523 | Right foot lands |
 | 1,400 ms | 237 | | Runs on, the right arm flung out wide |
 
-His run is longer than the run-up's 840 ms holds, so he sets off 480 ms before it (`DEATH.lead`, `Bowler.lead`): the wait for his ball is that much longer, and the release, the flight and the timing are everybody's. A fist at the chin in the clips is a straight arm seen end on.
+His run is longer than the run-up's 840 ms holds, so he sets off 216 ms before it (`DEATH_LEAD`, `Bowler.lead`): the wait for his ball is that much longer, and the release, the flight and the timing are everybody's. A fist at the chin in the clips is a straight arm seen end on.
+
+The table is on the clips' clock. In the game he is played 1.25 times as fast about the release (`rate`), so a mark at `t` comes at `840 + (t - 840) / 1.25`.
 
 The clips' arm bends as it comes down in front of him, and ours a little. From his hip, round behind and over to the ball, ours is straight, by the rule for every bowler (`tests/bowling-arm.test.ts`).
 
