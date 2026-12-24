@@ -98,6 +98,7 @@ const wheel: Track = [
 ];
 
 const study: Study = {
+  rate: 1,
   travel, across, front, back, body, hands, wrists,
   wheel, delivery: ms => ease(span(ms,650,704)) * (1-ease(span(ms,900,960))),
   nod: ms => .04 - .1*ease(span(ms,160,300)) + .1*ease(span(ms,740,850)) - .12*ease(span(ms,880,980)) + .12*ease(span(ms,1150,1400)),

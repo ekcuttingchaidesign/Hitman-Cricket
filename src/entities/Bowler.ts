@@ -4,10 +4,10 @@ import { GAME } from '../config/gameplay';
 import { ease, settle, span } from './rig';
 import { seamPose, SEAM } from './fastBowling';
 import { leftArmPose } from './leftArmFast';
-import { slingPose } from './slingFast';
+import { SLING_LEAD, slingPose } from './slingFast';
 import { legSpinPose } from './legSpin';
 import { offSpinPose } from './offSpin';
-import { DEATH, deathPose } from './deathFast';
+import { DEATH_LEAD, deathPose } from './deathFast';
 
 /**
  * A right-arm fast bowler, from the top of his mark to the end of his
@@ -347,10 +347,10 @@ export const DEATH_ACTION_V2: ActionStyle = { ...PACE_ACTION, lane: .47 };
 /** `lead`: how long he is running before the run-up's clock starts, so before nought on his tracks. */
 const STUDIES = new Map<ActionStyle, { pose: (p: Figure, ms: number) => number; left: boolean; lead?: number }>([
   [SEAM_ACTION, { pose: seamPose, left: false }], [LEFT_ARM_ACTION, { pose: leftArmPose, left: true }],
-  [SLING_ACTION_V2, { pose: slingPose, left: false }],
+  [SLING_ACTION_V2, { pose: slingPose, left: false, lead: SLING_LEAD }],
   [SPIN_ACTION_V3, { pose: legSpinPose, left: false }],
   [SPIN_ACTION_V4, { pose: offSpinPose, left: false }],
-  [DEATH_ACTION_V2, { pose: deathPose, left: false, lead: DEATH.lead }],
+  [DEATH_ACTION_V2, { pose: deathPose, left: false, lead: DEATH_LEAD }],
 ]);
 
 /** Which of the fast bowler's two actions an over is bowled with: half each, off the innings' seed and the over. */
@@ -674,8 +674,6 @@ export class Bowler {
    */
   get lead() { return STUDIES.get(this.style)?.lead ?? 0; }
   private get start() { return -this.lead / RUNUP_MS; }
-  /** Whether the ball comes from the other side of the stumps to a right-armer's over the wicket. */
-  get wide() { return this.roundTheWicket !== !!STUDIES.get(this.style)?.left; }
   /**
    * Which side of the stumps he runs in on. Set before the action starts and
    * held for the whole of it, like the run and the action.

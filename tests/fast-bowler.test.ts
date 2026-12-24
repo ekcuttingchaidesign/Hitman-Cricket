@@ -14,6 +14,9 @@ function fast() {
   return b;
 }
 
+/** A time on the clip's own clock, on the match's: he is bowled 1.2 times as fast (`hurried`). */
+const clock = (ms: number) => GAME.runupMs + (ms - GAME.runupMs) / 1.2;
+
 describe('Regular pace', () => {
   it('gathers high, drives the front arm, braces and folds over the planted leg', () => {
     const b = fast();
@@ -40,7 +43,7 @@ describe('Regular pace', () => {
 
   it('runs in on one line, without swaying from side to side', () => {
     const b=fast(), head=new Vector3(), xs:number[]=[], hips:number[]=[];
-    for(let t=0;t<=430;t+=5){
+    for(let t=0;t<=498;t+=5){
       b.animate(t);b.root.updateMatrixWorld(true);
       xs.push(b.figure['head'].getWorldPosition(head).x);
       hips.push(b.figure['posed'].yaw-Math.PI);
@@ -51,7 +54,7 @@ describe('Regular pace', () => {
 
   it('runs in with even steps, a level body and the opposite arm to each leg', () => {
     const b=fast(), landed:number[]=[], heights:number[]=[], up=[false,false];
-    for(let t=0;t<=450;t++){
+    for(let t=0;t<=512;t++){
       b.animate(t);
       const p=b.figure['posed'], feet=[p.leftFoot,p.rightFoot], hands=[p.leftHand,p.rightHand];
       heights.push(p.hip.y);
@@ -60,17 +63,17 @@ describe('Regular pace', () => {
         if(!up[i] || f.y>.0725) return;
         up[i]=false; landed.push(t);
         // Forward is -z: the other hand is the one in front, until both gather for the leap.
-        if(t<372) expect(hands[1-i].z).toBeLessThan(hands[i].z-.2);
+        if(t<SEAM.gather) expect(hands[1-i].z).toBeLessThan(hands[i].z-.2);
       });
     }
-    expect(landed).toHaveLength(3);
+    expect(landed).toHaveLength(4);
     expect(Math.abs((landed[2]-landed[1])-(landed[1]-landed[0]))).toBeLessThan(12);
     expect(Math.max(...heights)-Math.min(...heights)).toBeLessThan(.045);
   });
 
   it('keeps both delivery plants fixed in world space and the front boot behind the line', () => {
     const b=fast();
-    for (const [i,start,end] of [[1,SEAM.back,654],[0,SEAM.brace,916],[1,SEAM.land,1150]]) {
+    for (const [i,start,end] of [[1,SEAM.back+1,Math.floor(clock(654))],[0,SEAM.brace+1,Math.floor(clock(916))],[1,SEAM.land+1,Math.floor(clock(1150))]]) {
       b.animate(start);
       const shoe=b.figure['legs'][i].end;
       const plant=shoe.getWorldPosition(new Vector3());
@@ -85,7 +88,7 @@ describe('Regular pace', () => {
   it('keeps the ball on the fingers up to release and carries the arm straight through it', () => {
     expect(SEAM.release).toBe(GAME.runupMs);
     const b=fast();
-    for(let t=714;t<=934;t++) {
+    for(let t=735;t<=918;t++) {
       b.animate(t);
       expect(b.figure.inspect().armReach[1]).toBeGreaterThan(.997);
       expect(b['ball'].visible).toBe(t<SEAM.release);
@@ -141,7 +144,7 @@ describe('Regular pace', () => {
         lowest=Math.min(lowest,new Box3().setFromObject(b.figure['legs'][i].end,true).min.y);
       }
     }
-    expect(gap).toBeLessThan(.029);
+    expect(gap).toBeLessThan(.036);
     expect(error).toBeLessThan(1e-6);
     expect(lowest).toBeGreaterThan(.004);
   });
@@ -149,12 +152,12 @@ describe('Regular pace', () => {
   it('brings the lead arm down in one sweep after the ball, the elbow never springing back up', () => {
     const b=fast();
     let low=Infinity;
-    for(let t=1120;t<=1500;t+=5){
+    for(let t=SEAM.trail;t<=1390;t+=5){
       b.animate(t);
       const p=b.figure.inspect(), elbow=p.elbows[0][1]-p.shoulders[0][1];
       expect(elbow).toBeLessThan(low+.004);
       low=Math.min(low,elbow);
-      if(t>=1400) expect(elbow).toBeLessThan(-.15);
+      if(t>=1307) expect(elbow).toBeLessThan(-.15);
     }
   });
 

@@ -54,7 +54,7 @@ const ACTIONS: Record<string, Action> = {
   },
   sling2: {
     style: SLING_ACTION_V2, name: 'Sling bowler v2', flight: 500, still: SLING.release,
-    poses: [['Run-in', 200], ['Ball low', SLING.swing], ['Leap', SLING.bound], ['Side-on', SLING.turn], ['Front arm up', SLING.point], ['Front foot', SLING.brace], ['Arm coming round', SLING.level], ['Release', SLING.release], ['Fold', SLING.fold], ['Back leg up', SLING.kick], ['Lands', SLING.land], ['Pulls up', SLING.stop]],
+    poses: [['Runs in', -210], ['Run-in', 20], ['Ball low', SLING.swing], ['Leap', SLING.bound], ['Side-on', SLING.turn], ['Front arm up', SLING.point], ['Front foot', SLING.brace], ['Arm coming round', SLING.level], ['Release', SLING.release], ['Fold', SLING.fold], ['Back leg up', SLING.kick], ['Lands', SLING.land], ['Pulls up', SLING.stop]],
     where: 'Test Marathon, from the 11th over, as the express bowler. Super10, overs 5 and 9. In place of the old v1.',
     look: 'The ball hangs low and wide as he runs. He turns past side-on in the leap until his back shows, slings a straight arm round while the body falls far to his left. The back leg then kicks up hip high.',
   },
@@ -65,7 +65,7 @@ const ACTIONS: Record<string, Action> = {
   },
   death2: {
     style: DEATH_ACTION_V2, name: 'Death bowler v2', flight: 600, still: 480,
-    poses: [['Runs in', -340], ['Ball in both hands', -20], ['Arm swings out', DEATH.swing], ['Arm up', DEATH.high], ['Leap', DEATH.hop + 40], ['Back foot', DEATH.back], ['Full circle', DEATH.whirl], ['Front leg up', DEATH.kick], ['Front foot', DEATH.brace], ['Release', DEATH.release], ['Fold', DEATH.fold], ['Front arm up', DEATH.arm], ['Lands', DEATH.land], ['Arm out', DEATH.flare]],
+    poses: [['Runs in', -104], ['Ball in both hands', 152], ['Arm swings out', DEATH.swing], ['Arm up', DEATH.high], ['Leap', DEATH.hop + 40], ['Back foot', DEATH.back], ['Full circle', DEATH.whirl], ['Front leg up', DEATH.kick], ['Front foot', DEATH.brace], ['Release', DEATH.release], ['Fold', DEATH.fold], ['Front arm up', DEATH.arm], ['Lands', DEATH.land], ['Arm out', DEATH.flare]],
     where: 'Super10 overs 8 and 10, and the Super Knockout final over, in place of the old one.',
     look: 'He runs in with the ball in both hands at his belly. The ball arm swings out wide and up before the leap, straight, with the other arm straight out at the batter. Then the front leg goes up in front of him and the ball arm comes once all the way round. After the ball he folds right over, back leg and front arm up behind.',
   },
@@ -156,7 +156,7 @@ class Man {
     if (!ball.visible) return;
     const delivery = { style: a.spin ? 'LEG_SPIN' : 'FAST', baseTargetX: a.spin ? -.12 : 0, finalTargetX: a.spin ? .12 : 0, bounceZ: GAME.bounceZ, rise: a.spin ? .8 : GAME.rise, durationMs: a.flight, round } as Delivery;
     const k = flightProgress(delivery, since);
-    const p = this.bowler.studied ? seamFlight(delivery, k, this.origin, this.bowler.wide) : round ? drawnAt(delivery, k, this.origin.x) : ballPosition(delivery, k);
+    const p = this.bowler.studied ? seamFlight(delivery, k, this.origin) : round ? drawnAt(delivery, k, this.origin.x) : ballPosition(delivery, k);
     ball.position.set(p.x, p.y, p.z);
   }
   hips() { return new THREE.Vector3(-this.bowler.root.position.x, 0, this.bowler.root.position.z); }

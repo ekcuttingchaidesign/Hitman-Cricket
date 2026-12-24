@@ -2653,9 +2653,12 @@ The fast bowler's first action is Astra's rig (`SEAM_ACTION` in `Bowler.ts`,
 `src/entities/fastBowling.ts`, `docs/fast-bowler.md`), read from a slow-motion
 clip and drawn by its own tracks, not by an `ActionStyle`'s numbers. It
 replaced `PACE_ACTION`, which stays as the first spinner's. The owner asked
-for a check that it does not feel slow: it lets go at the same 840ms, covers
-the run at the old one's pace and goes through the ball faster (5.5 metres a
-second against 3.6), so its clock is the study's own. The study drew his head
+for a check that it does not feel slow, and then found all four new fast
+bowlers slow in play: at the clips' own pace a step took 140 to 220ms against
+the old action's 90. So each is played faster than its tracks about the
+release (`Study.rate`, 1.2, the death bowler 1.25; the marks go through
+`hurried`), the ball and the 840ms the same, and `bowling-pace.test.ts` holds
+the delivery stride to the old one's. The study drew his head
 at .83; it is full size here, as every player's is, and
 `scripts/fast-bowler-clearance.mjs` (`over` or `round` for one side) holds the
 meshes clear at that size. `bowling-actions.html` lists every action in the
@@ -2665,8 +2668,7 @@ bowling-actions.html` builds it into one file.
 The left-arm fast bowler (`LEFT_ARM_ACTION`, `src/entities/leftArmFast.ts`,
 `docs/left-arm-fast.md`) is read from another slow-motion clip, frame `f` at
 `(f - 83) * 8` ms, written as a right-armer and mirrored at the end. Over the
-wicket he comes from the side a right-armer has round it (`Bowler.wide`), and
-the drawn ball goes straight from his hand to the same target. He is the fast
+wicket he comes from the side a right-armer has round it. He is the fast
 bowler's second action (`?bowlv=2`, half his overs, `paceVersionOf`), in place
 of `PACE_ACTION_V2`, which only the viewer still shows.
 `scripts/fast-bowler-clearance.mjs over left` and `round left` sweep his meshes.
@@ -2677,6 +2679,14 @@ the leap, a far lean away, the back leg kicked hip high. The clip's arm bends
 behind his head; the owner had it straightened, as that is an illegal ball:
 no bowler's arm bends between the shoulder and the release (`bowling-arm.test.ts`). It bowls all his overs; `EXPRESS_ACTION`,
 the old one, is only in the viewers. `fast-bowler-clearance.mjs over sling`.
+He runs in from nearly ten metres, the ball low at his hip as in the clip, and
+so sets off 400ms before the run-up's clock (`SLING_LEAD`).
+
+Whoever bowls, the ball is on the game's own path (`ballPosition`, `drawnAt`
+round the wicket) within 8 in 100 of the way from his fingers (`seamFlight`).
+It first closed on it over the first quarter, and a hand half a metre off the
+line bent every ball sideways by several times its swing: the owner saw the
+swing gone in every mode. Never spread it out again.
 
 The spinner's two actions are both read off clips now, half his overs each
 (`spinVersionOf`, `?spinv=1` or `2`): a leg-spinner (`SPIN_ACTION_V3`,
@@ -2920,7 +2930,7 @@ too slow for the death), every ball flagged `death`.
 
 His action is `DEATH_ACTION_V2` (`deathFast.ts`, `docs/death-fast.md`), read off
 two clips on the fast bowlers' machinery; `?deathv=1` draws it on every fast
-bowler's ball and is not practice. He sets off 480 ms before the run-up's
+bowler's ball and is not practice. He sets off 216 ms before the run-up's
 clock (`Bowler.lead`, `runLead` in `Game.ts`), so his run is longer and the
 ball's timing is not. `fast-bowler-clearance.mjs over death`.
 
