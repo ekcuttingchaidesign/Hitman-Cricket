@@ -2350,6 +2350,26 @@ keeper. It is `punch` and `punchBouncer` in the batter tests' `PLAYS`, with
 `scripts/punch-check.mjs` plays it in a browser on `?bouncers=1`, keys and a
 real swipe up and to the off, in the Blast and in Survival.
 
+## The square drive
+
+What the cover drive's input always plays at a ball full and wide of off
+(`squareDrivable`; six when perfectly timed, four a shade off: the scoring is
+the first build's, the rig is not). `src/entities/squareDrive.ts`, read frame
+by frame from a coaching clip shot from the bowler's end and square on, in
+place of the first build. A long stride with the bat going up beside the back
+shoulder; down over the bent front knee, the back leg long behind him on its
+toe, before the bat comes; the hands through low with the blade lying back;
+the ball met late beside the front pad (`SQUARE_MEETS_AT`, behind the crease,
+and `Game.shoot`'s `meetsAt` with it); both arms out long after it, the bat up
+in front of him and laid back over his head, held, both feet down throughout.
+He stands off the ball enough for the front arm to be long at it: over the top
+of it, that arm folded up. Asked to meet a ball that far back, `Batter.swing`
+takes it as this stroke whatever its width there, so the rig and the score
+agree at the edge. `?square=1` bowls that ball every time with any fair drive
+at it perfect, which is practice. `tests/square-drive.test.ts`, and
+`node scripts/straight-drive-clearance.mjs --square` sweeps it mesh against
+mesh.
+
 ## The square cut
 
 Which stroke is drawn goes by the version and the ball's height (`cutForm` in

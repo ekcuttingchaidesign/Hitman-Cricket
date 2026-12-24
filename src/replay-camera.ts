@@ -27,6 +27,7 @@ import { batOf, outfitOf, super10KitOf } from './game/dressing';
 import { gloveOf } from './entities/gloves';
 import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, STROKE_CAMERAS, replayPace, type ReplayStroke } from './game/replay';
 import type { CameraPose } from './game/ShotReel';
+import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
@@ -53,11 +54,12 @@ const side = () => (scene.mirrored ? 1 : -1);
  * looked at. `ahead` is how far down the pitch the stroke meets the ball
  * (`Game.shoot`'s `meetsAt`); the scoops are played on a full meter.
  */
-type LabStroke = 'cover' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog' | 'pull3' | 'slog2';
+type LabStroke = 'cover' | 'square' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog' | 'pull3' | 'slog2';
 const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotType; style: DeliveryStyle; line: BallLine; kph: number; ahead: number; charged?: boolean;
   spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: CoverVersion }> = {
   cover: { name: 'Cover drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OFF', kph: 134, ahead: 0 },
   pull: { name: 'Pull', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_MEETS_AT },
+  square: { name: 'Square drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: SQUARE_MEETS_AT },
   hook: { name: 'Hook', family: 'pull', shot: 'HOOK', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 142, ahead: HOOK_MEETS_AT },
   cut: { name: 'Square cut', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 3 },
   cuttall: { name: 'Short ball cut v1', family: 'cut', shot: 'SQUARE_CUT', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 3 },

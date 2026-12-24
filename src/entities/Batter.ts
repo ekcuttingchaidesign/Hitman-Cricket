@@ -17,6 +17,7 @@ import type { BodyPart, ShotType } from '../game/types';
 import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, suplaTime } from './supla';
 import { COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, coverTime, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
+import { SQUARE_DRIVE_CONTACT_MS, SQUARE_DRIVE_TOTAL_MS, SQUARE_LINE, squareKeys, squareMeeting, squarePose } from './squareDrive';
 import { BACK_CUT_LINE, backCutKeys, backCutPose, CUT_V2_BALL, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS, cutForm, type CutForm, cutKeys, cutMeeting, cutPose, HIGH_CUT, HIGH_CUT_LINE, highCutKeys, highCutMeeting, highCutPose, tallCutKeys, tallCutMeeting, tallCutPose } from './cut';
 import { PULL_CLOCK, PULL_V3_CONTACT_MS, PULL_V3_TOTAL_MS, pullKeys, pullMeeting, pullPose } from './pull';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_LINE, REVERSE_TOTAL_MS, SCOOP_CONTACT_MS, SCOOP_LINE, SCOOP_TOTAL_MS, reverseKeys, reverseMeeting, reversePose, scoopClock, scoopKeys, scoopMeeting, scoopPose } from './scoops';
@@ -149,7 +150,6 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 export const STROKE_CONTACT_MS = 110;
 export const PULL_LOAD_MS = 100;
 export const PULL_CONTACT_MS = 200;
-export const SQUARE_DRIVE_CONTACT_MS = 130;
 /** The sweep takes longer to arrive: he has to get down to it first. */
 export const SWEEP_CONTACT_MS = 240;
 /**
@@ -1302,91 +1302,15 @@ const SPIN_PULL_BALL = .81;
 /** How far the pull off the spinner will go for a ball: every line he bowls. */
 const SPIN_PULL_REACH: readonly [number, number] = [-.42, .45];
 /**
- * The square drive, off the front foot — the reference recording.
- *
- * It is the cover drive's ball moved wider and fuller: the same front-foot
- * stride, but planted across towards the off side rather than down the ground,
- * and the face opened until it is square. What makes it its own stroke is the
- * middle of it. A cover drive's hands leave contact climbing; these stay down.
- * He is driving a ball that is almost on the floor, so the extension runs flat
- * and square across him with the head still over it, and only once the arms are
- * out does the whole thing turn over and come up. That late turn is why the
- * finish is so much higher and more open than the cover drive's: the rotation
- * that a cover drive spends going forward, this one spends going round.
- *
- * The finish is the cut's — hands high beside the front shoulder, blade wrapped
- * up over it — because that is where an off-side stroke hit square ends up,
- * whichever foot it was played off. Both hands stay in front of the shoulder;
- * a two-handed grip cannot be taken round behind it.
- */
-const SQUARE_DRIVE: Stroke = {
-  /**
-   * Contact. He drops into it: the front foot strides across and takes the
-   * weight, the knee folds over it, and the back leg is left straight behind
-   * with the heel off the turf. The hips sink about a third of a metre — the
-   * old pose stood almost upright over the ball, which is the one thing the
-   * reference recordings never do.
-   *
-   * He stays inside the line rather than getting his body across. That is what
-   * frees the arms at a ball a cover drive could not reach, and it is why the
-   * chest is barely off the leg side while the hands are half a metre outside
-   * it.
-   */
-  contact: { ...GUARD, hip: [-.14, .64, .22], chest: [-.01, .98, .31],
-    frontFoot: [.30, .08, .62], backFoot: [-.26, .08, -.30],
-    grip: [.54, .83, .23], batUp: [.18, .97, -.15], batFace: [.86, -.08, .50],
-    yaw: 1.58, face: .44, heel: .18, backFootYaw: 1.30, leadElbow: .16,
-    armHinge: .85, armDrive: 1, shoulderLift: 0 },
-  /**
-   * Extension, and the key the stroke turns on. Both arms come out straight and
-   * the hands run square at hip height with the blade still hanging under them.
-   * They do not climb: a cover drive's hands leave contact rising, and if these
-   * rise the stroke is only a cover drive played at a wider ball. He is at his
-   * lowest here, still over the front knee.
-   */
-  through: { ...GUARD, hip: [.06, .74, .17], chest: [.19, 1.08, .26],
-    frontFoot: [.30, .08, .62], backFoot: [-.26, .08, -.30],
-    grip: [.72, .84, .58], batUp: [-.50, .80, -.33], batFace: [.87, .47, -.17],
-    yaw: .95, face: .46, heel: .44, backFootYaw: 1.00, leadElbow: .20,
-    armHinge: .60, armDrive: 1, shoulderLift: .04 },
-  // Only now does the blade come up, and the body rises out of the lunge with
-  // it. Turning any earlier is a cover drive; turning this late is what puts
-  // the finish so much higher and so much more open.
-  carry: { ...GUARD, hip: [.11, .78, .19], chest: [.24, 1.12, .28],
-    frontFoot: [.30, .08, .62], backFoot: [-.18, .08, -.22],
-    grip: [.60, 1.10, .72], batUp: [.10, -.30, -.95], batFace: [.99, -.06, .12],
-    yaw: .70, face: .40, heel: .52, backFootYaw: .80, leadElbow: .04,
-    armHinge: .05, armDrive: 1, shoulderLift: .05 },
-  /**
-   * The finish is over the FRONT shoulder — the left one, for a right-hander —
-   * with the blade wrapped up and behind it and the hands beside his ear. The
-   * stroke used to finish over the back shoulder, which is the shoulder the
-   * bat came down from: a swing that goes out square and then returns the way
-   * it came is not a stroke, and every other cross-batted shot in the rig was
-   * already finishing on the correct side.
-   *
-   * The back foot has dragged in under him as the body comes up out of the
-   * lunge, and his weight is through onto the front leg.
-   */
-  finish: { ...GUARD, hip: [.14, .80, .24], chest: [.27, 1.16, .32],
-    frontFoot: [.30, .08, .62], backFoot: [-.12, .08, -.12],
-    grip: [.29, 1.36, .74], batUp: [.56, -.62, .55], batFace: [-.04, .64, .76],
-    yaw: .34, face: .26, heel: .58, backFootYaw: .45, leadElbow: -.10,
-    armHinge: -.35, armDrive: 1, shoulderLift: .07 },
-  // Down in front of him before the pick-up. The finish holds the bat behind
-  // the front shoulder and the guard holds it behind the back one, so every
-  // short path between the two goes through his head.
-  recover: { ...GUARD, hip: [.08, .90, .16], chest: [.18, 1.24, .20],
-    frontFoot: [.24, .08, .42], backFoot: [-.13, .08, -.22],
-    grip: [.56, 1.16, .62], batUp: [-.15, -.80, -.58], batFace: [.86, -.22, .17],
-    yaw: 1.05, face: .20, heel: .14, leadElbow: -.20 },
-};
-/**
  * How wide a ball has to be before the off-side drive is played square. Inside
  * this it is the cover drive, which is the same input: a stroke this open at a
  * ball on off stump drags it square of a wicket it is standing in front of.
  */
 const SQUARE_DRIVE_REACH: readonly [number, number] = [.16, .62];
+/** The square drive (`squareDrive.ts`), at a ball full and wide of off. */
+const SQUARE_DRIVE: StudyStroke = { contactMs: SQUARE_DRIVE_CONTACT_MS, totalMs: SQUARE_DRIVE_TOTAL_MS, line: SQUARE_LINE, reach: SQUARE_DRIVE_REACH,
+  keys: (from, home, ball) => squareMeeting(squareKeys(GUARD, from, home), ball, flowing),
+  pose: (keys, real, across) => squarePose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) };
 /**
  * The sweep's kneel, and the stroke the slog sweep was before it was rebuilt
  * from a recording (see `SLOG_SWEEP`). The orthodox sweep is still built on
@@ -3717,7 +3641,8 @@ export class Batter {
   private heliVersion: HelicopterVersion = 1;
   /** A cut at a ball up around the chest is played standing tall, not crouched. */
   private cutting = false;
-  private squaring = false;
+  /** Driving square of the wicket rather than through cover: see `squareDrive.ts`. */
+  private get squaring() { return this.study === SQUARE_DRIVE; }
   private lofted = false;
   private sweeping = false;
   /** The sweep that stays level: same body, same clock, a blade that never climbs. */
@@ -4199,7 +4124,7 @@ export class Batter {
     // The stroke he got there with is over, and its flags bend the arms its
     // own way — a pull's, a cut's, a sweep's. The charge stays: it is what
     // walks him back to his crease if he went down the pitch for it.
-    this.study = null; this.pulling = this.cutting = this.squaring = this.lofted = this.sweeping = this.levelled = this.spinCutting = this.spinPulling = this.backDefence = this.punching = false;
+    this.study = null; this.pulling = this.cutting = this.lofted = this.sweeping = this.levelled = this.spinCutting = this.spinPulling = this.backDefence = this.punching = false;
   }
 
   /**
@@ -4219,7 +4144,7 @@ export class Batter {
     this.poseAge = Infinity; this.resetDue = false;
     this.felledAt = -Infinity;
     this.celebratedAt = -Infinity; this.afterward = null; this.admiring = false; this.struck = null; this.followed = null;
-    this.swingStart = -Infinity; this.contactTime = -Infinity; this.pulling = false; this.backDefence = false; this.punching = false; this.cutting = false; this.spinCutting = false; this.spinCutV2 = false; this.spinPulling = false; this.helicopter = false; this.study = null; this.squaring = false; this.lofted = false; this.sweeping = false; this.levelled = false; this.charging = false; this.stranded = false;
+    this.swingStart = -Infinity; this.contactTime = -Infinity; this.pulling = false; this.backDefence = false; this.punching = false; this.cutting = false; this.spinCutting = false; this.spinCutV2 = false; this.spinPulling = false; this.helicopter = false; this.study = null; this.lofted = false; this.sweeping = false; this.levelled = false; this.charging = false; this.stranded = false;
     this.root.position.set(GAME.stanceX, 0, GAME.stanceZ); this.root.rotation.set(0, 0, 0);
   }
   /** The stroke last played, as `afterBall` needs it. */
@@ -4284,8 +4209,9 @@ export class Batter {
     this.spinCutV2 = this.spinCutting && version === 1;
     // Wide and full off the off-side input: drive it square rather than through
     // cover. Charging overrides it, the way it overrides every other variation.
-    this.squaring = !charging && shot === 'COVER_LONG_OFF'
-      && finalBallX >= SQUARE_DRIVE_BALL.minWidth && ballY <= SQUARE_DRIVE_BALL.maxBallY;
+    // Asked to meet the ball behind the crease, the caller has already decided it is this one.
+    const square = !charging && shot === 'COVER_LONG_OFF' && !this.punching
+      && (finalBallX >= SQUARE_DRIVE_BALL.minWidth || ballZ < GAME.contactZ - .05) && ballY <= SQUARE_DRIVE_BALL.maxBallY;
     // The six's follow-through, chosen by the caller off the same timing rule
     // the score is worked out from. Charging overrides it, as it does everything.
     this.lofted = !charging && (shot === 'STRAIGHT' || shot === 'LONG_ON') && lofted;
@@ -4304,7 +4230,7 @@ export class Batter {
     const cut = this.shot === 'SQUARE_CUT' && !charging && !this.spinCutting ? cutForm(version, finalBallX, ballY) : null;
     this.study = !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
-      : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching && !this.squaring ? COVER_DRIVES[version] ?? null
+      : square ? SQUARE_DRIVE : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version] ?? null
       : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP
       : cut ? SQUARE_CUTS[cut]
       : version !== 4 ? null : this.sweeping && !this.levelled ? SLOG_V2 : this.pulling ? PULL_V3 : null;
@@ -4315,7 +4241,6 @@ export class Batter {
     if (cut) this.cutting = false;
     this.swingStart = now;
     this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
-      : this.squaring ? SQUARE_DRIVE_CONTACT_MS
       : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinCutting ? SPIN_CUT_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS);
     this.swingFrom = this.pose; this.swingBat = this.bat.quaternion.clone(); this.ballX = finalBallX; this.ballZ = ballZ;
     // Only the cross-bat strokes go up after a bouncer — the pull to the leg
@@ -4698,7 +4623,7 @@ export class Batter {
       : this.charging ? { contact: CHARGE_CONTACT, finish: CHARGE_FINISH }
       : this.helicopter ? HELICOPTER
       : this.sweeping ? (this.levelled ? FLAT_SWEEP : SLOG_SWEEP) : this.pulling ? (this.pullV2 ? PULL : PULL_V1) : this.cutting ? CUT_HIGH
-      : this.squaring ? SQUARE_DRIVE : this.lofted ? (this.shot === 'LONG_ON' ? ON_LOFT : STRAIGHT_LOFT_V2)
+      : this.lofted ? (this.shot === 'LONG_ON' ? ON_LOFT : STRAIGHT_LOFT_V2)
       : this.straightDriveV2 ? STRAIGHT_DRIVE_V2
       : this.spinCutting ? (this.spinCutV2 ? SPIN_CUT_V2 : SPIN_CUT) : this.spinPulling ? (this.ballY < SPIN_PULL_LOW_BALL ? SPIN_PULL_LOW : SPIN_PULL)
       : this.shot === 'HOOK' ? HOOK : this.punching ? PUNCH_STROKE
@@ -4719,12 +4644,11 @@ export class Batter {
     // the stumps, and the one over cover is hit inside out from that line
     // rather than fetched from the cover drive's wider, off-side reach.
     const targetX = THREE.MathUtils.clamp(this.ballX,
-      ...(this.helicopter ? HELICOPTER_REACH : this.sweeping ? SWEEP_REACH : this.pulling ? PULL_REACH : this.squaring ? SQUARE_DRIVE_REACH : this.charging ? zones.STRAIGHT
+      ...(this.helicopter ? HELICOPTER_REACH : this.sweeping ? SWEEP_REACH : this.pulling ? PULL_REACH : this.charging ? zones.STRAIGHT
         : this.spinCutting ? SPIN_CUT_REACH : this.spinPulling ? SPIN_PULL_REACH : zones[this.shot]));
     // The bat meets the ball where he stands at contact. Reading the live root
     // instead drags the hands backwards out of a charge as it carries him on.
     const impact = this.charging ? CHARGE_CONTACT_MS : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
-      : this.squaring ? SQUARE_DRIVE_CONTACT_MS
       : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinCutting ? SPIN_CUT_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS;
     const planted = GAME.stanceZ + this.downPitch(impact);
     const contactGrip = new THREE.Vector3(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
@@ -4736,10 +4660,7 @@ export class Batter {
       contactGrip.set(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
         .addScaledVector(up, Math.max(.44, (HELICOPTER_TOE_CLEAR + BLADE_TOE * up.y - this.ballY) / up.y));
     }
-    // How far the body follows the ball sideways. The square drive tracks a wide
-    // one further than the rest: its arms are already straight at impact, and a
-    // body left behind a ball out at the edge of the reach stretches them past
-    // their own length rather than extending them.
+    // How far the body follows the ball sideways.
     // The slog sweep goes all the way: the lunge takes the front foot to the
     // ball's line, and a body left short of a ball on the pads brought the
     // bat down onto the front knee. Pull version one goes all the way too: by
@@ -4747,9 +4668,9 @@ export class Batter {
     // chest and the front elbow swung over the top of it.
     // The punch steps across to the ball's line, but a little less across to one up at his chest (`PUNCH_HIGH_ROOM`).
     const step = this.helicopter ? targetX - LINE_X.LEG : this.spinCutting ? targetX - SPIN_CUT_ROOM : this.spinPulling ? targetX : this.paceCut ? targetX - CUT_ROOM
-      : this.flickV3 ? targetX - LINE_X.LEG : this.punching ? targetX - PUNCH_HIGH_ROOM * THREE.MathUtils.clamp((this.ballY - .81) / (PUNCH_HIGHEST - .81), 0, 1) : targetX * (this.squaring ? .86 : this.sweeping && !this.levelled ? 1 : this.pulling && !this.pullV2 ? 1 : this.shot === 'DEFEND' || this.flickV2 ? 1 : .65);
+      : this.flickV3 ? targetX - LINE_X.LEG : this.punching ? targetX - PUNCH_HIGH_ROOM * THREE.MathUtils.clamp((this.ballY - .81) / (PUNCH_HIGHEST - .81), 0, 1) : targetX * (this.sweeping && !this.levelled ? 1 : this.pulling && !this.pullV2 ? 1 : this.shot === 'DEFEND' || this.flickV2 ? 1 : .65);
     const shift = (p: Point, amount: number): Point => [p[0] + amount, p[1], p[2]];
-    const shiftsBackFoot = this.pulling || this.wristFlick || this.squaring || this.sweeping || this.charging || this.lofted || this.shot === 'STRAIGHT' || this.shot === 'COVER_LONG_OFF'
+    const shiftsBackFoot = this.pulling || this.wristFlick || this.sweeping || this.charging || this.lofted || this.shot === 'STRAIGHT' || this.shot === 'COVER_LONG_OFF'
       || this.turning || this.spinCutting || this.spinPulling || this.onDrive || this.shot === 'LATE_CUT' || this.shot === 'DEFEND';
     const reachPose = (p: Pose): Pose => ({ ...p, hip: shift(p.hip, step), chest: shift(p.chest, step),
       frontFoot: shift(p.frontFoot, step), backFoot: shiftsBackFoot ? shift(p.backFoot, step) : p.backFoot,
@@ -5099,31 +5020,6 @@ export class Batter {
         { window: [through, end], away: (wrap, up) => V(wrap.grip).addScaledVector(up, -.45).sub(shoulderOf(wrap, 0)) },
       ]);
       this.apply(pose);
-      return;
-    }
-    if (this.squaring) {
-      // Its own clock: the extension is longer and flatter than a cover drive's
-      // and the turn that follows is what makes the stroke, so neither phase is
-      // hurried into the drive's timings.
-      const settle = 430;
-      if (age < settle) {
-        const keys = [{ time: 0, pose: this.swingFrom }, { time: impact, pose: contact },
-          { time: 240, pose: reachPose(stroke.through!) }];
-        if (stroke.carry) keys.push({ time: 350, pose: reachPose(stroke.carry) });
-        keys.push({ time: settle, pose: finish });
-        this.apply(shoulderDriven(keys, age, impact));
-      } else if (age < 590) this.apply(finish);
-      else {
-        // Down through the recovery pose and then home, the same route the cut
-        // takes off the same shoulder: the finish holds the bat behind the
-        // front one and the guard holds it behind the back one, so the bat is
-        // swung out in front where he can see it before it drops into the
-        // pick-up. Every shorter path between those two goes through him.
-        const recovery = reachPose(stroke.recover!);
-        const through = 590 + (STROKE_DURATION_MS - 590) * .52;
-        this.apply(age < through ? mix(finish, recovery, (age - 590) / (through - 590), leave)
-          : mix(recovery, GUARD, (age - through) / (STROKE_DURATION_MS - through), arrive));
-      }
       return;
     }
     // The on drive's six: the on drive's front foot down first and its contact,
@@ -5483,13 +5379,13 @@ export class Batter {
     // Keep the approved blade axis/path, but orient its flat face in the
     // stroke plane. The former guard opened the face skyward and then rolled
     // it around the handle on the way down. A drive needs no such axial roll.
-    const driveShot=!this.helicopter && (this.charging || this.squaring || this.lofted || this.shot==='STRAIGHT' || (this.shot==='COVER_LONG_OFF' && !this.punching) || this.shot==='LONG_ON');
+    const driveShot=!this.helicopter && (this.charging || this.lofted || this.shot==='STRAIGHT' || (this.shot==='COVER_LONG_OFF' && !this.punching) || this.shot==='LONG_ON');
     const idle=!Number.isFinite(this.poseAge) || this.poseAge >= STROKE_DURATION_MS;
     // The straight drive's version two and the studies draw their own blade, from the swing until it is home.
     if (!this.felled && !((this.straightDriveV2 || this.study) && !idle)) {
       const up=UP.clone().applyQuaternion(this.bat.quaternion);
-      const impact=this.charging?CHARGE_CONTACT_MS:this.squaring?SQUARE_DRIVE_CONTACT_MS:STROKE_CONTACT_MS;
-      const reference=this.squaring?SQUARE_DRIVE.contact:this.shot==='COVER_LONG_OFF'?(!this.coverV2||this.charging?COVER_DRIVE_V1.contact:this.coverVersion===3?COVER_DRIVE_V3.contact:STROKES.COVER_LONG_OFF.contact)
+      const impact=this.charging?CHARGE_CONTACT_MS:STROKE_CONTACT_MS;
+      const reference=this.shot==='COVER_LONG_OFF'?(!this.coverV2||this.charging?COVER_DRIVE_V1.contact:this.coverVersion===3?COVER_DRIVE_V3.contact:STROKES.COVER_LONG_OFF.contact)
         :this.charging&&this.shot==='LONG_ON'?ON_CHARGE_CONTACT:this.shot==='LONG_ON'?STROKES.LONG_ON.contact:STROKES.STRAIGHT.contact;
       const referenceQ=batOrientation(STROKES.STRAIGHT.contact).clone().slerp(batOrientation(reference),idle?0:ease(THREE.MathUtils.clamp(this.poseAge/impact,0,1)));
       const referenceUp=UP.clone().applyQuaternion(referenceQ);
@@ -5754,12 +5650,12 @@ export class Batter {
         // the block, whose top hand leads with its elbow up in both clips. And
         // the flick's version two, whose top elbow rides up over the hands and
         // leads towards the bowler from the ball to the finish.
-        if (!this.pulling && i===0 && (this.charging||this.squaring||this.lofted||!!fit||this.shot==='STRAIGHT'||this.shot==='COVER_LONG_OFF'||this.shot==='LATE_CUT'||this.shot==='DEFEND'||this.wristFlick))
+        if (!this.pulling && i===0 && (this.charging||this.lofted||!!fit||this.shot==='STRAIGHT'||this.shot==='COVER_LONG_OFF'||this.shot==='LATE_CUT'||this.shot==='DEFEND'||this.wristFlick))
           anatomical.addScaledVector(spine,Math.max(0,pose.leadElbow)*1.1);
         const bend = bendTowards(anatomical);
         if (drive>0 && i===0) {
           const hinge=pose.armHinge??-.6;
-          const impact=this.charging?CHARGE_CONTACT_MS:this.squaring?SQUARE_DRIVE_CONTACT_MS:STROKE_CONTACT_MS;
+          const impact=this.charging?CHARGE_CONTACT_MS:STROKE_CONTACT_MS;
           const opening=.10+(fit ? THREE.MathUtils.lerp(.65,fit.leadOpening,fit.weight) : THREE.MathUtils.lerp(.65,STRAIGHT_V2_FIT.leadOpening,this.straightFit))*(1-ease(THREE.MathUtils.clamp((this.poseAge-impact)/100,0,1)));
           const aim=new THREE.Vector3(opening,Math.sin(hinge),Math.cos(hinge)).normalize();
           turn(bend, bendTowards(aim), drive);

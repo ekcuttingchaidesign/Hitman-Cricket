@@ -56,6 +56,7 @@ import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
 import { type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, HELICOPTER_MEETS_AT, helicopterVersionOf, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, SPIN_CUT_V2_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, type FlickVersion, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT, cutForm, shortCut } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
@@ -886,15 +887,17 @@ export class Game {
    * the meter always full. `?scoop=1` and `?revscoop=1`: the two scoops, off a
    * full ball on middle stump and one outside off, the meter always full too.
    * `?cut=1`: the length ball outside off, and the cut at it; `?shortcut=1`: a bouncer there.
+   * `?square=1`: the same ball as `?cut=1`, and the square drive at it.
    * For looking at them. Practice.
    */
   private get pullDrill() { return this.crossAsked === 'pull' && !this.challenge.playing; }
   private get cutDrill() { return (this.crossAsked === 'cut' || this.crossAsked === 'shortcut') && !this.challenge.playing; }
+  private get squareDrill() { return this.crossAsked === 'square' && !this.challenge.playing; }
   private get slogDrill() { return this.crossAsked === 'slog' && !this.challenge.playing; }
   private get scoopDrill(): 'SCOOP' | 'REVERSE_SCOOP' | null {
     return this.challenge.playing ? null : this.crossAsked === 'scoop' ? 'SCOOP' : this.crossAsked === 'revscoop' ? 'REVERSE_SCOOP' : null;
   }
-  private readonly crossAsked = (['pull', 'slog', 'scoop', 'revscoop', 'cut', 'shortcut'] as const).find(name => new URLSearchParams(location.search).get(name) === '1');
+  private readonly crossAsked = (['pull', 'slog', 'scoop', 'revscoop', 'cut', 'shortcut', 'square'] as const).find(name => new URLSearchParams(location.search).get(name) === '1');
   /** `?bowlv=1` or `2`: always that one of the fast bowler's two actions, for looking at one: 2 is the left-armer. Only the picture, so not practice. */
   private readonly paceAsked = Number(new URLSearchParams(location.search).get('bowlv'));
   /** `?spinv=1` or `2`: always that one of the spinner's two actions. Only the picture, so not practice. */
@@ -3514,6 +3517,7 @@ export class Game {
     else if (this.sixDrill) this.generator.drill(this.pickupSpin ? 'LEG_SPIN' : 'NORMAL', this.pickupSpin ? 'OUTSIDE_LEG' : 'LEG');
     else if (this.pullDrill) this.generator.drill('SHORT', 'MIDDLE');
     else if (this.cutDrill) this.generator.drill(this.crossAsked === 'shortcut' ? 'SHORT' : 'NORMAL', 'OUTSIDE_OFF');
+    else if (this.squareDrill) this.generator.drill('NORMAL', 'OUTSIDE_OFF');
     else if (this.slogDrill) this.generator.drill('OFF_SPIN', 'MIDDLE');
     else if (this.scoopDrill) this.generator.drill('NORMAL', this.scoopDrill === 'SCOOP' ? 'MIDDLE' : 'OUTSIDE_OFF');
     this.delivery = null; this.attempt = null; this.outcome = null; this.elapsed = 0; this.primed = null;
@@ -4325,7 +4329,7 @@ export class Game {
     trackOnce('first-shot', 'First shot played');
     // A scoop with nothing to spend on it, or at a bouncer, is the block: the
     // rig and the score read the same answer.
-    if (((this.sixDrill || this.pullDrill || this.slogDrill) && shot === 'LEG' || this.loftDrill && shot === 'STRAIGHT' || this.cutDrill && shot === 'SQUARE_CUT' || shot === this.scoopDrill) && Math.abs(inputTimeMs - this.delivery!.idealContactTimeMs) <= GAME.timing.poor)
+    if (((this.sixDrill || this.pullDrill || this.slogDrill) && shot === 'LEG' || this.loftDrill && shot === 'STRAIGHT' || this.cutDrill && shot === 'SQUARE_CUT' || this.squareDrill && shot === 'COVER_LONG_OFF' || shot === this.scoopDrill) && Math.abs(inputTimeMs - this.delivery!.idealContactTimeMs) <= GAME.timing.poor)
       // The bouncer's cuts keep a little of his own timing, so the lofted one is seen for four as well as six.
       inputTimeMs = this.delivery!.idealContactTimeMs + (this.crossAsked === 'shortcut' ? Math.max(-30, Math.min(30, inputTimeMs - this.delivery!.idealContactTimeMs)) : 0);
     this.attempt = playedAs(this.delivery!, { shotType: shot, inputTimeMs, swipe }, this.charged);
@@ -4367,8 +4371,8 @@ export class Game {
     // Version three of the cover drive meets the ball beside the front pad, a
     // little before the crease, so the ball is struck there. The swipe is
     // judged as for the other two: the version is drawn after it, so nobody
-    // can time for it. Not the square drive's wide ball, which is met where
-    // it always was.
+    // can time for it. The square drive's wide ball is met late, a
+    // little behind it (`SQUARE_MEETS_AT`).
     // The same swipe at a ball short of a length is the back-foot punch, met
     // late beside the back hip and kept along the ground (PUNCH).
     const punching = !charging && punch(this.delivery!, this.attempt);
@@ -4392,7 +4396,7 @@ export class Game {
     const blocked = shotType === 'DEFEND'
       ? ballPosition(this.delivery!, 1).y > DEFENCE_BACK_HEIGHT ? DEFENCE_BACK_MEETS_AT : DEFENCE_FRONT_MEETS_AT : 0;
     // Version two of the straight drive along the ground meets it beside the front pad too (`STRAIGHT_V2_MEETS_AT`), judged the same.
-    const ahead = helicopter ? HELICOPTER_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven ? COVER_DRIVE_MEETS_AT[version] : shotType === 'LONG_ON' && !charging ? ON_DRIVE_MEETS_AT
+    const ahead = helicopter ? HELICOPTER_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven ? COVER_DRIVE_MEETS_AT[version] : shotType === 'COVER_LONG_OFF' && !charging && !punching ? SQUARE_MEETS_AT : shotType === 'LONG_ON' && !charging ? ON_DRIVE_MEETS_AT
       : shotType === 'HOOK' ? HOOK_MEETS_AT : shotType === 'SCOOP' ? SCOOP_MEETS_AT : shotType === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : pulled ? PULL_MEETS_AT : pulledV3 ? PULL_V3_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? (version === 4 ? SLOG_V2_MEETS_AT : SLOG_MEETS_AT) : punching ? PUNCH_MEETS_AT : blocked;
     this.meetsAt = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
     // Every version but the first keeps it down: four, never six (`grounded`).
