@@ -49,6 +49,25 @@ describe('Regular pace', () => {
     expect(Math.max(...hips.map(Math.abs))).toBeLessThan(.1);
   });
 
+  it('runs in with even steps, a level body and the opposite arm to each leg', () => {
+    const b=fast(), landed:number[]=[], heights:number[]=[], up=[false,false];
+    for(let t=0;t<=450;t++){
+      b.animate(t);
+      const p=b.figure['posed'], feet=[p.leftFoot,p.rightFoot], hands=[p.leftHand,p.rightHand];
+      heights.push(p.hip.y);
+      feet.forEach((f,i)=>{
+        if(f.y>.12) up[i]=true;
+        if(!up[i] || f.y>.0725) return;
+        up[i]=false; landed.push(t);
+        // Forward is -z: the other hand is the one in front, until both gather for the leap.
+        if(t<372) expect(hands[1-i].z).toBeLessThan(hands[i].z-.2);
+      });
+    }
+    expect(landed).toHaveLength(3);
+    expect(Math.abs((landed[2]-landed[1])-(landed[1]-landed[0]))).toBeLessThan(12);
+    expect(Math.max(...heights)-Math.min(...heights)).toBeLessThan(.045);
+  });
+
   it('keeps both delivery plants fixed in world space and the front boot behind the line', () => {
     const b=fast();
     for (const [i,start,end] of [[1,SEAM.back,654],[0,SEAM.brace,916],[1,SEAM.land,1150]]) {
