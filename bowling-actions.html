@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowling Actions · Hitman Cricket</title>
+<meta name="claude:search" content="A 3D animation viewer listing every bowling action in a cricket game: two for the fast bowler, the sling bowler, the death bowler, two for the spinner, and a new fast bowler that is not in the game yet. Pick an action to play it, scrub it, slow it down, turn the camera round it, or put two side by side. Dark page with a picture card for each action.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jaro&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+/* The stroke versions page's look: the game's own page colour and orange. */
+:root{color-scheme:dark;--bg:#0a0b0d;--panel:#12161b;--line:#ffffff1f;--text:#f5efe6;--text-2:#a9b8c2;--accent:#ed7044;--soft:#ffb08f;--pitch:#15211f;
+  --display:Jaro,'Arial Narrow',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 'Instrument Sans','Segoe UI',system-ui,sans-serif;padding:24px 16px 48px}
+.wrap{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+h1{font:400 clamp(38px,7vw,52px)/1 var(--display);margin:0}
+h2{font:400 28px/1.1 var(--display);margin:0}
+p{margin:0;max-width:70ch}header p{color:var(--text-2);margin-top:8px}
+button,select{font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 13px;min-height:44px;cursor:pointer}
+select{font-size:16px;max-width:100%}
+button:hover,select:hover{border-color:#ffffff55}
+:focus-visible{outline:2px solid var(--soft);outline-offset:2px}
+[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1a0d07}
+#list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.card,.frame{padding:0;overflow:hidden;text-align:left;border-radius:12px;display:flex;flex-direction:column}
+.card canvas,.frame canvas{display:block;width:100%;height:auto;background:var(--pitch)}
+.card span{padding:9px 10px 11px;display:grid;gap:3px;flex:1;align-content:start}
+.card small{font-weight:400;font-size:13px;line-height:1.35;color:var(--text-2)}
+.card[aria-pressed=true] small{color:#1a0d07}
+.card em{font-style:normal;font-size:13px;color:var(--soft)}.card[aria-pressed=true] em{color:#1a0d07}
+#stage{position:relative;height:min(64vh,600px);min-height:340px;border-radius:14px;overflow:hidden;background:var(--pitch);border:1px solid var(--line)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#stage.two::after{content:'';position:absolute;inset:0 auto 0 50%;width:2px;margin-left:-1px;background:var(--bg)}
+.hud{position:absolute;left:14px;top:12px;display:flex;gap:10px;align-items:baseline;pointer-events:none;text-shadow:0 1px 6px #000}
+#phase{font:400 26px/1 var(--display)}#time{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.who{position:absolute;bottom:12px;pointer-events:none;font-weight:600;text-shadow:0 1px 6px #000}#left{left:14px}#right{left:calc(50% + 14px)}
+.transport{display:grid;grid-template-columns:84px auto auto 1fr;gap:8px;align-items:center}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+.rows{display:flex;flex-wrap:wrap;gap:12px 24px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.seg>span,.seg>label{color:var(--text-2);font-size:14px;margin-right:2px}
+.about{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 32px}.about h2{grid-column:1/-1}
+.about p{color:var(--text-2)}.about b{display:block;color:var(--text)}
+#frames{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(124px,1fr);gap:8px;overflow-x:auto;padding-bottom:6px}
+.frame span{padding:8px 10px;display:grid;flex:1;align-content:start;font-size:14px}.frame i{font-weight:400;font-size:13px;font-style:normal;color:var(--text-2)}
+.frame.on{border-color:var(--accent)}.frame.on span{background:#2a1810}
+.foot{color:var(--text-2);font-size:14px}
+@media(max-width:900px){#list{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:148px;overflow-x:auto;padding-bottom:6px}}
+@media(max-width:600px){.transport{grid-template-columns:1fr auto auto}.transport input{grid-column:1/-1}.about{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bowling actions</h1>
+    <p>The game has six. The seventh, Astra's new fast bowler, is here to look at and is not in the game yet.</p>
+  </header>
+  <div id="list" role="group" aria-label="Bowling actions">
+    <button class="card" type="button" data-action="astra"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Fast bowler, Astra's<em>New, not in the game</em></span></button>
+    <button class="card" type="button" data-action="pace"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Fast bowler v1<small>Half the fast overs</small></span></button>
+    <button class="card" type="button" data-action="pace2"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Fast bowler v2<small>Half the fast overs</small></span></button>
+    <button class="card" type="button" data-action="sling"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Sling bowler<small>Test Marathon, Super10</small></span></button>
+    <button class="card" type="button" data-action="death"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Death bowler<small>Super10</small></span></button>
+    <button class="card" type="button" data-action="spin"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Spinner v1<small>Half the spin overs</small></span></button>
+    <button class="card" type="button" data-action="spin2"><canvas width="300" height="330" aria-hidden="true"></canvas><span>Spinner v2<small>Half the spin overs</small></span></button>
+  </div>
+  <div id="stage">
+    <div class="hud"><span id="phase">Run-in</span><span id="time">0 ms</span></div>
+    <span class="who" id="left"></span><span class="who" id="right"></span>
+  </div>
+  <div class="transport">
+    <button id="play" type="button">Pause</button>
+    <button id="back" type="button" aria-label="Back 10 milliseconds">−10</button>
+    <button id="fwd" type="button" aria-label="Forward 10 milliseconds">+10</button>
+    <input id="scrub" type="range" min="0" step="1" value="0" aria-label="Time in the action">
+  </div>
+  <div class="rows">
+    <div class="seg"><label for="versus">Compare with</label><select id="versus"></select></div>
+    <div class="seg" role="group" aria-label="Speed"><span>Speed</span>
+      <button type="button" data-speed="0.1" aria-pressed="false">0.1×</button><button type="button" data-speed="0.25" aria-pressed="false">¼×</button><button type="button" data-speed="0.5" aria-pressed="true">½×</button><button type="button" data-speed="1" aria-pressed="false">1×</button></div>
+    <div class="seg" role="group" aria-label="Camera"><span>Camera</span>
+      <button type="button" data-view="front">Front</button><button type="button" data-view="batter">Batter's end</button><button type="button" data-view="side">Side</button><button type="button" data-view="other">Other side</button><button type="button" data-view="behind">Behind</button><button type="button" data-view="high">High</button>
+      <button type="button" id="follow" aria-pressed="true">Follow him</button></div>
+    <div class="seg" role="group" aria-label="Side of the stumps"><span>Bowls</span>
+      <button type="button" data-side="over" aria-pressed="true">Over the wicket</button><button type="button" data-side="round" aria-pressed="false">Round the wicket</button></div>
+  </div>
+  <section class="about">
+    <h2 id="name"></h2>
+    <p><b>Where it is bowled</b><span id="where"></span></p>
+    <p><b>What to look for</b><span id="look"></span></p>
+  </section>
+  <div id="frames" role="group" aria-label="Key poses, side on"></div>
+  <p class="foot">Every action lets the ball go 840 ms after the run starts, so the batter's timing is the same against all of them. Round the wicket is only bowled in the Test Marathon. The ball in flight is a sample one. Drag the picture to turn it and scroll or pinch to zoom; space plays and pauses, and the arrow keys step 10 ms.</p>
+</div>
+<script type="module" src="/src/bowling-actions-preview.ts"></script>
+</body>
+</html>

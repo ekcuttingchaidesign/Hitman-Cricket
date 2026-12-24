@@ -1,0 +1,201 @@
+import { MathUtils, Quaternion, Vector3 } from 'three';
+import { ARM_REACH, BUILD, PACE_SHOULDER, SPINE, type Figure } from './Cricketer';
+import { UP, ease, span } from './rig';
+import { ballPosition, drawnAt } from '../game/DeliveryTrajectory';
+import { GAME } from '../config/gameplay';
+import type { Delivery } from '../game/types';
+
+// Milliseconds on the match clock. The source is a slowed, front-on replay.
+// Sample only the closing approach that fits in the game's run-up.
+export const SEAM = {
+  gather: 330, bound: 460, back: 590, point: 652, brace: 764, release: 840,
+  fold: 955, land: 1045, trail: 1120, recover: 1390, home: 2240,
+} as const;
+
+// Match the actual fingertips at handoff. Ease the small vertical and depth
+// offsets out before the bounce, without changing the delivery clock or result.
+export function seamFlight(delivery: Delivery, progress: number, hand: Vector3) {
+  const p = delivery.round ? drawnAt(delivery, progress, hand.x) : ballPosition(delivery, progress);
+  const bounce = (GAME.releaseZ-delivery.bounceZ)/(GAME.releaseZ-GAME.contactZ);
+  const weight = 1-ease(span(progress,0,Math.min(.28,bounce)));
+  if (weight > 0) {
+    const start = ballPosition(delivery,0);
+    if (!delivery.round) p.x += (hand.x-start.x)*weight;
+    p.y += (hand.y-start.y)*weight;
+    p.z += (hand.z-start.z)*weight;
+  }
+  return p;
+}
+
+// Shape-preserving cubic interpolation. Turnarounds flatten, while intermediate
+// keys (in particular the release) share a single nonzero tangent.
+type Track = readonly (readonly number[])[];
+function sample(track: Track, t: number, column = 1) {
+  const last = track.length - 1;
+  if (t <= track[0][0]) return track[0][column];
+  if (t >= track[last][0]) return track[last][column];
+  let i = 0;
+  while (track[i+1][0] < t) i++;
+  const slope = (k: number) => (track[k+1][column]-track[k][column]) / (track[k+1][0]-track[k][0]);
+  const tangent = (k: number) => {
+    if (!k || k === last) return 0;
+    const a = slope(k-1), b = slope(k);
+    return a*b <= 0 ? 0 : 2*a*b/(a+b);
+  };
+  const a = track[i], b = track[i+1], dt = b[0]-a[0], u = (t-a[0])/dt;
+  return MathUtils.lerp(a[column], b[column], ease(u)) +
+    dt*u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1));
+}
+
+// Distance from the release hip, positive towards the batter.
+const travel = [
+  [0,-5.65],[115,-5.22],[240,-4.44],[365,-3.52],[460,-2.78],
+  [590,-1.71],[685,-1.02],[755,-.58],[840,-.085],[945,.47],[1045,1.03],
+  [1240,1.87],[1450,2.54],[1670,3.00],[1910,3.22],[2110,3.25],
+];
+
+// Each boot has its own world-space marks. During support the distance,
+// bearing and lateral position are constant even as the pelvis moves.
+// time, distance down pitch, lateral offset, ankle height, toe pitch, yaw
+const front = [
+  [0,-5.675,.115,.07,0,-.04],[70,-5.675,.115,.07,0,-.04],
+  [141,-5.52,.12,.31,.91,0],[227,-4.31,.09,.14,-.15,0],[254,-4.12,.09,.07,0,0],
+  [312,-4.12,.09,.07,0,0],[366,-3.94,.13,.36,1.04,0],
+  [445,-2.80,.11,.14,-.13,0],[461,-2.67,.11,.07,0,0],[477,-2.67,.11,.07,0,0],
+  [565,-2.39,.12,.45,.99,.18],[620,-1.52,.11,.57,.42,.22],[682,-.89,.10,.42,.05,.14],
+  [729,-.225,.095,.22,-.2,.025],[764,-.012,.095,.07,0,.025],[916,-.012,.095,.07,0,.025],
+  [965,.196,.12,.272,1.11,0],[1075,.52,.17,.69,1.28,-.12],[1130,1.09,.19,.52,.83,-.09],
+  [1200,1.96,.13,.17,-.21,-.06],[1235,2.12,.13,.07,0,-.06],[1350,2.12,.13,.07,0,-.06],
+  [1440,2.35,.16,.21,.65,0],[1610,3.12,.115,.07,0,0],[1770,3.12,.115,.07,0,0],
+  [1850,3.17,.115,.107,.12,0],[1940,3.225,.115,.07,0,0],
+];
+const back = [
+  [0,-5.625,-.115,.07,0,.05],[78,-5.09,-.11,.21,.1,.03],
+  [130,-4.85,-.1,.07,0,.03],[194,-4.85,-.1,.07,0,.03],
+  [247,-4.69,-.125,.34,.94,0],[323,-3.71,-.11,.14,-.14,0],
+  [350,-3.40,-.11,.07,0,0],[406,-3.40,-.11,.07,0,0],
+  [468,-3.16,-.13,.40,1.08,.06],[514,-2.53,-.13,.42,.5,.18],
+  [563,-1.78,-.09,.19,-.14,.56],[590,-1.52,-.074,.07,0,.61],[654,-1.52,-.074,.07,0,.61],
+  [708,-1.32,-.115,.25,.91,.45],[766,-.97,-.078,.40,1.14,.23],
+  [840,-.52,-.072,.40,1.16,.07],[894,-.17,-.069,.33,1.03,0],
+  [960,.64,-.1,.213,.38,0],[1016,1.20,-.10,.15,-.15,0],
+  [1045,1.30,-.10,.07,0,0],[1150,1.30,-.10,.07,0,0],
+  [1250,1.55,-.14,.36,1.04,0],[1375,2.53,-.12,.14,-.16,0],
+  [1420,2.70,-.12,.07,0,0],[1560,2.70,-.12,.07,0,0],
+  [1660,2.9,-.12,.16,.4,0],[1810,3.275,-.115,.07,0,0],
+];
+
+// Hips lead the shoulder turn. The chest follows an arc of constant length
+// over the pelvis, then folds down the pitch over the braced left leg.
+// time, hip height, hip turn, shoulder turn, lateral lean, forward bend
+const body = [
+  [0,.924,0,0,0,.155],[75,.929,-.09,.08,.025,.18],[140,.895,-.1,.18,.04,.20],
+  [209,.97,.08,-.14,-.045,.14],[263,.90,.12,-.19,-.05,.15],
+  [310,.98,-.06,.08,.01,.13],[365,.893,-.10,.17,.05,.09],
+  [417,.96,.04,.05,0,.045],[465,.879,.13,.16,-.03,-.03],
+  [526,1.036,.38,.52,-.09,-.145],[590,.926,.56,.98,-.085,-.185],
+  [637,.871,.51,1.14,-.045,-.19],[699,.939,.33,1.05,.10,-.17],
+  [755,.86,.14,.72,.25,-.09],[801,.933,-.02,.22,.32,.05],
+  [840,.993,-.16,-.18,.33,.504],[894,.914,-.3,-.56,.32,.69],
+  [967,.907,-.34,-.91,.21,1.02],[1045,.905,-.26,-.68,.15,1.17],
+  [1120,.945,-.18,-.63,.08,1.13],[1235,.89,.085,-.29,-.045,.72],
+  [1330,.946,-.06,.08,-.025,.42],[1420,.912,-.07,.18,.06,.25],
+  [1530,.957,.09,-.10,-.02,.19],[1620,.917,.09,-.11,-.03,.10],
+  [1810,.937,-.06,.08,.018,.065],[2010,.9525,0,0,0,-.026],
+];
+
+// Hands relative to the shoulder girdle centre, in pitch coordinates.
+// The ball comes in by the belt, rises past the cheek and drops outside
+// the right hip. The lead arm stays up until the last stride.
+const hands = [
+  [0,.218,-.315,-.234, -.083,-.258,-.327],
+  [90,.191,-.37,-.08, -.089,-.21,-.37],
+  [150,.25,-.37,.09, -.09,-.19,-.427],
+  [249,.125,-.26,-.404, -.227,-.405,-.015],
+  [319,.105,-.291,-.33, -.057,-.24,-.317],
+  [363,.043,-.253,-.302, -.088,-.185,-.342],
+  [411,.112,-.018,-.343, -.126,.144,-.311],
+  [462,-.041,.473,-.39, -.116,.54,-.229],
+  [510,-.115,.461,-.385, -.155,.477,-.20],
+  [550,-.171,.465,-.426, -.208,.176,-.29],
+  [590,-.187,.596,-.376, -.193,.032,-.298],
+  [649,-.165,.70,-.28, -.342,-.478,.025],
+  [701,-.172,.325,-.46, -.286,-.496,.235],
+  [755,-.135,.026,-.37, -.477,-.328,.563],
+  [805,-.123,-.086,-.27, 0,0,0],
+  [840,-.112,-.115,-.265, 0,0,0],
+  [888,.02,-.217,-.236, 0,0,0],
+  [952,.343,-.13,.134, .173,-.5,-.278],
+  [1012,.329,.543,.346, .316,-.333,-.304],
+  [1080,.278,.692,.394, .184,-.135,-.327],
+  [1160,.397,.575,.36, .056,-.245,-.451],
+  [1235,.634,.298,.389, .041,-.37,-.387],
+  [1330,.378,-.213,.16, -.157,-.354,-.334],
+  [1425,.249,-.418,.086, -.103,-.211,-.38],
+  [1610,.114,-.3,-.307, -.292,-.42,.034],
+  [1810,.21,-.45,-.05, -.19,-.38,-.211],
+  [2010,.279,-.528,-.077, -.279,-.528,-.077],
+];
+// Angle measured from vertical, lateral component. One continuous arc.
+const wheel = [
+  [643,-3.34,-.14],[691,-2.99,-.15],[732,-2.23,-.41],[772,-1.48,-.50],
+  [805,-.84,-.32],[840,.106,-.148],[872,1.115,-.092],[908,2.03,.17],
+  [948,2.69,.41],[986,2.92,.53],[1040,3.06,.64],
+];
+
+export function seamPose(p: Figure, ms: number) {
+  const at = (track: Track, i: number) => sample(track,ms,i);
+  const distance = at(travel,1);
+  const bearing = (f: Track) => Math.PI + at(f,5);
+  const feet: [number,number] = [bearing(front),bearing(back)];
+  const pitch: [number,number] = [at(front,4),at(back,4)];
+  const hipTurn = at(body,2), turn = at(body,3);
+  p.yaw = Math.PI + (3*hipTurn-turn)/2;
+  p.twist = Math.PI + turn-p.yaw;
+  p.lean = 0;
+  let height = at(body,1);
+  for (const i of [0,1]) {
+    const f = i ? back : front, side = i ? 1 : -1;
+    const foot = i ? p.rightFoot : p.leftFoot;
+    const toe = pitch[i];
+    const clearance = Math.max(.066*Math.cos(toe)+Math.max(.20*Math.sin(toe),-.07*Math.sin(toe)),
+      .016*Math.cos(toe)+.20*Math.sin(toe)+Math.hypot(.045*Math.cos(toe),.057*Math.sin(toe)));
+    foot.set(at(f,2),Math.max(at(f,3),clearance+.006),distance-at(f,1));
+    const dx = foot.x + side*BUILD.hipX*Math.cos(hipTurn);
+    const dz = foot.z - side*BUILD.hipX*Math.sin(hipTurn);
+    const reach = BUILD.thigh+BUILD.shin-.004;
+    height = Math.min(height, foot.y+.04+Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz)));
+  }
+  p.hip.set(0,height,0);
+  const bend = at(body,5), lean = at(body,4);
+  const up = new Vector3(Math.sin(lean)*Math.cos(bend),Math.cos(lean)*Math.cos(bend),-Math.sin(bend));
+  p.chest.copy(p.hip).addScaledVector(up,SPINE);
+  p.headPitch = .04 + .26*ease(span(ms,858,1010)) - .26*ease(span(ms,1140,1500));
+  p.headYaw = 0;
+  const trunk = new Quaternion().setFromUnitVectors(UP,up).multiply(new Quaternion().setFromAxisAngle(UP,Math.PI+turn));
+  const right = new Vector3(1,0,0).applyQuaternion(trunk);
+  const delivery = ease(span(ms,635,703)) * (1-ease(span(ms,945,1040)));
+  const angle = at(wheel,1), lateral = at(wheel,2);
+  const direction = new Vector3(lateral, Math.cos(angle)*Math.sqrt(1-lateral*lateral), -Math.sin(angle)*Math.sqrt(1-lateral*lateral));
+  for (const i of [0,1]) {
+    const shoulder = p.chest.clone().addScaledVector(up,BUILD.shoulderY).addScaledVector(right,(i?1:-1)*PACE_SHOULDER);
+    const hand = i ? p.rightHand : p.leftHand;
+    const j = 1+3*i;
+    hand.set(at(hands,j),at(hands,j+1),at(hands,j+2)).add(p.chest);
+    hand.sub(shoulder);
+    if (i) hand.lerp(direction.clone().multiplyScalar(ARM_REACH-.0011),delivery);
+    hand.clampLength(.235,ARM_REACH-.0011).add(shoulder);
+  }
+  const lift = ease(span(ms,390,533)) - ease(span(ms,666,803));
+  const pull = ease(span(ms,713,822)) - ease(span(ms,910,1060));
+  const gather = ease(span(ms,365,456)) - ease(span(ms,467,563));
+  const trail = ease(span(ms,874,1030)) - ease(span(ms,1220,1360));
+  p.pace = {
+    feet,pitch,gaze:.88,
+    elbows:[
+      new Vector3(1.21-1.04*lift+.18*pull,-.85+.62*lift+.68*trail,.82-2.2*lift-1.47*pull-.7*trail),
+      new Vector3(-1.25+.55*delivery+.91*gather,-.86+.84*delivery-.44*gather,.79-1.58*lift+1.04*delivery),
+    ],
+  };
+  return distance;
+}

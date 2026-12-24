@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ARM_REACH, BUILD, Cricketer, Figure, Kit, SPINE } from './Cricketer';
 import { GAME } from '../config/gameplay';
 import { ease, settle, span } from './rig';
+import { seamPose, SEAM } from './fastBowling';
 
 /**
  * A right-arm fast bowler, from the top of his mark to the end of his
@@ -324,6 +325,9 @@ export const PACE_ACTION_V2: ActionStyle = {
   open: 1.8, throughTurn: .8, releaseHead: 0, throughHead: .4, throughTwist: .3, frontTuck: .9, frontAfterReach: .7, frontTilt: -.16, frontAfterTilt: -.16, frontSync: 0,
   kick: .35, kickHold: .3, followAcross: .4, runOn: RUN_ON,
 };
+/** The regular pace slot has its own motion. Spin still uses the original short approach. */
+export const SEAM_ACTION: ActionStyle = { ...PACE_ACTION, lane: .445 };
+
 /** Which of the fast bowler's two actions an over is bowled with: half each, off the innings' seed and the over. */
 export function paceVersionOf(seed: number, over: number): 1 | 2 {
   let h = (seed ^ 0x7b1d3f5) + Math.imul(over + 1, 0x9e3779b1);
@@ -621,9 +625,16 @@ export class Bowler {
   private frontAcross = acrossAt(FRONT_FOOT, PACE_ACTION);
   /** Bowl with this action from the next ball: the express bowler's, the death bowler's, or back to the fast bowler's. */
   action(style: ActionStyle) {
+    const refit = this.style === SEAM_ACTION || style === SEAM_ACTION;
     this.style = style;
+    this.figure.paceBuild(style === SEAM_ACTION);
+    if (style === SEAM_ACTION) this.ball.position.set(0,.107,0);
+    else this.ball.position.set(0,.045,.03);
     this.backAcross = acrossAt(BACK_FOOT, style);
     this.frontAcross = acrossAt(FRONT_FOOT, style);
+    // GameScene resets before selecting the next bowler. Show his own
+    // starting pose throughout the ready interval, including over changes.
+    if (refit && this.shown[0] === 0) this.runup(0);
   }
   /** Whose action it is, for the scene and the checks. */
   get actionStyle() { return this.style; }
@@ -633,7 +644,10 @@ export class Bowler {
    */
   private roundTheWicket = false;
   /** Bowl round the wicket from the next ball, or back over it. */
-  round(on: boolean) { this.roundTheWicket = on; }
+  round(on: boolean) {
+    this.roundTheWicket = on;
+    if (this.style === SEAM_ACTION && this.shown[0] === 0) this.runup(0);
+  }
   get isRound() { return this.roundTheWicket; }
   /**
    * Where the ball leaves his hand across the pitch, in his own frame: the
@@ -641,13 +655,18 @@ export class Bowler {
    * over. That last is measured off the action rather than written down, so a
    * re-timed action cannot leave the ball beside his hand.
    */
-  releaseX(): number { return this.laneX(0) + this.reach(this.style); }
-  private readonly reaches = new Map<ActionStyle, number>();
+  releaseX(): number { return this.laneX(0) + this.reach(this.style).x; }
+  /** Measured at the releasing fingers, in pitch coordinates before mirroring. */
+  releaseOrigin() {
+    const hand = this.reach(this.style);
+    return new THREE.Vector3(this.laneX(0) + hand.x, hand.y, hand.z);
+  }
+  private readonly reaches = new Map<ActionStyle, THREE.Vector3>();
   /** The last frame put on him, so measuring an action can put it back. */
   private shown: [number, number, number] = [0, 0, 0];
   /** The run-on this frame: how far past the fall he has got, and how far through it he is. */
   private ranOn = 0; private runK = 0;
-  private reach(style: ActionStyle): number {
+  private reach(style: ActionStyle): THREE.Vector3 {
     const known = this.reaches.get(style);
     if (known !== undefined) return known;
     const [style0, round0, back0, front0, shown0] = [this.style, this.roundTheWicket, this.backAcross, this.frontAcross, this.shown];
@@ -657,18 +676,21 @@ export class Bowler {
     this.root.updateMatrixWorld(true);
     const hand = this.ball.getWorldPosition(new THREE.Vector3());
     if (this.root.parent) this.root.parent.worldToLocal(hand);
-    const reach = hand.x - this.root.position.x;
-    this.reaches.set(style, reach);
+    hand.x -= this.root.position.x;
+    this.reaches.set(style, hand);
     [this.style, this.roundTheWicket, this.backAcross, this.frontAcross] = [style0, round0, back0, front0];
     this.apply(...shown0);
-    return reach;
+    return hand;
   }
   /**
    * Where his hips are across the pitch, `veer` metres into running off. Over
    * the wicket he runs off to his left, away from the stumps; round it, to
    * his right — either way off the line of the pitch rather than down it.
    */
-  private laneX(veer: number) { return this.roundTheWicket ? -ROUND_LANE - veer : this.style.lane + veer; }
+  private laneX(veer: number) {
+    const roundLane = this.style === SEAM_ACTION ? SEAM_ACTION.lane : ROUND_LANE;
+    return this.roundTheWicket ? -roundLane - veer : this.style.lane + veer;
+  }
 
   constructor(kit?: Kit) {
     // He faces the batter's camera all the way in, so he wears the batter's
@@ -744,6 +766,15 @@ export class Bowler {
   private apply(t: number, after: number, recover = 0) {
     this.shown = [t, after, recover];
     if (after <= 0) this.ranOn = 0;
+    if (this.style === SEAM_ACTION) {
+      const pose = this.figure.stand();
+      const ms = after < 1 ? t * SEAM.release + after * FOLLOWED * FOLLOW_MS
+        : (FOLLOWED + this.runK * (RAN_ON - FOLLOWED)) * FOLLOW_MS + SEAM.release;
+      const distance = seamPose(pose, ms);
+      this.root.position.set(this.laneX(0), 0, RELEASE_HIP_Z-distance);
+      this.figure.apply(pose);
+      return;
+    }
     const running = after > 0 && this.ranOn > 0;
     const travelled = after > 0 ? travelledAt(after, this.run) + this.ranOn : advance(t, this.run);
     // His left is +x here, the side away from the stumps over the wicket.

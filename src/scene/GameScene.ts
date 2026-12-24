@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type CoverVersion, type Hurt } from '../entities/Batter';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, PACE_ACTION, PACE_ACTION_V2, SPIN_ACTION_V2 } from '../entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, PACE_ACTION, PACE_ACTION_V2, SEAM_ACTION, SPIN_ACTION_V2 } from '../entities/Bowler';
+import { seamFlight } from '../entities/fastBowling';
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
 import { KEEPER_CHEER, KEEPER_SCALE, KEEPER_UP, STUMPING, stumpingAt } from '../game/stumping';
 import { FIGURE_ASSETS } from '../entities/Cricketer';
@@ -1699,7 +1700,11 @@ export class GameScene {
    * and the fast bowler's in everyone else's. Set beside `spinner`, every
    * ball, so an over can never inherit the last one's.
    */
-  express(on: boolean, death = false, second = false) { this.bowler.action(death ? DEATH_ACTION : on ? EXPRESS_ACTION : second ? (this.spinning ? SPIN_ACTION_V2 : PACE_ACTION_V2) : PACE_ACTION); }
+  express(on: boolean, death = false, second = false) {
+    this.bowler.action(death ? DEATH_ACTION : on ? EXPRESS_ACTION
+      : this.spinning ? (second ? SPIN_ACTION_V2 : PACE_ACTION)
+      : second ? PACE_ACTION_V2 : SEAM_ACTION);
+  }
   /**
    * Super10's field: the six men drawn of its nine, put on their marks at the
    * start of an innings, and stood on the new ones when it changes in it.
@@ -1774,8 +1779,13 @@ export class GameScene {
   get bowlerSide() { return this.bowler.isRound ? 'round' : 'over'; }
   /** Where the ball leaves his hand across the pitch, in the stage's frame: mirrored with him for a left-hander. */
   private get releaseX() { return this.bowlerHolder.scale.x * this.bowler.releaseX(); }
-  /** Where the ball is drawn: from his hand, round the wicket. See `drawnAt`. */
+  /** Keep the visible ball on the releasing fingers, converging on the original target. */
   private flight(delivery: Delivery, progress: number) {
+    if (this.bowler.actionStyle === SEAM_ACTION) {
+      const hand = this.bowler.releaseOrigin();
+      hand.x *= this.bowlerHolder.scale.x;
+      return seamFlight(delivery, progress, hand);
+    }
     return delivery.round ? drawnAt(delivery, progress, this.releaseX) : ballPosition(delivery, progress);
   }
   /** And at any point of a flight, by asking rather than by catching the frame: for the checks. */

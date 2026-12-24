@@ -29,6 +29,14 @@ import { helmetGeometry, helmetGrilleGeometry, helmetPeakGeometry } from './helm
  * more of the read than any amount of extra detail bolted on top.
  */
 export interface Figure {
+  /** Independent joint planes for the seamer. The front shoe can stay
+   * facing the pitch while the shoulders turn through the delivery. */
+  pace?: {
+    elbows: [THREE.Vector3, THREE.Vector3];
+    feet: [number, number];
+    pitch: [number, number];
+    gaze: number;
+  };
   root: THREE.Group;
   /** Pelvis centre and upper-chest centre; the spine runs between them. */
   hip: THREE.Vector3;
@@ -76,6 +84,13 @@ export const BUILD = {
   hipX: .125,
 } as const;
 export const ARM_REACH = BUILD.upperArm + BUILD.foreArm;
+export const PACE_SHOULDER = .198;
+// The bowling wrist passes through straight down. Aim from the inside of
+// each forearm so the shortest arc never flips as the ball passes the hip.
+const WRIST_FRAMES = [-1, 1].map(side => {
+  const from = new THREE.Vector3(side * 4, 0, 1).normalize();
+  return { from, rest: new THREE.Quaternion().setFromUnitVectors(UP, from) };
+});
 /** Hip to upper chest. One number, so every figure is the same person. */
 export const SPINE = .46;
 /** Hip height stood upright, with the legs very nearly straight. */
@@ -231,6 +246,38 @@ export class Cricketer {
   fits = 0;
   private limbStart = new THREE.Vector3();
   private palette: { role: DressRole; mat: THREE.Material }[] = [];
+  private athletic = false;
+  private grip?: THREE.Group;
+
+  /** Switch proportions on the existing player so a kit change survives a change of over. */
+  paceBuild(on: boolean) {
+    if (on === this.athletic) return;
+    this.athletic = on;
+    this.head.scale.setScalar(on ? .83 : 1);
+    for (const leg of this.legs) {
+      if (on) leg.end.scale.set(1.51, 1.32, 1.56);
+      else leg.end.scale.setScalar(1);
+    }
+    this.hands[0].scale.setScalar(on ? .86 : 1);
+    const hand = this.hands[1];
+    if (!this.grip) {
+      const grip = this.grip = new THREE.Group();
+      const skin = this.dressable.find(m => m.userData.role === 'skin')!.material as THREE.Material;
+      const pad = (size: Point, at: Point, angle = 0) => {
+        const part = this.mesh(grip, skin, size, 'ball');
+        part.userData.role = 'skin';
+        part.position.set(...at);
+        part.rotation.z = angle;
+      };
+      pad([.046,.065,.041], [0,.013,0]);
+      for (const side of [-1,1]) pad([.012,.045,.014], [side*.025,.078,.027], side*.09);
+      pad([.018,.034,.023], [-.038,.053,-.005], .3);
+      pad([.019,.029,.025], [.035,.05,.001], -.3);
+      hand.add(grip);
+    }
+    for (const child of hand.children) if (child.userData.role === 'skin') child.visible = !on;
+    this.grip.visible = on;
+  }
 
   constructor(kit: Kit = KIT, { connected = false, lazy = false } = {}) {
     this.lazy = lazy;
@@ -533,15 +580,17 @@ export class Cricketer {
     this.hips.quaternion.copy(hipYaw).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), pose.lean * .5));
     this.torso.position.copy(chest);
     this.torso.quaternion.copy(trunk);
-    this.head.position.copy(chest).addScaledVector(spine.clone().applyQuaternion(roll), .33);
+    this.head.position.copy(chest).addScaledVector(spine.clone().applyQuaternion(roll), this.athletic ? .306 : .33);
     this.head.quaternion.copy(trunk).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.headPitch, pose.headYaw, 0)));
+    if (pose.pace) this.head.quaternion.slerp(new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(pose.headPitch, Math.PI, 0, 'YXZ')), pose.pace.gaze);
 
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(trunk);
     const up = spine.clone().applyQuaternion(roll);
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
       const arm = this.arms[i];
-      const shoulder = chest.clone().addScaledVector(right, side * BUILD.shoulderX).addScaledVector(up, BUILD.shoulderY);
+      const shoulder = chest.clone().addScaledVector(right, side * (pose.pace ? PACE_SHOULDER : BUILD.shoulderX)).addScaledVector(up, BUILD.shoulderY);
       this.shoulders[i].copy(shoulder);
       const hand = i === 0 ? pose.leftHand : pose.rightHand;
       // Elbows bend down and out, away from the ribs. Pushing the hint square to
@@ -554,6 +603,7 @@ export class Cricketer {
       // with the outward pole a pumping arm rolls its forearm across his body.
       const back = THREE.MathUtils.clamp(pose.elbowsBack ?? 0, 0, 1);
       const hint = up.clone().negate().addScaledVector(right, side * .55 * (1 - back)).addScaledVector(chestForward, -1.6 * back);
+      if (pose.pace) hint.copy(pose.pace.elbows[i]);
       hint.addScaledVector(along, -hint.dot(along));
       if (hint.lengthSq() < .0001) hint.copy(right).multiplyScalar(side);
       hint.normalize();
@@ -566,7 +616,12 @@ export class Cricketer {
       // The hand keeps the forearm's own direction, so the wrist never snaps.
       arm.end.position.copy(hand);
       const wrist = hand.clone().sub(elbow);
-      if (wrist.lengthSq() > .000001) arm.end.quaternion.setFromUnitVectors(UP, wrist.normalize());
+      if (wrist.lengthSq() > .000001) {
+        if (pose.pace) {
+          const { from, rest } = WRIST_FRAMES[i];
+          arm.end.quaternion.setFromUnitVectors(from, wrist.normalize()).multiply(rest);
+        } else arm.end.quaternion.setFromUnitVectors(UP, wrist.normalize());
+      }
 
       const leg = this.legs[i];
       const hipJoint = hip.clone().addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(hipYaw), side * BUILD.hipX).addScaledVector(UP, -.04);
@@ -574,8 +629,10 @@ export class Cricketer {
       const foot = i === 0 ? pose.leftFoot : pose.rightFoot;
       // Knees lead forward, in the direction the body faces.
       const out = pose.kneesOut ?? 0;
+      const bearing = pose.pace?.feet[i] ?? pose.yaw - side * .55 * out;
+      const kneeForward = pose.pace ? new THREE.Vector3(Math.sin(bearing),0,Math.cos(bearing)) : forward;
       const knee = solveJoint(hipJoint, foot, BUILD.thigh, BUILD.shin,
-        hipJoint.clone().addScaledVector(forward, .8).addScaledVector(UP, -.15)
+        hipJoint.clone().addScaledVector(kneeForward, .8).addScaledVector(UP, -.15)
           .addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(hipYaw), side * .8 * out));
       segment(leg.upper, hipJoint, knee, LEG_UPPER, LEG_UPPER * 1.04);
       segment(leg.lower, knee, foot, LEG_LOWER, LEG_LOWER * 1.04);
@@ -601,10 +658,10 @@ export class Cricketer {
       // pointed toe and a planted one sits flat.
       const shin = foot.clone().sub(knee);
       const pitch = shin.lengthSq() > .000001 ? Math.asin(THREE.MathUtils.clamp(-shin.clone().normalize().dot(forward), -1, 1)) : 0;
-      leg.end.quaternion.setFromAxisAngle(UP, pose.yaw - side * .55 * out);
+      leg.end.quaternion.setFromAxisAngle(UP, bearing);
       // Flat on the turf while it is planted; tipping with the shin only once lifted.
       const lifted = THREE.MathUtils.smoothstep(foot.y, .065, .20);
-      leg.end.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(pitch, -.9, .9) * lifted));
+      leg.end.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pose.pace?.pitch[i] ?? (THREE.MathUtils.clamp(pitch, -.9, .9) * lifted)));
     }
     this.draped = false;
   }
@@ -628,7 +685,7 @@ export class Cricketer {
       this.fits++;
     }
     const { jersey, trousers, sleeves, legs } = this.garments;
-    sleeves.forEach(sleeve => sleeve.draw()); legs.forEach(leg => leg.draw());
+    sleeves.forEach(sleeve => sleeve.draw(this.athletic)); legs.forEach(leg => leg.draw(this.athletic));
     jersey.update(this.torso, sleeves);
     trousers.update(this.hips, legs, this.torso);
   }
