@@ -1858,6 +1858,11 @@ with both upper arms from the lift through the hold (`KNOWN`), which the study
 cleared only with the smaller head; moving the hands or standing him up made
 it worse. The classic drive has more crossings by the same sweep.
 
+A low ball is met lower down the blade, as far as keeps the toe 3 cm off the
+turf (`STRAIGHT_V2_TOE_CLEAR`), and he steps fully across to it: met in the
+middle, a yorker put the toe 25 cm into the ground (25 December 2026,
+`tests/straight-yorker.test.ts`).
+
 It is asked of the swing as version 3 (`straightSwing`; 2, every caller's
 default, is the classic), so a replay, the reel, the Dressing Room and the
 previews that swing a straight drive without a version still play the classic.

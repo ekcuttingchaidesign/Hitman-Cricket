@@ -4013,8 +4013,6 @@ export class Batter {
    * The straight drive along the ground, version two (`STRAIGHT_DRIVE_V2`): swung with a version of
    * three (`straightSwing`). Not the six, the charge or the helicopter (`whirl.ts`), which have their own.
    */
-  /** For the Stroke Versions page alone, to show the fault beside the fix: goes once the owner has chosen. */
-  yorkerFault = false;
   private get straightDriveV2() { return this.shot === 'STRAIGHT' && !this.lofted && !this.charging && !this.study && this.coverVersion === 3; }
   /** How much of the study's fit of the hands (`STRAIGHT_V2_FIT`) the straight drive's version two has on: in with the swing, out on the way home. */
   private get straightFit() {
@@ -4312,9 +4310,9 @@ export class Batter {
     const contactGrip = new THREE.Vector3(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
       .addScaledVector(V(stroke.contact.batUp).normalize(), .44);
     // How far below the middle's reach version two of the straight drive has to go for the ball, 0 to 1.
-    const dug = this.straightDriveV2 && !this.yorkerFault ? THREE.MathUtils.clamp((.46 - this.ballY) / .06, 0, 1) : 0;
+    const dug = this.straightDriveV2 ? THREE.MathUtils.clamp((.46 - this.ballY) / .06, 0, 1) : 0;
     // Its yorker is met as far down the blade as keeps the toe off the turf: met in the middle, the toe went 25cm in.
-    if (this.straightDriveV2 && !this.yorkerFault) {
+    if (this.straightDriveV2) {
       const up = V(stroke.contact.batUp).normalize();
       contactGrip.set(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
         .addScaledVector(up, Math.max(.44, (STRAIGHT_V2_TOE_CLEAR + BLADE_TOE * up.y - this.ballY) / up.y));
