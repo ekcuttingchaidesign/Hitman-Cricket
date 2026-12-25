@@ -15,7 +15,7 @@ describe('a practice innings', () => {
     expect(practiceSwitches('?charge=ball')).toEqual(['charge']);
     expect(practiceSwitches('?slowmo=0.65')).toEqual(['slowmo']);
     expect(practiceSwitches('?mode=marathon&wear=fast')).toEqual(['wear']);
-    for (const name of ['spin', 'bouncers', 'express', 'reverse', 'round', 'cover', 'straight', 'supla', 'pickup', 'pull', 'slog']) expect(practiceSwitches(`?${name}=1`)).toEqual([name]);
+    for (const name of ['spin', 'bouncers', 'express', 'reverse', 'round', 'cover', 'straight', 'supla', 'pickup', 'pull', 'slog', 'scoop', 'revscoop', 'cut', 'shortcut']) expect(practiceSwitches(`?${name}=1`)).toEqual([name]);
     expect(practiceSwitches('?pickup=spin')).toEqual(['pickup']);
     // Always the one version of the cover drive, of the four the game plays.
     expect(practiceSwitches('?coverv=3')).toEqual(['coverv']);
@@ -23,6 +23,7 @@ describe('a practice innings', () => {
     expect(practiceSwitches('?coverv=2')).toEqual(['coverv']);
     expect(practiceSwitches('?coverv=4')).toEqual(['coverv']);
     expect(practiceSwitches('?coverv=5')).toEqual([]);
+    expect(practiceSwitches('?cutv=1')).toEqual(['cutv']); expect(practiceSwitches('?cutv=2')).toEqual(['cutv']);
   });
 
   it('is not a link that only mentions one', () => {
@@ -91,9 +92,12 @@ describe('every switch the game reads', () => {
     loftv: 'which of the lofted straight drive\'s two finishes is drawn; the six is the same six either way',
     sdv: 'which of the straight drive\'s two versions is drawn along the ground; the four is the same four either way',
     spinv: 'which of the spinner\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
+    slingv: 'which of the sling bowler\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
+    deathv: 'the death bowler\'s action drawn on the fast bowler\'s balls; the ball leaves at the same moment from the same point either way',
     bowlv: 'which of the fast bowler\'s two actions is drawn; the ball leaves at the same moment from the same point either way',
     spincutv: 'which of the two cuts off the spinner is drawn; the swipe is judged and the ball scored the same either way',
     slogv: 'which of the slog sweep\'s two versions is drawn; the swipe is judged and the ball scored the same either way',
+    squarev: 'which of the square drive\'s two sixes is drawn; the swipe is judged and the ball scored the same either way',
     pullv: 'which of the pull\'s three versions is drawn; the swipe is judged and the ball scored the same either way',
     matchlog: 'a line over the screen saying where a match with friends stands on this phone; nothing about the batting changes',
     heliv: 'which of the helicopter\'s two stances is drawn; the swipe is judged and the ball scored the same either way',

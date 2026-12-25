@@ -37,6 +37,28 @@ const SEAM_PAIRS: readonly (readonly [number, number])[] = [[12, 0], [13, 15]];
 /** The two rings down the leg the thigh's direction is read between. */
 const THIGH_RINGS: readonly [number, number] = [SEAT_ROWS + 1, 10];
 
+/**
+ * The body-shaped cut (`shaped`): over this many rows the cloth turns from the
+ * hips to the thigh. Each row is the leg as it hangs, turned that much of the
+ * way to where the thigh points, so a raised thigh keeps its thickness at the
+ * root and the seat runs into it as one curve.
+ */
+const TURN_ROWS = 6;
+/** How much of each row's middle seam the two legs share, front and behind, from the opening down. */
+const SHARED = [1, .7, .3], BEHIND = [1, 1, 1, .5];
+/** The fullness of the seat behind, a gentle one: whole on a leg hanging or trailing. */
+const ROUND = .016;
+/** How much sooner the near side of a moving thigh turns than its middle, and how much later the cloth between the legs. */
+const LEAD = .6, WEB = .9;
+/** How high across the hips the legs' openings are cut, from the hip. */
+const OPENING = -.005;
+/** How high the jersey's hem is above the hip, stood up straight. */
+const HEM = .123;
+/** Each leg's columns on the middle of him, front then behind (the back's are `SEAM_PAIRS`). */
+const FRONT_PAIRS: readonly (readonly [number, number])[] = [[0, 12], [15, 13]];
+/** Where a leg hangs straight down from, and the way it hangs: the tube's own line (`Cricketer`), in the hips' frame. */
+const HANG = [-1, 1].map(side => new THREE.Vector3(side * .04, -.453, 0).normalize());
+
 /** One trouser surface: waist, tailored rise, crotch and both bending legs. */
 export class ConnectedTrousers {
   readonly mesh: THREE.Mesh;
@@ -56,7 +78,13 @@ export class ConnectedTrousers {
     for (let i = 0; i < 16; i++) into.add(this.q.fromBufferAttribute(source, row * 17 + i));
     return into.divideScalar(16).sub(hips).applyQuaternion(this.inverse);
   }
-  constructor(material: THREE.Material) {
+  private readonly way = new THREE.Vector3();
+  private readonly side = new THREE.Vector3();
+  private readonly over = new THREE.Vector3();
+  private readonly turn = new THREE.Quaternion();
+  private readonly part = new THREE.Quaternion();
+  /** `shaped`: cut as a body, hips to thigh in one curve (`shape`). */
+  constructor(material: THREE.Material, private readonly shaped = false) {
     const indices: number[] = [], count = 691;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -96,10 +124,116 @@ export class ConnectedTrousers {
     this.mesh = new THREE.Mesh(geometry, material); this.mesh.name = 'Continuous tailored trousers';
     this.mesh.castShadow = this.mesh.receiveShadow = true;
   }
-  reference(leg: number, hips: THREE.Object3D) {
+  /**
+   * Which way round a leg's rings lie. Given the thigh's own line the way is
+   * turned with it, or the tube wrings itself as the thigh comes up: sixty
+   * degrees of twist by the time it is level, a pinch at the top of the leg.
+   */
+  reference(leg: number, hips: THREE.Object3D, start?: THREE.Vector3, knee?: THREE.Vector3) {
+    if (this.shaped && start && knee) {
+      this.way.subVectors(knee, start).normalize().applyQuaternion(this.inverse.copy(hips.quaternion).invert());
+      this.turn.setFromUnitVectors(HANG[leg], this.way);
+      return this.ref.set(leg === 0 ? .065 : -.065, 0, leg === 0 ? .122 : -.122).applyQuaternion(this.turn).applyQuaternion(hips.quaternion);
+    }
     return this.ref.set(leg === 0 ? .065 : -.065, 0, leg === 0 ? .122 : -.122).applyQuaternion(hips.quaternion);
   }
+  /** The body-shaped cut, fitted to the pose. */
+  private shape(hips: THREE.Object3D, legs: BendingLimb[], torso: THREE.Object3D) {
+    const positions = this.mesh.geometry.getAttribute('position');
+    const place = (id: number, v: THREE.Vector3) => { v.applyQuaternion(hips.quaternion).add(hips.position); positions.setXYZ(id, v.x, v.y, v.z); };
+    this.inverse.copy(hips.quaternion).invert();
+    for (let i = 0; i < 24; i++) {
+      const angle = i / 24 * Math.PI * 2, s = Math.sin(angle), c = Math.cos(angle);
+      // The top is the jersey's hem, wherever his chest has taken it.
+      this.p.set(s * .164, -.337, c * .124).applyQuaternion(torso.quaternion).add(torso.position);
+      positions.setXYZ(i, this.p.x, this.p.y, this.p.z);
+      // Across the hips, following the hem a little so a bend of the back has no corner to it.
+      this.q.copy(this.p).sub(hips.position).applyQuaternion(this.inverse);
+      this.p.set(s * .176, OPENING, c * (c < 0 ? .142 : .124));
+      this.p.x += (this.q.x - s * .164) * .3; this.p.z += (this.q.z - c * .124) * .3;
+      this.p.y += Math.min(0, this.q.y - HEM) * .3;
+      place(24 + i, this.p);
+    }
+    // The seam under him, hung just inside the opening's own middle, front and
+    // behind, wherever a bend has taken it: left where he stands, it stuck out as a tab.
+    for (const [id, from] of [[48, 24], [50, 36]]) {
+      this.p.fromBufferAttribute(positions, from).sub(hips.position).applyQuaternion(this.inverse);
+      this.p.y -= .008; this.p.z *= .98;
+      place(id, this.p);
+    }
+    place(49, this.p.set(0, -.11, 0));
+    for (let leg = 0; leg < 2; leg++) {
+      const source = legs[leg].mesh.geometry.getAttribute('position'), outside = leg ? 1 : -1;
+      const start = this.ring(source, 0, this.top, hips.position), next = this.ring(source, 1, this.low, hips.position);
+      const step = this.way.subVectors(next, start).length();
+      this.way.divideScalar(step || 1);
+      this.turn.setFromUnitVectors(HANG[leg], this.way);
+      const forward = THREE.MathUtils.radToDeg(Math.atan2(this.way.z, -this.way.y));
+      this.tucked[leg] = THREE.MathUtils.smoothstep(forward, 0, 60);
+      // The ring's own axes as the leg hangs (`BendingLimb.update`).
+      const hang = HANG[leg];
+      this.side.crossVectors(hang, this.over.set(leg === 0 ? .065 : -.065, 0, leg === 0 ? .122 : -.122)).normalize();
+      this.over.crossVectors(this.side, hang).normalize();
+      for (let row = 1; row <= 20; row++) {
+        const id = this.offset(leg) + (row - 1) * 16;
+        if (row >= TURN_ROWS) {
+          for (let i = 0; i < 16; i++) { this.p.fromBufferAttribute(source, row * 17 + i); positions.setXYZ(id + i, this.p.x, this.p.y, this.p.z); }
+          continue;
+        }
+        const t = row / TURN_ROWS, s = t * t * (3 - 2 * t);
+        // How far down the tube this row lies: evenly from the opening, which is below the tube's own top.
+        const down = THREE.MathUtils.lerp((start.y - OPENING) / -hang.y, TURN_ROWS * step, t);
+        const radius = this.p.fromBufferAttribute(source, row * 17).sub(this.q.fromBufferAttribute(source, row * 17 + 8)).length() / 2;
+        for (let i = 0; i < 16; i++) {
+          const angle = i / 16 * Math.PI * 2;
+          // The leg as it hangs, flat against the other one where they meet.
+          this.p.copy(hang).multiplyScalar(down).add(start)
+            .addScaledVector(this.over, Math.cos(angle) * radius).addScaledVector(this.side, Math.sin(angle) * radius);
+          this.p.x = outside * Math.max(.002, this.p.x * outside);
+          // Down out of the opening, upright where it leaves it and along the leg where it arrives.
+          this.q.fromBufferAttribute(positions, this.loops[leg][i]).sub(hips.position).applyQuaternion(this.inverse);
+          this.p.set(THREE.MathUtils.lerp(this.q.x, this.p.x, s), this.p.y + (this.q.y - OPENING) * (1 - s) * (1 - s), THREE.MathUtils.lerp(this.q.z, this.p.z, s));
+          // The side the thigh is going to turns first, a crease at the hip rather than a dip along the
+          // thigh; the far side follows it round; and the cloth between the legs goes last, so that
+          // it stays one web with the other leg's until they part.
+          const across = Math.hypot(this.p.x, this.p.z) || 1, front = this.p.z / across, inner = Math.max(0, 1 - Math.abs(this.p.x) / (.6 * across));
+          const lead = Math.min(1, t * (1 + LEAD * front * THREE.MathUtils.clamp(forward / 30, 0, 1) * (1 - t))) ** (1 + WEB * inner);
+          this.part.identity().slerp(this.turn, lead * lead * (3 - 2 * lead));
+          const behind = Math.max(0, -front);
+          this.p.z -= ROUND * Math.sin(t * Math.PI) ** 2 * behind * behind * (1 - this.tucked[leg]);
+          place(id + i, this.p.sub(start).applyQuaternion(this.part).add(start));
+        }
+      }
+    }
+    this.share(positions);
+    positions.needsUpdate = true; updateGarmentNormals(this.mesh.geometry);
+    this.share(this.mesh.geometry.getAttribute('normal'), true);
+  }
+  /** The middle seam, front and behind: one line at the top, let go by degrees as the legs part. */
+  private share(attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, unit = false) {
+    const pull = (leg: number, row: number, column: number, much: number) => {
+      const id = this.offset(leg) + row * 16 + column;
+      this.p.fromBufferAttribute(attribute, id).lerp(this.top, much);
+      if (unit) this.p.normalize();
+      attribute.setXYZ(id, this.p.x, this.p.y, this.p.z);
+    };
+    const middle = (row: number, a: number, b: number) => {
+      this.top.fromBufferAttribute(attribute, this.offset(0) + row * 16 + a);
+      this.top.add(this.q.fromBufferAttribute(attribute, this.offset(1) + row * 16 + b)).multiplyScalar(.5);
+      if (unit) this.top.normalize();
+    };
+    SHARED.forEach((much, row) => {
+      for (const [a, b] of FRONT_PAIRS) { middle(row, a, b); pull(0, row, a, much); pull(1, row, b, much); }
+    });
+    // Behind, the strip inside each leg is laid on the seam as well (`SEAM_PAIRS`), or it shows as a slit.
+    BEHIND.forEach((much, row) => {
+      middle(row, SEAM_PAIRS[0][0], SEAM_PAIRS[0][1]);
+      for (const [a, b] of SEAM_PAIRS) { pull(0, row, a, much); pull(1, row, b, much); }
+    });
+    attribute.needsUpdate = true;
+  }
   update(hips: THREE.Object3D, legs: BendingLimb[], torso: THREE.Object3D, lunge?: number) {
+    if (this.shaped) { this.shape(hips, legs, torso); return; }
     const positions = this.mesh.geometry.getAttribute('position');
     // As the chest rotates over the planted knee, slide the top ring around
     // the oval hem so its columns stay above the corresponding hip.

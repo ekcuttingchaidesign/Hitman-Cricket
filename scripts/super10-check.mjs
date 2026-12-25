@@ -119,7 +119,7 @@ const taps = await page.evaluate(() => {
 });
 check(taps.big && taps.shown && !taps.after, 'a tap enlarges the map from its corner, and another puts it back', JSON.stringify(taps));
 
-const ACTION = { PACE: 'pace', SPIN: 'pace', EXPRESS: 'express', DEATH: 'death' };
+const ACTION = { PACE: 'pace', SPIN: 'spin', EXPRESS: 'express', DEATH: 'death' };
 const kinds = [];
 const actions = {};
 const speeds = [];
@@ -132,7 +132,7 @@ const write = balls => page.evaluate(b => window.__cricket.blast(b), balls);
 // bowler's and the death bowler's — to see the action he runs in with, and the
 // rest of the innings is written through the debug hook: ten overs cannot be
 // batted in software. The second over's are written with a wicket in them.
-const REAL = new Set([0, 3, 4, 7]);
+const REAL = new Set([0, 3, 4, 7, 8]);
 for (let over = 0; over < 10; over++) {
   const ready = await until(['READY', 'INNINGS_END']);
   if (ready.phase === 'INNINGS_END') break;
@@ -219,8 +219,9 @@ const middle = [kinds[5], kinds[6]].sort().join(',');
 check(kinds.every((k, i) => want[i] === null || want[i] === k) && (kinds.length < 7 || middle === 'PACE,SPIN'),
   'the five bowlers come on in the schedule\'s order', kinds.join(' '));
 const real = Object.values(actions);
-check(real.length === REAL.size && real.every(o => o.action === ACTION[o.kind]),
+check(real.length === REAL.size && real.every(o => o.action.replace(/2$/, '') === ACTION[o.kind]),
   'the swing, spin, sling and death bowlers each run in with their own action', JSON.stringify(actions));
+check(real.filter(o => o.kind === 'EXPRESS').map(o => o.action).join() === 'express,express2', 'and the sling bowler\'s two overs are one each of his two actions', JSON.stringify(actions));
 check(real.every(o => o.death === (o.kind === 'DEATH') && o.express === (o.kind === 'EXPRESS')),
   'and the death and sling bowlers\' balls are flagged as theirs');
 const BOWLER = { PACE: ['SWING', 'SEAM'], SPIN: ['SPIN'], EXPRESS: ['SLING'], DEATH: ['DEATH'] };

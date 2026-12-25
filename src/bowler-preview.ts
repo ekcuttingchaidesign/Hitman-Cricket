@@ -14,7 +14,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, PACE_ACTION, PHASES, loopDrop, type ActionStyle } from './entities/Bowler';
+import { ACTION_MS, Bowler, DEATH_ACTION, EXPRESS_ACTION, SEAM_ACTION, PHASES, loopDrop, type ActionStyle } from './entities/Bowler';
 import { Batter } from './entities/Batter';
 import { GAME } from './config/gameplay';
 import { buildWicket } from './scene/wicket';
@@ -31,7 +31,7 @@ const YORKER_Z = 1.6;
 
 const ACTIONS: Record<string, { style: ActionStyle; name: string }> = {
   death: { style: DEATH_ACTION, name: 'Death bowler' },
-  pace: { style: PACE_ACTION, name: 'Fast bowler' },
+  pace: { style: SEAM_ACTION, name: 'Fast bowler' },
   express: { style: EXPRESS_ACTION, name: 'Sling bowler' },
 };
 

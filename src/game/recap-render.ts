@@ -11,6 +11,8 @@
  * counted. It has a WebGL context of its own, made when the first still is
  * asked for and let go by `dispose`.
  */
+import { SPIN_CUT_MEETS_AT, SPIN_CUT_V2_MEETS_AT } from '../entities/spinCut';
+import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from '../entities/scoops';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Bowler } from '../entities/Bowler';
@@ -65,12 +67,12 @@ const STROKE: Record<string, Spec> = {
   PULL_V1: { shot: 'LEG', x: -.30, y: 1.12, version: 1 },
   HOOK: { shot: 'HOOK', x: .42, y: 1.134, z: HOOK_MEETS_AT },
   CUT: { shot: 'SQUARE_CUT', x: .40, y: .92 },
-  SPIN_CUT: { shot: 'SQUARE_CUT', x: 0, y: .54, spinCut: true },
-  SPIN_CUT_V2: { shot: 'SQUARE_CUT', x: .42, y: .54, spinCut: true, version: 1 },
+  SPIN_CUT: { shot: 'SQUARE_CUT', x: 0, y: .54, spinCut: true, z: SPIN_CUT_MEETS_AT },
+  SPIN_CUT_V2: { shot: 'SQUARE_CUT', x: .42, y: .54, spinCut: true, version: 1, z: SPIN_CUT_V2_MEETS_AT },
   LATE_CUT: { shot: 'LATE_CUT', x: .30, y: .56, z: LATE_CUT_MEETS_AT },
   SLOG_SWEEP: { shot: 'LEG', x: 0, y: .48, sweeping: true },
-  SCOOP: { shot: 'SCOOP', x: -.07, y: .54 },
-  REVERSE_SCOOP: { shot: 'REVERSE_SCOOP', x: .28, y: .54 },
+  SCOOP: { shot: 'SCOOP', x: -.07, y: .565, z: SCOOP_MEETS_AT },
+  REVERSE_SCOOP: { shot: 'REVERSE_SCOOP', x: .28, y: .565, z: REVERSE_MEETS_AT },
   CHARGE: { shot: 'STRAIGHT', x: 0, y: .54, charging: true, z: CHARGE_MEETS_AT },
   HELICOPTER: { shot: 'STRAIGHT', x: 0, y: .12, helicopter: true },
   DEFEND: { shot: 'DEFEND', x: 0, y: .54 },
