@@ -2348,14 +2348,18 @@ and `scripts/straight-drive-clearance.mjs --front2` and `--back2` sweep them.
 ## The back-foot punch
 
 The cover drive's swipe at a ball short of a length is the back-foot punch
-(`PUNCH` in `gameplay.ts`, `src/entities/punch.ts`, `this.punching` in
-`Batter.ts`): picked by the height the ball reaches him at, as the defences are
+(`PUNCH` in `gameplay.ts`, `this.punching` in `Batter.ts`): picked by the height the ball reaches him at, as the defences are
 (`PUNCH.minBallY`, the back-foot defence's line: back of a length and the
 bouncer), so the thumb never chooses between it and the drive; `punch` in
 `ShotResolver.ts` is the one rule the rig, `Game.shoot` and both resolvers
-read. The rig is a study (`CLIP_STROKES.punched`) off a slow-motion net clip
-shot from the bowler's end and from behind the stumps, and replaced the first
-build (owner, 2026-12-25); there is one version and no odds. The back foot goes
+read. It comes in two versions (`PunchVersion`), half and half by the owner's
+odds (`PUNCH_ODDS`, `punchVersionOf` off the innings' seed and the ball), scored
+the same; `?punchv=1` or `2` asks for one and is not practice. Version two
+replaced version one for a day before the owner had both back (2026-12-25).
+
+Version two (`src/entities/punch.ts`, the swing's version `CLIP_VERSION`:
+`punchSwing`) is a study (`CLIP_STROKES.punched`) off a slow-motion net clip
+shot from the bowler's end and from behind the stumps. The back foot goes
 back and across to the ball's line as the bat is stood up by his back shoulder;
 the bat drops behind his hands and comes down straight, the ball met late
 (`PUNCHED.impact`, `PUNCHED_MEETS_AT`) beside the back pad, the face to cover;
@@ -2371,6 +2375,34 @@ round from off on its way down. `tests/clip-punch.test.ts` holds all of it at
 both heights on three lines, and
 `node scripts/straight-drive-clearance.mjs --punch2` sweeps it for crossings.
 
+Version one is `PUNCH_STROKE`, met at `PUNCH_MEETS_AT` (`--punch1` sweeps it). Built from two net clips, the first from the bowler's end and from
+behind, the second from the bowler's end: a step straight back with the back
+foot, the front foot left where it is, tall, a high pick-up; down straight, the
+hands close in front of the front hip, onto the ball late by the front thigh at
+`PUNCH_CONTACT_MS`, `PUNCH_MEETS_AT` back towards the stumps, at the ball's
+height up to `PUNCH_HIGHEST` (a bouncer is met up the face, the hands by his
+chest, and the body a little further from it, `PUNCH_HIGH_ROOM`: closer, the
+top arm folded shut and its elbow flipped), the face to cover and the handle a
+little ahead; then driven, the toe swinging out towards cover as the hands come
+up close to him, by his chest and then up by his face, the top elbow high,
+where it stops at `PUNCH_CLOCK.finish` and holds (carried on up over the
+helmet, it read as forced), and the front foot sliding back to the back one,
+so the feet finish together and the bat leant out towards cover. Built first as a
+vertical bat lifted straight up, which read as no drive at all; then driven but
+with the hands at arm's length, 60cm out in front of his face at the finish,
+which is not how it is played: the batter tests hold the hands to a quarter of
+a metre from his hips at contact and near his head at the finish, and no
+higher than his face. The face turns to cover once, in the pick-up (`riding`'s
+`at`: a roll made earlier is carried along unchanged, so the downswing turns
+nothing), and never again: the batter tests hold the downswing to the guard to
+under five degrees of turn in the hands. It holds the finish (`PUNCH_HOLD_MS`)
+and goes home in one movement (`liftedHome`, shared with the defences, here
+through a given direction, `PUNCH_HOME_VIA`: the bat hanging from his hands as
+they come down, `PUNCH_HOME_LAG`, before it goes back up into the guard), the
+one route that turns nothing in his hands. Out of the drives' handling in
+`apply` (`driveShot`, the helmet clearing, `driving`), which would re-turn its
+face before the ball.
+
 It goes along the ground through cover (`punched` on the outcome,
 `PUNCH.angle`), never six, and the attempt is `grounded`: middled four, a
 shade under two or three (one or two in a Test), held back ones and twos, poor
@@ -2379,8 +2411,8 @@ edge for one (`punched` in `ShotResolver.ts`). A bouncer is pushed for ones and
 twos at best and poor is caught behind three times in four (`PUNCH.bouncer`). Survival and the Marathon pay
 it off their own ladder, with the bouncer's in `shortBall`; the wrapper only
 tags it, as it does the square drive. Missed, a bouncer goes through to the
-keeper. It is `punch` and `punchBouncer` in the batter tests' `PLAYS`, and `cover-drive.html`
-and `stroke-versions.html` have it.
+keeper. They are `punch`, `punchBouncer`, `punch2` and `punch2Bouncer` in the batter tests' `PLAYS`, and `cover-drive.html`
+and `stroke-versions.html` have both.
 `scripts/punch-check.mjs` plays it in a browser on `?bouncers=1`, keys and a
 real swipe up and to the off, in the Blast and in Survival.
 
@@ -2994,13 +3026,20 @@ faced square. Sent straight up the pitch and over his head
 from the ball, it read as another stroke; and a backlift leaning over his
 head brought the bat down through the back arm, which nothing tested until
 the batter tests held the blade off both sleeves.
-The orthodox sweep (`src/entities/sweep.ts`, the swing's `levelled`) is off a
-slow-motion clip and replaced the one built on the slog's old kneel
-(2026-12-25): the front heel down first and the back knee on the turf before
-the bat comes, met out in front of the pad (`SWEPT_MEETS_AT`), the wrists
-rolled over it, and the bat round low, up and back over the front shoulder.
-`?sweep=1` bowls the spinner's ball for it every ball, the meter never full,
-and is practice. It is `flat` in the batter tests' `PLAYS`.
+The orthodox sweep (the swing's `levelled`) comes in two versions
+(`SweepVersion`), half and half by the owner's odds (`SWEEP_ODDS`,
+`sweepVersionOf`), scored the same; `?sweepv=1` or `2` asks for one and is not
+practice. Version one (`FLAT_SWEEP`) is built on the kneel the slog was before
+(`KNEELING_SWEEP`), its blade held level all the way round, and meets the ball
+where the drives do; a replay of it cuts sooner (`SWEEP_V1_CUT`). It was out
+for a day before the owner had it back (2026-12-25). Version two
+(`src/entities/sweep.ts`, `CLIP_VERSION`: `sweepSwing`) is off a slow-motion
+clip: the front heel down first and the back knee on the turf before the bat
+comes, met out in front of the pad (`SWEPT_MEETS_AT`), the wrists rolled over
+it, and the bat round low, up and back over the front shoulder. `?sweep=1`
+bowls the spinner's ball for it every ball, the meter never full, and is
+practice. They are `flat1` and `flat` in the batter tests' `PLAYS`, and
+`--sweep1` and `--sweep2` in `scripts/straight-drive-clearance.mjs`.
 
 ## Super10: ten overs, five bowlers
 

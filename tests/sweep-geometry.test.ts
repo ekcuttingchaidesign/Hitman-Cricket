@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Batter, SLOG_CLOCK, SLOG_MEETS_AT, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from '../src/entities/Batter';
+import { Batter, CLIP_VERSION, type SwingVersion, SLOG_CLOCK, SLOG_MEETS_AT, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from '../src/entities/Batter';
 import { SWEPT_MEETS_AT, SWEPT_TOTAL_MS } from '../src/entities/sweep';
 import { GAME } from '../src/config/gameplay';
 import { MathUtils, Vector3 } from 'three';
@@ -213,7 +213,62 @@ describe('the shape of the slog sweep', () => {
  * orthodox sweep keeps the kneel the two shared (`KNEELING_SWEEP`) and its
  * level blade.
  */
-// The orthodox sweep is a stroke of its own: tests/clip-strokes.test.ts.
+describe('the orthodox sweep, version one', () => {
+  const sweeping = (levelled: boolean, x = 0) => {
+    const batter = new Batter(); batter.prepare(1); batter.update(0);
+    batter.swing('LEG', 0, x, .48, GAME.contactZ + (levelled ? 0 : SLOG_MEETS_AT), false, false, !levelled, levelled);
+    return batter;
+  };
+
+  it('goes down on the back knee where he stands, rather than lunging', () => {
+    const guard = new Batter().inspect();
+    for (const x of [-.30, 0, .26]) {
+      const flat = sweeping(true, x);
+      flat.update(SWEEP_CONTACT_MS);
+      const pose = flat.inspect();
+      expect(pose.knees[1][1], `back knee, ball ${x}`).toBeLessThan(.12);
+      expect(guard.hip[1] - pose.hip[1], `hips down, ball ${x}`).toBeGreaterThan(.30);
+      // Across the line, not down the pitch: that is the slog's lunge.
+      expect(pose.frontFoot[2] - guard.frontFoot[2], `no lunge, ball ${x}`).toBeLessThan(.05);
+    }
+  });
+
+  it('keeps the blade level where the slog sweep climbs over his head', () => {
+    for (const x of [-.30, 0, .26]) {
+      const slog = sweeping(false, x), flat = sweeping(true, x);
+      const tip = (b: Batter) => new Vector3(...b.inspect().bladeTip).sub(b.root.position).y;
+      slog.update(SWEEP_CONTACT_MS); flat.update(SWEEP_CONTACT_MS);
+      const met = tip(flat), slogMet = tip(slog);
+      let highFlat = -Infinity, highSlog = -Infinity;
+      // Contact to the end of the follow-through.
+      for (let time = SWEEP_CONTACT_MS; time <= 620; time += 4) {
+        slog.update(time); flat.update(time);
+        highFlat = Math.max(highFlat, tip(flat));
+        highSlog = Math.max(highSlog, tip(slog));
+        // Never below the ball either. Level means level, not digging.
+        expect(tip(flat), `dug in at ${time}ms, ball ${x}`).toBeGreaterThan(met - .16);
+      }
+      // The slog climbs more than a metre out of the shot; this one stays
+      // within a bat's width of the height it struck the ball at.
+      expect(highSlog - slogMet, `slog climb, ball ${x}`).toBeGreaterThan(.90);
+      expect(highFlat - met, `flat climb, ball ${x}`).toBeLessThan(.25);
+    }
+  });
+
+  it('holds the handle level too, rather than standing the bat up', () => {
+    // A blade that stays low while the handle rears up is not a level swing,
+    // it is a bat pointing at the sky from a low grip. The shaft itself has to
+    // stay near the horizontal.
+    const flat = sweeping(true);
+    for (let time = SWEEP_CONTACT_MS; time <= 620; time += 4) {
+      flat.update(time);
+      const pose = flat.inspect();
+      const shaft = new Vector3(...pose.bladeTip).sub(new Vector3(...pose.grip)).normalize();
+      expect(MathUtils.radToDeg(Math.asin(Math.abs(shaft.y))), `shaft tilt at ${time}ms`).toBeLessThan(42);
+    }
+  });
+});
+// Version two is a stroke of its own: tests/clip-strokes.test.ts.
 
 /**
  * Getting up again, which is where the kneeling strokes went wrong.
@@ -233,22 +288,23 @@ describe('the shape of the slog sweep', () => {
  */
 describe('getting up off the knee', () => {
   const kneelers = [
-    ['slog sweep', 'LEG', 0, true, false],
-    ['flat sweep', 'LEG', 0, false, true],
-    ['reverse scoop', 'REVERSE_SCOOP', .28, false, false],
+    ['slog sweep', 'LEG', 0, true, false, 2],
+    ['flat sweep, version one', 'LEG', 0, false, true, 2],
+    ['flat sweep, version two', 'LEG', 0, false, true, CLIP_VERSION],
+    ['reverse scoop', 'REVERSE_SCOOP', .28, false, false, 2],
   ] as const;
-  const played = (shot: 'LEG' | 'REVERSE_SCOOP', ballX: number, sweeping: boolean, levelled: boolean) => {
+  const played = (shot: 'LEG' | 'REVERSE_SCOOP', ballX: number, sweeping: boolean, levelled: boolean, version: SwingVersion) => {
     const batter = new Batter();
     batter.prepare(1); batter.update(0);
-    batter.swing(shot, 0, ballX, .54, GAME.contactZ + (sweeping ? SLOG_MEETS_AT : levelled ? SWEPT_MEETS_AT : 0), false, false, sweeping, levelled);
+    batter.swing(shot, 0, ballX, .54, GAME.contactZ + (sweeping ? SLOG_MEETS_AT : version === CLIP_VERSION ? SWEPT_MEETS_AT : 0), false, false, sweeping, levelled, version);
     return batter;
   };
   const farthest = (a: number[][], b: number[][]) =>
     Math.max(...a.map((p, i) => new Vector3(...p).distanceTo(new Vector3(...b[i]))));
 
-  for (const [name, shot, ballX, sweeping, levelled] of kneelers) {
+  for (const [name, shot, ballX, sweeping, levelled, version] of kneelers) {
     it(`${name}: stands in the guard the next ball resets him to`, () => {
-      const batter = played(shot, ballX, sweeping, levelled);
+      const batter = played(shot, ballX, sweeping, levelled, version);
       // Long after the stroke, waiting: nothing about it should be left.
       batter.update(STROKE_DURATION_MS + 2000);
       const waiting = batter.inspect().knees;
@@ -268,11 +324,11 @@ describe('getting up off the knee', () => {
     // breaks the rig's own limits on the arms. So only the sweeps are held to it.
     if (shot === 'REVERSE_SCOOP') continue;
     it(`${name}: stands up rather than hopping up`, () => {
-      const batter = played(shot, ballX, sweeping, levelled);
+      const batter = played(shot, ballX, sweeping, levelled, version);
       let previous: number[][] | null = null;
       // From the moment his hips are back above .80 to his full height. Eight
       // centimetres a frame is a brisk stand; the hop this is here for was 9.5.
-      for (let time = 600; time <= (levelled ? SWEPT_TOTAL_MS : STROKE_DURATION_MS) + 32; time += 1000 / 60) {
+      for (let time = 600; time <= (version === CLIP_VERSION ? SWEPT_TOTAL_MS : STROKE_DURATION_MS) + 32; time += 1000 / 60) {
         batter.update(time);
         const pose = batter.inspect();
         if (previous && pose.hip[1] > .80) {

@@ -27,7 +27,7 @@ import { SUPLA_MEETS_AT } from './entities/supla';
 import { PICKUP_MEETS_AT } from './entities/pickup';
 import { batOf, outfitOf, super10KitOf } from './game/dressing';
 import { gloveOf } from './entities/gloves';
-import { ARRIVED_MS, CAMERAS, CUT_AFTERS, LEAD_IN, fieldCamera, REPLAY_STROKES, STROKE_CAMERAS, replayPace, type ReplayStroke } from './game/replay';
+import { ARRIVED_MS, CAMERAS, CUT_AFTERS, SWEEP_V1_CUT, LEAD_IN, fieldCamera, REPLAY_STROKES, STROKE_CAMERAS, replayPace, type ReplayStroke } from './game/replay';
 import type { CameraPose } from './game/ShotReel';
 import { LOFT_SQUARE_MEETS_AT } from './entities/loftedSquare';
 import { SQUARE_MEETS_AT } from './entities/squareDrive';
@@ -61,7 +61,7 @@ const side = () => (scene.mirrored ? 1 : -1);
  * looked at. `ahead` is how far down the pitch the stroke meets the ball
  * (`Game.shoot`'s `meetsAt`); the scoops are played on a full meter.
  */
-type LabStroke = 'cover' | 'square' | 'squareloft' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'ondrive' | 'hook2' | 'flick' | 'flick4' | 'sweep' | 'slog' | 'pull3' | 'slog2' | 'heli';
+type LabStroke = 'cover' | 'square' | 'squareloft' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'ondrive' | 'hook2' | 'flick' | 'flick4' | 'sweep' | 'sweep1' | 'slog' | 'pull3' | 'slog2' | 'heli';
 const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotType; style: DeliveryStyle; line: BallLine; kph: number; ahead: number; charged?: boolean;
   spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: SwingVersion }> = {
   cover: { name: 'Cover drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OFF', kph: 134, ahead: 0 },
@@ -92,7 +92,8 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   flick4: { name: 'Flick v3', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: WRIST_MEETS_AT, flicked: true, version: 4 },
   heli: { name: 'Helicopter', family: 'heli', shot: 'STRAIGHT', style: 'YORKER', line: 'MIDDLE', kph: 142, ahead: WHIRL_MEETS_AT, version: CLIP_VERSION },
   // The spinner's full ball, swept along the ground or slog-swept on a full meter.
-  sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SWEPT_MEETS_AT, spin: 'sweep', levelled: true },
+  sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SWEPT_MEETS_AT, spin: 'sweep', levelled: true, version: CLIP_VERSION },
+  sweep1: { name: 'Sweep v1', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: 0, spin: 'sweep', levelled: true },
   pull3: { name: 'Pull v3', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_V3_MEETS_AT, version: 4 },
   slog2: { name: 'Slog sweep v2', family: 'slog', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SLOG_V2_MEETS_AT, spin: 'sweep', sweeping: true, charged: true, version: 4 },
   slog: { name: 'Slog sweep', family: 'slog', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SLOG_MEETS_AT, spin: 'sweep', sweeping: true, charged: true },
@@ -231,7 +232,7 @@ function moveAt(t: number): Shot | null {
 
 scene.cinematic((now, ball) => {
   // After his finish, the game's replay cuts to the ball going away.
-  if (cutting && going && now >= contactAt + CUT_AFTERS[BALLS[stroke].family]) return fieldCamera(going, ball, outcome.runs === 6);
+  if (cutting && going && now >= contactAt + (stroke === 'sweep1' ? SWEEP_V1_CUT : CUT_AFTERS[BALLS[stroke].family])) return fieldCamera(going, ball, outcome.runs === 6);
   const move = moveAt(clock);
   const shot = move ?? toGame();
   return { eye: shot.eye, at: shot.at, fov: shot.fov } satisfies CameraPose;

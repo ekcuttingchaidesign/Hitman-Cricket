@@ -11,7 +11,7 @@ import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_STUDY, SCOOP_CLOCK, SCOOP_CO
 import { studyFinish, studyMoment } from './entities/studyClock';
 import { SQUARE_DRIVE_CONTACT_MS } from './entities/squareDrive';
 import { SWEPT, SWEPT_CONTACT_MS, SWEPT_MEETS_AT } from './entities/sweep';
-import { Batter, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT, HOOK_HOLD_MS, PULL_CONTACT_MS, PULL_HEIGHT, PULL_LOAD_MS, PULL_MEETS_AT, SLOG_CLOCK, SLOG_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from './entities/Batter';
+import { Batter, CLIP_VERSION, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT, HOOK_HOLD_MS, PULL_CONTACT_MS, PULL_HEIGHT, PULL_LOAD_MS, PULL_MEETS_AT, SLOG_CLOCK, SLOG_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from './entities/Batter';
 import { ADVANCE, GAME } from './config/gameplay';
 import type { ShotType } from './game/types';
 
@@ -192,7 +192,7 @@ function restart() {
   // back to the crease as well.
   scrub.max = String(play.charging ? STROKE_DURATION_MS + ADVANCE.walkBackMs : play.shot === 'LEG' && play.ballY > PULL_HEIGHT ? STROKE_DURATION_MS + HOOK_HOLD_MS : STROKE_DURATION_MS);
   batter.reset(); batter.prepare(1); batter.update(0);
-  batter.swing(play.shot, 0, play.ballX, play.ballY, GAME.contactZ + meetsOf(play), play.charging ?? false, play.lofted ?? false, play.sweeping ?? false, play.levelled ?? false, play.shot === 'COVER_LONG_OFF' ? 1 : 2);
+  batter.swing(play.shot, 0, play.ballX, play.ballY, GAME.contactZ + meetsOf(play), play.charging ?? false, play.lofted ?? false, play.sweeping ?? false, play.levelled ?? false, play.levelled ? CLIP_VERSION : play.shot === 'COVER_LONG_OFF' ? 1 : 2);
   note.textContent = play.note;
   buildPhases();
 }
