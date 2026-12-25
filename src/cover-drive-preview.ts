@@ -134,7 +134,7 @@ const STROKES: Record<string, Stroke> = {
     note: 'The new fuller ball met with the game\'s own straight drive, for seeing the length against a stroke already known: it pitches 2.1 m in front of the bat and is met on the half-volley at shin height, lower than a length ball\'s knee height and well above a yorker.',
   },
   blockNew: {
-    label: 'Front-foot defence · new', shot: 'DEFEND', charging: false, single: true, clip: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ + BLOCKED_MEETS_AT },
+    label: 'Front-foot defence · version 2', shot: 'DEFEND', charging: false, single: true, clip: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ + BLOCKED_MEETS_AT },
     contact: BLOCKED_CONTACT_MS, end: BLOCKED_TOTAL_MS, bounceZ: 3.5,
     phases: [['Stance', -LEAD_MS], ['Bat up, bent low', BLOCKED.up], ['Stepping out', BLOCKED.back], ['Bat level behind', BLOCKED.level], ['Contact', BLOCKED_CONTACT_MS], ['Soft hands', BLOCKED.give], ['Held', 420], ['Home', 780]],
     out: { speed: .003, angle: THREE.MathUtils.degToRad(10), climb: 0 },
@@ -142,7 +142,7 @@ const STROKES: Record<string, Stroke> = {
     note: 'Read from a slow motion net clip shot from the bowler\'s end and square on the off side. Bent low with the bat stood up behind his hands, he steps to the pitch of the ball, the front knee bent and the back leg trailing on its toe. The hands go out ahead of the pad with the blade behind them, so the flat looks down at the ball, the top elbow up level with his helmet. The blade lies back a little under his hands after it, and he holds it there.',
   },
   backBlockNew: {
-    label: 'Back-foot defence · new', shot: 'DEFEND', charging: false, single: true, clip: true, ball: { x: LINE_X.MIDDLE, y: .81, z: GAME.contactZ + STOOD_MEETS_AT },
+    label: 'Back-foot defence · version 2', shot: 'DEFEND', charging: false, single: true, clip: true, ball: { x: LINE_X.MIDDLE, y: .81, z: GAME.contactZ + STOOD_MEETS_AT },
     contact: STOOD_CONTACT_MS, end: STOOD_TOTAL_MS, bounceZ: STYLES.RIB.bounce!,
     phases: [['Stance', -LEAD_MS], ['Back and across', STOOD.load], ['Bat level behind', STOOD.level], ['Coming down', STOOD.down], ['Contact', STOOD_CONTACT_MS], ['Feet together', STOOD.finish], ['Held', 480], ['Home', 780]],
     out: { speed: .003, angle: THREE.MathUtils.degToRad(10), climb: 0 },

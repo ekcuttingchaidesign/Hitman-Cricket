@@ -1605,6 +1605,14 @@ export function hookVersionOf(seed: number, ball: number): HookVersion {
 }
 /** Version two as the swing is asked for it; anything else is version one. */
 export const hookSwing = (version: HookVersion): SwingVersion => version === 2 ? CLIP_VERSION : 2;
+/** The two defences' versions, front foot and back foot alike: one the first built (`DEFENCE_FRONT`, `DEFENCE_BACK`), two off slow-motion clips (`frontDefence.ts`, `backDefence.ts`). Scored the same. */
+export type DefenceVersion = 1 | 2;
+export const DEFENCE_ODDS: Record<DefenceVersion, number> = { 1: .3, 2: .7 };
+export function defenceVersionOf(seed: number, ball: number): DefenceVersion {
+  return coverRoll(seed ^ 0x3d8a5f1, ball) < DEFENCE_ODDS[1] ? 1 : 2;
+}
+/** Version two as the swing is asked for it; anything else is version one. */
+export const defenceSwing = (version: DefenceVersion): SwingVersion => version === 2 ? CLIP_VERSION : 2;
 /** Version two as the swing is asked for it: four, as the pull's study is; anything else is version one. */
 export const slogSwing = (version: SlogVersion): CoverVersion => version === 2 ? 4 : 1;
 /**
