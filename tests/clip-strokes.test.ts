@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from 'three';
 import { Batter, CLIP_VERSION } from '../src/entities/Batter';
 import { HOOKED as H, HOOKED_CONTACT_MS, HOOKED_MEETS_AT, HOOKED_TOTAL_MS } from '../src/entities/hook';
-import { ON as O, ON_CONTACT_MS, ON_MEETS_AT, ON_TOTAL_MS } from '../src/entities/onDrive';
+import { ON as O, ON_CONTACT_MS, ON_HIGHEST, ON_LOWEST, ON_MEETS_AT, ON_TOTAL_MS } from '../src/entities/onDrive';
 import { SWEPT as S, SWEPT_CONTACT_MS, SWEPT_MEETS_AT, SWEPT_TOTAL_MS } from '../src/entities/sweep';
 import { BALL, BLADE } from '../src/entities/pull';
 import { GAME } from '../src/config/gameplay';
@@ -10,9 +10,9 @@ import type { ShotType } from '../src/game/types';
 
 /** The on drive, the sweep and the hook off their slow-motion clips (`CLIP_STROKES`). */
 const PLAYED = {
-  on: { shot: 'LONG_ON', at: ON_MEETS_AT, contact: ON_CONTACT_MS, total: ON_TOTAL_MS, hold: O.hold, xs: [-.42, -.14, .08], ys: [.54, .37] },
-  sweep: { shot: 'LEG', at: SWEPT_MEETS_AT, contact: SWEPT_CONTACT_MS, total: SWEPT_TOTAL_MS, hold: S.hold, xs: [-.41, 0, .26], ys: [.567, .48] },
-  hook: { shot: 'HOOK', at: HOOKED_MEETS_AT, contact: HOOKED_CONTACT_MS, total: HOOKED_TOTAL_MS, hold: H.hold, xs: [.14, .28, .42], ys: [1.134, 1.19] },
+  on: { shot: 'LONG_ON', at: ON_MEETS_AT, contact: ON_CONTACT_MS, total: ON_TOTAL_MS, hold: O.hold, xs: [-.42, -.14, .08], ys: [.62, .54, .37, .19, .14] },
+  sweep: { shot: 'LEG', at: SWEPT_MEETS_AT, contact: SWEPT_CONTACT_MS, total: SWEPT_TOTAL_MS, hold: S.hold, xs: [-.41, 0, .26], ys: [.58, .567, .48] },
+  hook: { shot: 'HOOK', at: HOOKED_MEETS_AT, contact: HOOKED_CONTACT_MS, total: HOOKED_TOTAL_MS, hold: H.hold, xs: [.14, .28, .42], ys: [1.134, 1.16, 1.19] },
 } as const;
 type Kind = keyof typeof PLAYED;
 const KINDS = Object.keys(PLAYED) as Kind[];
@@ -22,7 +22,7 @@ const each = (kind: Kind, check: (batter: Batter, where: string, ball: Vector3) 
   const { shot, at, xs, ys } = PLAYED[kind];
   for (const x of xs) for (const y of ys) {
     const batter = new Batter(); batter.prepare(1); batter.update(0);
-    batter.swing(shot as ShotType, 0, x, y, GAME.contactZ + at, false, false, false, kind === 'sweep', CLIP_VERSION);
+    batter.swing(shot as ShotType, 0, x, y, GAME.contactZ + at, false, false, false, kind === 'sweep', kind === 'hook' ? CLIP_VERSION : 2);
     check(batter, `${kind} x=${x} y=${y}`, new Vector3(x, y, GAME.contactZ + at));
   }
 };
@@ -35,7 +35,11 @@ describe.each(KINDS)('the %s off its clip', kind => {
     expect(batter['contactTime'], where).toBe(contact);
     const middle = (t: number) => { batter.update(t); batter.root.updateMatrixWorld(true); return batter.bat.localToWorld(new Vector3(0, -BLADE, 0)); };
     const before = middle(contact - 4), at = middle(contact);
-    expect(batter.bat.worldToLocal(ball.clone()).distanceTo(new Vector3(0, -BLADE, BALL)), where).toBeLessThan(2e-3);
+    // A yorker is dug out lower down the on drive's blade, the toe kept out of the turf, and still on the flat of it.
+    const dug = kind === 'on' && ball.y < ON_LOWEST, on = batter.bat.worldToLocal(ball.clone());
+    if (dug) { expect(on.y, where).toBeLessThan(-BLADE); expect(on.y, where).toBeGreaterThan(-BLADE - .25); expect(Math.abs(on.x), where).toBeLessThan(.04); expect(Math.abs(on.z - BALL), where).toBeLessThan(.065); }
+    else if (kind === 'on' && ball.y > ON_HIGHEST) { expect(on.y, where).toBeGreaterThan(-BLADE); expect(on.y, where).toBeLessThan(-BLADE + .08); expect(Math.abs(on.x), where).toBeLessThan(.02); expect(Math.abs(on.z - BALL), where).toBeLessThan(.03); }
+    else expect(on.distanceTo(new Vector3(0, -BLADE, BALL)), where).toBeLessThan(2e-3);
     expect(at.sub(before).normalize().dot(flat(batter)), where).toBeGreaterThan(.6);
   }));
   it('never breaks a wrist after the ball', () => each(kind, (batter, where) => {

@@ -64,7 +64,18 @@ export function onKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
   key(980, [-.035,.93,.05], [.031,1.28,.08], 1.06, 0, 0, [.252,1,.279], [.38,.77,-.5], [.912,-.228,.342]);
   return drivenKeys(GUARD, from, home, drawn, C.impact, FACE, C.home);
 }
+/** The lowest the middle of the bat goes: lower, the blade ran through the front shoe just after the ball, and a yorker is dug out lower down the blade. */
+export const ON_LOWEST = .37;
+/** And the highest: past it the hands come up into the grille, and one up at the thigh is met a little higher up the blade. */
+export const ON_HIGHEST = .55;
 export const onMeeting = (keys: CrossKeys, ball: Vector3, flowing: Flowing) => {
+  if (ball.y > ON_HIGHEST) ball = ball.clone().setY(ON_HIGHEST);
+  else if (ball.y < ON_LOWEST) {
+    // Up the lean of the blade from the ball, so it is on the flat of it still: a fifth of the way, as more brought the back arm into his chest.
+    const { bat, batUp } = keys.find(key => key.time === ON.impact)!.pose, up = bat ? new Vector3(0, 1, 0).applyQuaternion(bat) : new Vector3(...batUp).normalize();
+    const by = (ON_LOWEST - ball.y) / up.y;
+    ball = new Vector3(ball.x + up.x * by * .2, ON_LOWEST, ball.z + up.z * by * .2);
+  }
   // Down over a fuller one.
   const under = Math.max(0, .54 - ball.y), low: Record<number, number> = { 108: .4, [ON.drop]: .8, [ON.impact]: 1, [ON.through]: .9, 240: .5, [ON.hands]: .15 };
   const down = (p: Point, by: number): Point => [p[0], p[1] - by, p[2]];

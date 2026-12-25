@@ -329,45 +329,29 @@ const STROKES: Record<string, Stroke> = {
     facts: ['length, on the stumps', `${STROKE_DURATION_MS + ADVANCE.walkBackMs} ms`],
     note: 'The charge over cover: the back foot skips up to the front one, the front foot strides out down the pitch with the bat up to the sky, and the ball is met at 300 ms on the full, three quarters of a metre out of his ground. The face is opened to cover with the body still closed, the arms extend out towards extra cover, and the hands lift the bat level, never upright, to a finish held just above the helmet with the toe pointing up the pitch over extra cover and the head left leaning to the off side: from the ball on the bat rides his hands without turning in them, until it unwinds into his guard on the way down. The same in every version. Then he walks back to his crease. In the game it is played off the cover swipe with the meter full, and its clock runs at two thirds speed.',
   },
-  onNew: {
-    label: 'On drive, new', shot: 'LONG_ON', charging: false, single: true, clip: true, ball: { x: ON_LINE, y: .54, z: GAME.contactZ + ON_MEETS_AT },
+  on: {
+    label: 'On drive', shot: 'LONG_ON', charging: false, single: true, clip: true, ball: { x: ON_LINE, y: .54, z: GAME.contactZ + ON_MEETS_AT },
     contact: ON_CONTACT_MS, end: ON_TOTAL_MS, bounceZ: 3.6,
     phases: [['Stance', -LEAD_MS], ['Bat up', ON.top], ['Bat drops', ON.drop], ['Contact', ON_CONTACT_MS], ['Through the ball', ON.through], ['Hands up', ON.hands], ['Back foot through', ON.level], ['Over the shoulder', ON.over], ['Finish held', ON.finish], ['Stepping back', 840]],
     out: { speed: .024, angle: THREE.MathUtils.degToRad(-14), climb: 0 },
     facts: ['full, leg stump', `${ON_TOTAL_MS} ms`],
     note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. A short stride and a dead straight bat; the flat face looks at the bowler from the ball until the hands are up beside his head. The back foot walks through past the front one, and the bat goes over the front shoulder, edge on to the bowler, both elbows down.',
   },
-  sweepNew: {
-    label: 'Sweep, new', shot: 'LEG', charging: false, single: true, levelled: true, clip: true, ball: { x: SWEPT_LINE, y: .567, z: GAME.contactZ + SWEPT_MEETS_AT },
+  sweep: {
+    label: 'Sweep', shot: 'LEG', charging: false, single: true, levelled: true, clip: true, ball: { x: SWEPT_LINE, y: .567, z: GAME.contactZ + SWEPT_MEETS_AT },
     contact: SWEPT_CONTACT_MS, end: SWEPT_TOTAL_MS, bounceZ: 4.2,
     phases: [['Stance', -LEAD_MS], ['On to the heel', SWEPT.top], ['Down on the knee', 158], ['Hands lead', 212], ['Contact', SWEPT_CONTACT_MS], ['Wrists roll', SWEPT.low], ['Round to leg', SWEPT.leg], ['Bat comes up', SWEPT.up], ['Finish held', SWEPT.finish], ['Up off the knee', 960]],
     out: { speed: .024, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: 0 },
     facts: ['spinner, on the stumps', `${SWEPT_TOTAL_MS} ms`],
     note: 'Read frame by frame from the slow-motion clip, from in front and from behind square leg. The front heel lands first and the back knee goes down before the bat comes. The ball is met out in front of the pad on the flat face, then the wrists roll and the bat goes round low, up, and back over the front shoulder beside the helmet.',
   },
-  sweep: {
-    label: 'Sweep', shot: 'LEG', charging: false, single: true, levelled: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
-    contact: SWEEP_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 4.2,
-    phases: [['Stance', -LEAD_MS], ['Contact', SWEEP_CONTACT_MS], ['Home', 700]],
-    out: { speed: .024, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: 0 },
-    facts: ['spinner, on the stumps', `${STROKE_DURATION_MS} ms`],
-    note: 'The sweep the game plays now.',
-  },
-  hookNew: {
-    label: 'Hook, new', shot: 'HOOK', charging: false, single: true, clip: true, ball: { x: HOOKED_LINE, y: 1.134, z: GAME.contactZ + HOOKED_MEETS_AT },
+  hook2: {
+    label: 'Hook, version two', shot: 'HOOK', charging: false, single: true, clip: true, ball: { x: HOOKED_LINE, y: 1.134, z: GAME.contactZ + HOOKED_MEETS_AT },
     contact: HOOKED_CONTACT_MS, end: HOOKED_TOTAL_MS, bounceZ: STYLES.SHORT.bounce!,
     phases: [['Stance', -LEAD_MS], ['Back and across', HOOKED.crouch], ['Stands up', HOOKED.rise], ['Bat behind the hands', HOOKED.behind], ['Contact', HOOKED_CONTACT_MS], ['Bat level', HOOKED.level], ['Up to leg', HOOKED.round], ['Arms long', HOOKED.long], ['Finish held', HOOKED.finish], ['Home', 930]],
     out: { speed: .042, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.HOOK), climb: .036 },
     facts: ['bouncer, outside off', `${HOOKED_TOTAL_MS} ms`],
     note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. Back and across into a crouch, then up out of it with the chest to the bowler. The top elbow is high at the ball and the flat face looks at the bowler; the bat is at its fastest there. The blow carries him on both feet to off, and he swings right round after the ball, a little towards the keeper.',
-  },
-  on: {
-    label: 'On drive', shot: 'LONG_ON', charging: false, single: true, ball: { x: LINE_X.LEG, y: .54, z: GAME.contactZ + ON_DRIVE_MEETS_AT },
-    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.6,
-    phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Plant', 55], ['Contact', STROKE_CONTACT_MS], ['Through', 220], ['Carry', 310], ['Finish', 410], ['Home', 600]],
-    out: { speed: .024, angle: THREE.MathUtils.degToRad(-22), climb: 0 },
-    facts: ['full, leg stump', `${STROKE_DURATION_MS} ms`],
-    note: 'The on drive, rebuilt as a drive: the straight drive turned 24 degrees to long-on about the back foot. The front foot is down at 55 ms, a long stride down the line of a ball on leg stump pointing towards mid-on, the head over the ball; the bat comes down straight with its face closed to mid-on and meets the ball at 110 ms beside the front pad, 16 cm further down the pitch than the straight drive, with the front elbow high. The arms go out along the line to long-on at 220, the hands finish high in front of him at 410 with the blade up the ground after the ball, held to 600, and the bat goes home back down the way it came without turning in his hands. It used to whip the bat across the front of him and over the leg-side shoulder, the blade turning more than once round in his hands.',
   },
   six: {
     label: 'On drive six', shot: 'LONG_ON', charging: false, lofted: true, single: true, ball: { x: LINE_X.LEG, y: .54, z: GAME.contactZ + ON_DRIVE_MEETS_AT },
@@ -438,7 +422,7 @@ const STROKES: Record<string, Stroke> = {
     note: 'The pull at the spinner, off the swipe to leg or A with no meter: his ball dropped short, which sits up at the waist and is too short to sweep, and the arm ball when it is timed good or better (timed worse, the arm ball is still flicked). From a net session filmed from the bowler\'s end. By 100 ms the back foot has stepped back and across towards off stump and taken his weight, the bat high; the front foot stays where it stood, and the ball is met on it at 200 ms out in front of him with both arms long and the flat face to the bowler. Then the arms swing it round flat, out in front at 255 and out to leg at 315, nothing turning in his hands, and on up over the front shoulder in one even climb until by 520 it is wrapped behind his head, the bottom hand rolled over the top one so the curved back of the blade lies on the shoulder. The front foot goes with the swing: up on its toe as the bat comes through, then lifted and carried round on the leg side to land behind the back foot, on a line 45 cm in front of the stumps, by 520. He stands tall all the way and turns only as far as square to the leg side. Held there, the bat comes upright over his head and down into his guard. Middled six over midwicket, a shade under four, held back one or two; poor off the top edge, caught three times in four.',
   },
   hook: {
-    label: 'Hook shot', shot: 'HOOK', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.134, z: GAME.contactZ + HOOK_MEETS_AT },
+    label: 'Hook, version one', shot: 'HOOK', charging: false, single: true, ball: { x: LINE_X.OUTSIDE_OFF, y: 1.134, z: GAME.contactZ + HOOK_MEETS_AT },
     contact: HOOK_CONTACT_MS, end: STROKE_DURATION_MS + HOOK_HOLD_MS, bounceZ: STYLES.SHORT.bounce!,
     phases: [['Stance', -LEAD_MS], ['Back and across', HOOK_LOAD_MS], ['Down', 160], ['Contact', HOOK_CONTACT_MS], ['Out front', 255], ['To leg', 315], ['Round', 395], ['Wrap', 520], ['Turning', 600], ['Back to the bowler', 720], ['Home', 860]],
     out: { speed: .03, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.HOOK), climb: .032 },

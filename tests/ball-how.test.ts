@@ -66,7 +66,7 @@ describe('how a ball was played, for whoever is watching', () => {
     expect(readHow(tell({}, { s: 'MOONSHOT' }), '1')).toBeNull();
     expect(readHow(tell({ timingGrade: 'SUPERB' }), '1')).toBeNull();
     expect(readHow(tell({}, { r: 'soon' }), '1')).toBeNull();
-    expect(readHow(tell({}, { v: 7, m: 99, a: -1e9 }), '1')!.swing).toMatchObject({ version: 4, meets: 3 });
+    expect(readHow(tell({}, { v: 7, m: 99, a: -1e9 }), '1')!.swing).toMatchObject({ version: 5, meets: 3 });
     // Not text, not JSON, or longer than a how can be.
     for (const raw of [null, 7, '', 'not json', '[]', 'x'.repeat(HOW_MAX + 1)]) expect(readHow(raw, '1')).toBeNull();
   });

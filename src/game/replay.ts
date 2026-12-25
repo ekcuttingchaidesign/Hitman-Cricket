@@ -25,19 +25,20 @@ type Vec = readonly [number, number, number];
  * game says with `blocked`.
  */
 export type ReplayStroke = 'cover' | 'pull' | 'cut' | 'spincut' | 'latecut' | 'scoop' | 'reverse'
-  | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'sweep' | 'slog' | 'charge' | 'bowled' | 'punch' | 'heli' | 'mistimed';
+  | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'ondrive' | 'flick' | 'sweep' | 'slog' | 'charge' | 'bowled' | 'punch' | 'heli' | 'mistimed';
 /**
  * The strokes worth seeing again: the cover drive, lofted or along the
  * ground; the pull, with the hook and the pull off the spinner; the square
  * cut at pace (`cut`) or off the spinner (`spincut`); the late cut; the two scoops; the lofted
  * straight drive (`straight`, either version) and the on drive's six (`on`);
  * the flick, version two; the orthodox sweep and the slog sweep; and the
- * charge, lofted over cover or straight. The straight drive along the ground
+ * charge, lofted over cover or straight; the on drive along the ground
+ * (`ondrive`). The straight drive along the ground
  * is replayed in its version two alone (`drive`), and version one of the flick
- * only for six, as the Supla shot (`supla`) or the pick-up (`pickup`): the classic drive, the on drive along the
- * ground and the flick for four are not.
+ * only for six, as the Supla shot (`supla`) or the pick-up (`pickup`): the classic drive and the
+ * flick for four are not.
  */
-export const REPLAY_STROKES: readonly ReplayStroke[] = ['cover', 'pull', 'cut', 'spincut', 'latecut', 'scoop', 'reverse', 'drive', 'supla', 'pickup', 'straight', 'on', 'flick', 'sweep', 'slog', 'charge', 'bowled', 'punch', 'heli', 'mistimed'];
+export const REPLAY_STROKES: readonly ReplayStroke[] = ['cover', 'pull', 'cut', 'spincut', 'latecut', 'scoop', 'reverse', 'drive', 'supla', 'pickup', 'straight', 'on', 'ondrive', 'flick', 'sweep', 'slog', 'charge', 'bowled', 'punch', 'heli', 'mistimed'];
 /**
  * Shown every time: the meter's strokes — the scoops, the slog sweep, the
  * charge — whenever they come off, and a batter bowled, from the bowler's
@@ -53,7 +54,7 @@ export const always = (ball: ReplayBall) => ALWAYS.includes(ball.stroke!) || (ba
  * for six alone, a scoop's replay was so rare nobody saw one.
  */
 export const REPLAY_RUNS: Record<ReplayStroke, number> = {
-  cover: 4, pull: 4, cut: 4, spincut: 4, latecut: 4, scoop: 4, reverse: 4, drive: 4, supla: 4, pickup: 4, straight: 6, on: 6, flick: 4, sweep: 4, slog: 4, charge: 6, bowled: 0, punch: 4, heli: 4, mistimed: 4,
+  cover: 4, pull: 4, cut: 4, spincut: 4, latecut: 4, scoop: 4, reverse: 4, drive: 4, supla: 4, pickup: 4, straight: 6, on: 6, ondrive: 4, flick: 4, sweep: 4, slog: 4, charge: 6, bowled: 0, punch: 4, heli: 4, mistimed: 4,
 };
 
 /** What the game says about the ball just played. `stroke` is null for one that is not on the list. */
@@ -175,7 +176,9 @@ export const CUT_AFTERS: Record<ReplayStroke, number> = {
   // The pick-up once it has been held on one leg, the bat across the front of the helmet.
   pickup: 440,
   // The straight six's version one has its hands above the helmet at 300, and holds them there.
-  straight: 420, on: 400, flick: 300, sweep: 340, slog: 420, charge: 380, bowled: Infinity, punch: 340,
+  straight: 420, on: 400, flick: 300,
+  // Both once the bat is back over the front shoulder and held a beat.
+  ondrive: 440, sweep: 420, slog: 420, charge: 380, bowled: Infinity, punch: 340,
   // The helicopter's whirl is the point: cut once the bat is round and back out to the off side.
   heli: 480, mistimed: CUT_AFTER,
 };
@@ -305,6 +308,8 @@ export const STROKE_CAMERAS: Record<ReplayStroke, readonly string[]> = {
   // Down the ground, from the bowler's end, as the owner asked.
   straight: ['sightscreen', 'umpire'],
   on: ['sightscreen', 'umpire'],
+  // Along the ground from the bowler's end, as its clip was filmed, and from the side it goes.
+  ondrive: ['umpire', 'sightscreen', 'leg-side'],
   charge: ['sightscreen', 'umpire', 'midoff'],
   bowled: ['umpire', 'sightscreen'],
   // Through cover off the back foot, so from the off side.

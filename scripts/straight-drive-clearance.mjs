@@ -115,7 +115,7 @@ const cross = process.argv.includes('--pull3') ? 'pull' : process.argv.includes(
 const cut = process.argv.includes('--cut2') ? 4 : process.argv.includes('--cut1') ? 3 : 0;
 const spinCut = process.argv.includes('--spincut2') ? 2 : process.argv.includes('--spincut1') ? 1 : 0;
 // The on drive, the orthodox sweep and the hook off slow-motion clips (`CLIP_STROKES`): [the input, its balls, where it is met, how long it runs].
-const clip = { on2: ['LONG_ON', [.54, .37].flatMap(y => [-.42, -.14, .08].map(x => [x, y])), CLIPS.on.ON_MEETS_AT, CLIPS.on.ON_TOTAL_MS], sweep2: ['LEG', [.567, .48].flatMap(y => [-.41, -.14, 0, .14, .26].map(x => [x, y])), CLIPS.sweep.SWEPT_MEETS_AT, CLIPS.sweep.SWEPT_TOTAL_MS],
+const clip = { on2: ['LONG_ON', [.62, .54, .37, .14].flatMap(y => [-.42, -.14, .08].map(x => [x, y])), CLIPS.on.ON_MEETS_AT, CLIPS.on.ON_TOTAL_MS], sweep2: ['LEG', [.567, .48].flatMap(y => [-.41, -.14, 0, .14, .26].map(x => [x, y])), CLIPS.sweep.SWEPT_MEETS_AT, CLIPS.sweep.SWEPT_TOTAL_MS],
   hook2: ['HOOK', [1.134, 1.19].flatMap(y => [.14, .28, .42].map(x => [x, y])), CLIPS.hook.HOOKED_MEETS_AT, CLIPS.hook.HOOKED_TOTAL_MS] }[process.argv.find(a => /^--(on|sweep|hook)2$/.test(a))?.slice(2)];
 const wrist = process.argv.includes('--flick4');
 const squareLoft = process.argv.includes('--squareloft'), square = squareLoft || process.argv.includes('--square');

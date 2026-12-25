@@ -177,8 +177,8 @@ details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
       ['When it goes for six', [['loft1', 'Version 1', 'Both hands above the helmet', 70], ['loft2', 'Version 2', 'Toe of the bat to the sky', 30]]],
       ['Meter full', [['straightCharge', 'Straight charge', 'Down the pitch at a length ball', 'Meter']]]]],
     ['On drive', [
-      ['Full ball on leg stump', [['onNew', 'New', 'Straight bat, back foot walks through', 'New'], ['on', 'Current', 'What the game plays now', 'Live']]],
-      ['When it goes for six', [['six', 'On drive six', 'Not changed', 'Live']]]]],
+      ['Full ball on leg stump', [['on', 'On drive', 'Straight bat, back foot walks through', 'Always']]],
+      ['When it goes for six', [['six', 'On drive six', 'Wrapped over the front shoulder', 'Always']]]]],
     ['Flick', [
       ['Full ball on the pads', [['flick', 'Version 1', 'Whipped to midwicket', 75], ['flick2', 'Version 2', 'Wrists rolled, four at most', 12.5], ['flick4', 'Version 3', 'Met out in front, four at most', 12.5]]],
       ['When version 1 goes for six', [['supla', 'Supla Shot', 'Whipped round behind the helmet', 50], ['pickup', 'Pick-up Six', 'Picked up with the wrists', 50]]],
@@ -187,9 +187,9 @@ details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
       ['Bouncer', [['pullV1', 'Version 1', 'Stands where he hit it', 20], ['pull', 'Version 2', 'Turns right round', 40], ['pull3', 'Version 3', 'Bat wrapped behind the helmet', 40]]],
       ['Spinner drops it short', [['spinpull', 'Pull off the spinner', 'Up at the waist', 'Always']]]]],
     ['Hook', [
-      ['Bouncer outside off', [['hookNew', 'New', 'Moves to off, hits hard and swings round', 'New'], ['hook', 'Current', 'What the game plays now', 'Live']]]]],
+      ['Bouncer outside off', [['hook', 'Version 1', 'Wrapped, then turned round after it', 40], ['hook2', 'Version 2', 'Moves to off, hits hard and swings round', 60]]]]],
     ['Sweep', [
-      ['Off the spinner', [['sweepNew', 'New', 'Down on the knee, wrists roll over it', 'New'], ['sweep', 'Current', 'What the game plays now', 'Live']]]]],
+      ['Off the spinner', [['sweep', 'Sweep', 'Down on the knee, wrists roll over it', 'Always']]]]],
     ['Slog sweep', [
       ['Off the spinner, meter full', [['slog', 'Version 1', 'Flat and round over the leg side', 30], ['slog2', 'Version 2', 'Chest turns right round the front knee', 70]]]]],
     ['Square cut', [
@@ -202,7 +202,7 @@ details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
   ];
   const asked = new URLSearchParams(location.search).get('stroke'), nav = document.querySelector('#families'), versions = document.querySelector('#versions');
   const keys = f => f[1].flatMap(([, list]) => list.map(([key]) => key));
-  const open = FAMILIES.some(f => keys(f).includes(asked)) ? asked : 'onNew';
+  const open = FAMILIES.some(f => keys(f).includes(asked)) ? asked : 'hook2';
   nav.innerHTML = FAMILIES.map(([name], i) => `<button data-family="${i}">${name}</button>`).join('');
   versions.innerHTML = FAMILIES.map(([, groups], i) => `<div data-of="${i}">${groups.map(([when, list]) => `<p class="when">${when}</p><div class="cards">${list.map(([key, name, how, odds]) =>
     `<button class="card" data-stroke="${key}" aria-pressed="${key === open}"><b>${name}</b><em${odds > 0 ? '' : ' class="word"'}>${odds > 0 ? odds + '%' : odds}</em><small>${how}</small>${odds > 0 ? `<i style="width:${odds}%"></i>` : ''}</button>`).join('')}</div>`).join('')}</div>`).join('');
