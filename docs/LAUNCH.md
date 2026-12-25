@@ -201,17 +201,16 @@ is needed: production has none of the race's keys, so everybody starts on 0.
 
 **The day is Monday 4 January 2027, in the morning.** The race runs Monday to
 Sunday in India's time, and a week won takes three days batted. Shipped in the
-middle of a week, the first one is short and probably crowns nobody. In
+middle of a week, the first one is short and may crown nobody. In
 December the year recap's story also stands in front of this one's.
 
 ## 1. Before the day
 
-- [ ] **Decide on the crown rule.** A Slogger is named only when three players
-      each batted on three days or more, with a name and either ten innings or
-      a week behind them (`CROWN_FROM`, `DAYS_TO_CROWN` in
-      `src/game/week-race.ts`). In the four weeks from 16 November the game saw
-      10 to 27 devices a week, so a week with no Slogger is likely. Know the
-      answer before shipping, not on the first Monday.
+- [x] **The crown rule, decided 25 December 2026.** Three days batted are asked
+      of the winner alone, who also needs a name and either ten innings or a
+      week behind them; the other two only have to be on the board
+      (`CROWN_FROM`, `DAYS_TO_CROWN` in `src/game/week-race.ts`). A week can
+      still go without a Slogger, where nobody bats on three days.
 - [ ] **Read the database's usage.** Upstash console, the database, Usage. The
       race adds about 15 to 20 commands an innings and about as many a visit.
       A free database stops answering past 500,000 a month, and that takes
@@ -222,7 +221,7 @@ December the year recap's story also stands in front of this one's.
       `hitmancricket.in`, on a computer signed in to the same player. The id is
       a secret: into Vercel and nowhere else. Set it before the merge, since a
       deployment keeps the values it was built with. Left out, the owner is not
-      one of the three the crown needs either.
+      one of the three the crown needs on the board either.
 - [ ] **Merge production into the branch**, then run everything again on the
       result: `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`,
       `node scripts/function-check.mjs`, each part of `week-check.mjs`,

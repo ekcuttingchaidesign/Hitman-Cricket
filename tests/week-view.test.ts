@@ -184,7 +184,9 @@ describe('the board', () => {
   it('a closed week with no crown says why', () => {
     const last = weekBefore(WEEK);
     const view = screen({ ago: 1, answer: answer(BOARD, { result: result(null) }, last) });
-    expect(view.banner).toMatchObject({ tone: 'grey', title: 'NO CROWN THIS WEEK' });
+    expect(view.banner).toMatchObject({ tone: 'grey', title: 'NO CROWN THIS WEEK', line: 'Fewer than three batters were on the board.' });
+    const days = screen({ ago: 1, answer: answer(BOARD, { result: { ...result(null), reason: 'days' } }, last) });
+    expect(days.banner?.line).toBe('Nobody who could be crowned batted on three days.');
   });
   it('a player with no name is asked for one, and no key plays (S5)', () => {
     const view = screen({ you: null, standing: null });
@@ -361,7 +363,8 @@ describe('the week’s end: Monday’s one screen (P2 to P6)', () => {
   it('a week with no crown says why', () => {
     const view = weekEndView({ result: settled({ winner: null, name: '', reason: 'few' }), mine: mine(2, 423), you: you('hk') })!;
     expect(view.slogger).toBeNull();
-    expect(view.noCrown).toBe('NO CROWN: FEWER THAN 3 BATTED 3 DAYS');
+    expect(view.noCrown).toBe('NO CROWN: FEWER THAN 3 ON THE BOARD');
+    expect(weekEndView({ result: settled({ winner: null, name: '', reason: 'days' }), mine: mine(2, 423), you: you('hk') })!.noCrown).toBe('NO CROWN: IT TAKES 3 DAYS BATTED');
   });
   it('nothing without a result, a name, or points that week', () => {
     expect(weekEndView({ result: null, mine: mine(2, 423), you: you('hk') })).toBeNull();

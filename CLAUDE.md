@@ -354,6 +354,11 @@ first read after Monday 00:02 in India with the token that can write. The
 Blast, the Marathon and Super10 only; declared innings and a newcomer's first
 three count. Only a name the registry confirms is ranked, and the race's first
 innings in a mode sets the best to beat rather than earning the +25.
+The crown goes to the best placed who batted on three days with a career a week
+old or ten innings deep, once three players are on the board (`settle`,
+`CROWN_FROM`): the three days are asked of the winner alone, the owner's call of
+25 December 2026. Asked of three players, a week had no Slogger because somebody
+else missed a day. No crown says why: `few` (under three on the board) or `days`.
 `WEEK_LEFT_OUT` in Vercel is a comma list of player ids kept off the ranking
 (the owner's own). A player who claims a name mid-week is ranked from their
 next innings; `&player=` takes `&ago=` too, for a closed week's own line.

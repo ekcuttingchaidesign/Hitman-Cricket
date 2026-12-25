@@ -283,7 +283,7 @@ export function weekScreenView(input: WeekScreenInput): WeekScreenView {
   } else if (closed && answer) {
     banner = result?.winner
       ? { tone: 'gold', title: `SLOGGER OF THE WEEK · ${result.name}`, line: `${pts(result.points)} · crowned automatically · ${closedOn(answer.board.endsAt)}` }
-      : result ? { tone: 'grey', title: 'NO CROWN THIS WEEK', line: result.reason === 'few' ? 'Fewer than three batters could be crowned: three days batted and a career a week old.' : result.reason === 'void' ? 'The crown was taken back.' : 'Nobody batted that week.' }
+      : result ? { tone: 'grey', title: 'NO CROWN THIS WEEK', line: result.reason === 'few' ? 'Fewer than three batters were on the board.' : result.reason === 'days' ? 'Nobody who could be crowned batted on three days.' : result.reason === 'void' ? 'The crown was taken back.' : 'Nobody batted that week.' }
       : null;
   } else if (answer?.last?.winner && now - (answer.board.endsAt - 7 * DAY_MS) < SLOGGER_BANNER_MS) {
     banner = { tone: 'gold', title: `SLOGGER OF THE WEEK · ${answer.last.name}`, line: `${pts(answer.last.points)} last week` };
@@ -763,7 +763,7 @@ export function weekEndView({ result, mine, you }: WeekEndInput): WeekEndView | 
   }));
   const me: WeekEndBatter = { place, name: you.name, avatar: you.avatar, points: mine.points, look: you.look, crowned: result.winner === you.handle };
   const slogger = result.winner ? { name: result.name, avatar: result.avatar, points: result.points } : null;
-  const noCrown = slogger ? null : result.reason === 'few' ? `NO CROWN: FEWER THAN ${CROWN_FROM} BATTED ${DAYS_TO_CROWN} DAYS` : 'NO CROWN THIS WEEK';
+  const noCrown = slogger ? null : result.reason === 'few' ? `NO CROWN: FEWER THAN ${CROWN_FROM} ON THE BOARD` : result.reason === 'days' ? `NO CROWN: IT TAKES ${DAYS_TO_CROWN} DAYS BATTED` : 'NO CROWN THIS WEEK';
   const days = plural(mine.days, 'DAY', 'DAYS');
   const base = {
     week: result.week, label: `WEEK ${n} · ${weekDates(result.week)}`, over: `WEEK ${n} IS OVER`, place,

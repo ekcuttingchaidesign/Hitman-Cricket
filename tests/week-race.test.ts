@@ -172,7 +172,7 @@ describe('who can be crowned', () => {
 
   const standing = (i: number, name: string, days: number) => ({ id: ids[i], handle: handleOf(ids[i]), record: week(name, days), meta: meta(20) });
 
-  it('crowns the best placed who can be, once three can', () => {
+  it('crowns the best placed who can be, once three are on the board', () => {
     const result = settle(WEEK, [standing(0, 'Kabir', 2), standing(1, 'Riya', 3), standing(2, 'Meera', 4), standing(3, 'Dev', 3)], 0);
     expect(result.winner).toBe(handleOf(ids[1]));
     expect(result.name).toBe('Riya');
@@ -180,10 +180,18 @@ describe('who can be crowned', () => {
     expect(result.podium.map(p => p.name)).toEqual(['Kabir', 'Riya', 'Meera']);
   });
 
-  it('crowns nobody when fewer than three can be, and leaves out who is left out', () => {
-    const few = settle(WEEK, [standing(0, 'Riya', 3), standing(1, 'Meera', 3), standing(2, 'Dev', 1)], 0);
-    expect(few.winner).toBeNull();
-    expect(few.reason).toBe('few');
+  it('asks the three days of the winner alone', () => {
+    const one = settle(WEEK, [standing(0, 'Riya', 5), standing(1, 'Kabir', 1), standing(2, 'Dev', 1)], 0);
+    expect(one).toMatchObject({ winner: handleOf(ids[0]), reason: null, crownable: 1 });
+    // The only one who batted three days wins it from the bottom of the three.
+    expect(settle(WEEK, [standing(0, 'Kabir', 2), standing(1, 'Dev', 1), standing(2, 'Riya', 3)], 0).name).toBe('Riya');
+  });
+
+  it('crowns nobody with fewer than three on the board, or with nobody on it who can be, and leaves out who is left out', () => {
+    expect(settle(WEEK, [standing(0, 'Riya', 7), standing(1, 'Meera', 3)], 0)).toMatchObject({ winner: null, reason: 'few' });
+    expect(settle(WEEK, [standing(0, 'Riya', 2), standing(1, 'Meera', 2), standing(2, 'Dev', 1)], 0)).toMatchObject({ winner: null, reason: 'days' });
+    // The owner is not one of the three either.
+    expect(settle(WEEK, [standing(0, 'Owner', 7), standing(1, 'Riya', 3), standing(2, 'Meera', 3)], 0, new Set([ids[0]]))).toMatchObject({ winner: null, reason: 'few' });
     const owner = settle(WEEK, [standing(0, 'Owner', 7), standing(1, 'Riya', 3), standing(2, 'Meera', 3), standing(3, 'Dev', 3)], 0, new Set([ids[0]]));
     expect(owner.name).toBe('Riya');
     expect(owner.podium.map(p => p.name)).toEqual(['Riya', 'Meera', 'Dev']);
@@ -252,6 +260,24 @@ describe('the store', () => {
     expect(first).toMatchObject({ crowns: 1, top3: 1 });
     expect(await readWeekStanding(store, WEEK, ids[2], after)).toMatchObject({ crowns: 0, top3: 1 });
     expect(await readWeekStanding(store, WEEK, ids[3], after)).toMatchObject({ crowns: 0, top3: 0 });
+  });
+
+  it('crowns the one who batted three days over two who batted one, and counts all three finishes', async () => {
+    const store = memoryWeek();
+    for (let d = 0; d < 3; d++) await post(store, 0, 160, on(d));
+    for (const i of [1, 2]) await post(store, i, 100, on(0, i));
+    const after = weekEnd(WEEK) + GRACE_MS;
+    expect(await settleWeek(store, WEEK, after)).toMatchObject({ winner: handleOf(ids[0]), ranked: 3, reason: null });
+    expect(await readWeekStanding(store, WEEK, ids[0], after)).toMatchObject({ crowns: 1, top3: 1 });
+    expect(await readWeekStanding(store, WEEK, ids[2], after)).toMatchObject({ crowns: 0, top3: 1 });
+  });
+
+  it('looks past the first hundred for somebody who can be crowned', async () => {
+    const store = memoryWeek(), id = (i: number) => `abcd${String(i).padStart(4, '0')}-abcdefghijkl`;
+    const put = (i: number, total: number, now: number) => recordWeekInnings(store, { playerId: id(i), mode: 'classic', total, career: { innings: 20, highest: total }, name: `P${i}`, avatar: 1, now });
+    for (let i = 0; i < 105; i++) await put(i, 180, on(0, i % 10));
+    for (let d = 0; d < 3; d++) await put(200, 1, on(d));
+    expect(await settleWeek(store, WEEK, weekEnd(WEEK) + GRACE_MS)).toMatchObject({ name: 'P200', ranked: 106 });
   });
 
   it('counts no top three in a week with no crown', async () => {

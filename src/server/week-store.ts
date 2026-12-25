@@ -300,7 +300,7 @@ export async function settleWeek(store: WeekStore, week: string, now: number, le
   const held = await store.result(week);
   if (held) return held;
   const standings: WeekStanding[] = [];
-  let crownable = 0;
+  let field = 0, crownable = false;
   for (let from = 0; ; from += SETTLE_PAGE) {
     const page = await store.slice(week, from, SETTLE_PAGE);
     if (!page.length) break;
@@ -310,9 +310,11 @@ export async function settleWeek(store: WeekStore, week: string, now: number, le
       const record = cleanWeek(records[i], week);
       const meta = metas[i] == null ? null : cleanMeta(metas[i], now);
       standings.push({ id: r.id, handle: handleOf(r.id), record, meta });
-      if (!leftOut.has(r.id) && crownCheck(record, meta).can) crownable++;
+      if (leftOut.has(r.id)) return;
+      field++;
+      crownable ||= crownCheck(record, meta).can;
     });
-    if (crownable >= CROWN_FROM || page.length < SETTLE_PAGE) break;
+    if ((crownable && field >= CROWN_FROM) || page.length < SETTLE_PAGE) break;
   }
   const result = { ...settle(week, standings, now, leftOut), ranked: await store.count(week) };
   if (!await store.keep(week, result)) return store.result(week);

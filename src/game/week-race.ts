@@ -51,7 +51,7 @@ export const FINISH_CAP = 100;
 export const BEST_BONUS = 25;
 /** Days batted in the week before a player can be crowned. */
 export const DAYS_TO_CROWN = 3;
-/** Players who can be crowned before anybody is: a crown won against nobody is not one. */
+/** Players on the week's board before anybody is crowned, however few days each batted: a crown won against nobody is not one. */
 export const CROWN_FROM = 3;
 /** A career this many days old, or this many counted innings deep, can be crowned. */
 export const CAREER_DAYS = 7;
@@ -410,14 +410,14 @@ export interface WeekResult {
   name: string;
   avatar: number;
   points: number;
-  /** Why there was no crown: too few who could be, nobody batting, or a crown taken back. */
-  reason: 'few' | 'none' | 'void' | null;
+  /** Why there was no crown: too few on the board, nobody on it who could be crowned, nobody batting, or a crown taken back. */
+  reason: 'few' | 'days' | 'none' | 'void' | null;
   /** The first three places, as the board had them, with the days each batted and what they wore. */
   podium: { handle: string; name: string; avatar: number; points: number; days?: number; look?: WeekLook | null }[];
   /** The winner's days batted and what they wore; absent on a result settled before they were kept. */
   days?: number;
   look?: WeekLook | null;
-  /** How many batters were ranked, and how many could be crowned. */
+  /** How many batters were ranked, and how many could be crowned as far down as the settlement read. */
   ranked: number;
   crownable: number;
   at: number;
@@ -433,14 +433,16 @@ export interface WeekStanding {
 
 /**
  * A week settled: the best-placed player who can be crowned is crowned, when at
- * least three could be; the places stand either way. `standings` is the board
- * in order, best first; anybody left out (the owner's own ids) is skipped.
+ * least three are on the board; the places stand either way. The three days are
+ * asked of the winner alone: asked of three players, a week was left with no
+ * crown because somebody else missed a day. `standings` is the board in order,
+ * best first; anybody left out (the owner's own ids) is skipped.
  */
 export function settle(week: string, standings: readonly WeekStanding[], now: number, leftOut: ReadonlySet<string> = new Set()): WeekResult {
   const field = standings.filter(s => !leftOut.has(s.id));
   const crownable = field.filter(s => crownCheck(s.record, s.meta).can);
   const top = crownable[0] ?? null;
-  const crowned = crownable.length >= CROWN_FROM ? top : null;
+  const crowned = field.length >= CROWN_FROM ? top : null;
   return {
     week,
     winner: crowned?.handle ?? null,
@@ -449,7 +451,7 @@ export function settle(week: string, standings: readonly WeekStanding[], now: nu
     points: crowned ? scoreOf(crowned.record).points : 0,
     days: crowned ? crowned.record.days.length : 0,
     look: crowned?.record.look ?? null,
-    reason: crowned ? null : field.length ? 'few' : 'none',
+    reason: crowned ? null : !field.length ? 'none' : field.length < CROWN_FROM ? 'few' : 'days',
     podium: field.slice(0, 3).map(s => ({
       handle: s.handle, name: s.record.name, avatar: s.record.avatar, points: scoreOf(s.record).points,
       days: s.record.days.length, look: s.record.look ?? null,
