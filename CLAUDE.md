@@ -2329,6 +2329,22 @@ of `resolveShot`, `defended` in `Survive.ts`); late is what it was. They are
 `describe('the block')` holding the stride, the height and the pick, and
 `cover-drive.html` has both.
 
+That is version one of each. Both have a version two (`DefenceVersion`), played
+by the owner's odds, thirty in a hundred and seventy (`DEFENCE_ODDS`,
+`defenceVersionOf` off the innings' seed and the ball), scored the same;
+`?defencev=1` or `2` asks for one and is not practice. They are studies off
+two more slow-motion clips on `CLIP_STROKES`' clock, asked of the swing as
+`CLIP_VERSION` (`defenceSwing`): the front one (`src/entities/frontDefence.ts`,
+met at `BLOCKED_MEETS_AT`) bent low over a shorter stride, the hands out ahead
+of the pad and the blade lying back under them after the ball, its toe held off
+the turf at a yorker by `BLOCKED_LOWEST`; the back one
+(`src/entities/backDefence.ts`, met at `STOOD_MEETS_AT`) wide on the back foot
+with the bat stood up, then up tall with the feet drawn together, and at a
+bouncer leaning back with the hands further out, clear of the helmet. The
+blade falls a little outside the bottom arm, whose elbow opens for it: any
+straighter and it goes through him. `tests/clip-defences.test.ts` holds them,
+and `scripts/straight-drive-clearance.mjs --front2` and `--back2` sweep them.
+
 ## The back-foot punch
 
 The cover drive's swipe at a ball short of a length is the back-foot punch

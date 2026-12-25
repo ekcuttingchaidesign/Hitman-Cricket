@@ -5,6 +5,8 @@ import { REVERSE_CONTACT_MS, REVERSE_MEETS_AT, SCOOP_CONTACT_MS, SCOOP_MEETS_AT 
 import { HIGH_CUT, CUT_V2, CUT_V2_CONTACT_MS, CUT_V2_MEETS_AT } from '../src/entities/cut';
 import { WHIRL_CONTACT_MS, WHIRL_MEETS_AT, WHIRL_TOTAL_MS } from '../src/entities/whirl';
 import { Batter, type SwingVersion, CLIP_VERSION, HOOK_ODDS, hookSwing, hookVersionOf, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_CHARGE_HOLD, PUNCH_CLOCK, PUNCH_CONTACT_MS, PUNCH_HIGHEST, PUNCH_HOLD_MS, PUNCH_MEETS_AT, COVER_V3_MEETS_AT, ON_DRIVE_MEETS_AT, ON_LOFT_HOLD, ON_LOFT_ROLL, CELEBRATION_MS, HUNDRED_JUMP, HUNDRED_STYLES, hundredPose, FIFTY_MS, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HAND_SPACING, PULL_LOAD_MS, PULL_CONTACT_MS, PULL_MEETS_AT, PULL_HEIGHT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, DEFENCE_FRONT_MEETS_AT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_HEIGHT, SPIN_PULL_CONTACT_MS, SPIN_PULL_MEETS_AT, SPIN_PULL_HOLD_MS, LATE_CUT_CONTACT_MS, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SLOG_CLOCK, SLOG_HOLD_MS, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS, CELEBRATION_LENGTHS, ADMIRE_MS, AFTER_BALL_MS, LOFT_V2_CLOCK, loftVersionOf, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, straightVersionOf, straightSwing, pullVersionOf, PULL_ODDS, SLOG_ODDS, slogVersionOf, type AfterBall } from '../src/entities/Batter';
+import { BLOCKED_MEETS_AT } from '../src/entities/frontDefence';
+import { STOOD_MEETS_AT } from '../src/entities/backDefence';
 import { WRIST_CONTACT_MS, WRIST_MEETS_AT } from '../src/entities/wristFlick';
 import { SPIN_CUT_CONTACT_MS, SPIN_CUT_MEETS_AT, SPIN_CUT_TOTAL_MS, SPIN_CUT_V2_MEETS_AT } from '../src/entities/spinCut';
 import { LOFT_SQUARE, LOFT_SQUARE_CONTACT_MS, LOFT_SQUARE_MEETS_AT } from '../src/entities/loftedSquare';
@@ -513,6 +515,18 @@ describe('the bat and the body', () => {
     ['ribs', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54)],
     ['sting', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54)],
     ['dazed', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54)],
+    ['shadow', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54, GAME.contactZ + BLOCKED_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['shadow', 'DEFEND', b => b.swing('DEFEND', 0, 0, .81, GAME.contactZ + STOOD_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['scrub', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54, GAME.contactZ + BLOCKED_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['scrub', 'DEFEND', b => b.swing('DEFEND', 0, 0, .81, GAME.contactZ + STOOD_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['down', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54, GAME.contactZ + BLOCKED_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['down', 'DEFEND', b => b.swing('DEFEND', 0, 0, .81, GAME.contactZ + STOOD_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['ribs', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54, GAME.contactZ + BLOCKED_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['ribs', 'DEFEND', b => b.swing('DEFEND', 0, 0, .81, GAME.contactZ + STOOD_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['sting', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54, GAME.contactZ + BLOCKED_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['sting', 'DEFEND', b => b.swing('DEFEND', 0, 0, .81, GAME.contactZ + STOOD_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['dazed', 'DEFEND', b => b.swing('DEFEND', 0, 0, .54, GAME.contactZ + BLOCKED_MEETS_AT, false, false, false, false, CLIP_VERSION)],
+    ['dazed', 'DEFEND', b => b.swing('DEFEND', 0, 0, .81, GAME.contactZ + STOOD_MEETS_AT, false, false, false, false, CLIP_VERSION)],
     ['ribs', 'LEG', b => b.swing('LEG', 0, 0, 1.1)],
     ['lean', 'STRAIGHT', b => b.swing('STRAIGHT', 0, 0, .54)],
     ['lean', 'COVER_LONG_OFF', b => b.swing('COVER_LONG_OFF', 0, 0, .54)],

@@ -1,12 +1,12 @@
 // The straight drive's version two in the game's own batter, mesh against mesh:
-//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --cut1 | --cut2 | --spincut1 | --spincut2 | --flick4 | --on2 | --sweep2 | --hook2 | --whirl2 | --square | --squareloft | --scoop | --reverse]
+//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --cut1 | --cut2 | --spincut1 | --spincut2 | --flick4 | --on2 | --sweep2 | --hook2 | --front2 | --back2 | --whirl2 | --square | --squareloft | --scoop | --reverse]
 // `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
 // ball and the fuller one on outside leg, leg and middle; `--pickup` the flick's
 // other six (`src/entities/pickup.ts`) at the same; `--loft` the straight six's version
 // one (`src/entities/lofted.ts`) at the same two on the lines it is hit from;
 // `--cover2` and `--cover4` the cover drive's versions two and four (`src/entities/cover.ts`) the same way.
 // `--pull3` the pull's version three (`src/entities/pull.ts`) at the bouncer it is played to, and `--slog2` the slog sweep's version two
-// (`src/entities/slog.ts`) at the spinner's. `--cut1` and `--cut2` the square cut's two versions (`src/entities/cut.ts`), off a length, at the ribs and at a bouncer; `--spincut1` and `--spincut2` the cut off the spinner's (`src/entities/spinCut.ts`), at every line and both heights of his. `--flick4` the flick's version three (`src/entities/wristFlick.ts`), at a stock ball and the fuller one. `--square` the square drive (`src/entities/squareDrive.ts`), at a length, fuller and a yorker, and `--squareloft` the lofted one (`src/entities/loftedSquare.ts`) at the same. `--scoop` and `--reverse` the two scoops (`src/entities/scoops.ts`), down to a yorker.
+// (`src/entities/slog.ts`) at the spinner's. `--cut1` and `--cut2` the square cut's two versions (`src/entities/cut.ts`), off a length, at the ribs and at a bouncer; `--spincut1` and `--spincut2` the cut off the spinner's (`src/entities/spinCut.ts`), at every line and both heights of his. `--flick4` the flick's version three (`src/entities/wristFlick.ts`), at a stock ball and the fuller one. `--square` the square drive (`src/entities/squareDrive.ts`), at a length, fuller and a yorker, and `--squareloft` the lofted one (`src/entities/loftedSquare.ts`) at the same. `--front2` and `--back2` the two defences (`src/entities/frontDefence.ts`, `backDefence.ts`), the front one down to a yorker and the back one at a bouncer too. `--scoop` and `--reverse` the two scoops (`src/entities/scoops.ts`), down to a yorker.
 // Astra's sweep from the study (branch codex/straight-drive-v2) on the game's
 // rig: every millisecond of the stroke at a ball on off, middle and leg, 66
 // pairs of rendered surfaces tested triangle against triangle. Intended joins
@@ -33,7 +33,7 @@ const { SPIN_CUT_MEETS_AT, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_TOTAL_MS } = await vit
 const { WRIST_MEETS_AT, WRIST_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/wristFlick.ts');
 const { SQUARE_DRIVE_TOTAL_MS, SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/squareDrive.ts');
 const { LOFT_SQUARE_TOTAL_MS, LOFT_SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/loftedSquare.ts');
-const CLIPS = { on: await vite.ssrLoadModule('/src/entities/onDrive.ts'), sweep: await vite.ssrLoadModule('/src/entities/sweep.ts'), hook: await vite.ssrLoadModule('/src/entities/hook.ts'), whirl: await vite.ssrLoadModule('/src/entities/whirl.ts') };
+const CLIPS = { on: await vite.ssrLoadModule('/src/entities/onDrive.ts'), sweep: await vite.ssrLoadModule('/src/entities/sweep.ts'), hook: await vite.ssrLoadModule('/src/entities/hook.ts'), whirl: await vite.ssrLoadModule('/src/entities/whirl.ts'), front: await vite.ssrLoadModule('/src/entities/frontDefence.ts'), back: await vite.ssrLoadModule('/src/entities/backDefence.ts') };
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -117,7 +117,9 @@ const spinCut = process.argv.includes('--spincut2') ? 2 : process.argv.includes(
 // The on drive, the orthodox sweep and the hook off slow-motion clips (`CLIP_STROKES`): [the input, its balls, where it is met, how long it runs].
 const clip = { on2: ['LONG_ON', [.62, .54, .37, .14].flatMap(y => [-.42, -.14, .08].map(x => [x, y])), CLIPS.on.ON_MEETS_AT, CLIPS.on.ON_TOTAL_MS], sweep2: ['LEG', [.567, .48].flatMap(y => [-.41, -.14, 0, .14, .26].map(x => [x, y])), CLIPS.sweep.SWEPT_MEETS_AT, CLIPS.sweep.SWEPT_TOTAL_MS],
   hook2: ['HOOK', [1.134, 1.19].flatMap(y => [.14, .28, .42].map(x => [x, y])), CLIPS.hook.HOOKED_MEETS_AT, CLIPS.hook.HOOKED_TOTAL_MS],
-  whirl2: ['STRAIGHT', [.19, .10, .35].flatMap(y => [-.30, -.14, 0, .17].map(x => [x, y])), CLIPS.whirl.WHIRL_MEETS_AT, CLIPS.whirl.WHIRL_TOTAL_MS] }[process.argv.find(a => /^--(on|sweep|hook|whirl)2$/.test(a))?.slice(2)];
+  whirl2: ['STRAIGHT', [.19, .10, .35].flatMap(y => [-.30, -.14, 0, .17].map(x => [x, y])), CLIPS.whirl.WHIRL_MEETS_AT, CLIPS.whirl.WHIRL_TOTAL_MS],
+  front2: ['DEFEND', [.54, .37, .10].flatMap(y => [-.30, 0, .30].map(x => [x, y])), CLIPS.front.BLOCKED_MEETS_AT, CLIPS.front.BLOCKED_TOTAL_MS],
+  back2: ['DEFEND', [.81, 1.13].flatMap(y => [-.30, 0, .30].map(x => [x, y])), CLIPS.back.STOOD_MEETS_AT, CLIPS.back.STOOD_TOTAL_MS] }[process.argv.find(a => /^--(on|sweep|hook|whirl|front|back)2$/.test(a))?.slice(2)];
 const wrist = process.argv.includes('--flick4');
 const squareLoft = process.argv.includes('--squareloft'), square = squareLoft || process.argv.includes('--square');
 const end = clip ? clip[3] : squareLoft ? LOFT_SQUARE_TOTAL_MS : square ? SQUARE_DRIVE_TOTAL_MS : wrist ? WRIST_TOTAL_MS : spinCut ? SPIN_CUT_TOTAL_MS : cut ? CUT_V2_TOTAL_MS : scoop ? { SCOOP: SCOOP_TOTAL_MS, REVERSE_SCOOP: REVERSE_TOTAL_MS }[scoop] : cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
