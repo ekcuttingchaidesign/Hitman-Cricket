@@ -190,6 +190,14 @@ const STROKES: Record<string, Stroke> = {
     facts: ['full, middle stump', `${STROKE_DURATION_MS} ms`],
     note: 'Version two, played eight times in ten: Astra\'s study of a straight drive, from two recordings of it, behind the bowler and side on in slow motion, on the game\'s clock. The front foot floats as the bat goes up, strides down the line and is planted at 56 ms as the blade passes through level, and stays planted; the back foot pivots on its toe. The hands lead the bat down close to the pad, and the ball is met at 110 beside the front pad, under his eyes, 36 cm further down the pitch than the classic meets it: the bat vertical to the bowler, its handle just ahead of the blade side on, the top elbow high. Then the arms lift it up the line with the face still to the bowler, the back heel peeling up only now, to a compact high finish at 302: the gloves up by the helmet and the toe 39 degrees forward of vertical, below the hands, no wrap. Held to 530, then lowered, gathered, the front foot drawn back, and home into his guard at 940. The four is the same four as version one\'s: only the picture changes.',
   },
+  straightYorker: {
+    label: 'Straight drive v2, yorker', shot: 'STRAIGHT', charging: false, single: true, driveVersion: 3, ball: { x: LINE_X.MIDDLE, y: .10, z: GAME.contactZ + STRAIGHT_V2_MEETS_AT },
+    contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: STYLES.YORKER.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Bat coming down', 80], ['Into the ground', 98], ['Contact', STROKE_CONTACT_MS], ['Out again', 140], ['Finish', Math.round(STRAIGHT_V2_CLOCK.finish)]],
+    out: { speed: .024, angle: 0, climb: 0 },
+    facts: ['yorker, middle stump', `${STROKE_DURATION_MS} ms`],
+    note: 'The fault as the game has it now, not fixed: at a yorker the bat is taken down until its middle is at the ball, and the bottom of the blade goes into the ground around contact.',
+  },
   flick3: {
     label: 'Back-foot flick', shot: 'LEG', charging: false, single: true, flickVersion: 3, ball: { x: LINE_X.LEG, y: .81, z: GAME.contactZ + FLICK_V3_MEETS_AT },
     contact: FLICK_V3_CONTACT_MS, end: STROKE_DURATION_MS + FLICK_V3_HOLD_MS, bounceZ: STYLES.RIB.bounce!,
