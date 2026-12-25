@@ -22,7 +22,8 @@ import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_MEETS_AT, REVERSE_STUDY, REV
 import { SLOG_STUDY, SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } from './entities/slog';
 import { studyFinish, studyMoment } from './entities/studyClock';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, CLIP_VERSION, type CoverVersion, COVER_DRIVE_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { Batter, CLIP_VERSION, type CoverVersion, COVER_DRIVE_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD } from './entities/Batter';
+import { WHIRL, WHIRL_CONTACT_MS, WHIRL_MEETS_AT, WHIRL_TOTAL_MS } from './entities/whirl';
 import { HOOKED, HOOKED_CONTACT_MS, HOOKED_LINE, HOOKED_MEETS_AT, HOOKED_TOTAL_MS } from './entities/hook';
 import { ON, ON_CONTACT_MS, ON_LINE, ON_MEETS_AT, ON_TOTAL_MS } from './entities/onDrive';
 import { SWEPT, SWEPT_CONTACT_MS, SWEPT_LINE, SWEPT_MEETS_AT, SWEPT_TOTAL_MS } from './entities/sweep';
@@ -67,8 +68,6 @@ interface Stroke {
   driveVersion?: CoverVersion;
   /** The helicopter, off the straight drive's swipe. */
   helicopter?: boolean;
-  /** And which of its two stances: 1 as he stands, 2 with his legs opened. */
-  heliVersion?: 1 | 2;
   /** Where the ball is met, in the rig's frame. */
   ball: { x: number; y: number; z: number };
   contact: number; end: number; bounceZ: number;
@@ -83,12 +82,6 @@ interface Stroke {
  * until it is agreed; the game does not bowl it yet.
  */
 const FULLER = { bounce: 3.4, rise: .72, y: .09 + .72 * .36 } as const;
-const HELI_PHASES = (): [string, number][] => {
-  const { drop, round, top, off, ends } = HELICOPTER_CLOCK;
-  return [['Stance', -LEAD_MS], ['Toe out to off', drop], ['Contact', HELICOPTER_CONTACT_MS], ['Round to leg', round], ['Up in front', top],
-    ['Out to off', off], ['Hanging', ends], ['Home', STROKE_DURATION_MS + HELICOPTER_HOLD_MS]];
-};
-const HELI_NOTE = 'The helicopter, from a net session filmed in slow motion from the bowler\'s end, read frame by frame. It is one turn of the wrists, about one and a half times round, in one rhythm: the bat is already turning when it meets the ball. Seen from the bowler the toe goes round a circle facing him. From the backlift over his off shoulder it falls out to the off side as his hands drop to his thighs by 90 ms, whips down onto the ball at his toes at 175 with the bat straight up and down, and comes on round to the leg side at thigh height by 300, up in front of his face by 440, out to the off side again by 640 and down until the bat hangs in front of his thighs at 1000. It is fastest into the ball and through it and slows evenly from there; nothing stops. The circle leans, its off side back towards the keeper and its leg side forward, so at the bottom the bat is going forward and to leg with the face leading, and the yorker goes over midwicket. The hands stay low, by his thighs at the ball and no higher than his chest at the top; he stays bent right over it, opened a little to the bowler, and nothing strides.';
 /** When a moment of the Supla shot's own clock comes after the swipe, its wind-up hurried. */
 const suplaAt = (ms: number) => { let t = 0; while (t < SUPLA_TOTAL_MS && suplaTime(t) < ms) t++; return t; };
 /** The clock of the cover drive's versions two and four, which are studies of it (`cover.ts`). */
@@ -115,32 +108,20 @@ const STROKES: Record<string, Stroke> = {
     note: 'The Supla shot, Astra\'s rig from a clip filmed at the bowler\'s end: what version one of the flick is when it is hit for six, and only then. The back boot goes across and he dips with the hands beside the pad, the bat cocked up at 120 ms; the wrists whip it through the ball at 240 without a pause, up to leg and round behind the helmet by 470, the curved back of the blade to his head; and only then the front knee comes up and he hops onto a wider stance. From the top of the backlift on every pose is at the study\'s own speed. The wind-up is hurried, since the game has only the time from the swipe to the ball, the hands go down to the ball the game bowls, lower than the clip\'s, and the wrap is 5 cm further off his head, which here is its full size.',
   },
   heli: {
-    label: 'Helicopter v1 · yorker', shot: 'STRAIGHT', charging: false, single: true, helicopter: true, heliVersion: 1, ball: { x: LINE_X.MIDDLE, y: .19, z: GAME.contactZ + HELICOPTER_MEETS_AT },
-    contact: HELICOPTER_CONTACT_MS, end: STROKE_DURATION_MS + HELICOPTER_HOLD_MS, bounceZ: STYLES.YORKER.bounce!,
-    phases: HELI_PHASES(), out: { speed: .03, angle: THREE.MathUtils.degToRad(-40), climb: .019 },
-    facts: ['yorker, middle stump', `${STROKE_DURATION_MS + HELICOPTER_HOLD_MS} ms`],
-    note: 'Version one, played three times in ten: as his hands drop the front foot is drawn back out towards leg and both feet turn towards the bowler, his hips going with them, so at the ball his feet are about 22 cm apart across the crease. ' + HELI_NOTE + ' Here at a yorker, pitching 30 cm in front of the bat and met 19 cm off the turf.',
+    label: 'Helicopter', shot: 'STRAIGHT', charging: false, single: true, helicopter: true, clip: true, ball: { x: LINE_X.MIDDLE, y: .19, z: GAME.contactZ + WHIRL_MEETS_AT },
+    contact: WHIRL_CONTACT_MS, end: WHIRL_TOTAL_MS, bounceZ: STYLES.YORKER.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Bat up, legs wide', WHIRL.up], ['Bat level behind', WHIRL.level], ['Coming down', WHIRL.down], ['Contact', WHIRL_CONTACT_MS], ['Between the legs', WHIRL.through], ['Out in front', WHIRL.across], ['Swinging up', WHIRL.rise], ['Over his head', WHIRL.over], ['Round the back', WHIRL.finish], ['Home', 980]],
+    out: { speed: .03, angle: THREE.MathUtils.degToRad(-40), climb: .019 },
+    facts: ['yorker, middle stump', `${WHIRL_TOTAL_MS} ms`],
+    note: 'Read from a super slow motion clip shot from the bowler\'s end. The front leg is cleared out to leg and he stands wide on it, leaning back over the back foot. The bat drops level behind him, comes down between his legs on to the ball with the flat to the bowler, and swings on up the way the ball went and over his head, the front boot sliding further out on its heel.',
   },
   heliFull: {
-    label: 'Helicopter v1 · fuller ball', shot: 'STRAIGHT', charging: false, single: true, helicopter: true, heliVersion: 1, ball: { x: LINE_X.LEG, y: FULLER.y, z: GAME.contactZ + HELICOPTER_MEETS_AT },
-    contact: HELICOPTER_CONTACT_MS, end: STROKE_DURATION_MS + HELICOPTER_HOLD_MS, bounceZ: FULLER.bounce,
-    phases: HELI_PHASES(), out: { speed: .03, angle: THREE.MathUtils.degToRad(-40), climb: .019 },
-    facts: ['the new fuller ball, leg stump', `${STROKE_DURATION_MS + HELICOPTER_HOLD_MS} ms`],
-    note: 'Version one. ' + HELI_NOTE + ' Here at the new fuller ball, on leg stump: pitching 2.1 m in front of the bat, where a yorker pitches 30 cm from it and a length ball 7 m, and met on the half-volley at shin height, 35 cm up. The white line on the pitch is where it lands; the faint ones are the yorker and a length.',
-  },
-  heliOpen: {
-    label: 'Helicopter v2 · yorker', shot: 'STRAIGHT', charging: false, single: true, helicopter: true, heliVersion: 2, ball: { x: LINE_X.MIDDLE, y: .19, z: GAME.contactZ + HELICOPTER_MEETS_AT },
-    contact: HELICOPTER_CONTACT_MS, end: STROKE_DURATION_MS + HELICOPTER_HOLD_MS, bounceZ: STYLES.YORKER.bounce!,
-    phases: HELI_PHASES(), out: { speed: .03, angle: THREE.MathUtils.degToRad(-40), climb: .019 },
-    facts: ['yorker, middle stump', `${STROKE_DURATION_MS + HELICOPTER_HOLD_MS} ms`],
-    note: 'Version two, played seven times in ten: the same helicopter with his legs opened wide. As his hands drop the front foot is drawn well back out towards leg and the back foot goes a little out to off, so at the ball his feet are 39 cm apart across the crease where version one\'s are about 22; both feet turn towards the bowler and his hips go with them, a little lower on the wide base. The hands\' path and the bat\'s turn are the same as version one\'s to the millimetre, and it scores the same. ' + HELI_NOTE,
-  },
-  heliOpenFull: {
-    label: 'Helicopter v2 · fuller ball', shot: 'STRAIGHT', charging: false, single: true, helicopter: true, heliVersion: 2, ball: { x: LINE_X.LEG, y: FULLER.y, z: GAME.contactZ + HELICOPTER_MEETS_AT },
-    contact: HELICOPTER_CONTACT_MS, end: STROKE_DURATION_MS + HELICOPTER_HOLD_MS, bounceZ: FULLER.bounce,
-    phases: HELI_PHASES(), out: { speed: .03, angle: THREE.MathUtils.degToRad(-40), climb: .019 },
-    facts: ['the new fuller ball, leg stump', `${STROKE_DURATION_MS + HELICOPTER_HOLD_MS} ms`],
-    note: 'Version two, his legs opened, at the new fuller ball on leg stump. The hands and the bat are version one\'s exactly. ' + HELI_NOTE,
+    label: 'Helicopter · fuller ball', shot: 'STRAIGHT', charging: false, single: true, helicopter: true, clip: true, ball: { x: LINE_X.LEG, y: FULLER.y, z: GAME.contactZ + WHIRL_MEETS_AT },
+    contact: WHIRL_CONTACT_MS, end: WHIRL_TOTAL_MS, bounceZ: FULLER.bounce,
+    phases: [['Stance', -LEAD_MS], ['Bat up, legs wide', WHIRL.up], ['Bat level behind', WHIRL.level], ['Coming down', WHIRL.down], ['Contact', WHIRL_CONTACT_MS], ['Between the legs', WHIRL.through], ['Out in front', WHIRL.across], ['Swinging up', WHIRL.rise], ['Over his head', WHIRL.over], ['Round the back', WHIRL.finish], ['Home', 980]],
+    out: { speed: .03, angle: THREE.MathUtils.degToRad(-40), climb: .019 },
+    facts: ['fuller ball, leg stump', `${WHIRL_TOTAL_MS} ms`],
+    note: 'Read from a super slow motion clip shot from the bowler\'s end. The front leg is cleared out to leg and he stands wide on it, leaning back over the back foot. The bat drops level behind him, comes down between his legs on to the ball with the flat to the bowler, and swings on up the way the ball went and over his head, the front boot sliding further out on its heel.',
   },
   fullStraight: {
     label: 'Fuller ball · straight drive', shot: 'STRAIGHT', charging: false, single: true, ball: { x: LINE_X.MIDDLE, y: FULLER.y, z: GAME.contactZ },
@@ -571,7 +552,7 @@ let swinging = false;
 function start() {
   batter.reset(); batter.prepare(1); batter.update(0);
   const at = stroke.ball;
-  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, !!stroke.levelled, stroke.clip ? CLIP_VERSION : stroke.heliVersion ?? stroke.slogVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
+  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, !!stroke.levelled, stroke.clip ? CLIP_VERSION : stroke.slogVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
   swinging = true;
 }
 

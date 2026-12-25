@@ -179,6 +179,8 @@ details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
     ['On drive', [
       ['Full ball on leg stump', [['on', 'On drive', 'Straight bat, back foot walks through', 'Always']]],
       ['When it goes for six', [['six', 'On drive six', 'Wrapped over the front shoulder', 'Always']]]]],
+    ['Helicopter', [
+      ['Pace yorker, and the fuller ball at times', [['heli', 'Helicopter', 'Legs wide, bat over his head', 'Always'], ['heliFull', 'At the fuller ball', 'On leg stump, the same stroke', 'Same']]]]],
     ['Flick', [
       ['Full ball on the pads', [['flick', 'Version 1', 'Whipped to midwicket', 75], ['flick2', 'Version 2', 'Wrists rolled, four at most', 12.5], ['flick4', 'Version 3', 'Met out in front, four at most', 12.5]]],
       ['When version 1 goes for six', [['supla', 'Supla Shot', 'Whipped round behind the helmet', 50], ['pickup', 'Pick-up Six', 'Picked up with the wrists', 50]]],
@@ -202,7 +204,7 @@ details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
   ];
   const asked = new URLSearchParams(location.search).get('stroke'), nav = document.querySelector('#families'), versions = document.querySelector('#versions');
   const keys = f => f[1].flatMap(([, list]) => list.map(([key]) => key));
-  const open = FAMILIES.some(f => keys(f).includes(asked)) ? asked : 'hook2';
+  const open = FAMILIES.some(f => keys(f).includes(asked)) ? asked : 'heli';
   nav.innerHTML = FAMILIES.map(([name], i) => `<button data-family="${i}">${name}</button>`).join('');
   versions.innerHTML = FAMILIES.map(([, groups], i) => `<div data-of="${i}">${groups.map(([when, list]) => `<p class="when">${when}</p><div class="cards">${list.map(([key, name, how, odds]) =>
     `<button class="card" data-stroke="${key}" aria-pressed="${key === open}"><b>${name}</b><em${odds > 0 ? '' : ' class="word"'}>${odds > 0 ? odds + '%' : odds}</em><small>${how}</small>${odds > 0 ? `<i style="width:${odds}%"></i>` : ''}</button>`).join('')}</div>`).join('')}</div>`).join('');

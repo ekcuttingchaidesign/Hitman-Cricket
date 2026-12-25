@@ -97,7 +97,6 @@ describe('every switch the game reads', () => {
     squarev: 'which of the square drive\'s two sixes is drawn; the swipe is judged and the ball scored the same either way',
     pullv: 'which of the pull\'s three versions is drawn; the swipe is judged and the ball scored the same either way',
     matchlog: 'a line over the screen saying where a match with friends stands on this phone; nothing about the batting changes',
-    heliv: 'which of the helicopter\'s two stances is drawn; the swipe is judged and the ball scored the same either way',
     ui: 'the UI kit laid out as a page, instead of the game, reading and sending nothing',
     gloves: 'which pair of gloves the strokes viewer opens with, a dev page that bats nothing',
     stroke: 'which stroke the strokes viewer opens on, a dev page that bats nothing',

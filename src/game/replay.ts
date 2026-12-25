@@ -179,8 +179,8 @@ export const CUT_AFTERS: Record<ReplayStroke, number> = {
   straight: 420, on: 400, flick: 300,
   // Both once the bat is back over the front shoulder and held a beat.
   ondrive: 440, sweep: 420, slog: 420, charge: 380, bowled: Infinity, punch: 340,
-  // The helicopter's whirl is the point: cut once the bat is round and back out to the off side.
-  heli: 480, mistimed: CUT_AFTER,
+  // The helicopter's whirl is the point: cut once the bat is over his head, round behind the shoulder and held a beat.
+  heli: 420, mistimed: CUT_AFTER,
 };
 export const ARRIVED_MS = 650;
 /** A six is let go sooner once it is over the rope: the camera looks up after it, and there is nothing but sky to hold on. */

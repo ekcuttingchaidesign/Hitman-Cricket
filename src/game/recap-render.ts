@@ -11,6 +11,7 @@
  * counted. It has a WebGL context of its own, made when the first still is
  * asked for and let go by `dispose`.
  */
+import { WHIRL_MEETS_AT } from '../entities/whirl';
 import { SPIN_CUT_MEETS_AT, SPIN_CUT_V2_MEETS_AT } from '../entities/spinCut';
 import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from '../entities/scoops';
 import * as THREE from 'three';
@@ -72,7 +73,7 @@ const STROKE: Record<string, Spec> = {
   SCOOP: { shot: 'SCOOP', x: -.07, y: .565, z: SCOOP_MEETS_AT },
   REVERSE_SCOOP: { shot: 'REVERSE_SCOOP', x: .28, y: .565, z: REVERSE_MEETS_AT },
   CHARGE: { shot: 'STRAIGHT', x: 0, y: .54, charging: true, z: CHARGE_MEETS_AT },
-  HELICOPTER: { shot: 'STRAIGHT', x: 0, y: .12, helicopter: true },
+  HELICOPTER: { shot: 'STRAIGHT', x: 0, y: .12, helicopter: true, z: WHIRL_MEETS_AT },
   DEFEND: { shot: 'DEFEND', x: 0, y: .54 },
   DEFEND_BACK: { shot: 'DEFEND', x: 0, y: .95 },
 };
