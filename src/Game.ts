@@ -55,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { CLIP_VERSION, type DefenceVersion, defenceSwing, defenceVersionOf, type HookVersion, hookSwing, hookVersionOf, type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, BACK_FOOT_FLICK, flickSwing, type FlickSwing, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { CLIP_VERSION, type DefenceVersion, defenceSwing, defenceVersionOf, type SweepVersion, sweepSwing, sweepVersionOf, type PunchVersion, punchSwing, punchVersionOf, type HookVersion, hookSwing, hookVersionOf, type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, BACK_FOOT_FLICK, flickSwing, type FlickSwing, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { LOFT_SQUARE_MEETS_AT } from './entities/loftedSquare';
 import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT, cutForm, shortCut } from './entities/cut';
@@ -85,7 +85,7 @@ import { ARRIVAL_ANGLES, ARRIVAL_CARD, ARRIVE, arrivalBars, arrivalDue, type Arr
 import { walkOnCard, type WalkOnCard } from './game/walk-on-card';
 import { catchCamera, catchPace, catchShotOf, catchTimes, spillable, SPILL_ODDS, type CatchShot } from './game/catch-cam';
 import { STUMPING, STUMPING_CAMERA } from './game/stumping';
-import { endedLog, fieldCamera, freshLog, overRope, OVER_MS, pickAngle, replayCamera, CUT_AFTERS, replayDue, replayPace, replayTimes, shownLog, REPLAYS_PER_INNINGS, MARATHON_PACE, WIPE_MS, type ReplayAngle, type ReplayBall, type ReplayLook, type ReplayStroke, type ReplayTimes } from './game/replay';
+import { endedLog, fieldCamera, freshLog, overRope, OVER_MS, pickAngle, replayCamera, CUT_AFTERS, SWEEP_V1_CUT, replayDue, replayPace, replayTimes, shownLog, REPLAYS_PER_INNINGS, MARATHON_PACE, WIPE_MS, type ReplayAngle, type ReplayBall, type ReplayLook, type ReplayStroke, type ReplayTimes } from './game/replay';
 import { BEATS, beatAt, cameraAt, showDelivery, showOutcome, showPlan, type CamBeat, type CamShow, type ShowBeat, type ShowPlan } from './game/CameraShow';
 import { AFTER_MS, CUE, reelCamera, reelDelivery, reelLength, reelMeets, reelOutcome, reelPace, reelStroke, reelTimes, type CameraPose, type ReelBeat, type ReelShot, type ReelTimes } from './game/ShotReel';
 import { POWER_DOODLE_MS, POWER_STYLES, PULL_DOODLE_MS, PULL_PENS, type PowerStyle, type PullPen } from './ui/Milestone';
@@ -892,6 +892,18 @@ export class Game {
   /** Which version this ball is blocked with, front foot or back, by `DEFENCE_ODDS`. Only the picture changes, and where the ball is met. */
   private defenceVersion(): DefenceVersion {
     return this.defenceAsked === 1 || this.defenceAsked === 2 ? this.defenceAsked : defenceVersionOf(this.seed, this.score.balls);
+  }
+  /** `?sweepv=1` or `2`: always that version of the orthodox sweep, for looking at one. Scored the same, so not practice. */
+  private readonly sweepAsked = Number(new URLSearchParams(location.search).get('sweepv'));
+  /** Which of the sweep's two versions this ball is swept with, by `SWEEP_ODDS`. Only the picture changes, and where the ball is met. */
+  private sweepVersion(): SweepVersion {
+    return this.sweepAsked === 1 || this.sweepAsked === 2 ? this.sweepAsked : sweepVersionOf(this.seed, this.score.balls);
+  }
+  /** `?punchv=1` or `2`: always that version of the back-foot punch, for looking at one. Scored the same, so not practice. */
+  private readonly punchAsked = Number(new URLSearchParams(location.search).get('punchv'));
+  /** Which of the punch's two versions this ball is punched with, by `PUNCH_ODDS`. Only the picture changes, and where the ball is met. */
+  private punchVersion(): PunchVersion {
+    return this.punchAsked === 1 || this.punchAsked === 2 ? this.punchAsked : punchVersionOf(this.seed, this.score.balls);
   }
   /** `?cutv=1` or `2`: always that version of the square cut off pace, for looking at one. The two pay differently at a bouncer, so practice. */
   private readonly cutAsked = Number(new URLSearchParams(location.search).get('cutv'));
@@ -4408,12 +4420,15 @@ export class Game {
     // can time for it. The square drive's wide ball is met late, a
     // little behind it (`SQUARE_MEETS_AT`), but for the lofted one's (below).
     // The same swipe at a ball short of a length is the back-foot punch, met
-    // late beside the back pad and kept along the ground (PUNCH).
+    // late beside the back hip and kept along the ground (PUNCH).
     const punching = !charging && punch(this.delivery!, this.attempt);
+    // The punch and the orthodox sweep each come in two versions, met in different places.
+    const paired = punching ? punchSwing(this.punchVersion()) : levelled ? sweepSwing(this.sweepVersion()) : null;
     const driven = shotType === 'COVER_LONG_OFF' && !charging && !punching && !squareDrivable(this.delivery!);
     // The on drive, lofted or along the ground, meets it beside the front pad
-    // too, at the end of its stride, and is judged the same; the sweep well out
-    // in front of the pad (`SWEPT_MEETS_AT`), the hook by its version.
+    // too, at the end of its stride, and is judged the same; the sweep's version
+    // two well out in front of the pad (`SWEPT_MEETS_AT`), its first where the
+    // drives are; the hook by its version.
     // The hook meets it out in front of him, arms long, so it climbs away over
     // him to fine leg rather than through him. The slog sweep meets it out in
     // front of the front pad, at the end of its lunge down the pitch.
@@ -4433,7 +4448,7 @@ export class Game {
       ? ballPosition(this.delivery!, 1).y > DEFENCE_BACK_HEIGHT ? (newer ? STOOD_MEETS_AT : DEFENCE_BACK_MEETS_AT) : newer ? BLOCKED_MEETS_AT : DEFENCE_FRONT_MEETS_AT : 0;
     // Version two of the straight drive along the ground meets it beside the front pad too (`STRAIGHT_V2_MEETS_AT`), judged the same.
     const ahead = helicopter ? WHIRL_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven ? COVER_DRIVE_MEETS_AT[version] : shotType === 'COVER_LONG_OFF' && !charging && !punching ? SQUARE_MEETS_AT : shotType === 'LONG_ON' && !charging ? (loftedNow ? ON_DRIVE_MEETS_AT : ON_MEETS_AT)
-      : levelled ? SWEPT_MEETS_AT : shotType === 'HOOK' ? (hooking === CLIP_VERSION ? HOOKED_MEETS_AT : HOOK_MEETS_AT) : shotType === 'SCOOP' ? SCOOP_MEETS_AT : shotType === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : pulled ? PULL_MEETS_AT : pulledV3 ? PULL_V3_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : flicking && version === 4 ? WRIST_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? (version === 4 ? SLOG_V2_MEETS_AT : SLOG_MEETS_AT) : punching ? PUNCHED_MEETS_AT : blocked;
+      : levelled ? (paired === CLIP_VERSION ? SWEPT_MEETS_AT : 0) : shotType === 'HOOK' ? (hooking === CLIP_VERSION ? HOOKED_MEETS_AT : HOOK_MEETS_AT) : shotType === 'SCOOP' ? SCOOP_MEETS_AT : shotType === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : pulled ? PULL_MEETS_AT : pulledV3 ? PULL_V3_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : flicking && version === 4 ? WRIST_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? (version === 4 ? SLOG_V2_MEETS_AT : SLOG_MEETS_AT) : punching ? (paired === CLIP_VERSION ? PUNCHED_MEETS_AT : PUNCH_MEETS_AT) : blocked;
     this.meetsAt = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
     // Every version but the first keeps it down: four, never six (`grounded`).
     if ((driven && version >= 2) || punching) this.attempt = { ...this.attempt, grounded: true };
@@ -4454,7 +4469,7 @@ export class Game {
     // At the spinner the cut is played making room for it: see `spinCut.ts`.
     const cutting = !charging && spinCut(this.delivery!, this.attempt);
     // Its second version is asked of the swing as version 1 (2, the default, is the first).
-    const swung = helicopter ? CLIP_VERSION : cutting ? ((this.spinCutAsked === 1 || this.spinCutAsked === 2 ? this.spinCutAsked : spinCutVersionOf(this.seed, this.score.balls)) === 2 ? 1 : 2) : hooking ?? blocking ?? (six || version);
+    const swung = helicopter ? CLIP_VERSION : cutting ? ((this.spinCutAsked === 1 || this.spinCutAsked === 2 ? this.spinCutAsked : spinCutVersionOf(this.seed, this.score.balls)) === 2 ? 1 : 2) : hooking ?? blocking ?? paired ?? (six || version);
     // The cut off pace is met late, beside him, whichever way he plays it; a yorker he cuts the old way (`cut.ts`).
     if (shotType === 'SQUARE_CUT' && !cutting && !charging) {
       const ball = ballPosition(this.delivery!, CUT_MET), form = cutForm(version, ball.x, ball.y);
@@ -6765,7 +6780,7 @@ export class Game {
     // his run-up had been watched, so he is in his follow-through.
     this.scene.runup((start - replay.delivery.releaseTimeMs + GAME.runupMs) / GAME.runupMs);
     // The stroke from its camera, then, once his finish is reached, the ball going away.
-    const pose = replayCamera(replay.angle), cut = times.contact + CUT_AFTERS[kept.swing.stroke!];
+    const pose = replayCamera(replay.angle), cut = times.contact + (kept.swing.levelled && kept.swing.version !== CLIP_VERSION ? SWEEP_V1_CUT : CUT_AFTERS[kept.swing.stroke!]);
     const follows = !kept.bowled && kept.outcome.madeBatContact;
     this.scene.cinematic((now, ball) => follows && this.replay?.to && now - start >= cut ? fieldCamera(this.replay.to, ball, kept.outcome.runs === 6) : pose);
     this.scene.keeperIn(true);

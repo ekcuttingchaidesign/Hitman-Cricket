@@ -182,6 +182,8 @@ export const CUT_AFTERS: Record<ReplayStroke, number> = {
   // The helicopter's whirl is the point: cut once the bat is over his head, round behind the shoulder and held a beat.
   heli: 420, mistimed: CUT_AFTER,
 };
+/** Version one of the sweep holds its finish for sixty milliseconds and is on its way up by 420: cut while it is held. */
+export const SWEEP_V1_CUT = 340;
 export const ARRIVED_MS = 650;
 /** A six is let go sooner once it is over the rope: the camera looks up after it, and there is nothing but sky to hold on. */
 export const OVER_MS = 300;

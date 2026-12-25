@@ -40,9 +40,9 @@ const eye = view === 'front' ? new THREE.Vector3(GAME.stanceX - .1, 1.25, GAME.s
   : new THREE.Vector3(GAME.stanceX + 4.4, 1.35, GAME.stanceZ + .3);
 camera.position.copy(eye); camera.lookAt(focus);
 
-const ballFor = (s: string): {shot: 'STRAIGHT'|'COVER_LONG_OFF'|'LEG'|'SQUARE_CUT'|'LONG_ON'|'SCOOP'|'REVERSE_SCOOP'|'HOOK'|'LATE_CUT'; x: number; y: number; lofted?: boolean; sweeping?: boolean; levelled?: boolean; spinCut?: boolean; version?: 1 | 2 | 3} => s === 'PULL' ? { shot: 'LEG' as const, x: -.30, y: 1.12 }
+const ballFor = (s: string): {shot: 'STRAIGHT'|'COVER_LONG_OFF'|'LEG'|'SQUARE_CUT'|'LONG_ON'|'SCOOP'|'REVERSE_SCOOP'|'HOOK'|'LATE_CUT'; x: number; y: number; lofted?: boolean; sweeping?: boolean; levelled?: boolean; spinCut?: boolean; version?: 1 | 2 | 3 | 5} => s === 'PULL' ? { shot: 'LEG' as const, x: -.30, y: 1.12 }
   : s === 'SLOG_SWEEP' ? { shot: 'LEG' as const, x: 0, y: .48, sweeping: true }
-  : s === 'FLAT_SWEEP' ? { shot: 'LEG' as const, x: 0, y: .48, levelled: true }
+  : s === 'FLAT_SWEEP' ? { shot: 'LEG' as const, x: 0, y: .48, levelled: true, version: 5 }
   : s === 'SQUARE_DRIVE' ? { shot: 'COVER_LONG_OFF' as const, x: .42, y: .30 }
   : s === 'COVER' ? { shot: 'COVER_LONG_OFF' as const, x: .16, y: .48, version: 1 as const }
   : s === 'CHARGE' ? { shot: 'STRAIGHT' as const, x: 0, y: .54 }

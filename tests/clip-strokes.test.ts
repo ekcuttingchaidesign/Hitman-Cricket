@@ -22,7 +22,7 @@ const each = (kind: Kind, check: (batter: Batter, where: string, ball: Vector3) 
   const { shot, at, xs, ys } = PLAYED[kind];
   for (const x of xs) for (const y of ys) {
     const batter = new Batter(); batter.prepare(1); batter.update(0);
-    batter.swing(shot as ShotType, 0, x, y, GAME.contactZ + at, false, false, false, kind === 'sweep', kind === 'hook' ? CLIP_VERSION : 2);
+    batter.swing(shot as ShotType, 0, x, y, GAME.contactZ + at, false, false, false, kind === 'sweep', kind === 'on' ? 2 : CLIP_VERSION);
     check(batter, `${kind} x=${x} y=${y}`, new Vector3(x, y, GAME.contactZ + at));
   }
 };
