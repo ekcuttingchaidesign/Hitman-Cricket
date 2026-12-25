@@ -222,12 +222,12 @@ December the year recap's story also stands in front of this one's.
       a secret: into Vercel and nowhere else. Set it before the merge, since a
       deployment keeps the values it was built with. Left out, the owner is not
       one of the three the crown needs on the board either.
-- [ ] **Merge production into the branch**, then run everything again on the
-      result: `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`,
-      `node scripts/function-check.mjs`, each part of `week-check.mjs`,
-      `dressing-check.mjs` and `scene-check.mjs`. Production moves: it was three
-      commits ahead on 24 December 2026 (the new scoops), and a trial merge had
-      no conflicts.
+- [ ] **Merge production into the branch**, last done on 25 December 2026 (at
+      `4e3c805`) with everything below green. Production moves quickly, so fetch
+      once more just before release, and where it has moved merge again and run
+      it all on the result: `npx vitest run`, `npx tsc --noEmit -p .`,
+      `npm run build`, `node scripts/function-check.mjs`, each part of
+      `week-check.mjs`, `dressing-check.mjs` and `scene-check.mjs`.
 - [ ] **On a real iPhone, on the preview:** an innings to its end card with the
       week's points filled in; the Weekly Locker; SHARE from `?weekend=1`
       opening the share sheet with the picture in it; and an unlock not landing

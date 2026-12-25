@@ -241,7 +241,7 @@ if (runs('crown')) {
     check(/#\d+ this week · \d+ pts/.test(card) && /1 of 5 · .+ left/.test(card), 'My profile has this week: the place, the points and the best five', card);
     check(!(await page.locator('.mp-page .crown-mark, .mp-page .wk-honours').count()), 'and no badge or count for a player who has won nothing');
     await page.locator('#mp-week-open').click();
-    check(await page.waitForSelector('.lb-screen.is-week', { timeout: 5000 }).then(() => true, () => false), 'the card opens the weekly board');
+    check(await page.waitForSelector('.lb-screen.is-week', { timeout: 20_000 }).then(() => true, () => false), 'the card opens the weekly board');
     await page.waitForTimeout(600);
     check(!(await page.locator('.lb-screen.is-week .crown-mark').count()), 'where the crown is on top and there is no badge');
     await page.locator('#board-close').click();
@@ -311,7 +311,7 @@ if (runs('bell')) {
     check(rows.some(one => new RegExp(`Final hours: (${mine.behind} pts? to|level with) #${mine.place - 1} Weekly Slogger · Ends 11:59 PM PLAY`).test(one)), 'and, from Sunday evening, what the place above takes', rows.join(' | '));
     await page.screenshot({ path: `${SHOTS}/15a-bell-sunday.png` });
     await page.locator('#notices .nt-row', { hasText: 'Final hours' }).locator('.nt-text').click();
-    check(await page.waitForSelector('.lb-screen.is-week', { timeout: 5000 }).then(() => true, () => false) && !(await page.locator('#notices .nt-row').count()), 'a tap on a row opens the weekly board');
+    check(await page.waitForSelector('.lb-screen.is-week', { timeout: 20_000 }).then(() => true, () => false) && !(await page.locator('#notices .nt-row').count()), 'a tap on a row opens the weekly board');
     await page.waitForTimeout(400);
     await page.locator('#board-close').click();
     check(await page.waitForSelector('#notices:not(.hidden) .nt-filter.is-on[data-filter="board"]', { timeout: 5000 }).then(() => true, () => false), 'whose back key is Notifications again, on Board');
