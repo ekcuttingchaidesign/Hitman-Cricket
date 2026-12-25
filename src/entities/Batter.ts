@@ -626,7 +626,7 @@ const BLOCK_REACH: readonly [number, number] = [-.30, .30];
 const HELICOPTER_REACH: readonly [number, number] = [-.30, .17];
 /** The helicopter (`whirl.ts`), the on drive (`onDrive.ts`), the orthodox sweep (`sweep.ts`) and the hook (`hook.ts`) off slow-motion clips: the first two whenever those strokes are played, the hook as its version two (`CLIP_VERSION`). */
 const CLIP_STROKES: Record<'on' | 'sweep' | 'hook' | 'whirl' | 'blocked' | 'stood' | 'punched', StudyStroke> = {
-  // The back-foot punch's version two (`punch.ts`), at every line version one is played on.
+  // The back-foot punch (`punch.ts`), off the cover drive's swipe at a ball short of a length.
   punched: { contactMs: PUNCHED_CONTACT_MS, totalMs: PUNCHED_TOTAL_MS, line: PUNCHED_LINE, reach: [-.08, .42],
     keys: (from, home, ball) => punchedMeeting(punchedKeys(GUARD, from, home, ball.y), ball, flowing),
     pose: (keys, real, across) => punchedPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
@@ -1437,74 +1437,6 @@ const DEFENCE_BACK: Stroke & { press: Pose; give: Pose } = {
 DEFENCE_BACK.finish = DEFENCE_BACK.give;
 STROKES.DEFEND = DEFENCE_FRONT;
 
-/**
- * The back-foot punch (`PUNCH` in the config): the cover drive's swipe at a ball
- * short of a length, from two net sessions, one filmed from the bowler's end and
- * from behind, one from the bowler's end. The back foot takes a step straight
- * back towards the stumps and the front foot is left where it is; he stands up
- * tall with the weight on the back leg and the bat taken up high. It comes down
- * straight, the hands close in front of the front hip, and meets the ball late
- * (`PUNCH_MEETS_AT`) by the front thigh, the face to cover and the handle a
- * little ahead of the blade so it stays down; a bouncer is met up the face
- * (`PUNCH_HIGHEST`), the body a little further from it (`PUNCH_HIGH_ROOM`).
- * Then it is driven: the toe swings out towards cover, the hands coming up close
- * to him, by his chest and then up by his face with the top elbow high, where it
- * stops (`PUNCH_CLOCK.finish`): carried on up over the helmet it read as forced.
- * The front foot slides back to close the gap with the back one, so the feet
- * finish together. The bat finishes leant out towards
- * cover, toe down. The wrists never roll it (`riding`): the arms take it through
- * and up. Held there (`PUNCH_HOLD_MS`), it comes home in one movement through the
- * bat hanging from his hands (`PUNCH_HOME_VIA`).
- */
-export const PUNCH_MEETS_AT = -.05;
-export const PUNCH_CONTACT_MS = 150;
-/** How much longer than the stroke's own clock he holds the punch's high finish. */
-export const PUNCH_HOLD_MS = 120;
-/**
- * The highest the middle of the blade goes to meet the ball. A bouncer, at his
- * chest, is met higher up the face with the hands by his chest rather than up
- * at his chin, where the bat came down from behind him through the back elbow.
- */
-export const PUNCH_HIGHEST = 1.0;
-/** How much less far across he steps to a ball met that high: up by his chest, closer still, the top arm folded shut and its elbow flipped. */
-const PUNCH_HIGH_ROOM = .08;
-/**
- * Where the punch's bat points halfway home: hanging from his hands, the toe a
- * little back towards the keeper, as he lets them down from over his head and
- * before it goes back up into the guard. Through here the face carried along with
- * the handle arrives at the guard's own, so the way home turns nothing in his hands.
- */
-const PUNCH_HOME_VIA: Point = [.13, .93, .35];
-/** How far the punch's hands come down from over his head before the bat starts back into the guard, as a share of the way home. */
-const PUNCH_HOME_LAG = .35;
-/** The highest the hands go as he punches through, before they rise to the finish. */
-const PUNCH_THROUGH_TOP = 1.6;
-/** The pick-up's hands no further below where the ball is met than this. */
-const PUNCH_PICKUP_BELOW = 9;
-export const PUNCH_CLOCK = { load: 80, met: PUNCH_CONTACT_MS, through: 240, finish: 330, hold: 520 } as const;
-const PUNCH_STROKE: Stroke & { load: Pose; through: Pose } = {
-  // A step straight back with the back foot, the front foot left where it is for now, tall, the bat up high.
-  load: { ...BACKLIFT, hip: [.04, .97, -.14], chest: [.11, 1.33, -.09],
-    frontFoot: [-.06, .09, .22], backFoot: [.12, .08, -.45],
-    grip: [.30, 1.20, -.02], batUp: [-.32, -.76, .56], batFace: [.28, .86, .30],
-    yaw: 1.18, heel: .04, backFootYaw: 1.25, leadElbow: .30 },
-  // The hands come down close in front of the front hip, the ball met by the front thigh.
-  contact: { ...GUARD, hip: [.10, .99, -.13], chest: [.19, 1.34, -.05],
-    frontFoot: [.02, .11, .16], backFoot: [.14, .08, -.45],
-    grip: [.38, 1.20, .25], batUp: [-.05, .96, .27], batFace: [.62, -.22, .75],
-    yaw: 1.05, face: 0, heel: .04, toe: .12, backFootYaw: 1.25, leadElbow: .40, look: .35 },
-  // Driven: the toe swung out towards cover, the hands coming up close to him, and the front foot sliding back to the back one.
-  through: { ...GUARD, hip: [.11, .99, -.15], chest: [.20, 1.35, -.06],
-    frontFoot: [.05, .10, -.05], backFoot: [.14, .08, -.45],
-    grip: [.44, 1.35, .28], batUp: [-.45, .72, -.50], batFace: [.62, .62, .40],
-    yaw: .98, face: 0, heel: .04, toe: .10, backFootYaw: 1.25, leadElbow: .50, look: .30 },
-  // The stroke ends here, the hands up by his face, the bat leant out towards cover, the
-  // feet together: going on up to over the helmet read as forced.
-  finish: { ...GUARD, hip: [.11, .99, -.16], chest: [.19, 1.35, -.07],
-    frontFoot: [.07, .09, -.15], backFoot: [.14, .08, -.45],
-    grip: [.46, 1.65, .29], batUp: [-.46, .69, -.56], batFace: [.43, .72, .55],
-    yaw: .94, face: 0, heel: .04, toe: .06, backFootYaw: 1.25, leadElbow: .60, look: .25 },
-};
 /** A turn of the face about the handle inside `window`, so that at `at` (the window's end if not given) it looks `away`: see `riding`. */
 type Roll = { window: readonly [number, number]; away: (pose: Pose, up: THREE.Vector3) => THREE.Vector3; at?: number };
 /**
@@ -3329,7 +3261,7 @@ export class Batter {
   private pulling = false;
   /** The block at a ball met above `DEFENCE_BACK_HEIGHT`: the back-foot defence, not the forward one. */
   private backDefence = false;
-  /** The back-foot punch: see `PUNCH_STROKE`. */
+  /** The back-foot punch: see `punch.ts`. */
   private punching = false;
   /** The pull off the spinner, the caller having established that it is (`spinPull`). */
   private spinPulling = false;
@@ -3873,7 +3805,7 @@ export class Batter {
     if (!Number.isFinite(this.swingStart)) this.anticipation = 0;
     // A study holds its own finish.
     if (!this.study && (kind === 'admire' || kind === 'lean') && now - this.swingStart <= ADMIRE_AT) this.admiring = true;
-    const home = this.swingStart + STROKE_DURATION_MS + (this.study ? this.study.totalMs - STROKE_DURATION_MS : this.admiring ? ADMIRE_MS : this.turning ? HOOK_HOLD_MS : this.pulling ? PULL_V1_HOLD_MS : this.punching ? PUNCH_HOLD_MS : this.spinPulling ? SPIN_PULL_HOLD_MS
+    const home = this.swingStart + STROKE_DURATION_MS + (this.study ? this.study.totalMs - STROKE_DURATION_MS : this.admiring ? ADMIRE_MS : this.turning ? HOOK_HOLD_MS : this.pulling ? PULL_V1_HOLD_MS : this.spinPulling ? SPIN_PULL_HOLD_MS
       : this.sweeping ? SLOG_HOLD_MS : 0);
     // The keys are drawn up when he starts, not now: asked for before the
     // stroke has met the ball, there is no stroke yet for `shadow` to rehearse.
@@ -3918,7 +3850,7 @@ export class Batter {
     if (this.spinPulling) this.pulling = false;
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
     const cut = this.shot === 'SQUARE_CUT' && !charging && !spun ? cutForm(version, finalBallX, ballY) : null;
-    const clip = turned ? 'whirl' : charging ? null : this.punching && version === CLIP_VERSION ? 'punched' : shot === 'DEFEND' ? (version === CLIP_VERSION ? (this.backDefence ? 'stood' : 'blocked') : null) : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
+    const clip = turned ? 'whirl' : charging ? null : this.punching ? 'punched' : shot === 'DEFEND' ? (version === CLIP_VERSION ? (this.backDefence ? 'stood' : 'blocked') : null) : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
     this.study = clip ? CLIP_STROKES[clip] : !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
       : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version as CoverVersion] ?? null
@@ -3932,13 +3864,13 @@ export class Batter {
     if (cut || spun) this.cutting = false;
     this.swingStart = now;
     this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
-      : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS);
+      : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS);
     this.swingFrom = this.pose; this.swingBat = this.bat.quaternion.clone(); this.ballX = finalBallX; this.ballZ = ballZ;
     // Only the cross-bat strokes go up after a bouncer — the pull to the leg
     // side, the hook round behind it and the cut to the off. Every other stroke plays at its own height and
     // the ball passes over the bat, rather than the arms stretching to chase a
     // ball that stroke was never going to reach.
-    this.ballY = this.crossBat || this.cutting || cut || spun || this.backDefence || this.flickV3 || clip === 'punched' ? ballY : this.punching ? Math.min(ballY, PUNCH_HIGHEST) : Math.min(ballY, .62);
+    this.ballY = this.crossBat || this.cutting || cut || spun || this.backDefence || this.flickV3 || clip === 'punched' ? ballY : Math.min(ballY, .62);
   }
   /**
    * The bat from `from` to the guard, the face carried along with the handle
@@ -4239,8 +4171,6 @@ export class Batter {
       const { hold } = CHARGE_CLOCK, { held, home } = STRAIGHT_CHARGE_HOLD, drawn = STROKE_DURATION_MS - hold;
       age = age < hold + held ? hold : age < hold + held + home ? hold + (age - hold - held) * drawn / home : age - held - home + drawn;
     }
-    // The punch holds its high finish a moment longer: see `PUNCH_HOLD_MS`.
-    else if (this.punching && age > PUNCH_CLOCK.hold) age = Math.max(PUNCH_CLOCK.hold, age - PUNCH_HOLD_MS);
     // And the flick its wrap: see `FLICK_HOLD_MS`.
     else if (this.flickV2 && age > FLICK_CLOCK.hold) age = Math.max(FLICK_CLOCK.hold, age - FLICK_HOLD_MS);
     // And the back-foot flick its finish in front of his helmet: see `FLICK_V3_HOLD_MS`.
@@ -4306,7 +4236,7 @@ export class Batter {
       : this.lofted ? (this.shot === 'LONG_ON' ? ON_LOFT : STRAIGHT_LOFT_V2)
       : this.straightDriveV2 ? STRAIGHT_DRIVE_V2
       : this.spinPulling ? (this.ballY < SPIN_PULL_LOW_BALL ? SPIN_PULL_LOW : SPIN_PULL)
-      : this.shot === 'HOOK' ? HOOK : this.punching ? PUNCH_STROKE
+      : this.shot === 'HOOK' ? HOOK
       : this.shot === 'COVER_LONG_OFF' && this.coverVersion === 1 ? COVER_DRIVE_V1
       : this.shot === 'COVER_LONG_OFF' && this.coverVersion === 3 ? COVER_DRIVE_V3 : this.backDefence ? DEFENCE_BACK : this.flickV2 ? FLICK_V2 : this.flickV3 ? FLICK_V3 : STROKES[this.shot];
     // Place the middle of the blade at the ball's contact plane, not merely
@@ -4329,7 +4259,7 @@ export class Batter {
     // The bat meets the ball where he stands at contact. Reading the live root
     // instead drags the hands backwards out of a charge as it carries him on.
     const impact = this.charging ? CHARGE_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
-      : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS;
+      : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS;
     const planted = GAME.stanceZ + this.downPitch(impact);
     const contactGrip = new THREE.Vector3(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
       .addScaledVector(V(stroke.contact.batUp).normalize(), .44);
@@ -4349,10 +4279,9 @@ export class Batter {
     // bat down onto the front knee. Pull version one goes all the way too: by
     // the drives' share, a ball outside leg was met with the hands across his
     // chest and the front elbow swung over the top of it.
-    // The punch steps across to the ball's line, but a little less across to one up at his chest (`PUNCH_HIGH_ROOM`).
     // The straight drive's version two goes all the way to a low one: short of it, the handle came into the front arm at a ball on leg stump.
     const step = dug ? targetX * THREE.MathUtils.lerp(.65, 1, dug) : this.spinPulling ? targetX : this.paceCut ? targetX - CUT_ROOM
-      : this.flickV3 ? targetX - LINE_X.LEG : this.punching ? targetX - PUNCH_HIGH_ROOM * THREE.MathUtils.clamp((this.ballY - .81) / (PUNCH_HIGHEST - .81), 0, 1) : targetX * (this.sweeping ? 1 : this.pulling && !this.pullV2 ? 1 : this.shot === 'DEFEND' || this.flickV2 ? 1 : .65);
+      : this.flickV3 ? targetX - LINE_X.LEG : targetX * (this.sweeping ? 1 : this.pulling && !this.pullV2 ? 1 : this.shot === 'DEFEND' || this.flickV2 ? 1 : .65);
     const shift = (p: Point, amount: number): Point => [p[0] + amount, p[1], p[2]];
     const shiftsBackFoot = this.pulling || this.wristFlick || this.sweeping || this.charging || this.lofted || this.shot === 'STRAIGHT' || this.shot === 'COVER_LONG_OFF'
       || this.turning || this.spinPulling || this.shot === 'LATE_CUT' || this.shot === 'DEFEND';
@@ -4575,36 +4504,7 @@ export class Batter {
       this.apply(pose);
       return;
     }
-    // The back-foot punch: back and across and tall, down straight onto the
-    // ball beside the back hip, punched on through towards cover and up until
-    // the hands are over his helmet with the bat hanging from them, held, then
-    // home in one movement. The face rides the handle the whole way (`riding`),
-    // turned to cover only as the bat comes down: after the ball the arms take
-    // the bat up and the wrists never roll it. See `PUNCH_STROKE`.
-    if (this.punching) {
-      const { load, met, through: pushed, finish: end, hold } = PUNCH_CLOCK, keys = PUNCH_STROKE;
-      // The punch out and up goes on from wherever the ball was met: a bouncer's
-      // is met with the hands up by his chin, one back of a length's at his chest.
-      const along = (key: Pose): Point => V(contact.grip).add(V(key.grip).sub(V(keys.contact.grip))).toArray() as unknown as Point;
-      // Punched on and up from there, though never past his chin on the way: a bouncer, met by it, is driven out rather than up.
-      const out = along(keys.through), driven: Point = [out[0], Math.min(out[1], PUNCH_THROUGH_TOP), out[2]];
-      const through = { ...reachPose(keys.through), grip: driven };
-      // And it stops where the hands are up by his face, a little above where they were punched through to.
-      const ends = reachPose(keys.finish), finish = { ...ends, grip: [ends.grip[0], Math.max(ends.grip[1], driven[1] + .05), ends.grip[2]] as Point };
-      // At a ball up at his chest the bat is picked up higher, so the downswing is not climbing to it.
-      const lifted = reachPose(keys.load), picked = { ...lifted, grip: [lifted.grip[0], Math.max(lifted.grip[1], contact.grip[1] - PUNCH_PICKUP_BELOW), lifted.grip[2]] as Point };
-      const swing = [{ time: 0, pose: this.swingFrom }, { time: load, pose: picked }, { time: met, pose: contact },
-        { time: pushed, pose: through }, { time: end, pose: finish }];
-      const homeAt = liftedHome(finish, hold, PUNCH_HOME_VIA, PUNCH_HOME_LAG);
-      const poseAt = (at: number): Pose => at < end ? flowing(swing, at) : at < hold ? finish : homeAt(at);
-      const pose = { ...poseAt(age) };
-      const straight = batOrientation(STROKES.STRAIGHT.contact);
-      const start = new THREE.Quaternion().setFromUnitVectors(UP.clone().applyQuaternion(straight), UP.clone().applyQuaternion(batOrientation(this.swingFrom))).multiply(straight);
-      // Turned to cover in the pick-up, so the downswing carries it onto the ball unturned.
-      pose.bat = this.riding(0, poseAt, start, [hold, STROKE_DURATION_MS], age, { window: [0, load], at: met, away: () => V(keys.contact.batFace) });
-      this.apply(pose);
-      return;
-    }    // Pull version one: the first build's body on its own clock, the bat
+    // Pull version one: the first build's body on its own clock, the bat
     // swung round flat with the arms long and wrapped over the front shoulder.
     if (this.pulling) {
       const { load, down, contact: met, front, through, rise, finish: end, hold } = PULL_V1_CLOCK;

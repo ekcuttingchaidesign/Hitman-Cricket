@@ -1,12 +1,12 @@
 /**
- * The back-foot punch's version two, read frame by frame from a slow motion net
+ * The back-foot punch, read frame by frame from a slow motion net
  * clip that has it several times, from the bowler's end and from behind the
  * stumps.
  *
  * The back foot goes back and across as the bat is stood straight up by his back
  * shoulder, the front foot left wide of him to leg. The bat drops behind his
- * hands and comes down straight on to the ball in front of his back hip, the
- * hands ahead; then he drives up tall off the back foot, the toe swinging out
+ * hands and comes down straight on to the ball beside his back pad, the
+ * hands close to his chest and the bottom elbow in by his ribs; then he drives up tall off the back foot, the toe swinging out
  * towards cover as the hands go up past his face to stop just over the helmet,
  * the top elbow highest of all and the blade hanging out to off from them. The
  * front foot is drawn back towards the other, up on its toe, and he holds it.
@@ -24,7 +24,7 @@ type Flowing = (keys: CrossKeys, age: number) => Pose;
 /** From the swipe, in milliseconds. */
 export const PUNCHED = { load: 62, top: 96, level: 138, down: 158, impact: 175, through: 208, high: 262, finish: 345, hold: 590, home: 1040 } as const;
 export const PUNCHED_CONTACT_MS = PUNCHED.impact, PUNCHED_TOTAL_MS = PUNCHED.home;
-/** The line it is drawn at, off stump's, and how far in front of the crease the ball is met: a little behind where version one meets it, close under him. */
+/** The line it is drawn at, off stump's, and how far in front of the crease the ball is met: late, close to him. */
 export const PUNCHED_LINE = .14, PUNCHED_MEETS_AT = -.13;
 
 const smooth = MathUtils.smoothstep, lerp = MathUtils.lerp;

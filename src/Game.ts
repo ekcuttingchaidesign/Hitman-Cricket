@@ -55,7 +55,7 @@ import { SeededRandom } from './game/SeededRandom';
 import { ShuffleBag } from './game/ShuffleBag';
 import { MARK_OF, milestoneOf, nearingEnd, nearingOf, type Milestone, type Moment, type Nearing } from './game/milestone';
 import { paceVersionOf, spinVersionOf } from './entities/Bowler';
-import { CLIP_VERSION, type DefenceVersion, defenceSwing, defenceVersionOf, type HookVersion, hookSwing, hookVersionOf, type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, PUNCH_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, BACK_FOOT_FLICK, flickSwing, type FlickSwing, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
+import { CLIP_VERSION, type DefenceVersion, defenceSwing, defenceVersionOf, type HookVersion, hookSwing, hookVersionOf, type CutVersion, cutSwing, cutVersionOf, COVER_DRIVE_MEETS_AT, ON_DRIVE_MEETS_AT, HOOK_MEETS_AT, PULL_HEIGHT, PULL_MEETS_AT, DEFENCE_BACK_HEIGHT, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_MEETS_AT, LATE_CUT_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, coverRoll, coverVersionOf, loftVersionOf, straightVersionOf, straightSwing, STRAIGHT_V2_MEETS_AT, pullVersionOf, pullSwing, slogSwing, slogVersionOf, type SlogVersion, spinCutVersionOf, flickSixOf, type FlickSix, squareSixOf, type SquareSix, flickVersionOf, flickBackFoot, FLICK_MEETS_AT, FLICK_V3_MEETS_AT, BACK_FOOT_FLICK, flickSwing, type FlickSwing, type LoftVersion, type StraightVersion, type PullVersion, type Celebration, celebrationLength, HUNDRED_STYLES, hundredPose, type HundredStyle, WALK_STYLES, type WalkStyle } from './entities/Batter';
 import { LOFT_SQUARE_MEETS_AT } from './entities/loftedSquare';
 import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT, cutForm, shortCut } from './entities/cut';
@@ -63,6 +63,7 @@ import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
 import { HOOKED_MEETS_AT } from './entities/hook';
 import { BLOCKED_MEETS_AT } from './entities/frontDefence';
+import { PUNCHED_MEETS_AT } from './entities/punch';
 import { STOOD_MEETS_AT } from './entities/backDefence';
 import { ON_MEETS_AT } from './entities/onDrive';
 import { SWEPT_MEETS_AT } from './entities/sweep';
@@ -4407,7 +4408,7 @@ export class Game {
     // can time for it. The square drive's wide ball is met late, a
     // little behind it (`SQUARE_MEETS_AT`), but for the lofted one's (below).
     // The same swipe at a ball short of a length is the back-foot punch, met
-    // late beside the back hip and kept along the ground (PUNCH).
+    // late beside the back pad and kept along the ground (PUNCH).
     const punching = !charging && punch(this.delivery!, this.attempt);
     const driven = shotType === 'COVER_LONG_OFF' && !charging && !punching && !squareDrivable(this.delivery!);
     // The on drive, lofted or along the ground, meets it beside the front pad
@@ -4432,7 +4433,7 @@ export class Game {
       ? ballPosition(this.delivery!, 1).y > DEFENCE_BACK_HEIGHT ? (newer ? STOOD_MEETS_AT : DEFENCE_BACK_MEETS_AT) : newer ? BLOCKED_MEETS_AT : DEFENCE_FRONT_MEETS_AT : 0;
     // Version two of the straight drive along the ground meets it beside the front pad too (`STRAIGHT_V2_MEETS_AT`), judged the same.
     const ahead = helicopter ? WHIRL_MEETS_AT : shotType === 'STRAIGHT' && !charging && !loftedNow && version === 3 ? STRAIGHT_V2_MEETS_AT : driven ? COVER_DRIVE_MEETS_AT[version] : shotType === 'COVER_LONG_OFF' && !charging && !punching ? SQUARE_MEETS_AT : shotType === 'LONG_ON' && !charging ? (loftedNow ? ON_DRIVE_MEETS_AT : ON_MEETS_AT)
-      : levelled ? SWEPT_MEETS_AT : shotType === 'HOOK' ? (hooking === CLIP_VERSION ? HOOKED_MEETS_AT : HOOK_MEETS_AT) : shotType === 'SCOOP' ? SCOOP_MEETS_AT : shotType === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : pulled ? PULL_MEETS_AT : pulledV3 ? PULL_V3_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : flicking && version === 4 ? WRIST_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? (version === 4 ? SLOG_V2_MEETS_AT : SLOG_MEETS_AT) : punching ? PUNCH_MEETS_AT : blocked;
+      : levelled ? SWEPT_MEETS_AT : shotType === 'HOOK' ? (hooking === CLIP_VERSION ? HOOKED_MEETS_AT : HOOK_MEETS_AT) : shotType === 'SCOOP' ? SCOOP_MEETS_AT : shotType === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : pulled ? PULL_MEETS_AT : pulledV3 ? PULL_V3_MEETS_AT : flicking && version === 2 ? FLICK_MEETS_AT : flicking && version === 3 ? FLICK_V3_MEETS_AT : flicking && version === 4 ? WRIST_MEETS_AT : spinPulling ? SPIN_PULL_MEETS_AT : shotType === 'LATE_CUT' ? LATE_CUT_MEETS_AT : sweeping ? (version === 4 ? SLOG_V2_MEETS_AT : SLOG_MEETS_AT) : punching ? PUNCHED_MEETS_AT : blocked;
     this.meetsAt = 1 - ahead / (GAME.releaseZ - GAME.contactZ);
     // Every version but the first keeps it down: four, never six (`grounded`).
     if ((driven && version >= 2) || punching) this.attempt = { ...this.attempt, grounded: true };
