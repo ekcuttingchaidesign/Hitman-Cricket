@@ -20,7 +20,7 @@ import { effectiveLine, flightProgress } from './game/DeliveryTrajectory';
 import { CLASSIC_PLAN, DeliveryGenerator, spinCutsEvery, spinPullsEvery } from './game/DeliveryGenerator';
 import { SeededRandom } from './game/SeededRandom';
 import { resolveShot, sweepable } from './game/ShotResolver';
-import { COVER_DRIVE_MEETS_AT, FLICK_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, STRAIGHT_V2_MEETS_AT, PULL_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, type CoverVersion } from './entities/Batter';
+import { COVER_DRIVE_MEETS_AT, FLICK_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, STRAIGHT_V2_MEETS_AT, PULL_MEETS_AT, SLOG_MEETS_AT, SPIN_PULL_MEETS_AT, CLIP_VERSION, type CoverVersion, type SwingVersion } from './entities/Batter';
 import { SPIN_CUT_MEETS_AT } from './entities/spinCut';
 import { WRIST_MEETS_AT } from './entities/wristFlick';
 import { SUPLA_MEETS_AT } from './entities/supla';
@@ -34,6 +34,9 @@ import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
+import { HOOKED_MEETS_AT } from './entities/hook';
+import { ON_MEETS_AT } from './entities/onDrive';
+import { SWEPT_MEETS_AT } from './entities/sweep';
 import { REVERSE_MEETS_AT, SCOOP_MEETS_AT } from './entities/scoops';
 import type { Delivery } from './game/types';
 import type { GroundName } from './scene/grounds';
@@ -57,14 +60,15 @@ const side = () => (scene.mirrored ? 1 : -1);
  * looked at. `ahead` is how far down the pitch the stroke meets the ball
  * (`Game.shoot`'s `meetsAt`); the scoops are played on a full meter.
  */
-type LabStroke = 'cover' | 'square' | 'squareloft' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'flick' | 'flick4' | 'sweep' | 'slog' | 'pull3' | 'slog2';
+type LabStroke = 'cover' | 'square' | 'squareloft' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'ondrive' | 'hook2' | 'flick' | 'flick4' | 'sweep' | 'slog' | 'pull3' | 'slog2';
 const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotType; style: DeliveryStyle; line: BallLine; kph: number; ahead: number; charged?: boolean;
-  spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: CoverVersion }> = {
+  spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: SwingVersion }> = {
   cover: { name: 'Cover drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OFF', kph: 134, ahead: 0 },
   pull: { name: 'Pull', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_MEETS_AT },
   square: { name: 'Square drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: SQUARE_MEETS_AT },
   squareloft: { name: 'Lofted square drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: LOFT_SQUARE_MEETS_AT, lofted: true },
   hook: { name: 'Hook', family: 'pull', shot: 'HOOK', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 142, ahead: HOOK_MEETS_AT },
+  hook2: { name: 'Hook v2', family: 'pull', shot: 'HOOK', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 142, ahead: HOOKED_MEETS_AT, version: CLIP_VERSION },
   cut: { name: 'Square cut', family: 'cut', shot: 'SQUARE_CUT', style: 'NORMAL', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 3 },
   cuttall: { name: 'Short ball cut v1', family: 'cut', shot: 'SQUARE_CUT', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 3 },
   cuthigh: { name: 'Short ball cut v2', family: 'cut', shot: 'SQUARE_CUT', style: 'SHORT', line: 'OUTSIDE_OFF', kph: 132, ahead: CUT_V2_MEETS_AT, version: 4 },
@@ -82,10 +86,11 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   // The sixes down the ground: the lofted straight drive (version two) and the on drive's.
   straight: { name: 'Straight six', family: 'straight', shot: 'STRAIGHT', style: 'NORMAL', line: 'MIDDLE', kph: 134, ahead: 0, lofted: true, version: 1 },
   on: { name: 'On drive six', family: 'on', shot: 'LONG_ON', style: 'NORMAL', line: 'LEG', kph: 134, ahead: ON_DRIVE_MEETS_AT, lofted: true },
+  ondrive: { name: 'On drive', family: 'ondrive', shot: 'LONG_ON', style: 'NORMAL', line: 'LEG', kph: 134, ahead: ON_MEETS_AT, grounded: true },
   flick: { name: 'Flick', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: FLICK_MEETS_AT, flicked: true },
   flick4: { name: 'Flick v3', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: WRIST_MEETS_AT, flicked: true, version: 4 },
   // The spinner's full ball, swept along the ground or slog-swept on a full meter.
-  sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: 0, spin: 'sweep', levelled: true },
+  sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SWEPT_MEETS_AT, spin: 'sweep', levelled: true },
   pull3: { name: 'Pull v3', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_V3_MEETS_AT, version: 4 },
   slog2: { name: 'Slog sweep v2', family: 'slog', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SLOG_V2_MEETS_AT, spin: 'sweep', sweeping: true, charged: true, version: 4 },
   slog: { name: 'Slog sweep', family: 'slog', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SLOG_MEETS_AT, spin: 'sweep', sweeping: true, charged: true },
@@ -319,7 +324,7 @@ let choices: Record<ReplayStroke, string[]> = Object.fromEntries(REPLAY_STROKES.
 try { const kept = JSON.parse(localStorage.getItem(CHOICES_KEY) ?? 'null'); if (kept) choices = { ...choices, ...kept }; } catch { /* The game's, then. */ }
 const keepChoices = () => { try { localStorage.setItem(CHOICES_KEY, JSON.stringify(choices)); } catch { /* For this visit. */ } };
 const FAMILY_NAMES: Record<ReplayStroke, string> = { cover: 'Cover drive', pull: 'Pull, hook and pull off the spinner', cut: 'Square cut', spincut: 'Cut off the spinner', latecut: 'Late cut', scoop: 'Scoop', reverse: 'Reverse scoop',
-  drive: 'Straight drive', supla: 'Supla shot', pickup: 'Pick-up six', straight: 'Straight six', on: 'On drive six', flick: 'Flick', sweep: 'Sweep', slog: 'Slog sweep', charge: 'The charge', bowled: 'Bowled', punch: 'Back-foot punch', heli: 'Helicopter', mistimed: 'Mistimed for four or six' };
+  drive: 'Straight drive', supla: 'Supla shot', pickup: 'Pick-up six', straight: 'Straight six', on: 'On drive six', ondrive: 'On drive', flick: 'Flick', sweep: 'Sweep', slog: 'Slog sweep', charge: 'The charge', bowled: 'Bowled', punch: 'Back-foot punch', heli: 'Helicopter', mistimed: 'Mistimed for four or six' };
 function drawChoices() {
   const family = BALLS[stroke].family, row = $('choices');
   $('choices-for').textContent = FAMILY_NAMES[family];

@@ -2,6 +2,8 @@
 // chosen camera, tiled into one canvas for frame-by-frame review. Dev tool.
 import { REVERSE_MEETS_AT, REVERSE_TOTAL_MS, SCOOP_MEETS_AT, SCOOP_TOTAL_MS } from './entities/scoops';
 import * as THREE from 'three';
+import { ON_MEETS_AT } from './entities/onDrive';
+import { SWEPT_MEETS_AT } from './entities/sweep';
 import { Batter, CHARGE_MEETS_AT, HOOK_MEETS_AT, LATE_CUT_MEETS_AT, ON_DRIVE_MEETS_AT, PULL_MEETS_AT, STROKE_DURATION_MS } from './entities/Batter';
 import { GAME } from './config/gameplay';
 import { ARRIVE, ARRIVE_HEADING } from './game/arrival';
@@ -92,7 +94,7 @@ for (let i = 0; i < frames; i++) {
     continue;
   }
   batter.reset(); batter.prepare(1); batter.update(0);
-  batter.swing(spec.shot, 0, spec.x, spec.y, GAME.contactZ + (shot.endsWith('CHARGE') ? CHARGE_MEETS_AT : spec.shot === 'LONG_ON' ? ON_DRIVE_MEETS_AT : spec.shot === 'HOOK' ? HOOK_MEETS_AT : spec.shot === 'SCOOP' ? SCOOP_MEETS_AT : spec.shot === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : shot === 'PULL' ? PULL_MEETS_AT : spec.shot === 'LATE_CUT' ? LATE_CUT_MEETS_AT : spec.spinCut ? (spec.version === 1 ? -.22 : -.18) : 0), shot.endsWith('CHARGE'), spec.lofted ?? false, spec.sweeping ?? false, spec.levelled ?? false, spec.version ?? 2, spec.spinCut ?? false);
+  batter.swing(spec.shot, 0, spec.x, spec.y, GAME.contactZ + (shot.endsWith('CHARGE') ? CHARGE_MEETS_AT : spec.levelled ? SWEPT_MEETS_AT : spec.shot === 'LONG_ON' ? (spec.lofted ? ON_DRIVE_MEETS_AT : ON_MEETS_AT) : spec.shot === 'HOOK' ? HOOK_MEETS_AT : spec.shot === 'SCOOP' ? SCOOP_MEETS_AT : spec.shot === 'REVERSE_SCOOP' ? REVERSE_MEETS_AT : shot === 'PULL' ? PULL_MEETS_AT : spec.shot === 'LATE_CUT' ? LATE_CUT_MEETS_AT : spec.spinCut ? (spec.version === 1 ? -.22 : -.18) : 0), shot.endsWith('CHARGE'), spec.lofted ?? false, spec.sweeping ?? false, spec.levelled ?? false, spec.version ?? 2, spec.spinCut ?? false);
   batter.update(age);
   batter.drape(); renderer.render(scene, camera);
   const col = i % COLS, row = Math.floor(i / COLS);

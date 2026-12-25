@@ -68,6 +68,15 @@ export function pullKeys(GUARD: Pose, from: Pose, home: Pose): CrossKeys {
   return keys;
 }
 
+/** Elbow directions by time, the top hand's first. */
+export type ElbowKeys = readonly (readonly [number, readonly [number, number, number], readonly [number, number, number]])[];
+/** The two elbows' directions `t` into a stroke, eased from one key to the next. */
+export function elbowsAt(keys: ElbowKeys, t: number): [[number, number, number], [number, number, number]] {
+  const next = Math.max(1, keys.findIndex(k => k[0] >= t)), to = t >= keys[keys.length - 1][0] ? keys[keys.length - 1] : keys[next], from = keys[Math.max(0, keys.indexOf(to) - 1)];
+  const by = MathUtils.smoothstep(t, from[0], to[0]);
+  const out = (i: 1 | 2) => [0, 1, 2].map(a => MathUtils.lerp(from[i][a], to[i][a], by)) as [number, number, number];
+  return [out(1), out(2)];
+}
 /** Apart either side of the hold, so he comes to rest in it and leaves it from rest. */
 export function strokeAt(keys: CrossKeys, t: number, finish: number, hold: number, flowing: Flowing): Pose {
   const held = keys.findIndex(k => k.time === hold);

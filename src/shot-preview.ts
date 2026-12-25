@@ -10,6 +10,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_STUDY, SCOOP_CLOCK, SCOOP_CONTACT_MS, SCOOP_STUDY } from './entities/scoops';
 import { studyFinish, studyMoment } from './entities/studyClock';
 import { SQUARE_DRIVE_CONTACT_MS } from './entities/squareDrive';
+import { SWEPT, SWEPT_CONTACT_MS, SWEPT_MEETS_AT } from './entities/sweep';
 import { Batter, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT, HOOK_HOLD_MS, PULL_CONTACT_MS, PULL_HEIGHT, PULL_LOAD_MS, PULL_MEETS_AT, SLOG_CLOCK, SLOG_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, SWEEP_CONTACT_MS } from './entities/Batter';
 import { ADVANCE, GAME } from './config/gameplay';
 import type { ShotType } from './game/types';
@@ -54,8 +55,8 @@ const PLAYS: Record<string, Play> = {
   },
   flat: {
     label: 'Flat sweep (new)', shot: 'LEG', ballX: 0, ballY: .48, levelled: true,
-    phases: [['Down on it', 130], ['Contact', SWEEP_CONTACT_MS], ['Through', 390], ['Round', 470], ['Finish', 560], ['Up again', 750]],
-    note: 'The orthodox sweep: the slog\u2019s ball and the slog\u2019s body, with no meter and no arc. Put it beside the slog sweep and scrub them together \u2014 everything below the hands is the same stroke, and the difference is the blade, which is held level from contact all the way round instead of climbing over the shoulder. A level blade cannot lift the ball, so this one never goes up: it is four, three, two or one along the ground to square leg, on timing alone. Miss it and the pads are all that is behind the bat.',
+    phases: [['Down on the knee', SWEPT.flat], ['Contact', SWEPT_CONTACT_MS], ['Wrists roll', SWEPT.low], ['Bat up', SWEPT.up], ['Finish', SWEPT.finish], ['Up again', 1055]],
+    note: 'The orthodox sweep (`sweep.ts`): down on the back knee, met out in front of the pad on the flat face, the wrists rolled over it and the bat back over the front shoulder.',
   },
   square: {
     label: 'Square drive (new)', shot: 'COVER_LONG_OFF', ballX: .44, ballY: .40,
@@ -113,7 +114,7 @@ const VIEWS: Record<string, { label: string; eye: [number, number, number]; at: 
 
 /** The stroke's own contact time, and the height it actually plays the ball at:
  *  everything but the two cross-bat strokes lets a high ball go over the bat. */
-const contactOf = (play: Play) => play.sweeping || play.levelled ? SWEEP_CONTACT_MS
+const contactOf = (play: Play) => play.levelled ? SWEPT_CONTACT_MS : play.sweeping ? SWEEP_CONTACT_MS
   : play.shot === 'SCOOP' ? SCOOP_CONTACT_MS : play.shot === 'REVERSE_SCOOP' ? REVERSE_CONTACT_MS
   : play.shot === 'LEG' && play.ballY > PULL_HEIGHT ? PULL_CONTACT_MS
   : play.charging ? CHARGE_CONTACT_MS
@@ -121,7 +122,7 @@ const contactOf = (play: Play) => play.sweeping || play.levelled ? SWEEP_CONTACT
   : play.shot === 'COVER_LONG_OFF' && play.ballX >= .30 && play.ballY <= .70 ? SQUARE_DRIVE_CONTACT_MS
   : STROKE_CONTACT_MS;
 /** How far down the pitch from the drives' point the stroke meets the ball. */
-const meetsOf = (play: Play) => play.charging ? CHARGE_MEETS_AT : play.sweeping ? SLOG_MEETS_AT : play.shot === 'LEG' && play.ballY > PULL_HEIGHT ? PULL_MEETS_AT : play.shot === 'DEFEND' ? DEFENCE_FRONT_MEETS_AT : 0;
+const meetsOf = (play: Play) => play.charging ? CHARGE_MEETS_AT : play.levelled ? SWEPT_MEETS_AT : play.sweeping ? SLOG_MEETS_AT : play.shot === 'LEG' && play.ballY > PULL_HEIGHT ? PULL_MEETS_AT : play.shot === 'DEFEND' ? DEFENCE_FRONT_MEETS_AT : 0;
 const ballHeight = (play: Play) => play.ballY > .85 && (play.shot === 'LEG' || play.shot === 'SQUARE_CUT')
   ? play.ballY : Math.min(play.ballY, .62);
 

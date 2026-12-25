@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type CoverVersion, type Hurt } from '../entities/Batter';
+import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type Hurt, type SwingVersion } from '../entities/Batter';
 import { ACTION_MS, Bowler, DEATH_ACTION_V2, EXPRESS_ACTION_V3, LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../entities/Bowler';
 import { seamFlight } from '../entities/fastBowling';
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
@@ -1851,7 +1851,7 @@ export class GameScene {
   }
   /** How far along its flight the ball the bat was swung at is met, when that is short of the crease without a charge. */
   private meeting = 1;
-  swing(shot: ShotType, now: number, delivery: Delivery, charging = false, lofted = false, sweeping = false, levelled = false, version: CoverVersion = 2, meets = 1, spinCut = false, spinPull = false, helicopter = false) {
+  swing(shot: ShotType, now: number, delivery: Delivery, charging = false, lofted = false, sweeping = false, levelled = false, version: SwingVersion = 2, meets = 1, spinCut = false, spinPull = false, helicopter = false) {
     this.meeting = charging ? 1 : meets;
     const contact = this.flight(delivery, charging ? GameScene.meetsAt(true) : meets);
     this.batter.swing(shot, now, contact.x, contact.y, contact.z, charging, lofted, sweeping, levelled, version, spinCut, spinPull, helicopter);

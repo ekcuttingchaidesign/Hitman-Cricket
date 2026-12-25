@@ -1656,7 +1656,9 @@ the place the board shows. Nothing is written. Production never sees them.
 An innings played from a link carrying a switch that changes the game —
 `?nets=1`, `?settled=1`, `?swing=1`, `?express=1`, `?reverse=1`, `?round=1`,
 `?wear=fast`, `?spin=1`, `?charge=…`, `?slowmo=…`, `?bouncers=1`, `?hooks=1`
-(every ball a bouncer on off stump or wider, the hook's ball), `?spincut=1`
+(every ball a bouncer on off stump or wider, the hook's ball), `?on=1` (every
+ball on leg stump, for the on drive along the ground), `?sweep=1` (every ball
+the spinner's on middle, for the sweep), `?spincut=1`
 (every ball the spinner's, for the cut off him), `?spinpull=1` (every ball
 the spinner's and all but the arm ball dropped short, for the pull off him),
 `?flight=1` (every ball the spinner's and all but the arm ball tossed up),
@@ -1741,23 +1743,26 @@ is every stroke on its own, built into one page by
 
 ## The on drive
 
-The on drive (`STROKES.LONG_ON`) is the straight drive played to long-on:
-every key is the straight drive's turned 24 degrees about his back foot, so the
-front foot strides down the line of a ball on leg stump towards mid-on, the bat
-comes down straight with its face closed to mid-on, the arms go out along the
-line, and the hands finish high with the blade up the ground. Turned as one,
-the arms keep the straight drive's relations to the trunk, which is what the
-shared arm checks hold. It meets the ball beside the front pad, 16cm further
-down the pitch than the straight drive (`ON_DRIVE_MEETS_AT`, lofted or along
-the ground, judged the same as the swipe always was), and goes home back down
-its own swing as the rebuilt cover drive does (`rebuiltDrive`), without its
-carry, so the bat never turns in his hands. It used to whip the bat across his
-front and over the leg-side shoulder, a flick's finish, turning the blade more
-than once round in his hands; nothing tested it, because it was the one drive
-missing from the batter tests' list of strokes (`'on'` in `PLAYS` now).
+The on drive along the ground (`src/entities/onDrive.ts`) is read off a
+slow-motion clip from the bowler's end, and since 2026-12-25 is the only one:
+the owner had it replace the straight drive turned to long-on, which went. A
+study on its own clock (`CLIP_STROKES`), met at `ON_MEETS_AT`: a short stride,
+a dead straight bat with the flat face to the bowler until the hands are up,
+the back foot walking through past the front one, and the bat back over the
+front shoulder edge on to the bowler, both elbows down. The middle of the bat
+stays between `ON_LOWEST` and `ON_HIGHEST`: a yorker is dug out lower down the
+blade, which went into the turf and the front shoe after it, and one at the
+thigh a little higher up it, where the hands came into the grille. Rehearsed
+after a miss it is only the start of the follow-through (`ON_FOLLOWED_MS`):
+part of the way to its finish is through his chest. `?on=1` bowls its ball
+every ball, a fair swipe good enough for the ground, and is practice.
+`tests/clip-strokes.test.ts` holds it, the sweep and the hook's version two,
+and `scripts/straight-drive-clearance.mjs --on2`, `--sweep2` and `--hook2`
+sweep their surfaces.
 
-Its six (`ON_LOFT`, played when the swipe is perfectly timed) shares its
-stride and contact, climbs through the lofted straight drive's extension and
+Its six (`ON_LOFT`, played when the swipe is perfectly timed) is still
+built on the straight drive turned 24 degrees about his back foot
+(`STROKES.LONG_ON`, met at `ON_DRIVE_MEETS_AT`), climbs through the lofted straight drive's extension and
 carry turned the same way, and wraps: the hands just over the front shoulder,
 the elbows bent, the bat lying back over the shoulder behind his head, held,
 then home back over his head and down the line on a clock of its own
@@ -1867,6 +1872,16 @@ ground, both sixes and the straight charge, and every version of the flick
 it into one file).
 
 ## The hook
+
+It comes in two versions (`HookVersion`), played by the owner's odds, forty in
+a hundred and sixty (`HOOK_ODDS`, `hookVersionOf` off the innings' seed and the
+ball), scored the same; `?hookv=1` or `2` asks for one and is not practice.
+Version two (`src/entities/hook.ts`, met at `HOOKED_MEETS_AT`, the swing's
+version `CLIP_VERSION`: `hookSwing`) is off a slow-motion clip: back and across
+into a crouch, up out of it with the top elbow high and the flat face to the
+bowler, the bat fastest at the ball, and the blow carries him on both feet to
+off and turns him round after it, a little towards the keeper. The rest here
+is version one, but for the ball and the ladder, which are both's.
 
 The hook (`'HOOK'`, `STROKES.HOOK` in `src/entities/Batter.ts`) is a bouncer on
 off stump or wider (`hookable`, `HOOK.lines`) hooked round to fine leg, built
@@ -2977,9 +2992,13 @@ faced square. Sent straight up the pitch and over his head
 from the ball, it read as another stroke; and a backlift leaning over his
 head brought the bat down through the back arm, which nothing tested until
 the batter tests held the blade off both sleeves.
-The orthodox sweep (`FLAT_SWEEP`) is still built on the kneel the slog was
-before (`KNEELING_SWEEP`) and meets the ball where the drives do. It is
-`sweep` in the batter tests' `PLAYS`, with its `meets`.
+The orthodox sweep (`src/entities/sweep.ts`, the swing's `levelled`) is off a
+slow-motion clip and replaced the one built on the slog's old kneel
+(2026-12-25): the front heel down first and the back knee on the turf before
+the bat comes, met out in front of the pad (`SWEPT_MEETS_AT`), the wrists
+rolled over it, and the bat round low, up and back over the front shoulder.
+`?sweep=1` bowls the spinner's ball for it every ball, the meter never full,
+and is practice. It is `flat` in the batter tests' `PLAYS`.
 
 ## Super10: ten overs, five bowlers
 
@@ -4474,7 +4493,8 @@ he gathered as for an edge.
 Which balls (`qualifies`): a stroke on `REPLAY_STROKES` — the cover drive,
 the pull (the hook and the pull off the spinner with it), the square cut (at
 pace or off the spinner), the late cut, the two scoops, the lofted straight
-drive in either version (`straight`), the on drive's six (`on`), the straight
+drive in either version (`straight`), the on drive's six (`on`), the on drive
+along the ground (`ondrive`), the straight
 drive along the ground in its version two (`drive`), the flick
 versions two and three (off the back foot), the Supla shot (`supla`), the pick-up six (`pickup`), the back-foot punch (`punch`),
 the helicopter (`heli`, from the bowler's end and low at mid-on, the cut
@@ -4486,8 +4506,7 @@ that still went for four or six is replayed too (`mistimed`, from above:
 The meter's strokes are replayed for four as well: for six alone a scoop's
 replay was so rare the owner never saw one. Which one a ball was is decided
 in `Game.shoot` beside the swing it keeps (`stroke` on `Kept`); the classic
-straight drive and the on drive along the ground, well timed, and flick
-version one for four are not replayed. A new rig on a stroke that is not on
+straight drive, well timed, and flick version one for four are not replayed. A new rig on a stroke that is not on
 the list is not either: the new straight drive and the Supla shot went live
 without theirs, and the owner had to ask where they were. A batter bowled (`bowled`, played on, beaten
 or leaving it) is replayed too, from the bowler's end: opened on the

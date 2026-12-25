@@ -49,6 +49,9 @@ const ON: Record<string, (value: string) => boolean> = {
   // The bouncer on the stumps and nothing else; and the slog sweep's ball with the meter full. Any fair swipe at either perfect.
   pull: v => v === '1',
   slog: v => v === '1',
+  // The on drive's ball, full on leg stump, any fair swipe at it kept along the ground; and the spinner's turning in, the meter empty, for the sweep.
+  on: v => v === '1',
+  sweep: v => v === '1',
   // The square cut's: a length ball outside off, and any fair cut at it perfect.
   cut: v => v === '1',
   // The same at a bouncer outside off.
