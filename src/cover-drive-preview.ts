@@ -22,7 +22,10 @@ import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_MEETS_AT, REVERSE_STUDY, REV
 import { SLOG_STUDY, SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_MEETS_AT, SLOG_V2_TOTAL_MS } from './entities/slog';
 import { studyFinish, studyMoment } from './entities/studyClock';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Batter, type CoverVersion, COVER_DRIVE_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { Batter, CLIP_VERSION, type CoverVersion, COVER_DRIVE_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD, HELICOPTER_CLOCK, HELICOPTER_CONTACT_MS, HELICOPTER_HOLD_MS, HELICOPTER_MEETS_AT } from './entities/Batter';
+import { HOOKED, HOOKED_CONTACT_MS, HOOKED_LINE, HOOKED_MEETS_AT, HOOKED_TOTAL_MS } from './entities/hook';
+import { ON, ON_CONTACT_MS, ON_LINE, ON_MEETS_AT, ON_TOTAL_MS } from './entities/onDrive';
+import { SWEPT, SWEPT_CONTACT_MS, SWEPT_LINE, SWEPT_MEETS_AT, SWEPT_TOTAL_MS } from './entities/sweep';
 import { WRIST, WRIST_CONTACT_MS, WRIST_MEETS_AT, WRIST_TOTAL_MS } from './entities/wristFlick';
 import { SPIN_CUT_CONTACT_MS, SPIN_CUT_MEETS_AT, SPIN_CUT_TOTAL_MS, SPIN_CUT_V2_MEETS_AT } from './entities/spinCut';
 import { SUPLA, SUPLA_CONTACT_MS, SUPLA_MEETS_AT, SUPLA_TOTAL_MS, suplaTime } from './entities/supla';
@@ -50,6 +53,10 @@ interface Stroke {
   spinPull?: boolean;
   /** The slog sweep, on the knee. */
   sweeping?: boolean;
+  /** The orthodox sweep, the bat laid flat. */
+  levelled?: boolean;
+  /** The on drive, the sweep or the hook off its slow-motion clip (`CLIP_VERSION`). */
+  clip?: boolean;
   /** Which version of the pull, whatever the version buttons say. */
   pullVersion?: 1 | 2 | 4;
   /** And of the slog sweep: 4 asks for its version two (`slogSwing`), as it does for the pull's version three. */
@@ -322,6 +329,38 @@ const STROKES: Record<string, Stroke> = {
     facts: ['length, on the stumps', `${STROKE_DURATION_MS + ADVANCE.walkBackMs} ms`],
     note: 'The charge over cover: the back foot skips up to the front one, the front foot strides out down the pitch with the bat up to the sky, and the ball is met at 300 ms on the full, three quarters of a metre out of his ground. The face is opened to cover with the body still closed, the arms extend out towards extra cover, and the hands lift the bat level, never upright, to a finish held just above the helmet with the toe pointing up the pitch over extra cover and the head left leaning to the off side: from the ball on the bat rides his hands without turning in them, until it unwinds into his guard on the way down. The same in every version. Then he walks back to his crease. In the game it is played off the cover swipe with the meter full, and its clock runs at two thirds speed.',
   },
+  onNew: {
+    label: 'On drive, new', shot: 'LONG_ON', charging: false, single: true, clip: true, ball: { x: ON_LINE, y: .54, z: GAME.contactZ + ON_MEETS_AT },
+    contact: ON_CONTACT_MS, end: ON_TOTAL_MS, bounceZ: 3.6,
+    phases: [['Stance', -LEAD_MS], ['Bat up', ON.top], ['Bat drops', ON.drop], ['Contact', ON_CONTACT_MS], ['Through the ball', ON.through], ['Hands up', ON.hands], ['Back foot through', ON.level], ['Over the shoulder', ON.over], ['Finish held', ON.finish], ['Stepping back', 840]],
+    out: { speed: .024, angle: THREE.MathUtils.degToRad(-14), climb: 0 },
+    facts: ['full, leg stump', `${ON_TOTAL_MS} ms`],
+    note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. A short stride and a dead straight bat; the flat face looks at the bowler from the ball until the hands are up beside his head. The back foot walks through past the front one, and the bat goes over the front shoulder.',
+  },
+  sweepNew: {
+    label: 'Sweep, new', shot: 'LEG', charging: false, single: true, levelled: true, clip: true, ball: { x: SWEPT_LINE, y: .567, z: GAME.contactZ + SWEPT_MEETS_AT },
+    contact: SWEPT_CONTACT_MS, end: SWEPT_TOTAL_MS, bounceZ: 4.2,
+    phases: [['Stance', -LEAD_MS], ['On to the heel', SWEPT.top], ['Down on the knee', 158], ['Hands lead', 212], ['Contact', SWEPT_CONTACT_MS], ['Wrists roll', SWEPT.low], ['Round to leg', SWEPT.leg], ['Bat comes up', SWEPT.up], ['Finish held', SWEPT.finish], ['Up off the knee', 960]],
+    out: { speed: .024, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: 0 },
+    facts: ['spinner, on the stumps', `${SWEPT_TOTAL_MS} ms`],
+    note: 'Read frame by frame from the slow-motion clip, from in front and from behind square leg. The front heel lands first and the back knee goes down before the bat comes. The ball is met out in front of the pad on the flat face, then the wrists roll and the bat goes round low, up, and back over the front shoulder beside the helmet.',
+  },
+  sweep: {
+    label: 'Sweep', shot: 'LEG', charging: false, single: true, levelled: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ },
+    contact: SWEEP_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 4.2,
+    phases: [['Stance', -LEAD_MS], ['Contact', SWEEP_CONTACT_MS], ['Home', 700]],
+    out: { speed: .024, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.LEG), climb: 0 },
+    facts: ['spinner, on the stumps', `${STROKE_DURATION_MS} ms`],
+    note: 'The sweep the game plays now.',
+  },
+  hookNew: {
+    label: 'Hook, new', shot: 'HOOK', charging: false, single: true, clip: true, ball: { x: HOOKED_LINE, y: 1.134, z: GAME.contactZ + HOOKED_MEETS_AT },
+    contact: HOOKED_CONTACT_MS, end: HOOKED_TOTAL_MS, bounceZ: STYLES.SHORT.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Back and across', HOOKED.crouch], ['Stands up', HOOKED.rise], ['Bat behind the hands', HOOKED.behind], ['Contact', HOOKED_CONTACT_MS], ['Bat level', HOOKED.level], ['Up to leg', HOOKED.round], ['Arms long', HOOKED.long], ['Finish held', HOOKED.finish], ['Home', 930]],
+    out: { speed: .042, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.HOOK), climb: .036 },
+    facts: ['bouncer, outside off', `${HOOKED_TOTAL_MS} ms`],
+    note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. Back and across into a crouch, then up out of it with the chest to the bowler. The top elbow is high at the ball and the flat face looks at the bowler; the bat is at its fastest there. The blow carries him on both feet to off, and he swings right round after the ball.',
+  },
   on: {
     label: 'On drive', shot: 'LONG_ON', charging: false, single: true, ball: { x: LINE_X.LEG, y: .54, z: GAME.contactZ + ON_DRIVE_MEETS_AT },
     contact: STROKE_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.6,
@@ -548,7 +587,7 @@ let swinging = false;
 function start() {
   batter.reset(); batter.prepare(1); batter.update(0);
   const at = stroke.ball;
-  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, false, stroke.heliVersion ?? stroke.slogVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
+  batter.swing(stroke.shot, 0, at.x, at.y, at.z, stroke.charging, !!stroke.lofted, !!stroke.sweeping, !!stroke.levelled, stroke.clip ? CLIP_VERSION : stroke.heliVersion ?? stroke.slogVersion ?? stroke.pullVersion ?? stroke.flickVersion ?? stroke.driveVersion ?? version, !!stroke.spinCut, !!stroke.spinPull, !!stroke.helicopter);
   swinging = true;
 }
 

@@ -26,6 +26,9 @@ import { PULL_CLOCK, PULL_V3_CONTACT_MS, PULL_V3_TOTAL_MS, pullKeys, pullMeeting
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_LINE, REVERSE_TOTAL_MS, SCOOP_CONTACT_MS, SCOOP_LINE, SCOOP_TOTAL_MS, reverseKeys, reverseMeeting, reversePose, scoopClock, scoopKeys, scoopMeeting, scoopPose } from './scoops';
 import { SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_LINE, SLOG_V2_TOTAL_MS, slogKeys, slogMeeting, slogPose } from './slog';
 import { studyTime as studyClockTime } from './studyClock';
+import { ON_CONTACT_MS, ON_LINE, ON_TOTAL_MS, onKeys, onMeeting, onPose } from './onDrive';
+import { SWEPT_CONTACT_MS, SWEPT_LINE, SWEPT_TOTAL_MS, sweptKeys, sweptMeeting, sweptPose } from './sweep';
+import { HOOKED_CONTACT_MS, HOOKED_LINE, HOOKED_TOTAL_MS, hookedKeys, hookedMeeting, hookedPose } from './hook';
 import { PICKUP_CONTACT_MS, PICKUP_TOTAL_MS, pickupKeys, pickupMeeting, pickupPose } from './pickup';
 import { BAT, DUEL, type Film } from '../game/IntroReel';
 import { ARRIVE, ARRIVE_HEADING, ARRIVE_STEP, walkedBy, walkedTo } from '../game/arrival';
@@ -373,6 +376,10 @@ const COVER_PLANT = { at: 55, bat: .55, batV3: .62, hips: .85, chest: .45, hold:
  * (`COVER_DRIVE_V3`). The game picks one at each cover swipe (`COVER_ODDS`).
  */
 export type CoverVersion = 1 | 2 | 3 | 4;
+/** The version the on drive, the sweep and the hook read off the owner's slow-motion clips are swung as (`CLIP_STROKES`). Clear of the four above, which those swipes are already handed for other reasons. */
+export const CLIP_VERSION = 5;
+/** What a swing can be asked for. */
+export type SwingVersion = CoverVersion | typeof CLIP_VERSION;
 /** How often each version of the cover strokes is played, by the cover swipe. */
 export const COVER_ODDS: Record<CoverVersion, number> = { 1: .4, 2: .3, 3: .05, 4: .25 };
 /** The version a roll of the dice in [0, 1) plays, by `COVER_ODDS`. */
@@ -609,6 +616,18 @@ const SCOOP: StudyStroke = { contactMs: SCOOP_CONTACT_MS, totalMs: SCOOP_TOTAL_M
 const REVERSE_SCOOP: StudyStroke = { contactMs: REVERSE_CONTACT_MS, totalMs: REVERSE_TOTAL_MS, line: REVERSE_LINE, reach: [.05, .62],
   keys: (from, home, ball) => reverseMeeting(reverseKeys(GUARD, from, home), ball, flowing),
   pose: (keys, real, across, ballY) => reversePose(keys, studyClockTime(REVERSE_CLOCK, real), GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS, ballY) };
+/** The on drive (`onDrive.ts`), the orthodox sweep (`sweep.ts`) and the hook (`hook.ts`) off slow-motion clips, swung with `CLIP_VERSION`. */
+const CLIP_STROKES: Record<'on' | 'sweep' | 'hook', StudyStroke> = {
+  on: { contactMs: ON_CONTACT_MS, totalMs: ON_TOTAL_MS, line: ON_LINE, reach: [-.42, .08],
+    keys: (from, home, ball) => onMeeting(onKeys(GUARD, from, home), ball, flowing),
+    pose: (keys, real, across) => onPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
+  sweep: { contactMs: SWEPT_CONTACT_MS, totalMs: SWEPT_TOTAL_MS, line: SWEPT_LINE, reach: [-.42, .26],
+    keys: (from, home, ball) => sweptMeeting(sweptKeys(GUARD, from, home), ball, flowing),
+    pose: (keys, real, across) => sweptPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
+  hook: { contactMs: HOOKED_CONTACT_MS, totalMs: HOOKED_TOTAL_MS, line: HOOKED_LINE, reach: [.10, .45],
+    keys: (from, home, ball) => hookedMeeting(hookedKeys(GUARD, from, home), ball, flowing),
+    pose: (keys, real, across) => hookedPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
+};
 /** The cut off the spinner's two ways (`spinCut.ts`), at every line he bowls but wide of leg: from outside leg, which is a long way to go, to wide of off. */
 const spinCutStudy = (second: boolean): StudyStroke => ({ contactMs: SPIN_CUT_CONTACT_MS, totalMs: SPIN_CUT_TOTAL_MS, line: SPIN_CUT_LINE, reach: [-.30, .45],
   keys: (from, home, ball) => spinCutMeeting(spinCutKeys(GUARD, from, home, second), ball, flowing),
@@ -4030,7 +4049,7 @@ export class Batter {
   }
   /** The stroke last played, as `afterBall` needs it. */
   get played(): PlayedStroke {
-    return { shot: this.shot, charging: this.charging, lofted: this.lofted, swept: this.sweeping || this.levelled || this.study === SLOG_V2, pulled: this.crossBat };
+    return { shot: this.shot, charging: this.charging, lofted: this.lofted, swept: this.sweeping || this.levelled || this.study === SLOG_V2 || this.study === CLIP_STROKES.sweep, pulled: this.crossBat };
   }
   prepare(progress: number) { this.anticipation = THREE.MathUtils.smoothstep(progress, .05, .72); }
   /**
@@ -4065,7 +4084,7 @@ export class Batter {
     this.afterward = { from: Math.max(now, home), kind, keys: null };
     return this.afterward.from + lengthOf(kind, this.shot);
   }
-  swing(shot: ShotType, now: number, finalBallX: number, ballY = .54, ballZ: number = GAME.contactZ, charging = false, lofted = false, sweeping = false, levelled = false, version: CoverVersion = 2, spinCut = false, spinPull = false, helicopter = false) {
+  swing(shot: ShotType, now: number, finalBallX: number, ballY = .54, ballZ: number = GAME.contactZ, charging = false, lofted = false, sweeping = false, levelled = false, version: SwingVersion = 2, spinCut = false, spinPull = false, helicopter = false) {
     this.coverVersion = version;
     // Three charges, one per drive input: straight, over cover, over long-on.
     // Each is one stroke on one line whichever way the ball was actually going.
@@ -4107,15 +4126,17 @@ export class Batter {
     if (this.spinPulling) this.pulling = false;
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
     const cut = this.shot === 'SQUARE_CUT' && !charging && !spun ? cutForm(version, finalBallX, ballY) : null;
-    this.study = !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
+    const clip = charging || this.helicopter || version !== CLIP_VERSION ? null : this.levelled ? 'sweep' : shot === 'HOOK' ? 'hook' : shot === 'LONG_ON' && !lofted ? 'on' : null;
+    this.study = clip ? CLIP_STROKES[clip] : !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
-      : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version] ?? null
+      : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version as CoverVersion] ?? null
       : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP
       : spun ?? (cut ? SQUARE_CUTS[cut]
       : version !== 4 ? null : this.sweeping && !this.levelled ? SLOG_V2 : this.pulling ? PULL_V3 : shot === 'LEG' && !charging && !this.sweeping && !this.levelled && !this.spinPulling ? WRIST_FLICK : null);
     // The two cross-bat studies bend the arms and knees their own way, not the way the stroke they stand in for does.
     // Nor is it the on drive's six, whose swipe it may have come off: what clears that one's hands from his chin is not for this.
     if (this.study === SLOG_V2) this.sweeping = this.lofted = false;
+    if (clip === 'sweep') this.sweeping = this.levelled = false;
     if (this.study === PULL_V3) this.pulling = false;
     if (cut || spun) this.cutting = false;
     this.swingStart = now;
@@ -4184,7 +4205,7 @@ export class Batter {
   }
   private homeRide: { key: string; turns: THREE.Quaternion[] } | null = null;
   /** Which version of the cover strokes this swing plays: see `CoverVersion`. */
-  private coverVersion: CoverVersion = 2;
+  private coverVersion: SwingVersion = 2;
   /** Version two or three of a stroke off the cover input, not driven square: the strokes the versions differ in. */
   private get coverV2() { return this.shot === 'COVER_LONG_OFF' && !this.squaring && !this.punching && this.coverVersion >= 2; }
   /** The square cut. */
@@ -4212,9 +4233,9 @@ export class Batter {
   /** Either of the flicks worked off with the wrists and the top elbow up: versions two and three. */
   private get wristFlick() { return this.flickV2 || this.flickV3; }
   /** The hook and the pull's version two: swung round flat, wrapped, and turned on round after it, on the hook's clock. */
-  private get turning() { return this.pullV2 || this.shot === 'HOOK'; }
+  private get turning() { return this.pullV2 || (this.shot === 'HOOK' && !this.study); }
   /** The on drive along the ground: not the six, and not the charge over long-on, which have their own. */
-  private get onDrive() { return this.shot === 'LONG_ON' && !this.charging && !this.lofted; }
+  private get onDrive() { return this.shot === 'LONG_ON' && !this.charging && !this.lofted && !this.study; }
   /** The on drive lofted for six, which wraps over the front shoulder with the face riding the handle. */
   private get onLoft() { return this.shot === 'LONG_ON' && this.lofted && !this.charging; }
   /**
