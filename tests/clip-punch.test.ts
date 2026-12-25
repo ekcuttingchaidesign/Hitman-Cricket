@@ -23,6 +23,11 @@ describe('the back-foot punch off its slow-motion clip', () => {
   it('brings the bat down straight from behind his hands, not round from off', () => each((batter, where) => {
     for (let t = 118; t <= C.impact; t += 2) { const p = at(batter, t), hands = (p.wrists[0][0] + p.wrists[1][0]) / 2; expect(p.bladeTip[0] - hands, `${where} @${t}`).toBeLessThan(.25); }
   }));
+  it('plays it close to him, the bottom elbow down by his ribs off a length', () => each((batter, where, ball) => {
+    const p = at(batter, C.impact), { grip, chest } = batter['pose'];
+    expect(Math.hypot(grip[0] - chest[0], grip[2] - chest[2]), where).toBeLessThan(ball.y < 1 ? .40 : .50);
+    if (ball.y < 1) expect(p.elbows[1][1], where).toBeLessThan(p.wrists[1][1]);
+  }));
   it('goes back and across, then draws the front foot in to it', () => each((batter, where) => {
     const feet = (t: number) => { at(batter, t); const { frontFoot, backFoot } = batter['pose']; return [[...frontFoot], [...backFoot]]; }, guard = feet(0), hit = feet(C.impact), end = feet(C.finish);
     expect(hit[1][2], where).toBeLessThan(guard[1][2] - .15); expect(hit[1][0], where).toBeGreaterThan(guard[1][0]);
