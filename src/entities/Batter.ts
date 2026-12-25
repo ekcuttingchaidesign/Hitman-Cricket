@@ -1792,6 +1792,8 @@ const STRAIGHT_LOFT_V2: Stroke = {
  */
 /** How far further down the pitch than the classic the ball is met: beside the front pad. */
 export const STRAIGHT_V2_MEETS_AT = .36;
+/** How far off the turf the toe stays where version two meets a ball too low for the middle of the bat. */
+const STRAIGHT_V2_TOE_CLEAR = .03;
 /**
  * The study's clock (0 to 1350 ms, the ball at 420) on the game's: its pick-up
  * to the ball is the swing to the ball, and the ball to its guard the rest.
@@ -4011,6 +4013,8 @@ export class Batter {
    * The straight drive along the ground, version two (`STRAIGHT_DRIVE_V2`): swung with a version of
    * three (`straightSwing`). Not the six, the charge or the helicopter (`whirl.ts`), which have their own.
    */
+  /** For the Stroke Versions page alone, to show the fault beside the fix: goes once the owner has chosen. */
+  yorkerFault = false;
   private get straightDriveV2() { return this.shot === 'STRAIGHT' && !this.lofted && !this.charging && !this.study && this.coverVersion === 3; }
   /** How much of the study's fit of the hands (`STRAIGHT_V2_FIT`) the straight drive's version two has on: in with the swing, out on the way home. */
   private get straightFit() {
@@ -4307,6 +4311,16 @@ export class Batter {
     const planted = GAME.stanceZ + this.downPitch(impact);
     const contactGrip = new THREE.Vector3(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
       .addScaledVector(V(stroke.contact.batUp).normalize(), .44);
+    // How far below the middle's reach version two of the straight drive has to go for the ball, 0 to 1.
+    const dug = this.straightDriveV2 && !this.yorkerFault ? THREE.MathUtils.clamp((.46 - this.ballY) / .06, 0, 1) : 0;
+    // Its yorker is met as far down the blade as keeps the toe off the turf: met in the middle, the toe went 25cm in.
+    if (this.straightDriveV2 && !this.yorkerFault) {
+      const up = V(stroke.contact.batUp).normalize();
+      contactGrip.set(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
+        .addScaledVector(up, Math.max(.44, (STRAIGHT_V2_TOE_CLEAR + BLADE_TOE * up.y - this.ballY) / up.y));
+      // Down at the toe the ball showed half inside the blade: the bat a ball's depth behind it, so it is on the flat.
+      if (dug) contactGrip.addScaledVector(V(stroke.contact.batFace).normalize(), -.055 * dug);
+    }
     // How far the body follows the ball sideways.
     // The slog sweep goes all the way: the lunge takes the front foot to the
     // ball's line, and a body left short of a ball on the pads brought the
@@ -4314,7 +4328,8 @@ export class Batter {
     // the drives' share, a ball outside leg was met with the hands across his
     // chest and the front elbow swung over the top of it.
     // The punch steps across to the ball's line, but a little less across to one up at his chest (`PUNCH_HIGH_ROOM`).
-    const step = this.spinPulling ? targetX : this.paceCut ? targetX - CUT_ROOM
+    // The straight drive's version two goes all the way to a low one: short of it, the handle came into the front arm at a ball on leg stump.
+    const step = dug ? targetX * THREE.MathUtils.lerp(.65, 1, dug) : this.spinPulling ? targetX : this.paceCut ? targetX - CUT_ROOM
       : this.flickV3 ? targetX - LINE_X.LEG : this.punching ? targetX - PUNCH_HIGH_ROOM * THREE.MathUtils.clamp((this.ballY - .81) / (PUNCH_HIGHEST - .81), 0, 1) : targetX * (this.sweeping ? 1 : this.pulling && !this.pullV2 ? 1 : this.shot === 'DEFEND' || this.flickV2 ? 1 : .65);
     const shift = (p: Point, amount: number): Point => [p[0] + amount, p[1], p[2]];
     const shiftsBackFoot = this.pulling || this.wristFlick || this.sweeping || this.charging || this.lofted || this.shot === 'STRAIGHT' || this.shot === 'COVER_LONG_OFF'
