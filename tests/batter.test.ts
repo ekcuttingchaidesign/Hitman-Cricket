@@ -1185,10 +1185,10 @@ describe('the grip', () => {
     expect(wrist.clone().sub(topHand).dot(axis)).toBeGreaterThan(.015);
     expect(p.elbows[0][1]-wrist.y).toBeGreaterThan(.10);
   });
-  // Every stroke frame by frame: a second or two alone, near the default five
-  // seconds when the whole suite runs at once, so it is given room.
-  it('does not flip an elbow or wrist between frames, including entering and leaving guard', () => {
-    for (const kind of ['heli','heliFull','heliOpen','heliOpenFull','flick2','flick3','flick4','pull','pullV1','defend','defendBack','defendBouncer','punch','punchBouncer','hook','spinCut','spinCut2','spinPull','spinPullLow','lateCut','cut','cutLow','square','squareLoft','straight','straight2','cover','cover3','coverHigh','coverLow','on','sweep','flat','charge','coverCharge','onCharge','onLofted','scoop','reverse']) for (const x of PLAYS[kind].reach) {
+  // Every stroke frame by frame, a test each: all in one, they outgrew twenty
+  // seconds on the Pages workflow's machine and stopped its deploy.
+  it.each(['heli','heliFull','heliOpen','heliOpenFull','flick2','flick3','flick4','pull','pullV1','defend','defendBack','defendBouncer','punch','punchBouncer','hook','spinCut','spinCut2','spinPull','spinPullLow','lateCut','cut','cutLow','square','squareLoft','straight','straight2','cover','cover3','coverHigh','coverLow','on','sweep','flat','charge','coverCharge','onCharge','onLofted','scoop','reverse'])('does not flip an elbow or wrist between frames on the %s, including entering and leaving guard', kind => {
+    for (const x of PLAYS[kind].reach) {
       const batter = new Batter(); batter.prepare(1); batter.update(0);
       let previous = batter.inspect();
       play(batter, kind, x);
