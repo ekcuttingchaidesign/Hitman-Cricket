@@ -33,7 +33,7 @@ const { SPIN_CUT_MEETS_AT, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_TOTAL_MS } = await vit
 const { WRIST_MEETS_AT, WRIST_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/wristFlick.ts');
 const { SQUARE_DRIVE_TOTAL_MS, SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/squareDrive.ts');
 const { LOFT_SQUARE_TOTAL_MS, LOFT_SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/loftedSquare.ts');
-const CLIPS = { on: await vite.ssrLoadModule('/src/entities/onDrive.ts'), sweep: await vite.ssrLoadModule('/src/entities/sweep.ts'), hook: await vite.ssrLoadModule('/src/entities/hook.ts'), whirl: await vite.ssrLoadModule('/src/entities/whirl.ts'), front: await vite.ssrLoadModule('/src/entities/frontDefence.ts'), back: await vite.ssrLoadModule('/src/entities/backDefence.ts') };
+const CLIPS = { on: await vite.ssrLoadModule('/src/entities/onDrive.ts'), sweep: await vite.ssrLoadModule('/src/entities/sweep.ts'), hook: await vite.ssrLoadModule('/src/entities/hook.ts'), whirl: await vite.ssrLoadModule('/src/entities/whirl.ts'), front: await vite.ssrLoadModule('/src/entities/frontDefence.ts'), back: await vite.ssrLoadModule('/src/entities/backDefence.ts'), punch: await vite.ssrLoadModule('/src/entities/punch.ts') };
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -119,7 +119,8 @@ const clip = { on2: ['LONG_ON', [.62, .54, .37, .14].flatMap(y => [-.42, -.14, .
   hook2: ['HOOK', [1.134, 1.19].flatMap(y => [.14, .28, .42].map(x => [x, y])), CLIPS.hook.HOOKED_MEETS_AT, CLIPS.hook.HOOKED_TOTAL_MS],
   whirl2: ['STRAIGHT', [.19, .10, .35].flatMap(y => [-.30, -.14, 0, .17].map(x => [x, y])), CLIPS.whirl.WHIRL_MEETS_AT, CLIPS.whirl.WHIRL_TOTAL_MS],
   front2: ['DEFEND', [.54, .37, .10].flatMap(y => [-.30, 0, .30].map(x => [x, y])), CLIPS.front.BLOCKED_MEETS_AT, CLIPS.front.BLOCKED_TOTAL_MS],
-  back2: ['DEFEND', [.81, 1.13].flatMap(y => [-.30, 0, .30].map(x => [x, y])), CLIPS.back.STOOD_MEETS_AT, CLIPS.back.STOOD_TOTAL_MS] }[process.argv.find(a => /^--(on|sweep|hook|whirl|front|back)2$/.test(a))?.slice(2)];
+  back2: ['DEFEND', [.81, 1.13].flatMap(y => [-.30, 0, .30].map(x => [x, y])), CLIPS.back.STOOD_MEETS_AT, CLIPS.back.STOOD_TOTAL_MS],
+  punch2: ['COVER_LONG_OFF', [.81, 1.13].flatMap(y => [-.08, .14, .42].map(x => [x, y])), CLIPS.punch.PUNCHED_MEETS_AT, CLIPS.punch.PUNCHED_TOTAL_MS] }[process.argv.find(a => /^--(on|sweep|hook|whirl|front|back|punch)2$/.test(a))?.slice(2)];
 const wrist = process.argv.includes('--flick4');
 const squareLoft = process.argv.includes('--squareloft'), square = squareLoft || process.argv.includes('--square');
 const end = clip ? clip[3] : squareLoft ? LOFT_SQUARE_TOTAL_MS : square ? SQUARE_DRIVE_TOTAL_MS : wrist ? WRIST_TOTAL_MS : spinCut ? SPIN_CUT_TOTAL_MS : cut ? CUT_V2_TOTAL_MS : scoop ? { SCOOP: SCOOP_TOTAL_MS, REVERSE_SCOOP: REVERSE_TOTAL_MS }[scoop] : cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;

@@ -28,6 +28,7 @@ import { SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_LINE, SLOG_V2_TOTAL_MS, slog
 import { studyTime as studyClockTime } from './studyClock';
 import { WHIRL_CONTACT_MS, WHIRL_LINE, WHIRL_TOTAL_MS, whirlKeys, whirlMeeting, whirlPose } from './whirl';
 import { BLOCKED_CONTACT_MS, BLOCKED_LINE, BLOCKED_TOTAL_MS, blockedKeys, blockedMeeting, blockedPose } from './frontDefence';
+import { PUNCHED_CONTACT_MS, PUNCHED_LINE, PUNCHED_TOTAL_MS, punchedKeys, punchedMeeting, punchedPose } from './punch';
 import { STOOD_CONTACT_MS, STOOD_LINE, STOOD_TOTAL_MS, stoodKeys, stoodMeeting, stoodPose } from './backDefence';
 import { ON_CONTACT_MS, ON_LINE, ON_TOTAL_MS, onKeys, onMeeting, onPose } from './onDrive';
 import { SWEPT_CONTACT_MS, SWEPT_LINE, SWEPT_TOTAL_MS, sweptKeys, sweptMeeting, sweptPose } from './sweep';
@@ -624,7 +625,11 @@ const BLOCK_REACH: readonly [number, number] = [-.30, .30];
 /** How far across the helicopter reaches: the stumps and a ball on the pads. */
 const HELICOPTER_REACH: readonly [number, number] = [-.30, .17];
 /** The helicopter (`whirl.ts`), the on drive (`onDrive.ts`), the orthodox sweep (`sweep.ts`) and the hook (`hook.ts`) off slow-motion clips: the first two whenever those strokes are played, the hook as its version two (`CLIP_VERSION`). */
-const CLIP_STROKES: Record<'on' | 'sweep' | 'hook' | 'whirl' | 'blocked' | 'stood', StudyStroke> = {
+const CLIP_STROKES: Record<'on' | 'sweep' | 'hook' | 'whirl' | 'blocked' | 'stood' | 'punched', StudyStroke> = {
+  // The back-foot punch's version two (`punch.ts`), at every line version one is played on.
+  punched: { contactMs: PUNCHED_CONTACT_MS, totalMs: PUNCHED_TOTAL_MS, line: PUNCHED_LINE, reach: [-.08, .42],
+    keys: (from, home, ball) => punchedMeeting(punchedKeys(GUARD, from, home, ball.y), ball, flowing),
+    pose: (keys, real, across) => punchedPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
   // The two defences (`frontDefence.ts`, `backDefence.ts`), at any line the block is played on.
   blocked: { contactMs: BLOCKED_CONTACT_MS, totalMs: BLOCKED_TOTAL_MS, line: BLOCKED_LINE, reach: BLOCK_REACH,
     keys: (from, home, ball) => blockedMeeting(blockedKeys(GUARD, from, home), ball, flowing),
@@ -3913,7 +3918,7 @@ export class Batter {
     if (this.spinPulling) this.pulling = false;
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
     const cut = this.shot === 'SQUARE_CUT' && !charging && !spun ? cutForm(version, finalBallX, ballY) : null;
-    const clip = turned ? 'whirl' : charging ? null : shot === 'DEFEND' ? (version === CLIP_VERSION ? (this.backDefence ? 'stood' : 'blocked') : null) : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
+    const clip = turned ? 'whirl' : charging ? null : this.punching && version === CLIP_VERSION ? 'punched' : shot === 'DEFEND' ? (version === CLIP_VERSION ? (this.backDefence ? 'stood' : 'blocked') : null) : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
     this.study = clip ? CLIP_STROKES[clip] : !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
       : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version as CoverVersion] ?? null
@@ -3933,7 +3938,7 @@ export class Batter {
     // side, the hook round behind it and the cut to the off. Every other stroke plays at its own height and
     // the ball passes over the bat, rather than the arms stretching to chase a
     // ball that stroke was never going to reach.
-    this.ballY = this.crossBat || this.cutting || cut || spun || this.backDefence || this.flickV3 ? ballY : this.punching ? Math.min(ballY, PUNCH_HIGHEST) : Math.min(ballY, .62);
+    this.ballY = this.crossBat || this.cutting || cut || spun || this.backDefence || this.flickV3 || clip === 'punched' ? ballY : this.punching ? Math.min(ballY, PUNCH_HIGHEST) : Math.min(ballY, .62);
   }
   /**
    * The bat from `from` to the guard, the face carried along with the handle
