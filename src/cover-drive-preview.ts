@@ -23,6 +23,8 @@ import { SLOG_STUDY, SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_MEETS_AT, SLOG_V
 import { studyFinish, studyMoment } from './entities/studyClock';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Batter, CLIP_VERSION, type CoverVersion, COVER_DRIVE_MEETS_AT, PUNCH_CONTACT_MS, PUNCH_HOLD_MS, PUNCH_MEETS_AT, DEFENCE_BACK_CONTACT_MS, DEFENCE_BACK_MEETS_AT, DEFENCE_FRONT_CONTACT_MS, DEFENCE_FRONT_MEETS_AT,PULL_CONTACT_MS, PULL_LOAD_MS, PULL_MEETS_AT, PULL_V1_CONTACT_MS, PULL_V1_HOLD_MS, PULL_V1_LOAD_MS, SLOG_CLOCK, SLOG_HOLD_MS, SLOG_MEETS_AT, SWEEP_CONTACT_MS, ON_DRIVE_MEETS_AT, CHARGE_CLOCK, CHARGE_CONTACT_MS, CHARGE_MEETS_AT, HOOK_CONTACT_MS, HOOK_HOLD_MS, HOOK_LOAD_MS, HOOK_MEETS_AT, LOFT_V2_CLOCK, LATE_CUT_CONTACT_MS, LATE_CUT_LOAD_MS, LATE_CUT_MEETS_AT, SPIN_PULL_CONTACT_MS, SPIN_PULL_HOLD_MS, SPIN_PULL_MEETS_AT, STROKE_CONTACT_MS, STROKE_DURATION_MS, FLICK_CLOCK, FLICK_HOLD_MS, FLICK_MEETS_AT, FLICK_V3_CLOCK, FLICK_V3_CONTACT_MS, FLICK_V3_HOLD_MS, FLICK_V3_MEETS_AT, STRAIGHT_V2_CLOCK, STRAIGHT_V2_MEETS_AT, STRAIGHT_CHARGE_HOLD } from './entities/Batter';
+import { BLOCKED, BLOCKED_CONTACT_MS, BLOCKED_MEETS_AT, BLOCKED_TOTAL_MS } from './entities/frontDefence';
+import { STOOD, STOOD_CONTACT_MS, STOOD_MEETS_AT, STOOD_TOTAL_MS } from './entities/backDefence';
 import { WHIRL, WHIRL_CONTACT_MS, WHIRL_MEETS_AT, WHIRL_TOTAL_MS } from './entities/whirl';
 import { HOOKED, HOOKED_CONTACT_MS, HOOKED_LINE, HOOKED_MEETS_AT, HOOKED_TOTAL_MS } from './entities/hook';
 import { ON, ON_CONTACT_MS, ON_LINE, ON_MEETS_AT, ON_TOTAL_MS } from './entities/onDrive';
@@ -131,10 +133,34 @@ const STROKES: Record<string, Stroke> = {
     facts: ['the new fuller ball, middle stump', `${STROKE_DURATION_MS} ms`],
     note: 'The new fuller ball met with the game\'s own straight drive, for seeing the length against a stroke already known: it pitches 2.1 m in front of the bat and is met on the half-volley at shin height, lower than a length ball\'s knee height and well above a yorker.',
   },
+  blockNew: {
+    label: 'Front-foot defence · new', shot: 'DEFEND', charging: false, single: true, clip: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ + BLOCKED_MEETS_AT },
+    contact: BLOCKED_CONTACT_MS, end: BLOCKED_TOTAL_MS, bounceZ: 3.5,
+    phases: [['Stance', -LEAD_MS], ['Bat up, bent low', BLOCKED.up], ['Stepping out', BLOCKED.back], ['Bat level behind', BLOCKED.level], ['Contact', BLOCKED_CONTACT_MS], ['Soft hands', BLOCKED.give], ['Held', 420], ['Home', 780]],
+    out: { speed: .003, angle: THREE.MathUtils.degToRad(10), climb: 0 },
+    facts: ['full or a good length', `${BLOCKED_TOTAL_MS} ms`],
+    note: 'Read from a slow motion net clip shot from the bowler\'s end and square on the off side. Bent low with the bat stood up behind his hands, he steps to the pitch of the ball, the front knee bent and the back leg trailing on its toe. The hands go out ahead of the pad with the blade behind them, so the flat looks down at the ball, the top elbow up level with his helmet. The blade lies back a little under his hands after it, and he holds it there.',
+  },
+  backBlockNew: {
+    label: 'Back-foot defence · new', shot: 'DEFEND', charging: false, single: true, clip: true, ball: { x: LINE_X.MIDDLE, y: .81, z: GAME.contactZ + STOOD_MEETS_AT },
+    contact: STOOD_CONTACT_MS, end: STOOD_TOTAL_MS, bounceZ: STYLES.RIB.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Back and across', STOOD.load], ['Bat level behind', STOOD.level], ['Coming down', STOOD.down], ['Contact', STOOD_CONTACT_MS], ['Feet together', STOOD.finish], ['Held', 480], ['Home', 780]],
+    out: { speed: .003, angle: THREE.MathUtils.degToRad(10), climb: 0 },
+    facts: ['back of a length', `${STOOD_TOTAL_MS} ms`],
+    note: 'Read from a slow motion net clip shot from the bowler\'s end and from behind the stumps. The back foot goes back and across and he sinks wide on it, the bat stood up by his back shoulder. He stands up out of it, the bat dropping behind his hands and down straight in front of him, and meets the ball late under his eyes, the top elbow as high as his helmet. The front foot is drawn back beside the other, and he holds it, up tall.',
+  },
+  backBlockHigh: {
+    label: 'Back-foot defence · bouncer', shot: 'DEFEND', charging: false, single: true, clip: true, ball: { x: LINE_X.MIDDLE, y: 1.13, z: GAME.contactZ + STOOD_MEETS_AT },
+    contact: STOOD_CONTACT_MS, end: STOOD_TOTAL_MS, bounceZ: STYLES.SHORT.bounce!,
+    phases: [['Stance', -LEAD_MS], ['Back and across', STOOD.load], ['Bat level behind', STOOD.level], ['Coming down', STOOD.down], ['Contact', STOOD_CONTACT_MS], ['Feet together', STOOD.finish], ['Held', 480], ['Home', 780]],
+    out: { speed: .003, angle: THREE.MathUtils.degToRad(10), climb: 0 },
+    facts: ['bouncer', `${STOOD_TOTAL_MS} ms`],
+    note: 'Read from a slow motion net clip shot from the bowler\'s end and from behind the stumps. The back foot goes back and across and he sinks wide on it, the bat stood up by his back shoulder. He stands up out of it, the bat dropping behind his hands and down straight in front of him, and meets the ball late under his eyes, the top elbow as high as his helmet. The front foot is drawn back beside the other, and he holds it, up tall.',
+  },
   block: {
     label: 'Front-foot defence', shot: 'DEFEND', charging: false, single: true, ball: { x: LINE_X.MIDDLE, y: .54, z: GAME.contactZ + DEFENCE_FRONT_MEETS_AT },
     contact: DEFENCE_FRONT_CONTACT_MS, end: STROKE_DURATION_MS, bounceZ: 3.5,
-    phases: [['Stance', -LEAD_MS], ['Press', 45], ['Deep in the crease', 110], ['Late contact', SPIN_CUT_CONTACT_MS], ['Flung round', 222], ['Rising', 326], ['High finish', 400], ['Home', 720]],
+    phases: [['Stance', -LEAD_MS], ['Press', 60], ['Contact', DEFENCE_FRONT_CONTACT_MS], ['Give', 240], ['Held', 400], ['Home', 670]],
     out: { speed: .003, angle: THREE.MathUtils.degToRad(10), climb: 0 },
     facts: ['full or a good length', `${STROKE_DURATION_MS} ms`],
     note: 'The forward defence, off the swipe straight down or S at a ball pitched up: from a net session filmed from the bowler\'s end and square on the off side. A long stride to the pitch of the ball, the front knee bent and his head over it, the back leg long behind him on its toe. The bat comes down straight beside the front pad with the handle ahead of the blade, so the face looks down at the ball, the top elbow up and the bottom hand soft, and the ball is met at 130 ms 26 cm further down the pitch than a drive, under his eyes, and dropped dead. Held there to 560, the elbow let down first, then home.',

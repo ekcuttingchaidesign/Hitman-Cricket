@@ -27,6 +27,8 @@ import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_LINE, REVERSE_TOTAL_MS, SCOO
 import { SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_LINE, SLOG_V2_TOTAL_MS, slogKeys, slogMeeting, slogPose } from './slog';
 import { studyTime as studyClockTime } from './studyClock';
 import { WHIRL_CONTACT_MS, WHIRL_LINE, WHIRL_TOTAL_MS, whirlKeys, whirlMeeting, whirlPose } from './whirl';
+import { BLOCKED_CONTACT_MS, BLOCKED_LINE, BLOCKED_TOTAL_MS, blockedKeys, blockedMeeting, blockedPose } from './frontDefence';
+import { STOOD_CONTACT_MS, STOOD_LINE, STOOD_TOTAL_MS, stoodKeys, stoodMeeting, stoodPose } from './backDefence';
 import { ON_CONTACT_MS, ON_LINE, ON_TOTAL_MS, onKeys, onMeeting, onPose } from './onDrive';
 import { SWEPT_CONTACT_MS, SWEPT_LINE, SWEPT_TOTAL_MS, sweptKeys, sweptMeeting, sweptPose } from './sweep';
 import { HOOKED_CONTACT_MS, HOOKED_LINE, HOOKED_TOTAL_MS, hookedKeys, hookedMeeting, hookedPose } from './hook';
@@ -617,10 +619,19 @@ const SCOOP: StudyStroke = { contactMs: SCOOP_CONTACT_MS, totalMs: SCOOP_TOTAL_M
 const REVERSE_SCOOP: StudyStroke = { contactMs: REVERSE_CONTACT_MS, totalMs: REVERSE_TOTAL_MS, line: REVERSE_LINE, reach: [.05, .62],
   keys: (from, home, ball) => reverseMeeting(reverseKeys(GUARD, from, home), ball, flowing),
   pose: (keys, real, across, ballY) => reversePose(keys, studyClockTime(REVERSE_CLOCK, real), GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS, ballY) };
+/** How far across the defences go. */
+const BLOCK_REACH: readonly [number, number] = [-.30, .30];
 /** How far across the helicopter reaches: the stumps and a ball on the pads. */
 const HELICOPTER_REACH: readonly [number, number] = [-.30, .17];
 /** The helicopter (`whirl.ts`), the on drive (`onDrive.ts`), the orthodox sweep (`sweep.ts`) and the hook (`hook.ts`) off slow-motion clips: the first two whenever those strokes are played, the hook as its version two (`CLIP_VERSION`). */
-const CLIP_STROKES: Record<'on' | 'sweep' | 'hook' | 'whirl', StudyStroke> = {
+const CLIP_STROKES: Record<'on' | 'sweep' | 'hook' | 'whirl' | 'blocked' | 'stood', StudyStroke> = {
+  // The two defences (`frontDefence.ts`, `backDefence.ts`), at any line the block is played on.
+  blocked: { contactMs: BLOCKED_CONTACT_MS, totalMs: BLOCKED_TOTAL_MS, line: BLOCKED_LINE, reach: BLOCK_REACH,
+    keys: (from, home, ball) => blockedMeeting(blockedKeys(GUARD, from, home), ball, flowing),
+    pose: (keys, real, across) => blockedPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
+  stood: { contactMs: STOOD_CONTACT_MS, totalMs: STOOD_TOTAL_MS, line: STOOD_LINE, reach: BLOCK_REACH,
+    keys: (from, home, ball) => stoodMeeting(stoodKeys(GUARD, from, home, ball.y), ball, flowing),
+    pose: (keys, real, across) => stoodPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
   // The helicopter (`whirl.ts`), off the straight or on drive's swipe and whatever version comes with it.
   whirl: { contactMs: WHIRL_CONTACT_MS, totalMs: WHIRL_TOTAL_MS, line: WHIRL_LINE, reach: HELICOPTER_REACH,
     keys: (from, home, ball) => whirlMeeting(whirlKeys(GUARD, from, home), ball, flowing),
@@ -3894,7 +3905,7 @@ export class Batter {
     if (this.spinPulling) this.pulling = false;
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
     const cut = this.shot === 'SQUARE_CUT' && !charging && !spun ? cutForm(version, finalBallX, ballY) : null;
-    const clip = turned ? 'whirl' : charging ? null : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
+    const clip = turned ? 'whirl' : charging ? null : shot === 'DEFEND' ? (version === CLIP_VERSION ? (this.backDefence ? 'stood' : 'blocked') : null) : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
     this.study = clip ? CLIP_STROKES[clip] : !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
       : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version as CoverVersion] ?? null
