@@ -192,7 +192,7 @@ export const POSES = {
   six: { shot: 'CUT', age: 660, az: 75, el: 3 },
   artist: { shot: 'STRAIGHT', age: 500, az: 60, el: -6 },
   wall: { shot: 'DEFEND_BACK', age: 380, az: -15, el: -4 },
-  finisher: { shot: 'HELICOPTER', age: 320, az: 90, el: -6 },
+  finisher: { shot: 'HELICOPTER', age: 382, az: 90, el: -6 },
   grinder: { shot: 'after:scrub', age: 1100, az: 60, el: -6 },
   newball: { shot: 'GUARD', age: 0, az: 35, el: -4 },
 } as const;

@@ -1,5 +1,5 @@
 // The straight drive's version two in the game's own batter, mesh against mesh:
-//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --cut1 | --cut2 | --spincut1 | --spincut2 | --flick4 | --on2 | --sweep2 | --hook2 | --square | --squareloft | --scoop | --reverse]
+//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --cut1 | --cut2 | --spincut1 | --spincut2 | --flick4 | --on2 | --sweep2 | --hook2 | --whirl2 | --square | --squareloft | --scoop | --reverse]
 // `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
 // ball and the fuller one on outside leg, leg and middle; `--pickup` the flick's
 // other six (`src/entities/pickup.ts`) at the same; `--loft` the straight six's version
@@ -33,7 +33,7 @@ const { SPIN_CUT_MEETS_AT, SPIN_CUT_V2_MEETS_AT, SPIN_CUT_TOTAL_MS } = await vit
 const { WRIST_MEETS_AT, WRIST_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/wristFlick.ts');
 const { SQUARE_DRIVE_TOTAL_MS, SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/squareDrive.ts');
 const { LOFT_SQUARE_TOTAL_MS, LOFT_SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/loftedSquare.ts');
-const CLIPS = { on: await vite.ssrLoadModule('/src/entities/onDrive.ts'), sweep: await vite.ssrLoadModule('/src/entities/sweep.ts'), hook: await vite.ssrLoadModule('/src/entities/hook.ts') };
+const CLIPS = { on: await vite.ssrLoadModule('/src/entities/onDrive.ts'), sweep: await vite.ssrLoadModule('/src/entities/sweep.ts'), hook: await vite.ssrLoadModule('/src/entities/hook.ts'), whirl: await vite.ssrLoadModule('/src/entities/whirl.ts') };
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -116,7 +116,8 @@ const cut = process.argv.includes('--cut2') ? 4 : process.argv.includes('--cut1'
 const spinCut = process.argv.includes('--spincut2') ? 2 : process.argv.includes('--spincut1') ? 1 : 0;
 // The on drive, the orthodox sweep and the hook off slow-motion clips (`CLIP_STROKES`): [the input, its balls, where it is met, how long it runs].
 const clip = { on2: ['LONG_ON', [.62, .54, .37, .14].flatMap(y => [-.42, -.14, .08].map(x => [x, y])), CLIPS.on.ON_MEETS_AT, CLIPS.on.ON_TOTAL_MS], sweep2: ['LEG', [.567, .48].flatMap(y => [-.41, -.14, 0, .14, .26].map(x => [x, y])), CLIPS.sweep.SWEPT_MEETS_AT, CLIPS.sweep.SWEPT_TOTAL_MS],
-  hook2: ['HOOK', [1.134, 1.19].flatMap(y => [.14, .28, .42].map(x => [x, y])), CLIPS.hook.HOOKED_MEETS_AT, CLIPS.hook.HOOKED_TOTAL_MS] }[process.argv.find(a => /^--(on|sweep|hook)2$/.test(a))?.slice(2)];
+  hook2: ['HOOK', [1.134, 1.19].flatMap(y => [.14, .28, .42].map(x => [x, y])), CLIPS.hook.HOOKED_MEETS_AT, CLIPS.hook.HOOKED_TOTAL_MS],
+  whirl2: ['STRAIGHT', [.19, .10, .35].flatMap(y => [-.30, -.14, 0, .17].map(x => [x, y])), CLIPS.whirl.WHIRL_MEETS_AT, CLIPS.whirl.WHIRL_TOTAL_MS] }[process.argv.find(a => /^--(on|sweep|hook|whirl)2$/.test(a))?.slice(2)];
 const wrist = process.argv.includes('--flick4');
 const squareLoft = process.argv.includes('--squareloft'), square = squareLoft || process.argv.includes('--square');
 const end = clip ? clip[3] : squareLoft ? LOFT_SQUARE_TOTAL_MS : square ? SQUARE_DRIVE_TOTAL_MS : wrist ? WRIST_TOTAL_MS : spinCut ? SPIN_CUT_TOTAL_MS : cut ? CUT_V2_TOTAL_MS : scoop ? { SCOOP: SCOOP_TOTAL_MS, REVERSE_SCOOP: REVERSE_TOTAL_MS }[scoop] : cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
@@ -125,7 +126,7 @@ const balls = clip ? clip[1] : square ? [.54, .37, .19].flatMap(y => [.30, .42, 
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',').map(Number);
 for (const [x, y] of only ? only.map(n => balls[n]) : balls) {
   const rig = new Batter(); rig.prepare(1); rig.update(0);
-  if (clip) rig.swing(clip[0], 0, x, y, GAME.contactZ + clip[2], false, false, false, clip[0] === 'LEG', 5);
+  if (clip) rig.swing(clip[0], 0, x, y, GAME.contactZ + clip[2], false, false, false, clip[0] === 'LEG', 5, false, false, clip[0] === 'STRAIGHT');
   else if (square) rig.swing('COVER_LONG_OFF', 0, x, y, GAME.contactZ + (squareLoft ? LOFT_SQUARE_MEETS_AT : SQUARE_MEETS_AT), false, squareLoft);
   else if (wrist) rig.swing('LEG', 0, x, y, GAME.contactZ + WRIST_MEETS_AT, false, false, false, false, 4);
   else if (spinCut) rig.swing('SQUARE_CUT', 0, x, y, GAME.contactZ + (spinCut === 2 ? SPIN_CUT_V2_MEETS_AT : SPIN_CUT_MEETS_AT), false, false, false, false, spinCut === 2 ? 1 : 2, true);

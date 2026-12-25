@@ -34,6 +34,7 @@ import { SQUARE_MEETS_AT } from './entities/squareDrive';
 import { CUT_V2_MEETS_AT } from './entities/cut';
 import { PULL_V3_MEETS_AT } from './entities/pull';
 import { SLOG_V2_MEETS_AT } from './entities/slog';
+import { WHIRL_MEETS_AT } from './entities/whirl';
 import { HOOKED_MEETS_AT } from './entities/hook';
 import { ON_MEETS_AT } from './entities/onDrive';
 import { SWEPT_MEETS_AT } from './entities/sweep';
@@ -60,7 +61,7 @@ const side = () => (scene.mirrored ? 1 : -1);
  * looked at. `ahead` is how far down the pitch the stroke meets the ball
  * (`Game.shoot`'s `meetsAt`); the scoops are played on a full meter.
  */
-type LabStroke = 'cover' | 'square' | 'squareloft' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'ondrive' | 'hook2' | 'flick' | 'flick4' | 'sweep' | 'slog' | 'pull3' | 'slog2';
+type LabStroke = 'cover' | 'square' | 'squareloft' | 'pull' | 'hook' | 'cut' | 'cuttall' | 'cuthigh' | 'cut2' | 'spincut' | 'spinpull' | 'latecut' | 'scoop' | 'reverse' | 'drive' | 'supla' | 'pickup' | 'straight' | 'on' | 'ondrive' | 'hook2' | 'flick' | 'flick4' | 'sweep' | 'slog' | 'pull3' | 'slog2' | 'heli';
 const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotType; style: DeliveryStyle; line: BallLine; kph: number; ahead: number; charged?: boolean;
   spin?: 'cut' | 'pull' | 'sweep'; lofted?: boolean; sweeping?: boolean; levelled?: boolean; flicked?: boolean; grounded?: boolean; version?: SwingVersion }> = {
   cover: { name: 'Cover drive', family: 'cover', shot: 'COVER_LONG_OFF', style: 'NORMAL', line: 'OFF', kph: 134, ahead: 0 },
@@ -89,6 +90,7 @@ const BALLS: Record<LabStroke, { name: string; family: ReplayStroke; shot: ShotT
   ondrive: { name: 'On drive', family: 'ondrive', shot: 'LONG_ON', style: 'NORMAL', line: 'LEG', kph: 134, ahead: ON_MEETS_AT, grounded: true },
   flick: { name: 'Flick', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: FLICK_MEETS_AT, flicked: true },
   flick4: { name: 'Flick v3', family: 'flick', shot: 'LEG', style: 'NORMAL', line: 'LEG', kph: 134, ahead: WRIST_MEETS_AT, flicked: true, version: 4 },
+  heli: { name: 'Helicopter', family: 'heli', shot: 'STRAIGHT', style: 'YORKER', line: 'MIDDLE', kph: 142, ahead: WHIRL_MEETS_AT, version: CLIP_VERSION },
   // The spinner's full ball, swept along the ground or slog-swept on a full meter.
   sweep: { name: 'Sweep', family: 'sweep', shot: 'LEG', style: 'OFF_SPIN', line: 'MIDDLE', kph: 90, ahead: SWEPT_MEETS_AT, spin: 'sweep', levelled: true },
   pull3: { name: 'Pull v3', family: 'pull', shot: 'LEG', style: 'SHORT', line: 'MIDDLE', kph: 142, ahead: PULL_V3_MEETS_AT, version: 4 },
@@ -133,7 +135,7 @@ function plan() {
 }
 const swingNow = () => {
   const ball = BALLS[stroke];
-  scene.swing(ball.shot, times.swing, delivery, false, !!ball.lofted, !!ball.sweeping, !!ball.levelled, stroke === 'cover' ? version : ball.version ?? 2, meets, ball.spin === 'cut', ball.spin === 'pull');
+  scene.swing(ball.shot, times.swing, delivery, false, !!ball.lofted, !!ball.sweeping, !!ball.levelled, stroke === 'cover' ? version : ball.version ?? 2, meets, ball.spin === 'cut', ball.spin === 'pull', stroke === 'heli');
 };
 /** The spinner's ball off the game's own plan: one he would cut, outside off and turning in, one dropped short, or a full one on the stumps to sweep. */
 function spinBall(kind: 'cut' | 'pull' | 'sweep', release: number): Delivery {

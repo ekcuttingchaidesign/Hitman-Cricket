@@ -1043,7 +1043,7 @@ front, where the bat is hidden behind his back. The new types' poses:
 Wall: the back-foot defence, the owner's pick over the forward one, and
 side on from a shade behind square on the off side, the owner's pick over
 it from in front at az 70 and square side on at az 0 and 15),
-`HELICOPTER` 320 az 90 (the Finisher), `after:scrub` 1100 az 60 (the
+`HELICOPTER` 382 az 90 (the Finisher; at 320 the new one's bat is across his face), `after:scrub` 1100 az 60 (the
 Grinder), the others el -6. The season card's is `celebrate:aloft`
 1800 az 20 el -12, a still-only routine in `Batter.ts` (`ALOFT`, `Posed`),
 never played in the game: from a photograph the owner sent of a batter
@@ -2020,32 +2020,23 @@ They are `pull` and `pullV1` in the batter tests' `PLAYS`, and
 The straight or on drive's swipe at a pace bowler's yorker, and at the fuller
 ball on middle or leg a third of the time (`helicopterBall` in
 `ShotResolver.ts`, `HELI` in `gameplay.ts`), plays the helicopter
-(`helicopterTurn`, `helicopterBat`, `HELICOPTER` in `Batter.ts`), built from
-a net session filmed in slow motion from the bowler's end, read frame by
-frame. It is one turn of the wrists, about one and a half times round, in one
-rhythm: seen from the bowler the toe goes out to the off side, whips down onto
-a ball at his toes with the bat straight up and down, round to the leg side at
-thigh height, up in front of his face, out to the off again and down until it
-hangs. Fastest into the ball and through it, then slowing evenly with no stop;
-the circle leans, its off side back towards the keeper and its leg side
-forward, so the face leads through the ball forward and to leg. The bat's
-angle is a function of the clock and the hands and body are keyed round it,
-the hands low all the way. It comes in two versions, three in ten
-and seven in ten (`HelicopterVersion`, `HELICOPTER_ODDS`,
-`helicopterVersionOf` off the seed and the ball), the
-same bat with his legs opened by two amounts (`helicopterOpen`,
-`HELICOPTER_OPEN`): both draw the front foot back out to leg and turn both
-feet and his hips towards the bowler, version one's feet about 22cm apart
-across the crease at the ball, and version two goes on to a wide base, the
-front foot well out to leg and the back foot a little out to off, 39cm apart,
-the hips a little lower on it. The owner froze version two on 13 November
-2026; version one is the stance version two had before it was widened, and
-the first stance, his legs as in his guard, is gone. The hands and the bat's
-turn are the same in both to the millimetre, and they score the same, so
-`?heliv=1` or `2` asks for one and is not practice. Two builds were wrong and are not to be built
-again: the hands up over his head whirling the bat level after the ball, and
-the bat turned up and down the pitch with a stop at the top, which the owner
-saw as a lofted straight drive, a pause and a follow-through.
+(`src/entities/whirl.ts`, a study off `CLIP_STROKES` in `Batter.ts`), read
+frame by frame from a super slow motion clip shot from the bowler's end. He
+clears his front leg out to leg and stands wide on it, leaning back over the
+back foot; the bat falls level behind his hands, comes down between his legs
+on to a ball at his toes with the flat to the bowler, and swings on up the way
+the ball went, over his head and round behind the back shoulder, the front
+boot sliding further out on its heel. It is quickest at the ball and does not
+stop on the way round. The clip ends with the bat upright over his head: the
+rest of the turn is where that swing was taking it. A yorker is met lower down
+the blade so the toe stays off the turf (`WHIRL_LOWEST`). There is one
+version, whatever version the swing comes with: the two before it, one turn of
+the wrists off a net session with his legs opened by two amounts, were taken
+out on 25 December 2026, the owner's word being that they were not good. Two
+older builds were wrong too and are not to be built again: the hands up over
+his head whirling the bat level after the ball, and the bat turned up and down
+the pitch with a stop at the top, which the owner saw as a lofted straight
+drive, a pause and a follow-through.
 
 Scored on its own ladder (`helicoptered`): middled six, a shade under four,
 anywhere between straight and the midwicket line and clear of both by eight
@@ -2079,8 +2070,8 @@ all of it, the moved balls too. The game scores a ball off its line, pace
 and style, so the fuller ball moved no simulation: `super10-sim` read the
 same to the run. `?heli=1` bowls a pace yorker and the fuller ball in turn
 and is practice. `cover-drive.html` has it at both balls (`?stroke=heli`);
-`tests/helicopter.test.ts` holds the rules and `describe('the helicopter')` in
-the batter tests the stroke; `scripts/heli-check.mjs` bats it in a browser. A helicopter for
+`tests/helicopter.test.ts` holds the rules and `tests/whirl.test.ts` the
+stroke, `straight-drive-clearance.mjs --whirl2` sweeps it for crossings; `scripts/heli-check.mjs` bats it in a browser. A helicopter for
 four or six is replayed (`heli` in `REPLAY_STROKES`): it was named nothing
 at first, so it never was.
 
@@ -4498,7 +4489,7 @@ along the ground (`ondrive`), the straight
 drive along the ground in its version two (`drive`), the flick
 versions two and three (off the back foot), the Supla shot (`supla`), the pick-up six (`pickup`), the back-foot punch (`punch`),
 the helicopter (`heli`, from the bowler's end and low at mid-on, the cut
-to the field once the bat is round and out to the off side), the orthodox sweep, the slog sweep and the charge — for four or six however
+to the field once the bat is over his head and round behind the shoulder), the orthodox sweep, the slog sweep and the charge — for four or six however
 it was timed, short of a miss; the lofted drives and the charge are only
 ever six (`REPLAY_RUNS`). Any other stroke a shade mistimed or off the edge
 that still went for four or six is replayed too (`mistimed`, from above:

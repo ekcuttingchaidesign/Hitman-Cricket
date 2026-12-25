@@ -26,6 +26,7 @@ import { PULL_CLOCK, PULL_V3_CONTACT_MS, PULL_V3_TOTAL_MS, pullKeys, pullMeeting
 import { REVERSE_CLOCK, REVERSE_CONTACT_MS, REVERSE_LINE, REVERSE_TOTAL_MS, SCOOP_CONTACT_MS, SCOOP_LINE, SCOOP_TOTAL_MS, reverseKeys, reverseMeeting, reversePose, scoopClock, scoopKeys, scoopMeeting, scoopPose } from './scoops';
 import { SLOG_V2_CLOCK, SLOG_V2_CONTACT_MS, SLOG_V2_LINE, SLOG_V2_TOTAL_MS, slogKeys, slogMeeting, slogPose } from './slog';
 import { studyTime as studyClockTime } from './studyClock';
+import { WHIRL_CONTACT_MS, WHIRL_LINE, WHIRL_TOTAL_MS, whirlKeys, whirlMeeting, whirlPose } from './whirl';
 import { ON_CONTACT_MS, ON_LINE, ON_TOTAL_MS, onKeys, onMeeting, onPose } from './onDrive';
 import { SWEPT_CONTACT_MS, SWEPT_LINE, SWEPT_TOTAL_MS, sweptKeys, sweptMeeting, sweptPose } from './sweep';
 import { HOOKED_CONTACT_MS, HOOKED_LINE, HOOKED_TOTAL_MS, hookedKeys, hookedMeeting, hookedPose } from './hook';
@@ -616,8 +617,14 @@ const SCOOP: StudyStroke = { contactMs: SCOOP_CONTACT_MS, totalMs: SCOOP_TOTAL_M
 const REVERSE_SCOOP: StudyStroke = { contactMs: REVERSE_CONTACT_MS, totalMs: REVERSE_TOTAL_MS, line: REVERSE_LINE, reach: [.05, .62],
   keys: (from, home, ball) => reverseMeeting(reverseKeys(GUARD, from, home), ball, flowing),
   pose: (keys, real, across, ballY) => reversePose(keys, studyClockTime(REVERSE_CLOCK, real), GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS, ballY) };
-/** The on drive (`onDrive.ts`), the orthodox sweep (`sweep.ts`) and the hook (`hook.ts`) off slow-motion clips: the first two whenever those strokes are played, the hook as its version two (`CLIP_VERSION`). */
-const CLIP_STROKES: Record<'on' | 'sweep' | 'hook', StudyStroke> = {
+/** How far across the helicopter reaches: the stumps and a ball on the pads. */
+const HELICOPTER_REACH: readonly [number, number] = [-.30, .17];
+/** The helicopter (`whirl.ts`), the on drive (`onDrive.ts`), the orthodox sweep (`sweep.ts`) and the hook (`hook.ts`) off slow-motion clips: the first two whenever those strokes are played, the hook as its version two (`CLIP_VERSION`). */
+const CLIP_STROKES: Record<'on' | 'sweep' | 'hook' | 'whirl', StudyStroke> = {
+  // The helicopter (`whirl.ts`), off the straight or on drive's swipe and whatever version comes with it.
+  whirl: { contactMs: WHIRL_CONTACT_MS, totalMs: WHIRL_TOTAL_MS, line: WHIRL_LINE, reach: HELICOPTER_REACH,
+    keys: (from, home, ball) => whirlMeeting(whirlKeys(GUARD, from, home), ball, flowing),
+    pose: (keys, real, across) => whirlPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
   on: { contactMs: ON_CONTACT_MS, totalMs: ON_TOTAL_MS, line: ON_LINE, reach: [-.42, .08],
     keys: (from, home, ball) => onMeeting(onKeys(GUARD, from, home), ball, flowing),
     pose: (keys, real, across) => onPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS) },
@@ -1736,125 +1743,6 @@ const FLICK_V3: Stroke & { load: Pose; lift: Pose; across: Pose } = {
   finish: { ...GUARD, hip: [.14, .98, -.28], chest: [.16, 1.31, -.18], frontFoot: [.00, .08, -.22], backFoot: [.30, .08, -.40],
     grip: [.08, 1.48, .20], batUp: [-.74, -.64, .12], batFace: [.12, 0, .99],
     yaw: .48, face: 0, heel: .06, toe: .45, backFootYaw: .60, frontFootYaw: .10, leadElbow: .55, look: 0 },
-};
-/**
- * The helicopter shot: the straight or on drive's swipe at a yorker, or at a
- * full ball on middle or leg, some of the time. From a net session filmed in
- * slow motion from the bowler's end, read frame by frame.
- *
- * It is one turn of the wrists, about one and a half times round, in one
- * rhythm: the bat is not swung at the ball and then followed through, it is
- * turning when it meets it. Seen from the bowler the toe goes round a circle
- * facing him: from the backlift, up and out over his off shoulder, it falls
- * out to the off side, whips down onto a ball at his toes with the bat
- * straight up and down, comes on round to the leg side at thigh height, up in
- * front of his face, out to the off side again and down, until the bat hangs
- * in front of his thighs. It is fastest into the ball and through it, and
- * slows evenly from there to a stop: nothing holds. The circle leans
- * (`HELICOPTER_TILT`): the off side of it goes back towards the keeper and the
- * leg side forward, so at the bottom the bat is going forward and to leg
- * through the ball, with its face that way (`helicopterBat`): it sends a
- * yorker over midwicket. The hands stay low all the way, by his thighs at the
- * ball and no higher than his chest at the top; he is bent right over it,
- * opened a little to the bowler, and nothing strides.
- *
- * Two builds before this were wrong and are not to be built again. One took
- * the hands up over his head and whirled the bat level there after the ball.
- * The other turned it up and down the pitch, met the ball as a straight drive
- * would, stopped with the bat upright in front of him, and only then went on:
- * the owner saw a lofted straight drive, a pause and a follow-through.
- *
- * Keyed for a ball on leg stump: the reach moves him from there.
- */
-/**
- * The helicopter's two versions, the same bat on the same clock, his legs
- * opened from `HELICOPTER_BODY` by two amounts (`HELICOPTER_OPEN`,
- * `helicopterOpen`): the front foot drawn back out to leg and both feet and
- * his hips turned towards the bowler. Version one opens him that far; version
- * two goes further onto a wide base, the front foot well out to leg and the
- * back foot a little out to off, the hips a little lower on it. Only his legs
- * and hips: the hands' path and the bat's turn are the same to the
- * millimetre. The owner froze version two on 13 November 2026; version one is
- * the stance version two had before it was widened. The first stance, legs as
- * in his guard, is gone.
- */
-export type HelicopterVersion = 1 | 2;
-/** How often each is played: three in ten version one, seven in ten version two. Both are the same stroke and score the same. */
-export const HELICOPTER_ODDS: Record<HelicopterVersion, number> = { 1: .3, 2: .7 };
-/** The version a ball plays, off a roll of the seed and the ball (`Game.shoot`). */
-export function helicopterVersionOf(roll: number): HelicopterVersion { return roll < HELICOPTER_ODDS[1] ? 1 : 2; }
-/** How far each version opens him, from `HELICOPTER_BODY`. Version two's is frozen. */
-const HELICOPTER_OPEN: Record<HelicopterVersion, { front: Point; back: Point; frontYaw: number; backYaw: number; yaw: number; hip: number; sink: number; chest: number }> = {
-  1: { front: [-.15, 0, -.10], back: [0, 0, 0], frontYaw: -.38, backYaw: .95, yaw: -.20, hip: -.05, sink: 0, chest: -.03 },
-  2: { front: [-.26, 0, -.10], back: [.06, 0, -.02], frontYaw: -.38, backYaw: .95, yaw: -.20, hip: -.05, sink: -.03, chest: -.03 },
-};
-/** A key of the helicopter with his legs opened as `version` stands: see `HELICOPTER_OPEN`. */
-function helicopterOpen(pose: Pose, version: HelicopterVersion): Pose {
-  const { front, back, frontYaw, backYaw, yaw, hip, sink, chest } = HELICOPTER_OPEN[version];
-  return { ...pose, frontFoot: [pose.frontFoot[0] + front[0], pose.frontFoot[1], pose.frontFoot[2] + front[2]],
-    backFoot: [pose.backFoot[0] + back[0], pose.backFoot[1], pose.backFoot[2] + back[2]],
-    frontFootYaw: (pose.frontFootYaw ?? pose.yaw * .77) + frontYaw, backFootYaw: backYaw, yaw: pose.yaw + yaw,
-    hip: [pose.hip[0] + hip, pose.hip[1] + sink, pose.hip[2]], chest: [pose.chest[0] + chest, pose.chest[1] + sink, pose.chest[2]] };
-}
-export const HELICOPTER_CONTACT_MS = 175;
-/** Met at his toes, beside the front foot: no further down the pitch than the crease's own contact. */
-export const HELICOPTER_MEETS_AT = 0;
-/**
- * When, in real milliseconds from the swipe, the hands and body reach each
- * key: dropped to the thighs (`drop`), the ball, the bat round to the leg side
- * (`round`), the toe up at the top (`top`), out to the off side (`off`), the
- * turn done with the bat hanging (`ends`). Home after that.
- */
-export const HELICOPTER_CLOCK = { drop: 90, contact: HELICOPTER_CONTACT_MS, round: 300, top: 440, off: 640, ends: 1000 } as const;
-/** How much longer than the stroke's own clock the helicopter takes: it is a long turn, and the stroke's clock runs that much slower after the ball. */
-export const HELICOPTER_HOLD_MS = 360;
-/** Where the toe is round the turn, in degrees from straight up through the off side: at the swipe, at the ball (straight down), and when it stops. */
-export const HELICOPTER_TURN = { from: 42, met: 180, ends: 515 } as const;
-/** How far the circle the toe goes round leans from facing the bowler: its off side back towards the keeper, its leg side forward. */
-const HELICOPTER_TILT = THREE.MathUtils.degToRad(40);
-/** How far the toe of the bat is kept off the turf where the helicopter meets the ball. */
-const HELICOPTER_TOE_CLEAR = .03;
-/** How far across the helicopter reaches: the stumps and a ball on the pads. */
-const HELICOPTER_REACH: readonly [number, number] = [-.30, .17];
-/**
- * How far round the turn the toe is at `t`, real milliseconds from the swipe:
- * gathering speed all the way to the ball, then slowing evenly to a stop, a
- * little slower through the ball than into it, as a bat that has hit one is.
- */
-export function helicopterTurn(t: number) {
-  const { contact, ends } = HELICOPTER_CLOCK, { from, met, ends: last } = HELICOPTER_TURN;
-  if (t <= 0) return from;
-  if (t <= contact) return from + (met - from) * Math.pow(t / contact, 1.25);
-  const u = Math.min(1, (t - contact) / (ends - contact));
-  return met + (last - met) * (1 - (1 - u) ** 2);
-}
-/**
- * The bat at `degrees` round the turn: the toe on the leaning circle, and the
- * face looking the way the bat is going round, so it leads into the ball.
- */
-export function helicopterBat(degrees: number) {
-  const a = THREE.MathUtils.degToRad(degrees), off = new THREE.Vector3(Math.cos(HELICOPTER_TILT), 0, -Math.sin(HELICOPTER_TILT));
-  const toe = UP.clone().multiplyScalar(Math.cos(a)).addScaledVector(off, Math.sin(a));
-  const face = UP.clone().multiplyScalar(-Math.sin(a)).addScaledVector(off, Math.cos(a));
-  return { batUp: toe.clone().negate().toArray() as unknown as Point, batFace: face.toArray() as unknown as Point };
-}
-/** Bent right over the ball, opened a little to the bowler, the front foot drawn back towards leg where it stood. */
-const HELICOPTER_BODY = { hip: [-.14, .90, -.03], chest: [.08, 1.19, .08], frontFoot: [-.20, .08, .28], backFoot: [-.13, .08, -.26] } as const;
-const HELICOPTER: Stroke & { drop: Pose; round: Pose; top: Pose; off: Pose; ends: Pose } = {
-  drop: { ...GUARD, hip: [-.10, .90, -.04], chest: [.06, 1.21, .05], frontFoot: [-.19, .08, .28], backFoot: [-.13, .08, -.26],
-    grip: [.25, .92, .20], yaw: 1.05, face: .10, heel: 0, frontFootYaw: .50, leadElbow: -.30, look: .60 },
-  contact: { ...GUARD, ...HELICOPTER_BODY, ...helicopterBat(HELICOPTER_TURN.met),
-    grip: [.22, .86, .30], yaw: 1.00, face: .18, heel: .04, frontFootYaw: .45, leadElbow: -.25, look: .80 },
-  round: { ...GUARD, ...HELICOPTER_BODY,
-    grip: [.16, .93, .42], yaw: .90, face: .16, heel: .06, frontFootYaw: .42, leadElbow: -.32, look: .70 },
-  // The bat upright in front of his face, between him and the bowler: the hands carried out that way, and his chest up a little.
-  top: { ...GUARD, hip: [-.12, .91, -.03], chest: [.03, 1.24, .05], frontFoot: [-.20, .08, .28], backFoot: [-.13, .08, -.26],
-    grip: [.12, 1.07, .50], yaw: .80, face: .12, heel: .08, frontFootYaw: .42, leadElbow: -.45, look: .50 },
-  off: { ...GUARD, hip: [-.11, .91, -.03], chest: [.03, 1.24, .04], frontFoot: [-.19, .08, .28], backFoot: [-.13, .08, -.26],
-    grip: [.20, 1.00, .44], yaw: .92, face: .08, heel: .05, frontFootYaw: .48, leadElbow: -.38, look: .35 },
-  ends: { ...GUARD, hip: [-.08, .92, -.03], chest: [.03, 1.25, .04], frontFoot: [-.15, .08, .28], backFoot: [-.13, .08, -.26],
-    grip: [.26, .90, .32], yaw: 1.10, face: .04, heel: .02, frontFootYaw: .62, leadElbow: -.34, look: .15 },
-  finish: GUARD,
 };
 export const LOFT_V2_CLOCK = { plant: 70, through: 220, finish: 320, hold: 650, down: 760, under: 870 } as const;
 const STRAIGHT_LOFT_V2: Stroke = {
@@ -3419,13 +3307,9 @@ export class Batter {
   private punching = false;
   /** The pull off the spinner, the caller having established that it is (`spinPull`). */
   private spinPulling = false;
-  /** The helicopter shot (`HELICOPTER`), off the straight or on drive's swipe. */
-  private helicopter = false;
   /** A stroke on its own clock from end to end: the flick for six (`FLICK_SIXES`, a flick swung lofted, the Supla shot by default) or the straight six's version one (`LOFTED_STRAIGHT`). */
   private study: StudyStroke | null = null;
   private studyPath: { key: string; keys: StudyKeys } | null = null;
-  /** Which of the helicopter's two stances (`HELICOPTER_OPEN`). */
-  private heliVersion: HelicopterVersion = 1;
   /** A cut at a ball up around the chest is played standing tall, not crouched. */
   private cutting = false;
   /** Driving square of the wicket rather than through cover: see `squareDrive.ts`. */
@@ -3930,7 +3814,7 @@ export class Batter {
     this.poseAge = Infinity; this.resetDue = false;
     this.felledAt = -Infinity;
     this.celebratedAt = -Infinity; this.afterward = null; this.admiring = false; this.struck = null; this.followed = null;
-    this.swingStart = -Infinity; this.contactTime = -Infinity; this.pulling = false; this.backDefence = false; this.punching = false; this.cutting = false; this.spinPulling = false; this.helicopter = false; this.study = null; this.lofted = false; this.sweeping = false; this.charging = false; this.stranded = false;
+    this.swingStart = -Infinity; this.contactTime = -Infinity; this.pulling = false; this.backDefence = false; this.punching = false; this.cutting = false; this.spinPulling = false; this.study = null; this.lofted = false; this.sweeping = false; this.charging = false; this.stranded = false;
     this.root.position.set(GAME.stanceX, 0, GAME.stanceZ); this.root.rotation.set(0, 0, 0);
   }
   /** The stroke last played, as `afterBall` needs it. */
@@ -3976,10 +3860,8 @@ export class Batter {
     // Each is one stroke on one line whichever way the ball was actually going.
     this.shot = charging ? (shot === 'COVER_LONG_OFF' || shot === 'LONG_ON' ? shot : 'STRAIGHT') : shot;
     // The helicopter, the caller having established the ball and the roll: off the straight or the on drive's swipe, and one stroke for both.
-    this.helicopter = !charging && helicopter && (shot === 'STRAIGHT' || shot === 'LONG_ON');
-    // Its version is the swing's: 2 the wide base, anything else version one (`HELICOPTER_OPEN`).
-    this.heliVersion = version === 2 ? 2 : 1;
-    if (this.helicopter) { this.shot = 'STRAIGHT'; lofted = false; }
+    const turned = !charging && helicopter && (shot === 'STRAIGHT' || shot === 'LONG_ON');
+    if (turned) { this.shot = 'STRAIGHT'; lofted = false; }
     this.afterward = null; this.resetDue = false; this.admiring = false; this.struck = null; this.followed = null; this.idle = null;
     this.charging = charging; this.stranded = false; this.pulling = !charging && shot === 'LEG' && ballY > PULL_HEIGHT && version !== 3;
     // Version three of the leg-side input is the back-foot flick, the game
@@ -4010,7 +3892,7 @@ export class Batter {
     if (this.spinPulling) this.pulling = false;
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
     const cut = this.shot === 'SQUARE_CUT' && !charging && !spun ? cutForm(version, finalBallX, ballY) : null;
-    const clip = charging || this.helicopter ? null : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
+    const clip = turned ? 'whirl' : charging ? null : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
     this.study = clip ? CLIP_STROKES[clip] : !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
       : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version as CoverVersion] ?? null
@@ -4023,7 +3905,7 @@ export class Batter {
     if (this.study === PULL_V3) this.pulling = false;
     if (cut || spun) this.cutting = false;
     this.swingStart = now;
-    this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
+    this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
       : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS);
     this.swingFrom = this.pose; this.swingBat = this.bat.quaternion.clone(); this.ballX = finalBallX; this.ballZ = ballZ;
     // Only the cross-bat strokes go up after a bouncer — the pull to the leg
@@ -4127,9 +4009,9 @@ export class Batter {
   private get straightLoftV2() { return this.shot === 'STRAIGHT' && this.lofted && !this.study; }
   /**
    * The straight drive along the ground, version two (`STRAIGHT_DRIVE_V2`): swung with a version of
-   * three (`straightSwing`). Not the six, the charge or the helicopter, which have their own.
+   * three (`straightSwing`). Not the six, the charge or the helicopter (`whirl.ts`), which have their own.
    */
-  private get straightDriveV2() { return this.shot === 'STRAIGHT' && !this.lofted && !this.charging && !this.helicopter && this.coverVersion === 3; }
+  private get straightDriveV2() { return this.shot === 'STRAIGHT' && !this.lofted && !this.charging && !this.study && this.coverVersion === 3; }
   /** How much of the study's fit of the hands (`STRAIGHT_V2_FIT`) the straight drive's version two has on: in with the swing, out on the way home. */
   private get straightFit() {
     if (!this.straightDriveV2 || !Number.isFinite(this.poseAge)) return 0;
@@ -4344,9 +4226,6 @@ export class Batter {
     }
     // The studies run their own clocks from end to end, drawn below; here only when they are done.
     else if (this.study) age = age * STROKE_DURATION_MS / this.study.totalMs;
-    // The helicopter's long turn after the ball, its clock slowed: see `HELICOPTER_HOLD_MS`.
-    else if (this.helicopter && age > HELICOPTER_CONTACT_MS)
-      age = HELICOPTER_CONTACT_MS + (age - HELICOPTER_CONTACT_MS) * (STROKE_DURATION_MS - HELICOPTER_CONTACT_MS) / (STROKE_DURATION_MS + HELICOPTER_HOLD_MS - HELICOPTER_CONTACT_MS);
     // And the pull off the spinner once the bat is behind his head: see `SPIN_PULL_HOLD_MS`.
     else if (this.spinPulling && age > SPIN_PULL_CLOCK.finish) {
       const { finish } = SPIN_PULL_CLOCK;
@@ -4397,7 +4276,6 @@ export class Batter {
     const stroke = overCover ? { contact: COVER_CHARGE_CONTACT, finish: COVER_CHARGE_FINISH }
       : overLongOn ? { contact: ON_CHARGE_CONTACT, finish: ON_CHARGE_FINISH }
       : this.charging ? { contact: CHARGE_CONTACT, finish: CHARGE_FINISH }
-      : this.helicopter ? HELICOPTER
       : this.sweeping ? SLOG_SWEEP : this.pulling ? (this.pullV2 ? PULL : PULL_V1) : this.cutting ? CUT_HIGH
       : this.lofted ? (this.shot === 'LONG_ON' ? ON_LOFT : STRAIGHT_LOFT_V2)
       : this.straightDriveV2 ? STRAIGHT_DRIVE_V2
@@ -4420,22 +4298,15 @@ export class Batter {
     // the stumps, and the one over cover is hit inside out from that line
     // rather than fetched from the cover drive's wider, off-side reach.
     const targetX = THREE.MathUtils.clamp(this.ballX,
-      ...(this.helicopter ? HELICOPTER_REACH : this.sweeping ? SWEEP_REACH : this.pulling ? PULL_REACH : this.charging ? zones.STRAIGHT
+      ...(this.sweeping ? SWEEP_REACH : this.pulling ? PULL_REACH : this.charging ? zones.STRAIGHT
         : this.spinPulling ? SPIN_PULL_REACH : zones[this.shot]));
     // The bat meets the ball where he stands at contact. Reading the live root
     // instead drags the hands backwards out of a charge as it carries him on.
-    const impact = this.charging ? CHARGE_CONTACT_MS : this.helicopter ? HELICOPTER_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
+    const impact = this.charging ? CHARGE_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
       : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS;
     const planted = GAME.stanceZ + this.downPitch(impact);
     const contactGrip = new THREE.Vector3(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
       .addScaledVector(V(stroke.contact.batUp).normalize(), .44);
-    // The helicopter's ball is at his toes, lower than the middle of an upright bat can get: it is met as far down the
-    // blade as keeps the toe off the turf. Met in the middle, a yorker put the toe 18cm into the ground.
-    if (this.helicopter) {
-      const up = V(stroke.contact.batUp).normalize();
-      contactGrip.set(targetX - this.root.position.x, this.ballY, this.ballZ - planted)
-        .addScaledVector(up, Math.max(.44, (HELICOPTER_TOE_CLEAR + BLADE_TOE * up.y - this.ballY) / up.y));
-    }
     // How far the body follows the ball sideways.
     // The slog sweep goes all the way: the lunge takes the front foot to the
     // ball's line, and a body left short of a ball on the pads brought the
@@ -4443,7 +4314,7 @@ export class Batter {
     // the drives' share, a ball outside leg was met with the hands across his
     // chest and the front elbow swung over the top of it.
     // The punch steps across to the ball's line, but a little less across to one up at his chest (`PUNCH_HIGH_ROOM`).
-    const step = this.helicopter ? targetX - LINE_X.LEG : this.spinPulling ? targetX : this.paceCut ? targetX - CUT_ROOM
+    const step = this.spinPulling ? targetX : this.paceCut ? targetX - CUT_ROOM
       : this.flickV3 ? targetX - LINE_X.LEG : this.punching ? targetX - PUNCH_HIGH_ROOM * THREE.MathUtils.clamp((this.ballY - .81) / (PUNCH_HIGHEST - .81), 0, 1) : targetX * (this.sweeping ? 1 : this.pulling && !this.pullV2 ? 1 : this.shot === 'DEFEND' || this.flickV2 ? 1 : .65);
     const shift = (p: Point, amount: number): Point => [p[0] + amount, p[1], p[2]];
     const shiftsBackFoot = this.pulling || this.wristFlick || this.sweeping || this.charging || this.lofted || this.shot === 'STRAIGHT' || this.shot === 'COVER_LONG_OFF'
@@ -4764,33 +4635,6 @@ export class Batter {
       this.apply(pose);
       return;
     }
-    // The helicopter: one turn of the wrists in one rhythm, the toe round a
-    // circle facing the bowler, fastest through the ball and slowing to a stop
-    // with the bat hanging, then home. The bat's way round is worked out from
-    // the clock (`helicopterTurn`, `helicopterBat`); the hands and body are
-    // keyed round it. See `HELICOPTER`.
-    if (this.helicopter) {
-      const { drop, round, top, off, ends } = HELICOPTER_CLOCK, keys = HELICOPTER;
-      const total = STROKE_DURATION_MS + HELICOPTER_HOLD_MS;
-      // Back from the stroke's slowed clock to real milliseconds from the swipe.
-      const real = age <= HELICOPTER_CONTACT_MS ? age
-        : HELICOPTER_CONTACT_MS + (age - HELICOPTER_CONTACT_MS) * (total - HELICOPTER_CONTACT_MS) / (STROKE_DURATION_MS - HELICOPTER_CONTACT_MS);
-      // His legs opened at every key as the version stands; the hands are left where they are.
-      const legs = (pose: Pose) => helicopterOpen(pose, this.heliVersion);
-      const body = flowing([{ time: 0, pose: this.swingFrom }, { time: drop, pose: legs(reachPose(keys.drop)) },
-        { time: HELICOPTER_CONTACT_MS, pose: legs(contact) }, { time: round, pose: legs(reachPose(keys.round)) }, { time: top, pose: legs(reachPose(keys.top)) },
-        { time: off, pose: legs(reachPose(keys.off)) }, { time: ends, pose: legs(reachPose(keys.ends)) }, { time: total, pose: GUARD }], real);
-      const turning = new THREE.Quaternion().copy(batOrientation(helicopterBat(helicopterTurn(real)) as Pose));
-      // Out of the backlift as it was drawn, and into the guard as it will be.
-      const straight = batOrientation(STROKES.STRAIGHT.contact);
-      const drawn = (from: Pose) => new THREE.Quaternion().setFromUnitVectors(UP.clone().applyQuaternion(straight), UP.clone().applyQuaternion(batOrientation(from))).multiply(straight);
-      const bat = real < drop ? drawn(this.swingFrom).slerp(turning, ease(real / drop))
-        : real > ends ? turning.clone().slerp(drawn(GUARD), ease((real - ends) / (total - ends))) : turning;
-      const pose: Pose = { ...body, bat, batUp: UP.clone().applyQuaternion(bat).toArray() as unknown as Point,
-        batFace: new THREE.Vector3(0, 0, 1).applyQuaternion(bat).toArray() as unknown as Point };
-      this.apply(pose);
-      return;
-    }
     // The flick, version two: the front foot down first, the ball met beside
     // the front pad, the bat out low after it to midwicket as the wrists roll,
     // up in front of him and stopped there, held, and home. See `FLICK_V2`.
@@ -5077,7 +4921,7 @@ export class Batter {
     // Keep the approved blade axis/path, but orient its flat face in the
     // stroke plane. The former guard opened the face skyward and then rolled
     // it around the handle on the way down. A drive needs no such axial roll.
-    const driveShot=!this.helicopter && (this.charging || this.lofted || this.shot==='STRAIGHT' || (this.shot==='COVER_LONG_OFF' && !this.punching) || this.shot==='LONG_ON');
+    const driveShot=this.charging || this.lofted || this.shot==='STRAIGHT' || (this.shot==='COVER_LONG_OFF' && !this.punching) || this.shot==='LONG_ON';
     const idle=!Number.isFinite(this.poseAge) || this.poseAge >= STROKE_DURATION_MS;
     // The straight drive's version two and the studies draw their own blade, from the swing until it is home.
     if (!this.felled && !((this.straightDriveV2 || this.study) && !idle)) {
@@ -5093,7 +4937,7 @@ export class Batter {
         // Turned about the handle to the pose's own face, as far as it asks.
         if(idle && pose.ownFace) this.bat.quaternion.slerp(batOrientation(pose),pose.ownFace);
       }
-      else if((this.rebuiltDrive && (this.charging || this.poseAge>=COVER_PLANT.hold)) || (this.charging && (this.shot === 'COVER_LONG_OFF' || this.shot === 'STRAIGHT')) || this.onLoft || this.helicopter || this.wristFlick || this.turning || this.pulling || this.shot === 'DEFEND' || this.punching || this.spinPulling || this.shot === 'LATE_CUT' || this.shot === 'REVERSE_SCOOP' || this.sweeping || this.paceCut) {
+      else if((this.rebuiltDrive && (this.charging || this.poseAge>=COVER_PLANT.hold)) || (this.charging && (this.shot === 'COVER_LONG_OFF' || this.shot === 'STRAIGHT')) || this.onLoft || this.wristFlick || this.turning || this.pulling || this.shot === 'DEFEND' || this.punching || this.spinPulling || this.shot === 'LATE_CUT' || this.shot === 'REVERSE_SCOOP' || this.sweeping || this.paceCut) {
         // The cover drive's way home, and the charge over cover from the ball
         // on, already hold their face (`riding`):
         // the roll the other strokes take into the guard is up to a full turn,
