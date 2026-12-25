@@ -73,7 +73,10 @@ describe('what each clip shows', () => {
     batter.update(O.finish); const end = batter.inspect();
     expect(end.backFoot[2], where).toBeGreaterThan(end.frontFoot[2] + .1); expect(end.backFoot[0] - end.frontFoot[0], where).toBeGreaterThan(.2);
     // The bat back over the front shoulder, the hands come down to it.
-    expect(toe(batter).y, where).toBeGreaterThan(.6); expect(toe(batter).z, where).toBeLessThan(-.3); expect(end.hands[0][1], where).toBeLessThan(1.55);
+    expect(toe(batter).y, where).toBeGreaterThan(.55); expect(toe(batter).z, where).toBeLessThan(-.5); expect(end.hands[0][1], where).toBeLessThan(1.55);
+    // The flat up and to leg: from the bowler's end the bat is edge on, and both elbows are under the hands.
+    expect(flat(batter).x, where).toBeLessThan(-.6); expect(flat(batter).y, where).toBeGreaterThan(.4); expect(Math.abs(flat(batter).z), where).toBeLessThan(.3);
+    for (const i of [0, 1]) expect(end.elbows[i][1], `${where} elbow ${i}`).toBeLessThan(end.hands[i][1]);
   }));
   it('sweep: down on the back knee before the bat comes, the flat to leg at the ball and rolled over after it', () => each('sweep', (batter, where) => {
     for (const t of [S.level, S.impact, S.leg, S.finish]) { batter.update(t); expect(batter.inspect().knees[1][1], `${where} @${t}`).toBeLessThan(.16); }

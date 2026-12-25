@@ -335,7 +335,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Bat up', ON.top], ['Bat drops', ON.drop], ['Contact', ON_CONTACT_MS], ['Through the ball', ON.through], ['Hands up', ON.hands], ['Back foot through', ON.level], ['Over the shoulder', ON.over], ['Finish held', ON.finish], ['Stepping back', 840]],
     out: { speed: .024, angle: THREE.MathUtils.degToRad(-14), climb: 0 },
     facts: ['full, leg stump', `${ON_TOTAL_MS} ms`],
-    note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. A short stride and a dead straight bat; the flat face looks at the bowler from the ball until the hands are up beside his head. The back foot walks through past the front one, and the bat goes over the front shoulder.',
+    note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. A short stride and a dead straight bat; the flat face looks at the bowler from the ball until the hands are up beside his head. The back foot walks through past the front one, and the bat goes over the front shoulder, edge on to the bowler, both elbows down.',
   },
   sweepNew: {
     label: 'Sweep, new', shot: 'LEG', charging: false, single: true, levelled: true, clip: true, ball: { x: SWEPT_LINE, y: .567, z: GAME.contactZ + SWEPT_MEETS_AT },
@@ -359,7 +359,7 @@ const STROKES: Record<string, Stroke> = {
     phases: [['Stance', -LEAD_MS], ['Back and across', HOOKED.crouch], ['Stands up', HOOKED.rise], ['Bat behind the hands', HOOKED.behind], ['Contact', HOOKED_CONTACT_MS], ['Bat level', HOOKED.level], ['Up to leg', HOOKED.round], ['Arms long', HOOKED.long], ['Finish held', HOOKED.finish], ['Home', 930]],
     out: { speed: .042, angle: THREE.MathUtils.degToRad(SHOT_ANGLES.HOOK), climb: .036 },
     facts: ['bouncer, outside off', `${HOOKED_TOTAL_MS} ms`],
-    note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. Back and across into a crouch, then up out of it with the chest to the bowler. The top elbow is high at the ball and the flat face looks at the bowler; the bat is at its fastest there. The blow carries him on both feet to off, and he swings right round after the ball.',
+    note: 'Read frame by frame from the slow-motion clip, from the bowler\'s end. Back and across into a crouch, then up out of it with the chest to the bowler. The top elbow is high at the ball and the flat face looks at the bowler; the bat is at its fastest there. The blow carries him on both feet to off, and he swings right round after the ball, a little towards the keeper.',
   },
   on: {
     label: 'On drive', shot: 'LONG_ON', charging: false, single: true, ball: { x: LINE_X.LEG, y: .54, z: GAME.contactZ + ON_DRIVE_MEETS_AT },
