@@ -18,6 +18,7 @@ import { SUPLA_CONTACT_MS, SUPLA_TOTAL_MS, suplaKeys, suplaMeeting, suplaPose, s
 import { COVER_BALL, COVER_CONTACT_MS, COVER_MEETS_AT, COVER_TOTAL_MS, coverKeys, coverMeeting, coverPose, coverTime, type CoverStyle } from './cover';
 import { LOFTED_CONTACT_MS, LOFTED_TOTAL_MS, LOFTED, loftedKeys, loftedMeeting, loftedPose } from './lofted';
 import { LOFT_SQUARE_CONTACT_MS, LOFT_SQUARE_LINE, LOFT_SQUARE_TOTAL_MS, loftSquareKeys, loftSquareMeeting, loftSquarePose } from './loftedSquare';
+import { STEP_OUT_CONTACT_MS, STEP_OUT_FINISH_MS, STEP_OUT_LINE, STEP_OUT_MEETS_AT, STEP_OUT_STRANDED_MS, STEP_OUT_TOTAL_MS, stepOutKeys, stepOutMeeting, stepOutPose } from './stepOut';
 import { SQUARE_DRIVE_CONTACT_MS, SQUARE_DRIVE_TOTAL_MS, SQUARE_LINE, squareKeys, squareMeeting, squarePose } from './squareDrive';
 import { BACK_CUT_LINE, backCutKeys, backCutPose, CUT_V2_BALL, CUT_V2_CONTACT_MS, CUT_V2_TOTAL_MS, cutForm, type CutForm, cutKeys, cutMeeting, cutPose, HIGH_CUT, HIGH_CUT_LINE, highCutKeys, highCutMeeting, highCutPose, tallCutKeys, tallCutMeeting, tallCutPose } from './cut';
 import { WRIST_CONTACT_MS, WRIST_LINE, WRIST_TOTAL_MS, wristKeys, wristMeeting, wristPose } from './wristFlick';
@@ -568,8 +569,13 @@ interface StudyStroke {
   /** The line it was filmed at, and how far across it goes for a ball. */
   line: number; reach: readonly [number, number];
   keys(from: Pose, home: Pose, ball: THREE.Vector3): StudyKeys;
-  pose(keys: StudyKeys, real: number, across: number, ballY: number): { pose: Pose; age: number; fit: Fit };
+  /** `down`, for a charge, is how far down the pitch it has taken him; `stranded`, when he was told he was beaten there. */
+  pose(keys: StudyKeys, real: number, across: number, ballY: number, stranded: number | null): { pose: Pose; age: number; fit: Fit; down?: number };
 }
+/** The charge over cover's version two (`stepOut.ts`), at the lines version one is played on. */
+const STEP_OUT_SIX: StudyStroke = { contactMs: STEP_OUT_CONTACT_MS, totalMs: STEP_OUT_TOTAL_MS, line: STEP_OUT_LINE, reach: [-.17, .17],
+  keys: (from, home, ball) => stepOutMeeting(stepOutKeys(GUARD, from, home), ball, flowing),
+  pose: (keys, real, across, _, stranded) => stepOutPose(keys, real, GUARD, flowing, across, STROKE_CONTACT_MS, STROKE_DURATION_MS, ADVANCE.stride, stranded) };
 /** The two ways version one of the flick is hit for six: the Supla shot (`supla.ts`) and the pick-up (`pickup.ts`). */
 /** The flick's version three (`wristFlick.ts`), at the lines the flick is for. Swung as version 4 at a ball below pull height (`flickSwing`). */
 const WRIST_FLICK: StudyStroke = { contactMs: WRIST_CONTACT_MS, totalMs: WRIST_TOTAL_MS, line: WRIST_LINE, reach: [-.42, .10],
@@ -1752,6 +1758,19 @@ export function sweepVersionOf(seed: number, ball: number): SweepVersion {
   return coverRoll(seed ^ 0x52d7b0f, ball) < SWEEP_ODDS[1] ? 1 : 2;
 }
 export const sweepSwing = (version: SweepVersion): SwingVersion => version === 2 ? CLIP_VERSION : 2;
+/**
+ * The charge over cover's two versions: one off two net clips, a skip and a
+ * stride (`COVER_CHARGE_KEYS`), two Astra's, two steps and right out at it
+ * (`stepOut.ts`). The owner's odds, scored the same.
+ */
+export type ChargeVersion = 1 | 2;
+export const CHARGE_ODDS: Record<ChargeVersion, number> = { 1: .3, 2: .7 };
+export function chargeVersionOf(seed: number, ball: number): ChargeVersion {
+  return coverRoll(seed ^ 0x4b92e6d, ball) < CHARGE_ODDS[1] ? 1 : 2;
+}
+export const chargeSwing = (version: ChargeVersion): SwingVersion => version === 2 ? CLIP_VERSION : 2;
+/** How far in front of the crease a charge meets the ball. */
+export const chargeMeetsAt = (shot: ShotType, version: SwingVersion) => shot === 'COVER_LONG_OFF' && version === CLIP_VERSION ? STEP_OUT_MEETS_AT : CHARGE_MEETS_AT;
 /** The back-foot punch's two versions: one off two net clips (`PUNCH_STROKE`), two off a slow-motion one (`punch.ts`). The owner's odds, scored the same. */
 export type PunchVersion = 1 | 2;
 export const PUNCH_ODDS: Record<PunchVersion, number> = { 1: .5, 2: .5 };
@@ -3487,6 +3506,11 @@ export class Batter {
   private levelled = false;
   /** A charge down the pitch: the confidence shot. */
   private charging = false;
+  /** For the charge that is a study (`STEP_OUT_SIX`): when he was told he was beaten, after the swipe, and how far down the pitch he is. */
+  private strandedAt: number | null = null;
+  private wentDown = 0;
+  /** How long this study runs: cut short for a man stumped down the pitch, who does not go home. */
+  private get studyMs() { return this.strandedAt === null ? this.study!.totalMs : Math.max(this.strandedAt, STEP_OUT_FINISH_MS) + STEP_OUT_STRANDED_MS; }
   /** Charged and stumped: no walk back (`afterBall`). */
   private stranded = false;
   /** Down on the back knee: the sweeps. */
@@ -4009,13 +4033,16 @@ export class Batter {
   afterBall(kind: AfterBall, now: number) {
     // Down the pitch and stumped, he stays where the charge took him and
     // takes it there, rather than walking back to a crease he is out of.
-    if (this.charging && (kind === 'sky' || kind === 'down')) this.stranded = true;
+    if (this.charging && (kind === 'sky' || kind === 'down')) {
+      if (this.study && !this.stranded) this.strandedAt = Math.min(now - this.swingStart, this.study.totalMs);
+      this.stranded = true;
+    }
     else if (this.charging) return now;
     // A ball left alone: the bat lowered out of the leave as he goes.
     if (!Number.isFinite(this.swingStart)) this.anticipation = 0;
     // A study holds its own finish.
     if (!this.study && (kind === 'admire' || kind === 'lean') && now - this.swingStart <= ADMIRE_AT) this.admiring = true;
-    const home = this.swingStart + STROKE_DURATION_MS + (this.study ? this.study.totalMs - STROKE_DURATION_MS : this.admiring ? ADMIRE_MS : this.turning ? HOOK_HOLD_MS : this.pulling ? PULL_V1_HOLD_MS : this.punching ? PUNCH_HOLD_MS : this.spinPulling ? SPIN_PULL_HOLD_MS
+    const home = this.swingStart + STROKE_DURATION_MS + (this.study ? this.studyMs - STROKE_DURATION_MS : this.admiring ? ADMIRE_MS : this.turning ? HOOK_HOLD_MS : this.pulling ? PULL_V1_HOLD_MS : this.punching ? PUNCH_HOLD_MS : this.spinPulling ? SPIN_PULL_HOLD_MS
       : this.sweeping && !this.levelled ? SLOG_HOLD_MS : 0);
     // The keys are drawn up when he starts, not now: asked for before the
     // stroke has met the ball, there is no stroke yet for `shadow` to rehearse.
@@ -4031,7 +4058,7 @@ export class Batter {
     const turned = !charging && helicopter && (shot === 'STRAIGHT' || shot === 'LONG_ON');
     if (turned) { this.shot = 'STRAIGHT'; lofted = false; }
     this.afterward = null; this.resetDue = false; this.admiring = false; this.struck = null; this.followed = null; this.idle = null;
-    this.charging = charging; this.stranded = false; this.pulling = !charging && shot === 'LEG' && ballY > PULL_HEIGHT && version !== 3;
+    this.charging = charging; this.stranded = false; this.strandedAt = null; this.wentDown = 0; this.pulling = !charging && shot === 'LEG' && ballY > PULL_HEIGHT && version !== 3;
     // Version three of the leg-side input is the back-foot flick, the game
     // having judged the ball short of a length at the crease (`flickBackFoot`):
     // still rising where it is met, it may be up past pull height there.
@@ -4064,7 +4091,7 @@ export class Batter {
     // The flick for six, the caller having judged it middled off the score's own rule (`suplaShot`).
     const cut = this.shot === 'SQUARE_CUT' && !charging && !spun ? cutForm(version, finalBallX, ballY) : null;
     const clip = turned ? 'whirl' : charging ? null : this.punching && version === CLIP_VERSION ? 'punched' : shot === 'DEFEND' ? (version === CLIP_VERSION ? (this.backDefence ? 'stood' : 'blocked') : null) : swept ? 'sweep' : shot === 'HOOK' ? (version === CLIP_VERSION ? 'hook' : null) : shot === 'LONG_ON' && !lofted ? 'on' : null;
-    this.study = clip ? CLIP_STROKES[clip] : !charging && lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
+    this.study = clip ? CLIP_STROKES[clip] : charging ? (this.shot === 'COVER_LONG_OFF' && version === CLIP_VERSION ? STEP_OUT_SIX : null) : lofted && shot === 'LEG' && !this.pulling && !this.sweeping && !this.spinPulling ? FLICK_SIXES[version === 2 ? 2 : 1]
       : this.lofted && this.shot === 'STRAIGHT' && version === 1 ? LOFTED_STRAIGHT
       : square ? (lofted ? LOFTED_SQUARE : SQUARE_DRIVE) : this.shot === 'COVER_LONG_OFF' && !charging && !this.punching ? COVER_DRIVES[version as CoverVersion] ?? null
       : this.shot === 'SCOOP' ? SCOOP : this.shot === 'REVERSE_SCOOP' ? REVERSE_SCOOP
@@ -4076,7 +4103,7 @@ export class Batter {
     if (this.study === PULL_V3) this.pulling = false;
     if (cut || spun) this.cutting = false;
     this.swingStart = now;
-    this.contactTime = now + (charging ? CHARGE_CONTACT_MS : this.study ? this.study.contactMs : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
+    this.contactTime = now + (this.study ? this.study.contactMs : charging ? CHARGE_CONTACT_MS : this.sweeping ? SWEEP_CONTACT_MS : this.pulling ? (this.pullV2 ? PULL_CONTACT_MS : PULL_V1_CONTACT_MS)
       : this.shot === 'HOOK' ? HOOK_CONTACT_MS : this.spinPulling ? SPIN_PULL_CONTACT_MS : this.shot === 'LATE_CUT' ? LATE_CUT_CONTACT_MS : this.shot === 'DEFEND' ? (this.backDefence ? DEFENCE_BACK_CONTACT_MS : DEFENCE_FRONT_CONTACT_MS) : this.punching ? PUNCH_CONTACT_MS : this.flickV3 ? FLICK_V3_CONTACT_MS : STROKE_CONTACT_MS);
     this.swingFrom = this.pose; this.swingBat = this.bat.quaternion.clone(); this.ballX = finalBallX; this.ballZ = ballZ;
     // Only the cross-bat strokes go up after a bouncer — the pull to the leg
@@ -4208,6 +4235,8 @@ export class Batter {
    */
   private downPitch(age: number) {
     if (!this.charging || !Number.isFinite(age) || age <= 0) return 0;
+    // Version two over cover says itself how far it has gone, and has stepped back by the end of it (`applyStudy`).
+    if (this.study) return age < STROKE_DURATION_MS || this.stranded ? this.wentDown : 0;
     if (this.stranded && age >= STROKE_DURATION_MS) return ADVANCE.stride;
     // Every one of these ranges has to be clamped. `ease` is a cubic, not a
     // curve that flattens: fed a number past 1 it turns and runs away, and the
@@ -4265,7 +4294,7 @@ export class Batter {
       chest: [pose.chest[0], pose.chest[1] + hipY - pose.hip[1], pose.chest[2]] };
   }
   private waiting(pose: Pose, now: number, age: number): Pose {
-    const sinceStroke = Number.isFinite(age) ? age - STROKE_DURATION_MS - (this.charging ? ADVANCE.walkBackMs : 0) : Infinity;
+    const sinceStroke = Number.isFinite(age) ? age - STROKE_DURATION_MS - (this.charging && !this.study ? ADVANCE.walkBackMs : 0) : Infinity;
     const sinceSettle = this.afterward ? now - this.afterward.from - lengthOf(this.afterward.kind, this.shot) : Infinity;
     const sinceCelebration = now - this.celebratedAt - celebrationMs(this.celebration);
     // Readied for a ball only while that ball is coming: once he has played
@@ -4396,7 +4425,7 @@ export class Batter {
       age = faced + (age - faced) * (STROKE_DURATION_MS - faced) / (STROKE_DURATION_MS + HOOK_HOLD_MS - faced);
     }
     // The studies run their own clocks from end to end, drawn below; here only when they are done.
-    else if (this.study) age = age * STROKE_DURATION_MS / this.study.totalMs;
+    else if (this.study) age = age * STROKE_DURATION_MS / this.studyMs;
     // And the pull off the spinner once the bat is behind his head: see `SPIN_PULL_HOLD_MS`.
     else if (this.spinPulling && age > SPIN_PULL_CLOCK.finish) {
       const { finish } = SPIN_PULL_CLOCK;
@@ -4438,7 +4467,7 @@ export class Batter {
     if (!this.followed && met >= (this.study === CLIP_STROKES.on ? STROKE_CONTACT_MS + ON_FOLLOWED_MS : STROKE_FINISH_MS) && age < STROKE_DURATION_MS) this.followed = this.pose;
     if (!Number.isFinite(age) || age >= STROKE_DURATION_MS) {
       const guard = this.waiting(mix(GUARD, BACKLIFT, Number.isFinite(age) ? 0 : this.anticipation), now, age);
-      this.apply(this.charging ? this.walking(guard, this.downPitch(age)) : guard);
+      this.apply(this.charging && !this.study ? this.walking(guard, this.downPitch(age)) : guard);
       return;
     }
     if (this.study) return this.applyStudy(this.study, now - this.swingStart);
@@ -5052,7 +5081,8 @@ export class Batter {
     const key = `${this.swingStart}:${this.shot}:${this.coverVersion}:${this.ballX}:${this.ballY}:${this.ballZ}`;
     if (this.studyPath?.key !== key) this.studyPath = { key, keys: study.keys({ ...this.swingFrom, bat: this.swingBat }, { ...GUARD, bat: this.guardBat() },
       new THREE.Vector3(targetX - GAME.stanceX - across, this.ballY, this.ballZ - GAME.stanceZ)) };
-    const { pose, age, fit } = study.pose(this.studyPath.keys, real, across, this.ballY);
+    const { pose, age, fit, down } = study.pose(this.studyPath.keys, real, across, this.ballY, this.strandedAt);
+    if (down !== undefined) { this.wentDown = down; this.root.position.z = GAME.stanceZ + down; }
     this.poseAge = Math.min(age, STROKE_DURATION_MS - 1e-6);
     this.apply(pose, fit);
   }

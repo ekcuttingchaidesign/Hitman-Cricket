@@ -169,7 +169,7 @@ details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
   const FAMILIES = [
     ['Cover drive', [
       ['Full ball on off stump', [['cover1', 'Version 1', 'The original. The only one that goes for six', 40], ['cover2', 'Version 2', 'High finish', 30], ['cover3', 'Version 3', 'Met beside the front pad', 5], ['cover4', 'Version 4', 'Low, checked finish', 25]]],
-      ['Other balls, same swipe', [['charge', 'Charge over cover', 'Down the pitch, meter full', 'Meter']]]]],
+      ['Meter full, down the pitch and over cover', [['charge', 'Version 1', 'One stride, bat held level', 30], ['charge2', 'Version 2', 'Two steps out, hands high over the shoulder', 70]]]]],
     ['Back-foot punch', [
       ['Short of a length', [['punch', 'Version 1', 'Hands stop by his face, feet together', 50], ['punchNew', 'Version 2', 'Bat straight down, hands finish over the helmet', 50]]],
       ['Bouncer', [['punchHigh', 'Version 2, at a bouncer', 'Leans back from it, the same finish', 'Same']]]]],
@@ -210,7 +210,7 @@ details p{margin:0 0 18px;color:var(--text-2);max-width:68ch}
   ];
   const asked = new URLSearchParams(location.search).get('stroke'), nav = document.querySelector('#families'), versions = document.querySelector('#versions');
   const keys = f => f[1].flatMap(([, list]) => list.map(([key]) => key));
-  const open = FAMILIES.some(f => keys(f).includes(asked)) ? asked : 'punch';
+  const open = FAMILIES.some(f => keys(f).includes(asked)) ? asked : 'charge2';
   nav.innerHTML = FAMILIES.map(([name], i) => `<button data-family="${i}">${name}</button>`).join('');
   versions.innerHTML = FAMILIES.map(([, groups], i) => `<div data-of="${i}">${groups.map(([when, list]) => `<p class="when">${when}</p><div class="cards">${list.map(([key, name, how, odds]) =>
     `<button class="card" data-stroke="${key}" aria-pressed="${key === open}"><b>${name}</b><em${odds > 0 ? '' : ' class="word"'}>${odds > 0 ? odds + '%' : odds}</em><small>${how}</small>${odds > 0 ? `<i style="width:${odds}%"></i>` : ''}</button>`).join('')}</div>`).join('')}</div>`).join('');

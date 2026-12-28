@@ -29,6 +29,7 @@ import { STOOD, STOOD_CONTACT_MS, STOOD_MEETS_AT, STOOD_TOTAL_MS } from './entit
 import { WHIRL, WHIRL_CONTACT_MS, WHIRL_MEETS_AT, WHIRL_TOTAL_MS } from './entities/whirl';
 import { HOOKED, HOOKED_CONTACT_MS, HOOKED_LINE, HOOKED_MEETS_AT, HOOKED_TOTAL_MS } from './entities/hook';
 import { ON, ON_CONTACT_MS, ON_LINE, ON_MEETS_AT, ON_TOTAL_MS } from './entities/onDrive';
+import { STEP_OUT, STEP_OUT_CONTACT_MS, STEP_OUT_MEETS_AT, STEP_OUT_TOTAL_MS } from './entities/stepOut';
 import { SWEPT, SWEPT_CONTACT_MS, SWEPT_LINE, SWEPT_MEETS_AT, SWEPT_TOTAL_MS } from './entities/sweep';
 import { WRIST, WRIST_CONTACT_MS, WRIST_MEETS_AT, WRIST_TOTAL_MS } from './entities/wristFlick';
 import { SPIN_CUT_CONTACT_MS, SPIN_CUT_MEETS_AT, SPIN_CUT_TOTAL_MS, SPIN_CUT_V2_MEETS_AT } from './entities/spinCut';
@@ -345,14 +346,23 @@ const STROKES: Record<string, Stroke> = {
     facts: ['full, wide of off', `${LOFT_SQUARE_TOTAL_MS} ms`],
     note: 'Hit up and over cover, only when the square drive goes for six. A short step, the front leg braced, the hips through and the back foot dragged after them on its toe; both hands finish over his head, the bat still pointing where the ball went.',
   },
+  charge2: {
+    label: 'Charge over cover · version 2', shot: 'COVER_LONG_OFF', charging: true, single: true, clip: true, ball: { x: 0, y: .577, z: GAME.contactZ + STEP_OUT_MEETS_AT },
+    contact: STEP_OUT_CONTACT_MS, end: STEP_OUT_TOTAL_MS, bounceZ: 4.6,
+    phases: [['Stance', -LEAD_MS], ['First step', STEP_OUT.step], ['Back foot gathered', STEP_OUT.gather], ['Front heel down', STEP_OUT.plant], ['Contact', STEP_OUT_CONTACT_MS],
+      ['Arms lift', STEP_OUT.lift], ['Hands high', STEP_OUT.high], ['Finish held', STEP_OUT.finish], ['Stepping back', STEP_OUT.hold + 60]],
+    out: { speed: .028, angle: THREE.MathUtils.degToRad(ADVANCE.coverAngle), climb: .013 },
+    facts: ['length, on the stumps', `${STEP_OUT_TOTAL_MS} ms`],
+    note: 'Version two, played seven times in ten with the meter full: Astra\'s step-out six. Two steps down the pitch instead of one, the bat up behind his shoulder until the front heel is down, and the ball met a metre and a quarter out of his crease with the flat opened to cover. Both hands go on up over the front shoulder while the back leg swings behind the front one and comes round to catch him. Held there, then he steps back.',
+  },
   charge: {
-    label: 'Charge over cover', shot: 'COVER_LONG_OFF', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },
+    label: 'Charge over cover · version 1', shot: 'COVER_LONG_OFF', charging: true, single: true, ball: { x: 0, y: .54, z: GAME.contactZ + CHARGE_MEETS_AT },
     contact: CHARGE_CONTACT_MS, end: STROKE_DURATION_MS + ADVANCE.walkBackMs, bounceZ: 4.6,
     phases: [['Stance', -LEAD_MS], ['Backlift', -60], ['Skip', CHARGE_CLOCK.skip], ['Plant', CHARGE_CLOCK.plant], ['Contact', CHARGE_CONTACT_MS],
       ['Extension', CHARGE_CLOCK.through], ['Carry', CHARGE_CLOCK.carry], ['High finish', 580], ['Down', 760], ['Walking back', 1000]],
     out: { speed: .028, angle: THREE.MathUtils.degToRad(40), climb: .013 },
     facts: ['length, on the stumps', `${STROKE_DURATION_MS + ADVANCE.walkBackMs} ms`],
-    note: 'The charge over cover: the back foot skips up to the front one, the front foot strides out down the pitch with the bat up to the sky, and the ball is met at 300 ms on the full, three quarters of a metre out of his ground. The face is opened to cover with the body still closed, the arms extend out towards extra cover, and the hands lift the bat level, never upright, to a finish held just above the helmet with the toe pointing up the pitch over extra cover and the head left leaning to the off side: from the ball on the bat rides his hands without turning in them, until it unwinds into his guard on the way down. The same in every version. Then he walks back to his crease. In the game it is played off the cover swipe with the meter full, and its clock runs at two thirds speed.',
+    note: 'Version one, played three times in ten: the back foot skips up to the front one, the front foot strides out down the pitch with the bat up to the sky, and the ball is met at 300 ms on the full, three quarters of a metre out of his ground. The face is opened to cover with the body still closed, the arms extend out towards extra cover, and the hands lift the bat level, never upright, to a finish held just above the helmet with the toe pointing up the pitch over extra cover and the head left leaning to the off side: from the ball on the bat rides his hands without turning in them, until it unwinds into his guard on the way down. Then he walks back to his crease. In the game it is played off the cover swipe with the meter full, and its clock runs at two thirds speed.',
   },
   on: {
     label: 'On drive', shot: 'LONG_ON', charging: false, single: true, clip: true, ball: { x: ON_LINE, y: .54, z: GAME.contactZ + ON_MEETS_AT },

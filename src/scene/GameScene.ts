@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, type Celebration, celebrationLength, type Hurt, type SwingVersion } from '../entities/Batter';
+import { type AfterBall, BODY_LAYER, Batter, type BatterKit, CELEBRATION_MS, CHARGE_MEETS_AT, chargeMeetsAt, type Celebration, celebrationLength, type Hurt, type SwingVersion } from '../entities/Batter';
 import { ACTION_MS, Bowler, DEATH_ACTION_V2, EXPRESS_ACTION_V3, LEFT_ARM_ACTION, SEAM_ACTION, SLING_ACTION_V2, SPIN_ACTION_V3, SPIN_ACTION_V4 } from '../entities/Bowler';
 import { seamFlight } from '../entities/fastBowling';
 import { Fielder, bodyOf, mixBodies, onField, readyPose, showBody, type Body } from '../entities/Fielder';
@@ -1846,14 +1846,17 @@ export class GameScene {
    * one: the charge goes down the pitch to it and meets it a stride and a
    * half short of where it would otherwise have arrived.
    */
-  private static meetsAt(charging: boolean) {
-    return charging ? 1 - CHARGE_MEETS_AT / (GAME.releaseZ - GAME.contactZ) : 1;
+  private static meetsAt(ahead: number) {
+    return 1 - ahead / (GAME.releaseZ - GAME.contactZ);
   }
+  /** Where this charge meets it: version two over cover goes half a metre further than the others. */
+  private chargeAhead = CHARGE_MEETS_AT;
   /** How far along its flight the ball the bat was swung at is met, when that is short of the crease without a charge. */
   private meeting = 1;
   swing(shot: ShotType, now: number, delivery: Delivery, charging = false, lofted = false, sweeping = false, levelled = false, version: SwingVersion = 2, meets = 1, spinCut = false, spinPull = false, helicopter = false) {
     this.meeting = charging ? 1 : meets;
-    const contact = this.flight(delivery, charging ? GameScene.meetsAt(true) : meets);
+    this.chargeAhead = chargeMeetsAt(shot, version);
+    const contact = this.flight(delivery, charging ? GameScene.meetsAt(this.chargeAhead) : meets);
     this.batter.swing(shot, now, contact.x, contact.y, contact.z, charging, lofted, sweeping, levelled, version, spinCut, spinPull, helicopter);
   }
   hit(outcome: ShotOutcome, shot: ShotType | undefined, delivery: Delivery, now: number) {
@@ -1863,7 +1866,7 @@ export class GameScene {
     this.incomingPosition.copy(this.ball.position);
     this.hitOutcome = outcome;
     this.wicketBall = { kph: delivery.speedKph, yorker: delivery.style === 'YORKER', spun: delivery.style === 'OFF_SPIN' || delivery.style === 'LEG_SPIN' || delivery.style === 'ARM_BALL' };
-    const p = this.flight(delivery, outcome.advance ? GameScene.meetsAt(true) : this.meeting); this.hitOrigin.set(p.x, p.y, p.z);
+    const p = this.flight(delivery, outcome.advance ? GameScene.meetsAt(this.chargeAhead) : this.meeting); this.hitOrigin.set(p.x, p.y, p.z);
     this.meeting = 1;
     // Which way it goes: `sectorOf`, out of this file so the Super10 field
     // reads the same line the ball is drawn along. A ball a boundary rider

@@ -1,5 +1,5 @@
 // The straight drive's version two in the game's own batter, mesh against mesh:
-//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --cut1 | --cut2 | --spincut1 | --spincut2 | --flick4 | --on2 | --sweep2 | --hook2 | --front2 | --back2 | --whirl2 | --square | --squareloft | --scoop | --reverse]
+//   node scripts/straight-drive-clearance.mjs [--supla | --pickup | --loft | --cover2 | --cover4 | --pull3 | --slog2 | --cut1 | --cut2 | --spincut1 | --spincut2 | --flick4 | --on2 | --sweep2 | --hook2 | --front2 | --back2 | --whirl2 | --charge2 | --square | --squareloft | --scoop | --reverse]
 // `--supla` sweeps the Supla shot (`src/entities/supla.ts`) instead, at a stock
 // ball and the fuller one on outside leg, leg and middle; `--pickup` the flick's
 // other six (`src/entities/pickup.ts`) at the same; `--loft` the straight six's version
@@ -34,6 +34,7 @@ const { WRIST_MEETS_AT, WRIST_TOTAL_MS } = await vite.ssrLoadModule('/src/entiti
 const { SQUARE_DRIVE_TOTAL_MS, SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/squareDrive.ts');
 const { LOFT_SQUARE_TOTAL_MS, LOFT_SQUARE_MEETS_AT } = await vite.ssrLoadModule('/src/entities/loftedSquare.ts');
 const CLIPS = { on: await vite.ssrLoadModule('/src/entities/onDrive.ts'), sweep: await vite.ssrLoadModule('/src/entities/sweep.ts'), hook: await vite.ssrLoadModule('/src/entities/hook.ts'), whirl: await vite.ssrLoadModule('/src/entities/whirl.ts'), front: await vite.ssrLoadModule('/src/entities/frontDefence.ts'), back: await vite.ssrLoadModule('/src/entities/backDefence.ts'), punch: await vite.ssrLoadModule('/src/entities/punch.ts') };
+const { STEP_OUT_MEETS_AT, STEP_OUT_TOTAL_MS } = await vite.ssrLoadModule('/src/entities/stepOut.ts');
 const { GAME } = await vite.ssrLoadModule('/src/config/gameplay.ts');
 await vite.close();
 
@@ -124,15 +125,18 @@ const clip = { on2: ['LONG_ON', [.62, .54, .37, .14].flatMap(y => [-.42, -.14, .
 // Version one of the sweep and of the punch, back beside their second (`SWEEP_ODDS`, `PUNCH_ODDS`).
 const first = process.argv.includes('--sweep1') ? ['LEG', [.567, .48].flatMap(y => [-.30, 0, .26].map(x => [x, y])), 0, 700]
   : process.argv.includes('--punch1') ? ['COVER_LONG_OFF', [.81, 1.13].flatMap(y => [-.08, .14, .42].map(x => [x, y])), PUNCH_MEETS_AT, 700 + PUNCH_HOLD_MS] : null;
+// The charge over cover's version two (`src/entities/stepOut.ts`), and `--stranded` the same beaten and stumped.
+const charge = process.argv.includes('--charge2'), stranded = process.argv.includes('--stranded');
 const wrist = process.argv.includes('--flick4');
 const squareLoft = process.argv.includes('--squareloft'), square = squareLoft || process.argv.includes('--square');
-const end = first ? first[3] : clip ? clip[3] : squareLoft ? LOFT_SQUARE_TOTAL_MS : square ? SQUARE_DRIVE_TOTAL_MS : wrist ? WRIST_TOTAL_MS : spinCut ? SPIN_CUT_TOTAL_MS : cut ? CUT_V2_TOTAL_MS : scoop ? { SCOOP: SCOOP_TOTAL_MS, REVERSE_SCOOP: REVERSE_TOTAL_MS }[scoop] : cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
-const balls = first ? first[1] : clip ? clip[1] : square ? [.54, .37, .19].flatMap(y => [.30, .42, .60].map(x => [x, y])) : wrist ? [.54, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : spinCut ? [.54, .81].flatMap(y => [-.30, 0, .42].map(x => [x, y])) : cut ? [.54, .81, 1.13].flatMap(y => [cut === 3 ? .14 : .26, .42, .60].map(x => [x, y])) : scoop ? [.565, .37, .18, .46, .27].flatMap(y => (scoop === 'SCOOP' ? [-.30, -.07, .17] : [.05, .28, .62]).map(x => [x, y])) : cross === 'pull' ? [1.16, 1.19].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : cross ? [.567, .59].flatMap(y => [-.41, -.14, 0, .14, .41].map(x => [x, y])) : cover ? [.568, .485, .368].flatMap(y => [-.14, 0, .14, .29].map(x => [x, y])) : loft ? [.54, .37].flatMap(y => [-.28, 0, .28].map(x => [x, y])) : six ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [.54, .37, .10].flatMap(y => [-.17, 0, .17].map(x => [x, y]));
+const end = charge ? STEP_OUT_TOTAL_MS : first ? first[3] : clip ? clip[3] : squareLoft ? LOFT_SQUARE_TOTAL_MS : square ? SQUARE_DRIVE_TOTAL_MS : wrist ? WRIST_TOTAL_MS : spinCut ? SPIN_CUT_TOTAL_MS : cut ? CUT_V2_TOTAL_MS : scoop ? { SCOOP: SCOOP_TOTAL_MS, REVERSE_SCOOP: REVERSE_TOTAL_MS }[scoop] : cross ? { pull: PULL_V3_TOTAL_MS, slog: SLOG_V2_TOTAL_MS }[cross] : cover ? COVER_TOTAL_MS : loft ? LOFTED_TOTAL_MS : six ? [SUPLA_TOTAL_MS, PICKUP_TOTAL_MS][six - 1] : STROKE_DURATION_MS;
+const balls = charge ? [.577, .524].flatMap(y => [-.17, 0, .17].map(x => [x, y])) : first ? first[1] : clip ? clip[1] : square ? [.54, .37, .19].flatMap(y => [.30, .42, .60].map(x => [x, y])) : wrist ? [.54, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : spinCut ? [.54, .81].flatMap(y => [-.30, 0, .42].map(x => [x, y])) : cut ? [.54, .81, 1.13].flatMap(y => [cut === 3 ? .14 : .26, .42, .60].map(x => [x, y])) : scoop ? [.565, .37, .18, .46, .27].flatMap(y => (scoop === 'SCOOP' ? [-.30, -.07, .17] : [.05, .28, .62]).map(x => [x, y])) : cross === 'pull' ? [1.16, 1.19].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : cross ? [.567, .59].flatMap(y => [-.41, -.14, 0, .14, .41].map(x => [x, y])) : cover ? [.568, .485, .368].flatMap(y => [-.14, 0, .14, .29].map(x => [x, y])) : loft ? [.54, .37].flatMap(y => [-.28, 0, .28].map(x => [x, y])) : six ? [.56, .37].flatMap(y => [-.42, -.14, 0].map(x => [x, y])) : [.54, .37, .10].flatMap(y => [-.17, 0, .17].map(x => [x, y]));
 // `--only=0,3`: just those of its balls, so a sweep can be split between runs side by side.
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7).split(',').map(Number);
 for (const [x, y] of only ? only.map(n => balls[n]) : balls) {
   const rig = new Batter(); rig.prepare(1); rig.update(0);
-  if (first) rig.swing(first[0], 0, x, y, GAME.contactZ + first[2], false, false, false, first[0] === 'LEG');
+  if (charge) { rig.swing('COVER_LONG_OFF', 0, x, y, GAME.contactZ + STEP_OUT_MEETS_AT, true, false, false, false, 5); if (stranded) rig.afterBall('down', 200); }
+  else if (first) rig.swing(first[0], 0, x, y, GAME.contactZ + first[2], false, false, false, first[0] === 'LEG');
   else if (clip) rig.swing(clip[0], 0, x, y, GAME.contactZ + clip[2], false, false, false, clip[0] === 'LEG', 5, false, false, clip[0] === 'STRAIGHT');
   else if (square) rig.swing('COVER_LONG_OFF', 0, x, y, GAME.contactZ + (squareLoft ? LOFT_SQUARE_MEETS_AT : SQUARE_MEETS_AT), false, squareLoft);
   else if (wrist) rig.swing('LEG', 0, x, y, GAME.contactZ + WRIST_MEETS_AT, false, false, false, false, 4);
