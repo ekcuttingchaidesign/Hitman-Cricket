@@ -94,6 +94,7 @@ describe('every switch the game reads', () => {
     spincutv: 'which of the two cuts off the spinner is drawn; the swipe is judged and the ball scored the same either way',
     hookv: 'which of the hook\'s two versions is drawn; the swipe is judged and the ball scored the same either way',
     sweepv: 'which of the sweep\'s two versions is drawn; the swipe is judged and the ball scored the same either way',
+    chargev: 'which of the charge over cover\'s two versions is drawn; the swipe is judged and the ball scored the same either way',
     punchv: 'which of the back-foot punch\'s two versions is drawn; the swipe is judged and the ball scored the same either way',
     defencev: 'which of the two defences\' versions is drawn; the swipe is judged and the ball scored the same either way',
     slogv: 'which of the slog sweep\'s two versions is drawn; the swipe is judged and the ball scored the same either way',

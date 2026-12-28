@@ -1718,14 +1718,32 @@ After changing `cover.ts` run `node scripts/straight-drive-clearance.mjs
 --cover2` and `--cover4`, which look for meshes running into each other at
 every millisecond of the balls the game bowls.
 
-The square drive and the back-foot punch are the same in every version, and so
-is the charge over cover: from the ball the face rides the handle (`riding`),
-with no wrist roll, and the hands lift the bat level to a finish just above the
-helmet, the toe up the pitch over extra cover and the head left over to the off
-side (`COVER_CHARGE_KEYS`, rebuilt from a net clip from the bowler's end; the
-first build stood the bat on end over the off shoulder). The batter tests hold
-it level from the extension to the hold and hold the face from turning in his
-hands.
+The square drive and the back-foot punch are the same in every version of the
+drive, and so is the charge over cover, which has two of its own, the owner's
+odds: version one three times in ten, two seven (`CHARGE_ODDS`,
+`chargeVersionOf`), scored the same; `?chargev=1` or `2` asks for one and is
+not practice. In version one, from the ball the face rides the handle
+(`riding`), with no wrist roll, and the hands lift the bat level to a finish
+just above the helmet, the toe up the pitch over extra cover and the head left
+over to the off side (`COVER_CHARGE_KEYS`, rebuilt from a net clip from the
+bowler's end; the first build stood the bat on end over the off shoulder). The
+batter tests hold it level from the extension to the hold and hold the face
+from turning in his hands.
+
+Version two is Astra's step-out six (`src/entities/stepOut.ts`): two steps down
+the pitch, the ball met 400 ms after the swipe and half a metre further out
+than the other charges (`chargeMeetsAt`, which the scene reads for the ball
+too), both hands finishing high over the front shoulder. It came as a straight
+six; the flat is opened to cover through the ball (`OPEN`), and the odds are
+for the cover swipe alone: the straight and long-on charges are untouched. It
+is a study (`STEP_OUT_SIX`) swung as `CLIP_VERSION` with `charging` still on,
+the only one that goes down the pitch: its pose says how far (`down`), and the
+rig's root is put there, so a boot planted stays planted. It steps back by
+itself, without `walkBackMs`. Beaten and stumped he comes up out of the finish
+where he is (`strandedAt`). A replay of it cuts later (`STEP_OUT_CUT`). After
+changing it run `node scripts/straight-drive-clearance.mjs --charge2`
+(`--stranded` for the stumping, whose slump after the stroke crosses itself in
+version one too), and `scripts/charge-check.mjs` for both in a real browser.
 
 Versions two, three and four keep the ball down: middled, the drive goes along
 the ground for four, never over the top for six (`grounded` on the attempt,
