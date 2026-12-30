@@ -94,7 +94,7 @@ console.log('Play with friends');
 const a = await as(hostId, host, 1);
 await a.locator('#start').click({ force: true });
 await a.waitForSelector('#modes:not(.hidden)', { timeout: 20_000 });
-await a.locator('#mode-knockout').click();
+await a.locator('#mode-knockout-poster').click();
 await a.waitForSelector('#knockout-home:not(.hidden)');
 check(await a.evaluate(() => !document.getElementById('ko-friends').disabled), 'PLAY WITH FRIENDS is live on the Knockout home');
 await a.locator('#ko-friends').click();
@@ -621,7 +621,7 @@ check(wonByGuest?.name === guest && wonByGuest.points === 3 && wonByGone?.name =
 const g = await as(guestId, guest, 2);
 await g.locator('#start').click({ force: true });
 await g.waitForSelector('#modes:not(.hidden)', { timeout: 30_000 });
-await g.locator('#mode-knockout').click();
+await g.locator('#mode-knockout-poster').click();
 await g.waitForSelector('#knockout-home:not(.hidden)');
 const guestNow = await (await fetch(`${base}/api/challenge?knockout=1&standing=${guestId}`)).json();
 check(guestNow.career?.played >= 1, 'the store has the guest’s match on their Knockout record', JSON.stringify(guestNow.career));
