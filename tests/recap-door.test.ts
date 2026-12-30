@@ -18,8 +18,9 @@ describe('the year recap\'s doors', () => {
     expect(recapDoorOpen(india(2026, 12, 31, 23), true, false)).toBe(true);
     expect(recapDoorOpen(india(2027, 1, 1), true, false)).toBe(false);
   });
-  it('are live in December, and shut outside it but for the switch', () => {
-    expect(RECAP_LIVE).toBe(true);
+  it('are shut for players since the new name was announced, but for the switch', () => {
+    // Shut on 30 December 2026: the notice of the game's new name took their place (`rename.ts`).
+    expect(RECAP_LIVE).toBe(false);
     expect(recapDoorOpen(india(2026, 12, 10), false, false)).toBe(false);
     expect(recapDoorOpen(india(2026, 6, 10), false, true)).toBe(true);
   });

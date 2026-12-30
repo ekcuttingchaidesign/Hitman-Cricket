@@ -17,6 +17,8 @@
  * instead, the store having kept its verdict. It must run in
  * December (the doors are shut outside it), and takes a minute or so: the
  * store counts innings no closer than ten seconds apart.
+ * The doors were shut for players on 30 December 2026 (`RECAP_LIVE` in
+ * `recap-door.ts`), so it fails until that is on again: turn it on first.
  * It passes `?private=0`, because headless Chromium looks like a private
  * window, and a private window counts nothing.
  */

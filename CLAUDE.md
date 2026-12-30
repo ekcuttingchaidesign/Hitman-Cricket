@@ -698,8 +698,44 @@ plays two devices for one player against the dev server's store; it passes
 `?private=0`, because headless Chromium looks like a private window and would
 otherwise keep nothing.
 
-The update's What's new is Super Knockout with friends wherever the mode is
-played (`KNOCKOUT_STORIES` in `src/game/whats-new.ts`, update key `knockout`,
+The update's What's new to the end of January 2027 is the game's new name,
+and a notice of it stands on Choose a mode. Hitman Cricket becomes Super
+Slogger Cricket at `supersloggercricket.com` (the owner's word, 30 December
+2026); only the name and the address change, and the players are told so
+(`src/game/rename.ts`: the name, the address, `RENAME_FROM`, `RENAME_UNTIL`;
+Figma Year Recap page, "Important January Update", section `1794:6982`, the
+round under it turned down for looking bad and saying too much in small type).
+The notice (`noticeCardMarkup` in `src/ui/RenameStory.ts`, `#modes-notice`,
+`src/rename.css`) is one key under the rail: IMPORTANT JANUARY UPDATE (the
+owner's title), New name and address. Everything else stays., SEE WHAT
+CHANGES, and the new logo, which a band of light crosses every six seconds.
+It took the year recap's card's place at the owner's word, so Super
+Knockout's card stays away while it is up and comes back by itself on 1
+February (`underRail` in the HUD: one card under the rail, never two). It
+opens the story (`RENAME_STORIES`, update key `rename`), three cards on
+Knockout's story shell (`storyShell`, `fitStory` in `KnockoutStory.ts`), all
+under the eyebrow IMPORTANT JANUARY UPDATE: `name`, the cover's poster with
+the Hitman logo losing its ball and shrinking up, BECOMES, and the new logo
+slammed in as the ball comes back along its streaks (WE'RE CHANGING OUR
+NAME); `address`, the same cover in a browser with the address typing itself
+in (WE HAVE A NEW ADDRESS); `stays`, the player's own career card
+(`careerForStory` in `src/Game.ts`, in the mode they bat most, never
+Super10's, whose card has its own mark) with only its logo turning over,
+outlined ONLY THIS IS NEW, over four ticks (EVERYTHING ELSE STAYS), holding
+with GOT IT. Opened from the notice it closes back onto Choose a mode and
+counts as neither of the two showings, as from the board. The new logo is the
+portal build's, `src/assets/rename/logo.webp`; `ball.webp` is cut off it.
+**It is only the telling.** The story promises that the old link brings
+players across with their record, and nothing does that yet: `move-house.ts`
+only moves `hitman-cricket.vercel.app` to `hitmancricket.in`, and the same
+hop from `hitmancricket.in` has to be built and live before the name changes.
+`?whatsnew=rename` tells it on any day. `scripts/rename-check.mjs` walks it
+in about a minute: the three cards, the way back, GOT IT, the notice, twice
+and never, a short phone with less motion, and the days either side
+(`SHOTS=dir` photographs them).
+
+The update before it, and again from February, is Super Knockout with friends
+wherever the mode is played (`KNOCKOUT_STORIES` in `src/game/whats-new.ts`, update key `knockout`,
 told where `KNOCKOUT_TOLD`: everywhere but the Pages builds, which have no
 Knockout and go on telling the batting cams, below; production since the
 release of 24 November 2026). Four cards
@@ -1283,7 +1319,9 @@ the player's recap is on either: it is a surprise. The story slams in (the sun
 rising, the batter coming up, the Hindi a line at a time, the headline plate
 by plate, the key glinting every four seconds); the card's sun rises and a
 band of light crosses it every six; still under reduced motion. When is
-`src/game/recap-door.ts`: December in India (`RECAP_LIVE`, on), and a recap
+`src/game/recap-door.ts`: December in India (`RECAP_LIVE`, on through December
+2026 to the 30th, when the notice of the game's new name took both doors'
+places; off now, and to be turned on for next December's), and a recap
 only for a player whose own year the store holds past the line, five innings
 and fifty runs, every mode added up (`RECAP_LINE`, `recapEarned`): the game
 asks for the year as the page loads (`askYear` in `Game.ts`, `fetchOwnYear` and

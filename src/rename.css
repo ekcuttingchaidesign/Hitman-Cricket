@@ -1,0 +1,126 @@
+/*
+  The January update (`RenameStory.ts`; Figma Year Recap page, section 1794:6982): the notice on Choose a mode and
+  the three cards of its story. The story's chrome, words and fitting are the stories' own shell (knockout-story.css,
+  .is-ko); what is here is each card's picture. Everything above the last block is each card at rest, as designed,
+  which is what less motion shows.
+*/
+.whatsnew-sheet.is-rn{background:#070b14}
+.is-rn .kos-shade{background:
+  linear-gradient(180deg,#04060ca8 0%,#04060c00 calc(var(--u) * 130)),
+  linear-gradient(0deg,#070b14 0%,#070b14f5 calc(var(--words) + var(--foot)),#070b1400 calc(var(--words) + var(--foot) + var(--u) * 190))}
+/* Lighter than the stories' orange, which sinks into the cover's blue. */
+.is-rn .kos-eyebrow{color:#ff9a70;letter-spacing:.18em}
+.is-rn .kos-title{max-width:calc(var(--u) * 340)}
+.is-rn .kos-say{font-size:calc(var(--u) * 16);color:#c4ccd8}
+.is-rn .kos-fit{justify-content:flex-start;gap:0}
+.is-rn .kos-fit img{display:block}
+
+/* ── S1 · the name: the cover, its logo handing over ─────────────────────────────────── */
+.is-ko .rn-sky{inset:0;background:linear-gradient(180deg,#0b3c8c 0%,#0f4aa6 calc(var(--u) * 174))}
+.is-ko .rn-cover{left:50%;top:calc(var(--u) * 172 + env(safe-area-inset-top,0px));width:max(calc(var(--u) * 470),117cqw);height:auto;transform:translateX(-50%);
+  /* Its own top let fade into the sky over it, so the push in never shows where it begins. */
+  -webkit-mask:linear-gradient(180deg,#0000 1%,#000 13%);mask:linear-gradient(180deg,#0000 1%,#000 13%)}
+.is-ko[data-scene="rename-name"] .kos-fit{align-items:center;padding-top:calc(var(--u) * 4)}
+/* Laid at the size it opens at and drawn small at rest, so it is sharp at both. */
+.rn-old{position:relative;width:calc(var(--u) * 130);height:calc(var(--u) * 47)}
+.rn-old img{position:absolute;left:0;top:0;width:calc(var(--u) * 297);height:auto;transform-origin:0 0;transform:scale(.4377)}
+.rn-becomes{margin-top:calc(var(--u) * 11);padding:calc(var(--u) * 6) calc(var(--u) * 12);border-radius:999px;background:#05080f9e;color:#fff;font:800 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.12em}
+.rn-new{position:relative;margin-top:calc(var(--u) * 6);width:calc(var(--u) * 330)}
+.rn-new>img:not(.rn-ball){position:relative;width:100%;height:auto;filter:drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 18) #0008)}
+.rn-new .rn-ball{display:none;position:absolute;left:78.3%;top:51.1%;width:19.8%;height:auto}
+.rn-flash{position:absolute;inset:-35% -12%;opacity:0;background:radial-gradient(closest-side,#fff 0%,#ffe9a8b3 35%,#ffe9a800 100%)}
+
+/* ── S2 · the address: the game in a browser ─────────────────────────────────────────── */
+.is-ko .rn-glow{left:50%;top:calc(var(--u) * 40);width:calc(var(--u) * 620);height:calc(var(--u) * 520);margin-left:calc(var(--u) * -310);background:radial-gradient(closest-side,#1e5fd08c,#1e5fd000)}
+.is-ko .rn-glow.is-warm{background:radial-gradient(closest-side,#c2673a6b,#c2673a00)}
+.is-ko .rn-page{left:50%;top:calc(var(--u) * 170 + env(safe-area-inset-top,0px));width:calc(var(--u) * 318);height:calc(var(--u) * 600);margin-left:calc(var(--u) * -159);overflow:hidden}
+.rn-page img{position:absolute;height:auto}
+.rn-page-cover{left:calc(var(--u) * -22);top:0;width:calc(var(--u) * 420)}
+.rn-page-logo{left:calc(var(--u) * 41);top:calc(var(--u) * 40);width:calc(var(--u) * 236)}
+.is-ko[data-scene="rename-address"] .kos-fit{align-items:center;padding-top:calc(var(--u) * 26)}
+.rn-bar{display:flex;align-items:center;gap:calc(var(--u) * 10);box-sizing:border-box;width:calc(var(--u) * 338);height:calc(var(--u) * 56);padding:0 calc(var(--u) * 18);border-radius:calc(var(--u) * 18);background:#fff;color:#0a1836;box-shadow:0 calc(var(--u) * 8) calc(var(--u) * 24) #00000059}
+.rn-lock{flex:none;width:calc(var(--u) * 16);height:calc(var(--u) * 18);color:#1e9e57}
+.rn-address{font:700 calc(var(--u) * 21)/1.2 var(--f-ui);white-space:nowrap}
+.rn-address i{font-style:normal}
+
+/* ── S3 · what stays: the player's own card, only its logo new ───────────────────────── */
+.is-ko[data-scene="rename-stays"] .kos-fit{padding-top:calc(var(--u) * 54)}
+.rn-own{position:relative;margin:0 calc(var(--u) * 20)}
+.rn-own .st-edit{display:none}
+.rn-mark{position:relative;width:calc(var(--u) * 70);height:calc(var(--u) * 25)}
+.rn-mark img{position:absolute;height:auto}
+.rn-mark .is-old{left:0;top:0;width:calc(var(--u) * 70);opacity:0}
+.rn-mark .is-new{left:calc(var(--u) * -3);top:calc(var(--u) * -6);width:calc(var(--u) * 80)}
+.rn-ring{position:absolute;left:calc(var(--u) * 10);top:calc(var(--u) * 4);width:calc(var(--u) * 94);height:calc(var(--u) * 54);box-sizing:border-box;border:2.5px solid #fff;border-radius:calc(var(--u) * 14)}
+.rn-tag{position:absolute;left:calc(var(--u) * 10);top:calc(var(--u) * -31);padding:calc(var(--u) * 7) calc(var(--u) * 12);border-radius:999px;background:#fff;color:#0a1836;font:800 calc(var(--u) * 11)/1 var(--f-ui);letter-spacing:.08em;white-space:nowrap}
+.rn-stays{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u) * 8);margin:calc(var(--u) * 20) calc(var(--u) * 20) 0;padding:0;list-style:none}
+.rn-stays li{display:flex;align-items:center;gap:calc(var(--u) * 8);height:calc(var(--u) * 52);padding:0 calc(var(--u) * 8) 0 calc(var(--u) * 11);border:1px solid #ffffff14;border-radius:calc(var(--u) * 14);background:#ffffff12;color:#f5efe6;font:600 calc(var(--u) * 13)/1.1 var(--f-ui);white-space:nowrap}
+.rn-stays svg{flex:none;width:calc(var(--u) * 22);height:calc(var(--u) * 22)}
+
+/* ── The notice on Choose a mode ─────────────────────────────────────────────────────── */
+.ms-notice{position:relative;flex-shrink:0;display:block;width:100%;height:calc(var(--u) * 152);margin:0;padding:0;overflow:hidden;isolation:isolate;
+  border:1.5px solid #0000;border-radius:24px;background:linear-gradient(#0a1836,#0a1836) padding-box,linear-gradient(90deg,#ed7044,#4c86e8) border-box;
+  color:#f5efe6;cursor:pointer;text-align:left;font-family:var(--f-ui);box-shadow:0 14px 30px #00000080;-webkit-tap-highlight-color:transparent}
+.ms-notice.hidden{display:none}
+.ms-notice:active{transform:scale(.985)}
+.ms-notice:focus-visible{outline:2px solid #f5efe6;outline-offset:3px}
+.ms-notice>span{position:absolute;pointer-events:none}
+.ms-notice-sky{inset:0;background:0 0/122% auto no-repeat;background-position:100% 0}
+.ms-notice-sky::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a1836f7 0%,#0a1836e0 42%,#0a18361f 100%)}
+.ms-notice-logo{right:calc(var(--u) * 6);top:calc(var(--u) * 36);width:calc(var(--u) * 160)}
+.ms-notice-logo img{display:block;width:100%;height:auto}
+.ms-notice-words{left:calc(var(--u) * 15);top:calc(var(--u) * 14);display:flex;flex-direction:column;align-items:flex-start}
+.ms-notice-title{font:400 calc(var(--u) * 26)/1 var(--f-display);letter-spacing:.01em}
+.ms-notice-line{margin-top:calc(var(--u) * 8);font:500 calc(var(--u) * 14)/1.36 var(--f-ui);color:#d5dcec}
+.ms-notice-open{display:flex;align-items:center;gap:calc(var(--u) * 4);margin-top:calc(var(--u) * 8);font:400 calc(var(--u) * 14)/1.2 var(--f-display);letter-spacing:.03em;color:#ffc52e}
+.ms-notice-open .k-icon{width:calc(var(--u) * 15);height:calc(var(--u) * 15)}
+
+/* ── What moves ──────────────────────────────────────────────────────────────────────── */
+/* The old logo as the cover has it, over the batter; then a knock as its ball goes, and up out of the way. */
+@keyframes rn-old{
+  0%{opacity:0;transform:translate(calc(var(--u) * -83.5),calc(var(--u) * 118)) scale(1)}
+  12%,38%{opacity:1;transform:translate(calc(var(--u) * -83.5),calc(var(--u) * 118)) scale(1)}
+  43%{transform:translate(calc(var(--u) * -91),calc(var(--u) * 123)) scale(1.02)}
+  100%{transform:translate(0,0) scale(.4377)}
+}
+/* Out of the old logo and off over the stand, then back along the new one's own streaks to where it sits on it. */
+@keyframes rn-ball{
+  0%,37.9%{opacity:0;transform:translate(calc(var(--u) * -7),calc(var(--u) * -34)) scale(.7)}
+  38%{opacity:1;transform:translate(calc(var(--u) * -7),calc(var(--u) * -34)) scale(.7);animation-timing-function:cubic-bezier(.3,0,.8,.6)}
+  56%{opacity:1;transform:translate(calc(var(--u) * 150),calc(var(--u) * -400)) scale(1.6) rotate(320deg)}
+  56.1%,63%{opacity:0;transform:translate(calc(var(--u) * -470),calc(var(--u) * 130)) scale(2.6) rotate(-500deg)}
+  63.1%{opacity:1;transform:translate(calc(var(--u) * -470),calc(var(--u) * 130)) scale(2.6) rotate(-500deg);animation-timing-function:cubic-bezier(.2,.5,.5,1)}
+  82%,99%{opacity:1;transform:none}
+  100%{opacity:0;transform:none}
+}
+@keyframes rn-slam{0%{opacity:0;transform:scale(1.7) rotate(-5deg)}55%{opacity:1;transform:scale(.95)}78%{transform:scale(1.02)}100%{transform:none}}
+@keyframes rn-flash{0%{opacity:0;transform:scale(.4)}30%{opacity:.85}100%{opacity:0;transform:scale(1.15)}}
+@keyframes rn-push{from{scale:1}to{scale:1.05}}
+@keyframes rn-type{from{opacity:0}}
+@keyframes rn-lock{0%{color:#9aa3b2;transform:none}40%{color:#1e9e57;transform:scale(1.35)}100%{transform:none}}
+@keyframes rn-page{from{opacity:0;transform:translateY(calc(var(--u) * 70))}}
+@keyframes rn-off{0%{opacity:1;transform:none}100%{opacity:0;transform:perspective(300px) rotateX(90deg)}}
+@keyframes rn-on{0%{opacity:0;transform:perspective(300px) rotateX(-90deg)}60%{opacity:1;transform:perspective(300px) rotateX(14deg)}100%{transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .rn-cover{transform-origin:50% 30%;animation:rn-push 9s ease-out both}
+  .rn-old img{animation:rn-old 2s cubic-bezier(.3,.9,.3,1) both}
+  .rn-becomes{animation:kos-pop .36s 1.5s cubic-bezier(.2,1,.3,1) backwards}
+  .rn-new>img:not(.rn-ball){animation:rn-slam .5s 1.95s cubic-bezier(.2,.9,.3,1) backwards}
+  .rn-new .rn-ball{display:block;animation:rn-ball 2.6s linear both}
+  .rn-flash{animation:rn-flash .6s 2.02s ease-out backwards}
+  .rn-page{animation:rn-page .6s 1.25s cubic-bezier(.2,.9,.3,1) backwards}
+  .rn-bar{animation:kos-rise .4s .1s cubic-bezier(.2,1,.3,1) backwards}
+  .rn-address i{animation:rn-type .01s backwards;animation-delay:calc(.4s + var(--i) * .036s)}
+  .rn-lock{animation:rn-lock .45s 1.25s ease-out backwards}
+  .rn-own{animation:kos-rise .5s .1s cubic-bezier(.2,1,.3,1) backwards}
+  .rn-mark .is-old{animation:rn-off .22s .95s ease-in backwards}
+  .rn-mark .is-new{animation:rn-on .4s 1.17s ease-out backwards}
+  .rn-ring{animation:kos-pop .36s 1.45s cubic-bezier(.2,1,.3,1) backwards}
+  .rn-tag{animation:kos-pop .36s 1.55s cubic-bezier(.2,1,.3,1) backwards;transform-origin:0 100%}
+  .rn-stays li{animation:kos-rise .4s cubic-bezier(.2,1,.3,1) backwards;animation-delay:calc(1.8s + var(--i) * .14s)}
+  .rn-stays svg{animation:kos-pop .36s cubic-bezier(.2,1,.3,1) backwards;animation-delay:calc(1.92s + var(--i) * .14s)}
+  /* The notice: every six seconds a soft band of light crosses the logo, and only the logo. */
+  .ms-notice-logo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 0%,#ffffffb3 50%,#fff0 100%) -45% 0/38% 100% no-repeat;
+    -webkit-mask:var(--logo) center/100% 100% no-repeat;mask:var(--logo) center/100% 100% no-repeat;animation:rn-band 6s ease-in-out 1.5s infinite}
+}
+@keyframes rn-band{0%,74%{background-position:-75% 0}100%{background-position:175% 0}}

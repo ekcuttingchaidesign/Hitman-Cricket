@@ -1,6 +1,7 @@
 import type { Film } from '../ui/Lottie';
 import { diwaliOn } from './diwali';
 import { recapDoorOpen } from './recap-door';
+import { NEW_ADDRESS, NEW_NAME, renameOn } from './rename';
 import type { ReelShot } from './ShotReel';
 import type { CamShow } from './CameraShow';
 
@@ -11,7 +12,9 @@ import type { CamShow } from './CameraShow';
  * player once, in the shape every phone already knows how to read: a card, a
  * bar across the top, a tap to move on.
  *
- * The update is Super Knockout with friends (`KNOCKOUT_STORIES`), four cards
+ * The update is the January one, the game's new name (`RENAME_STORIES`), to the
+ * end of January 2027 (`rename.ts`). After it, and before it, it is Super
+ * Knockout with friends (`KNOCKOUT_STORIES`), four cards
  * each showing one real piece of the mode, wherever the mode is played; where
  * it is not yet, it is still the batting cams (`CAMERA_STORIES`), one card told through
  * the game's own cameras. Diwali week told the Diwali kits and bats on the room's stage
@@ -120,7 +123,12 @@ export interface Story {
    * recap on it. The whole of the card.
    */
   sunset?: boolean;
+  /** A card of the January update, the game's new name (`RenameStory.ts`). The whole of the card. */
+  rename?: RenameScene;
 }
+
+/** The January update's three cards: the new name, the new address, and everything that stays. */
+export type RenameScene = 'name' | 'address' | 'stays';
 
 /** Super Knockout's four cards: the mode, the cut, watching a friend, and a match with friends. */
 export type KnockoutScene = 'mode' | 'cut' | 'watch' | 'friends';
@@ -238,6 +246,45 @@ export const RECAP_STORIES: readonly Story[] = [
   },
 ];
 
+/** Held together, so no line ends on Super with Slogger under it. */
+const WHOLE_NAME = NEW_NAME.replaceAll(' ', '\u00a0');
+/**
+ * The January update: Hitman Cricket becomes Super Slogger Cricket (Figma Year
+ * Recap page, "Important January Update", S1 to S3). The cover players know
+ * with its logo handing over to the new one; the new address in a browser's
+ * bar; then the player's own career card with only its logo changed, over what
+ * stays, holding with GOT IT. The card on Choose a mode opens the same three.
+ */
+export const RENAME_STORIES: readonly Story[] = [
+  {
+    key: 'rename-name',
+    eyebrow: 'IMPORTANT JANUARY UPDATE',
+    title: 'WE’RE CHANGING OUR NAME',
+    body: `This January, Hitman Cricket becomes ${WHOLE_NAME}.`,
+    alt: 'The game’s cover, a batter from behind with the bat on his shoulder. The Hitman Cricket logo, then the word becomes, then a bigger one: Super Slogger Cricket.',
+    rename: 'name',
+    holdMs: 6000,
+  },
+  {
+    key: 'rename-address',
+    eyebrow: 'IMPORTANT JANUARY UPDATE',
+    title: 'WE HAVE A NEW ADDRESS',
+    body: `${NEW_ADDRESS}. The old link, hitmancricket.in, will bring you here too.`,
+    alt: `The same cover open in a browser, under its new logo, with ${NEW_ADDRESS} in the address bar.`,
+    rename: 'address',
+    holdMs: 5500,
+  },
+  {
+    key: 'rename-stays',
+    eyebrow: 'IMPORTANT JANUARY UPDATE',
+    title: 'EVERYTHING ELSE STAYS',
+    body: 'The same game, with your whole record in it. More features are on the way too.',
+    alt: 'Your own career card with only its logo changed. Under it, ticked: runs and records, kits and bats, rivals and ranks, name and password.',
+    rename: 'stays',
+    holds: true,
+  },
+];
+
 /**
  * Diwali week: the five kits on the batter in turn, each with one of the
  * firecracker bats, then the five bats on the stand, both on the room's own
@@ -282,14 +329,20 @@ const DIWALI_RUN: readonly Story[] = [...DIWALI_STORIES, ...RIVALS_STORIES];
  */
 export const KNOCKOUT_TOLD = !import.meta.env.VITE_SURVIVE_ONLY && !import.meta.env.VITE_SUPER10_ONLY;
 /** The updates a link can ask for by name (`?whatsnew=cams`), for looking at one the build no longer tells. */
-const BY_NAME: Record<string, readonly Story[]> = { knockout: KNOCKOUT_STORIES, cams: CAMERA_STORIES, rivals: RIVALS_STORIES, recap: RECAP_STORIES };
+const BY_NAME: Record<string, readonly Story[]> = { knockout: KNOCKOUT_STORIES, cams: CAMERA_STORIES, rivals: RIVALS_STORIES, recap: RECAP_STORIES, rename: RENAME_STORIES };
 const asked = (name: string) => { try { return new URLSearchParams(location.search).get(name); } catch { return null; } };
 const ASKED = asked('whatsnew');
-/** In December, once the recap reads the player's own year, the update is the recap (`recap-door.ts`). */
-export const updateAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)) =>
-  (named && BY_NAME[named] ? named : diwaliOn(now) ? 'diwali' : recap ? 'recap' : knockout ? 'knockout' : 'cams');
-export const storiesAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now)): readonly Story[] => {
-  const update = updateAt(now, knockout, named, recap);
+/** The January update (`rename.ts`), wherever Knockout's is told: never the Pages builds, which keep their own address. */
+export const RENAME_TOLD = KNOCKOUT_TOLD && renameOn();
+/**
+ * Which update is told at `now`: the one a link names, Diwali's in its week,
+ * the year recap's while its doors are open (`recap-door.ts`), the new name's
+ * to the end of January, then Super Knockout's.
+ */
+export const updateAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now), rename = knockout && renameOn(now)) =>
+  (named && BY_NAME[named] ? named : diwaliOn(now) ? 'diwali' : recap ? 'recap' : rename ? 'rename' : knockout ? 'knockout' : 'cams');
+export const storiesAt = (now: number, knockout = KNOCKOUT_TOLD, named: string | null = ASKED, recap = recapDoorOpen(now), rename = knockout && renameOn(now)): readonly Story[] => {
+  const update = updateAt(now, knockout, named, recap, rename);
   return update === 'diwali' ? DIWALI_RUN : BY_NAME[update];
 };
 /** The update's stories, as the page loaded. */
@@ -321,7 +374,7 @@ const KEY = 'hitman-whatsnew';
  * Diwali's two showings do not use up Rivals' for a player who has seen it
  * once, and Rivals comes back to them after Diwali week.
  */
-const KEPT_UPDATES = ['rivals', 'diwali', 'cams', 'knockout', 'recap'];
+const KEPT_UPDATES = ['rivals', 'diwali', 'cams', 'knockout', 'recap', 'rename'];
 /**
  * What the browser checks seed (`rivals:9`) to keep the stories out of their
  * way. No player is ever shown an update more than `TIMES`, so a count this

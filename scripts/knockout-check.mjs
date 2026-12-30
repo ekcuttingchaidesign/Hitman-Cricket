@@ -395,9 +395,10 @@ await page.locator('#start').click({ force: true });
 await page.waitForSelector('#modes:not(.hidden)', { timeout: 20000 });
 await page.waitForTimeout(600);
 const rail = await page.evaluate(() => ({ order: [...document.querySelectorAll('#modes-rail .ms-poster:not(.hidden)')].map(e => e.dataset.mode).join(' '),
-  card: !document.getElementById('mode-knockout-card').classList.contains('hidden'), super10Card: !document.getElementById('mode-super10').classList.contains('hidden') }));
+  card: !document.getElementById('mode-knockout-card').classList.contains('hidden'), notice: !document.getElementById('modes-notice').classList.contains('hidden'), super10Card: !document.getElementById('mode-super10').classList.contains('hidden') }));
 check(rail.order === 'SUPER10 CLASSIC MARATHON KNOCKOUT SURVIVE', 'the rail is Super10, the Blast, the Marathon, Super Knockout, Survival', rail.order);
-check(rail.card && !rail.super10Card, "Super Knockout's card stands under the rail in Super10's card's place", JSON.stringify(rail));
+// To the end of January 2027 the notice of the game's new name has the slot (`rename.ts`).
+check(rail.card !== rail.notice && !rail.super10Card, "Super Knockout's card stands under the rail in Super10's card's place, or the notice in it", JSON.stringify(rail));
 await snap(page, out + '/k1.png');
 await page.locator('#mode-knockout').click();
 await page.waitForTimeout(500);
