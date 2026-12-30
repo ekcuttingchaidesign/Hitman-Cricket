@@ -174,6 +174,35 @@ the game, so the order matters.
    redirect (308 to `hitmancricket.in`) can replace the in-page one. Anybody
    who has not come back by then can still restore with their career key.
 
+# Moving to supersloggercricket.in
+
+The same move again, for the new name, with one setting deciding which way
+everybody goes. Any address that is not `VITE_HOME_ORIGIN` packs the player up
+and sends them a step nearer to it.
+
+1. **The domain** is connected: `supersloggercricket.in`, and `www` redirecting
+   to it, on the same project (30 December 2026). Do **not** set a redirect on
+   `hitmancricket.in` or `hitman-cricket.vercel.app`, now or on the day.
+2. **Merge the build that knows the way**, leaving `VITE_HOME_ORIGIN` at
+   `https://hitmancricket.in`. Nothing changes for players. The new address
+   starts sending anybody who finds it early back to their own record.
+3. **Walk it on real phones**, an iPhone among them, before anybody else does.
+   Play at `https://hitmancricket.in`, then open
+   `https://hitmancricket.in/?move=1`: it should end at `supersloggercricket.in`
+   with the name, the career and the key there. Try it from a link in WhatsApp
+   too. The game on a home screen should open and stay where it is.
+4. **The naming day.** Change `VITE_HOME_ORIGIN` to
+   `https://supersloggercricket.in` for **Production** first, then merge the
+   build with the new name, logo and addresses, so that one deployment does
+   both. A changed setting alone does nothing until the next deployment.
+5. **Watch** `moved-in` on the dashboard, each player brought across once, and
+   open the old link yourself.
+6. **To go back**, set `VITE_HOME_ORIGIN` to `https://hitmancricket.in` and
+   redeploy. Everybody is walked back the same way, and whoever joined at the
+   new address goes with them.
+7. **Keep `hitmancricket.in` renewed.** It is in every link shared since
+   October, and somebody new at the new address is asked about there once.
+
 # Player profiles: handles for the players already on the boards
 
 A row opens its player's profile by the handle it carries, and the store finds

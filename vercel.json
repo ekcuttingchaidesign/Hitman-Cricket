@@ -2,5 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     { "source": "/feedback", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/favicon.svg", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
   ]
 }

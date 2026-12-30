@@ -726,9 +726,9 @@ with GOT IT. Opened from the notice it closes back onto Choose a mode and
 counts as neither of the two showings, as from the board. The new logo is the
 portal build's, `src/assets/rename/logo.webp`; `ball.webp` is cut off it.
 **It is only the telling.** The story promises that the old link brings
-players across with their record, and nothing does that yet: `move-house.ts`
-only moves `hitman-cricket.vercel.app` to `hitmancricket.in`, and the same
-hop from `hitmancricket.in` has to be built and live before the name changes.
+players across with their record. What does that is "The move from one address
+to the next" below, built and waiting on one setting; the name itself is not
+changed anywhere in the game yet.
 `?whatsnew=rename` tells it on any day. `scripts/rename-check.mjs` walks it
 in about a minute: the three cards, the way back, GOT IT, the notice, twice
 and never, a short phone with less motion, and the days either side
@@ -1644,15 +1644,46 @@ exactly as a phone that wide does. Write new sizes the same way — a `vw` or a
 decides the hints (swipe or keys); it no longer decides the layout, and the
 cover is the phone's cover everywhere.
 
-## The move to hitmancricket.in
+## The move from one address to the next
 
-`hitman-cricket.vercel.app` hands each visitor to `hitmancricket.in` with their
-player packed into the link's fragment, because a browser's storage does not
-follow a redirect. It is switched on by `VITE_HOME_ORIGIN` and only ever moves
-that one host. Leave the old address serving the page — a server-side redirect
-in Vercel's Domains list would strand everybody — until `docs/LAUNCH.md` says
-otherwise. `scripts/move-check.mjs` walks the hop; its server needs
-`VITE_HOME_ORIGIN=https://hitmancricket.in`.
+A browser keeps what a site stored per address, and a redirect carries none of
+it, so an address that is not home loads the game's page, packs the player up
+(the id, every `hitman-` key) into the link's fragment and goes one address
+nearer home, which unpacks it (`src/game/move-house.ts`, run first in
+`main.ts`; `doorstep` is the whole decision, every case in
+`tests/move-house.test.ts`, whose `Browser` keeps a cupboard an address).
+`HOMES` is the three addresses in order: `hitman-cricket.vercel.app`,
+`hitmancricket.in`, `supersloggercricket.in`. **`VITE_HOME_ORIGIN` says which
+is home, and it is the only switch**, set for Production alone: today
+`https://hitmancricket.in`, so the new address sends whoever finds it back to
+their record; on the naming day `https://supersloggercricket.in`, so everybody
+comes forward (`docs/LAUNCH.md`, "Moving to supersloggercricket.in"). Previews,
+localhost and any other value move nobody.
+
+- **A player Safari forgot** is packed off the return ticket, which nothing
+  before 30 December 2026 did: a week away and they moved as nobody.
+- **The new address opened by somebody it does not know** asks the one before
+  it once and comes back, since the notice tells players the address and some
+  will type it. Only where that address still answers as ours (`stillOurs`:
+  `vercel.json` lets any page read `/favicon.svg`; do not take that header
+  out), and never for a search engine.
+- **The game on a home screen stays where it was put** (going elsewhere opens a
+  browser over it on an iPhone): the same game off the same store.
+- **A parcel from anywhere but our own addresses** is taken only at home and
+  only by an empty browser, or a link could swap a player for another. Each
+  player's parcel is looked at once (`slogger-moved-in`, handles, outside the
+  `hitman-` prefix so `?fresh=1` leaves it), or an old link in WhatsApp would
+  undo a record brought back since.
+- **`hops` comes first in the fragment**, so a link cut short cannot send a
+  page round for ever, and a link is held to 50,000 characters, the longest
+  list giving up its older half.
+
+`?move=1` makes the new address home for that page: the move walked on a real
+phone before the switch. It is not practice. Never put a redirect on an old
+address in Vercel's Domains list: it happens before the page loads and strands
+everybody. `scripts/move-check.mjs` walks all of it in about twenty seconds
+against two servers, one either side of the switch; how to start them is at its
+head. What it cannot be is Safari or a home screen.
 
 ## `?fresh=1`
 

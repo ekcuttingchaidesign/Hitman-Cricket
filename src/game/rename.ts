@@ -6,9 +6,8 @@ import type { CareerMode } from './career';
  * when they stand (`RenameStory.ts`; Figma Year Recap page, "Important January
  * Update"). Only the name and the address change.
  *
- * They only tell it. Nothing here moves anybody: the hand-over from
- * `hitmancricket.in` to the new address, which is what keeps a player's record
- * with them, is `move-house.ts`'s and has to be live before the name changes.
+ * They only tell it. Nothing here moves anybody: carrying a player and their
+ * record to the new address is `move-house.ts`'s, once it is told that is home.
  */
 export const NEW_NAME = 'Super Slogger Cricket';
 export const NEW_ADDRESS = 'supersloggercricket.in';

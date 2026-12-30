@@ -71,6 +71,7 @@ describe('every switch the game reads', () => {
     demo: 'made-up rows on the boards, in this browser only',
     feedback: 'the feedback sheet',
     fresh: 'clearing this browser, asked first',
+    move: 'the move to the new address walked before the switch: which address the page is at, nothing about the innings',
     private: 'treating the window as private: it counts less, not more',
     cheer: 'the crowd',
     ground: 'which ground is built',
