@@ -11,7 +11,7 @@ import type { CareerMode } from './career';
  * with them, is `move-house.ts`'s and has to be live before the name changes.
  */
 export const NEW_NAME = 'Super Slogger Cricket';
-export const NEW_ADDRESS = 'supersloggercricket.com';
+export const NEW_ADDRESS = 'supersloggercricket.in';
 
 const INDIA = 5.5 * 3600_000;
 /** From the day it went up, in the recap's place, to the end of the January it is named for, in India. */

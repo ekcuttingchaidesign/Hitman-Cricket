@@ -80,7 +80,7 @@ async function january() {
   await v.hold(null); await v.shot('1-name');
   await v.tap(.8);
   on = await v.on();
-  check(on.scene === 'rename-address' && on.address === 'supersloggercricket.com', 'a tap moves on to the new address in a browser’s bar', on);
+  check(on.scene === 'rename-address' && on.address === 'supersloggercricket.in', 'a tap moves on to the new address in a browser’s bar', on);
   await v.hold(null); await v.shot('2-address');
   await v.tap(.15);
   check((await v.on()).scene === 'rename-name', 'a tap on the left goes back');

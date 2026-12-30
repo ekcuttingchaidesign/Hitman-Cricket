@@ -700,7 +700,7 @@ otherwise keep nothing.
 
 The update's What's new to the end of January 2027 is the game's new name,
 and a notice of it stands on Choose a mode. Hitman Cricket becomes Super
-Slogger Cricket at `supersloggercricket.com` (the owner's word, 30 December
+Slogger Cricket at `supersloggercricket.in` (the owner's word, 30 December
 2026); only the name and the address change, and the players are told so
 (`src/game/rename.ts`: the name, the address, `RENAME_FROM`, `RENAME_UNTIL`;
 Figma Year Recap page, "Important January Update", section `1794:6982`, the
