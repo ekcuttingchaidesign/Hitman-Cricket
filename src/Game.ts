@@ -129,10 +129,12 @@ import { endCardDue, readIgnored, sheetDue, statsCardDue, writeIgnored, type Pas
 import type { RestoreEntry } from './ui/HUD';
 import type { PasswordEntry, PasswordMode } from './ui/Password';
 import type { LocalCareer } from './ui/Restore';
-import type { StatsSheetView, StatsSlide } from './ui/StatsSheet';
+import { cardMarkup, type StatsSheetView, type StatsSlide } from './ui/StatsSheet';
+import { CARD_LOGO } from './ui/RenameStory';
 import { headline } from './ui/Activity';
 import type { BatterKit } from './entities/Batter';
-import { STORIES, markWhatsNewShown, whatsNewDue } from './game/whats-new';
+import { RENAME_STORIES, RENAME_TOLD, STORIES, markWhatsNewShown, whatsNewDue, type Story } from './game/whats-new';
+import { careerModeToShow } from './game/rename';
 import { diwaliBadgeDue } from './game/diwali';
 import type { StoriesWhere } from './ui/WhatsNew';
 import { climbedTo, standingOf, tierMeasure, TIERS, type Granted } from './game/tier';
@@ -1184,6 +1186,10 @@ export class Game {
     // the same card for everybody, a player under the line finding out by opening it.
     if ((RECAP_ASKED || RECAP_EARLY_ASKED) && !NO_BOARD) this.hud.showRecapCard(true);
     this.hud.on('modes-recap', () => void this.openRecapDoor('card'));
+    // To the end of January the notice of the game's new name stands there, for everybody, and opens its story.
+    this.hud.showNotice(RENAME_TOLD && !NO_BOARD);
+    this.hud.on('modes-notice', () => this.showStories('card', null, RENAME_STORIES));
+    this.hud.onStoryCareer = () => this.careerForStory();
     // The boards, from the mode screen: the same sheet the cover's trophy
     // opens, laid over the picker, which is still there when it is put away.
     if (NO_BOARD) document.getElementById('modes-board')?.remove();
@@ -4894,10 +4900,19 @@ export class Game {
   }
 
   /** The update's stories, and whatever happens when they are done with. */
-  private showStories(where: StoriesWhere, then: (() => void) | null = null) {
+  private showStories(where: StoriesWhere, then: (() => void) | null = null, run: readonly Story[] = STORIES) {
     this.mark(`whatsnew-${where}`, 'What\'s new opened');
     this.hud.onStoriesDone = then;
-    this.hud.stories(where, where === 'intro' && this.locked);
+    this.hud.stories(where, where === 'intro' && this.locked, run);
+  }
+
+  /** The player's own career card for the January update's last card, in the mode they bat most, its logo turning to the new one. */
+  private careerForStory(): string {
+    const played = (mode: 'classic' | 'survive' | 'marathon') => heldCareer(mode).innings;
+    const mode = careerModeToShow({ classic: played('classic'), survive: played('survive'), marathon: played('marathon') });
+    const me = readPlayer();
+    const who = me?.name ? { name: me.name, avatar: me.avatar ?? 0 } : null;
+    return cardMarkup(statsFacts(mode, heldCareer(mode), who ?? { name: '', avatar: 0 }), who, false, CARD_LOGO);
   }
 
   private showBoard = () => {

@@ -160,9 +160,22 @@ export interface KnockoutStoryView {
 export function knockoutStoryMarkup({ story, bars, where, opens }: KnockoutStoryView): string {
   const scene = story.scene!;
   const { stage, mid } = SCENES[scene]();
-  const leave = where === 'board' ? 'Close' : 'Skip';
+  return storyShell({ story, bars, where, scene, stage, mid, keys: story.opens ? `
+          ${cta({ kind: 'primary', label: opens, id: 'whatsnew-open', wide: true, moving: true })}
+          <button id="whatsnew-later" class="kos-later" type="button">${where === 'board' ? 'CLOSE' : 'LATER'}</button>` : '' });
+}
+
+/**
+ * A story card in the handover's language, whatever it is about: the bars, the
+ * eyebrow and the close key across the top, the picture behind, a piece of the
+ * game in the room between, and the words at the foot with their keys. The
+ * January update's cards are built on it too (`RenameStory.ts`).
+ */
+export function storyShell({ story, bars, where, scene, stage, mid, keys, kind = '' }: {
+  story: Story; bars: string; where: 'intro' | 'board'; scene: string; stage: string; mid: string; keys: string; kind?: string;
+}): string {
   return `
-    <div class="whatsnew-sheet is-ko" data-scene="${scene}" role="document" aria-roledescription="story">
+    <div class="whatsnew-sheet is-ko${kind}" data-scene="${scene}" role="document" aria-roledescription="story">
       <div class="kos-stage" role="img" aria-label="${escape(story.alt)}">${stage}</div>
       <div class="kos-shade" aria-hidden="true"></div>
       <div class="kos-mid" aria-hidden="true"><div class="kos-fit">${mid}
@@ -171,13 +184,11 @@ export function knockoutStoryMarkup({ story, bars, where, opens }: KnockoutStory
       <p class="kos-eyebrow">${escape(story.eyebrow)}</p>
       <button id="whatsnew-back" class="whatsnew-half is-back" type="button" aria-label="Previous"></button>
       <button id="whatsnew-next" class="whatsnew-half is-next" type="button" aria-label="Next"></button>
-      <button id="whatsnew-done" class="cams-x" type="button" aria-label="${leave}">${X_ICON}</button>
+      <button id="whatsnew-done" class="cams-x" type="button" aria-label="${where === 'board' ? 'Close' : 'Skip'}">${X_ICON}</button>
       <div class="kos-words">
         <h2 class="kos-title">${escape(story.title)}</h2>
-        <p class="kos-say">${escape(story.body ?? '')}</p>${story.opens ? `
-        <div class="kos-keys">
-          ${cta({ kind: 'primary', label: opens, id: 'whatsnew-open', wide: true, moving: true })}
-          <button id="whatsnew-later" class="kos-later" type="button">${where === 'board' ? 'CLOSE' : 'LATER'}</button>
+        <p class="kos-say">${escape(story.body ?? '')}</p>${keys ? `
+        <div class="kos-keys">${keys}
         </div>` : ''}
       </div>
     </div>`;
@@ -193,23 +204,7 @@ export function playKnockoutStory(sheet: HTMLElement, scene: KnockoutScene): () 
   const timers: number[] = [];
   const after = (ms: number, run: () => void) => { timers.push(window.setTimeout(run, ms)); };
   const quiet = still();
-  const fit = () => {
-    const words = sheet.querySelector<HTMLElement>('.kos-words'), mid = sheet.querySelector<HTMLElement>('.kos-mid'), piece = sheet.querySelector<HTMLElement>('.kos-fit');
-    if (!words || !mid || !piece) return;
-    sheet.style.setProperty('--words', `${Math.ceil(words.offsetHeight)}px`);
-    piece.style.removeProperty('--fit');
-    // A piece laid from the top to the foot of its room (the ladder over the bar, the rings over the tray) fills
-    // it and needs no fitting; one of a height of its own is shrunk to the room where the screen is short.
-    const parts = [...piece.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
-    const gap = parseFloat(getComputedStyle(piece).rowGap) || 0, pad = parseFloat(getComputedStyle(piece).paddingTop) || 0;
-    const room = mid.clientHeight, needs = parts.reduce((sum, el) => sum + el.offsetHeight, 0) + gap * Math.max(0, parts.length - 1) + pad;
-    if (needs > room && room > 0) piece.style.setProperty('--fit', (room / needs).toFixed(4));
-  };
-  fit();
-  const onResize = () => fit();
-  window.addEventListener('resize', onResize);
-  // The pictures change the piece's height as they arrive.
-  sheet.querySelectorAll<HTMLImageElement>('.kos-mid img').forEach(img => { if (!img.complete) img.addEventListener('load', onResize, { once: true }); });
+  const unfit = fitStory(sheet);
 
   let bar: KnockoutBar | null = null;
   if (scene === 'cut') {
@@ -236,7 +231,32 @@ export function playKnockoutStory(sheet: HTMLElement, scene: KnockoutScene): () 
   sheet.classList.add('is-playing');
   return () => {
     timers.forEach(id => window.clearTimeout(id));
-    window.removeEventListener('resize', onResize);
+    unfit();
     bar?.show(null, '');
   };
+}
+
+/**
+ * The words measured and the piece fitted to the room they leave, now, as the
+ * window changes and as the card's pictures arrive. It hands back what stops it.
+ */
+export function fitStory(sheet: HTMLElement): () => void {
+  const fit = () => {
+    const words = sheet.querySelector<HTMLElement>('.kos-words'), mid = sheet.querySelector<HTMLElement>('.kos-mid'), piece = sheet.querySelector<HTMLElement>('.kos-fit');
+    if (!words || !mid || !piece) return;
+    sheet.style.setProperty('--words', `${Math.ceil(words.offsetHeight)}px`);
+    piece.style.removeProperty('--fit');
+    // A piece laid from the top to the foot of its room (the ladder over the bar, the rings over the tray) fills
+    // it and needs no fitting; one of a height of its own is shrunk to the room where the screen is short.
+    const parts = [...piece.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
+    const gap = parseFloat(getComputedStyle(piece).rowGap) || 0, pad = parseFloat(getComputedStyle(piece).paddingTop) || 0;
+    const room = mid.clientHeight, needs = parts.reduce((sum, el) => sum + el.offsetHeight, 0) + gap * Math.max(0, parts.length - 1) + pad;
+    if (needs > room && room > 0) piece.style.setProperty('--fit', (room / needs).toFixed(4));
+  };
+  fit();
+  const onResize = () => fit();
+  window.addEventListener('resize', onResize);
+  // The pictures change the piece's height as they arrive.
+  sheet.querySelectorAll<HTMLImageElement>('.kos-mid img').forEach(img => { if (!img.complete) img.addEventListener('load', onResize, { once: true }); });
+  return () => window.removeEventListener('resize', onResize);
 }

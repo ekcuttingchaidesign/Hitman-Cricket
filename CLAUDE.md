@@ -698,8 +698,44 @@ plays two devices for one player against the dev server's store; it passes
 `?private=0`, because headless Chromium looks like a private window and would
 otherwise keep nothing.
 
-The update's What's new is Super Knockout with friends wherever the mode is
-played (`KNOCKOUT_STORIES` in `src/game/whats-new.ts`, update key `knockout`,
+The update's What's new to the end of January 2027 is the game's new name,
+and a notice of it stands on Choose a mode. Hitman Cricket becomes Super
+Slogger Cricket at `supersloggercricket.in` (the owner's word, 30 December
+2026); only the name and the address change, and the players are told so
+(`src/game/rename.ts`: the name, the address, `RENAME_FROM`, `RENAME_UNTIL`;
+Figma Year Recap page, "Important January Update", section `1794:6982`, the
+round under it turned down for looking bad and saying too much in small type).
+The notice (`noticeCardMarkup` in `src/ui/RenameStory.ts`, `#modes-notice`,
+`src/rename.css`) is one key under the rail: IMPORTANT JANUARY UPDATE (the
+owner's title), New name and address. Everything else stays., SEE WHAT
+CHANGES, and the new logo, which a band of light crosses every six seconds.
+It took the year recap's card's place at the owner's word, so Super
+Knockout's card stays away while it is up and comes back by itself on 1
+February (`underRail` in the HUD: one card under the rail, never two). It
+opens the story (`RENAME_STORIES`, update key `rename`), three cards on
+Knockout's story shell (`storyShell`, `fitStory` in `KnockoutStory.ts`), all
+under the eyebrow IMPORTANT JANUARY UPDATE: `name`, the cover's poster with
+the Hitman logo losing its ball and shrinking up, BECOMES, and the new logo
+slammed in as the ball comes back along its streaks (WE'RE CHANGING OUR
+NAME); `address`, the same cover in a browser with the address typing itself
+in (WE HAVE A NEW ADDRESS); `stays`, the player's own career card
+(`careerForStory` in `src/Game.ts`, in the mode they bat most, never
+Super10's, whose card has its own mark) with only its logo turning over,
+outlined ONLY THIS IS NEW, over four ticks (EVERYTHING ELSE STAYS), holding
+with GOT IT. Opened from the notice it closes back onto Choose a mode and
+counts as neither of the two showings, as from the board. The new logo is the
+portal build's, `src/assets/rename/logo.webp`; `ball.webp` is cut off it.
+**It is only the telling.** The story promises that the old link brings
+players across with their record. What does that is "The move from one address
+to the next" below, built and waiting on one setting; the name itself is not
+changed anywhere in the game yet.
+`?whatsnew=rename` tells it on any day. `scripts/rename-check.mjs` walks it
+in about a minute: the three cards, the way back, GOT IT, the notice, twice
+and never, a short phone with less motion, and the days either side
+(`SHOTS=dir` photographs them).
+
+The update before it, and again from February, is Super Knockout with friends
+wherever the mode is played (`KNOCKOUT_STORIES` in `src/game/whats-new.ts`, update key `knockout`,
 told where `KNOCKOUT_TOLD`: everywhere but the Pages builds, which have no
 Knockout and go on telling the batting cams, below; production since the
 release of 24 November 2026). Four cards
@@ -1283,7 +1319,9 @@ the player's recap is on either: it is a surprise. The story slams in (the sun
 rising, the batter coming up, the Hindi a line at a time, the headline plate
 by plate, the key glinting every four seconds); the card's sun rises and a
 band of light crosses it every six; still under reduced motion. When is
-`src/game/recap-door.ts`: December in India (`RECAP_LIVE`, on), and a recap
+`src/game/recap-door.ts`: December in India (`RECAP_LIVE`, on through December
+2026 to the 30th, when the notice of the game's new name took both doors'
+places; off now, and to be turned on for next December's), and a recap
 only for a player whose own year the store holds past the line, five innings
 and fifty runs, every mode added up (`RECAP_LINE`, `recapEarned`): the game
 asks for the year as the page loads (`askYear` in `Game.ts`, `fetchOwnYear` and
@@ -1606,15 +1644,46 @@ exactly as a phone that wide does. Write new sizes the same way — a `vw` or a
 decides the hints (swipe or keys); it no longer decides the layout, and the
 cover is the phone's cover everywhere.
 
-## The move to hitmancricket.in
+## The move from one address to the next
 
-`hitman-cricket.vercel.app` hands each visitor to `hitmancricket.in` with their
-player packed into the link's fragment, because a browser's storage does not
-follow a redirect. It is switched on by `VITE_HOME_ORIGIN` and only ever moves
-that one host. Leave the old address serving the page — a server-side redirect
-in Vercel's Domains list would strand everybody — until `docs/LAUNCH.md` says
-otherwise. `scripts/move-check.mjs` walks the hop; its server needs
-`VITE_HOME_ORIGIN=https://hitmancricket.in`.
+A browser keeps what a site stored per address, and a redirect carries none of
+it, so an address that is not home loads the game's page, packs the player up
+(the id, every `hitman-` key) into the link's fragment and goes one address
+nearer home, which unpacks it (`src/game/move-house.ts`, run first in
+`main.ts`; `doorstep` is the whole decision, every case in
+`tests/move-house.test.ts`, whose `Browser` keeps a cupboard an address).
+`HOMES` is the three addresses in order: `hitman-cricket.vercel.app`,
+`hitmancricket.in`, `supersloggercricket.in`. **`VITE_HOME_ORIGIN` says which
+is home, and it is the only switch**, set for Production alone: today
+`https://hitmancricket.in`, so the new address sends whoever finds it back to
+their record; on the naming day `https://supersloggercricket.in`, so everybody
+comes forward (`docs/LAUNCH.md`, "Moving to supersloggercricket.in"). Previews,
+localhost and any other value move nobody.
+
+- **A player Safari forgot** is packed off the return ticket, which nothing
+  before 30 December 2026 did: a week away and they moved as nobody.
+- **The new address opened by somebody it does not know** asks the one before
+  it once and comes back, since the notice tells players the address and some
+  will type it. Only where that address still answers as ours (`stillOurs`:
+  `vercel.json` lets any page read `/favicon.svg`; do not take that header
+  out), and never for a search engine.
+- **The game on a home screen stays where it was put** (going elsewhere opens a
+  browser over it on an iPhone): the same game off the same store.
+- **A parcel from anywhere but our own addresses** is taken only at home and
+  only by an empty browser, or a link could swap a player for another. Each
+  player's parcel is looked at once (`slogger-moved-in`, handles, outside the
+  `hitman-` prefix so `?fresh=1` leaves it), or an old link in WhatsApp would
+  undo a record brought back since.
+- **`hops` comes first in the fragment**, so a link cut short cannot send a
+  page round for ever, and a link is held to 50,000 characters, the longest
+  list giving up its older half.
+
+`?move=1` makes the new address home for that page: the move walked on a real
+phone before the switch. It is not practice. Never put a redirect on an old
+address in Vercel's Domains list: it happens before the page loads and strands
+everybody. `scripts/move-check.mjs` walks all of it in about twenty seconds
+against two servers, one either side of the switch; how to start them is at its
+head. What it cannot be is Safari or a home screen.
 
 ## `?fresh=1`
 

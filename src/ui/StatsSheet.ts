@@ -191,7 +191,8 @@ function slideMarkup(card: StatsSlide, first: boolean, live: boolean, password: 
 }
 
 /** The career card, in its tier's material. */
-export function cardMarkup(facts: StatsFacts, who: { name: string; avatar: number } | null, first = true): string {
+/** `logo` is the game's mark in the card's corner, where it is not the one the card has anywhere else (the January update's story). */
+export function cardMarkup(facts: StatsFacts, who: { name: string; avatar: number } | null, first = true, logo = ''): string {
   const tier = facts.tier.key;
   const face = who ? kitMarkup(who.avatar, who.name) : '<span class="board-kit is-empty" aria-hidden="true"></span>';
   // One edit key a rail, on the first card, so the id stays one a page; the
@@ -207,7 +208,7 @@ export function cardMarkup(facts: StatsFacts, who: { name: string; avatar: numbe
       : tier === 'hitman' ? `<img class="st-card-batsman" src="${BATSMAN}" alt="" aria-hidden="true">${rim}` : '';
   return `<article class="st-card tier-${escape(tier)} is-${escape(facts.mode)}" aria-label="${escape(`${who?.name ?? 'Guest'}, ${facts.tier.name}, ${facts.modeName}: ${measure} ${unit}`)}">
           <i class="st-card-grain" aria-hidden="true"></i>${art}<i class="st-card-sheen" aria-hidden="true"></i>
-          <div class="st-card-top"><img class="st-card-logo" src="${s10 ? SUPER10_MARK : TITLE}" alt="" decoding="async"><span class="st-card-tier">${escape(facts.tier.name)}</span></div>
+          <div class="st-card-top">${logo || `<img class="st-card-logo" src="${s10 ? SUPER10_MARK : TITLE}" alt="" decoding="async">`}<span class="st-card-tier">${escape(facts.tier.name)}</span></div>
           <div class="st-card-who">${face}<span class="st-card-name"><b>${escape(who?.name ?? 'Guest')}</b><small>${escape(facts.modeName.toUpperCase())} &middot; CAREER</small></span>${edit}</div>
           <div class="st-card-foot"><div class="st-card-figure"><b>${measure}</b><span>${unit}</span></div>${tier === 'star' || tier === 'hitman' ? progressMarkup(facts) : ''}</div>
         </article>`;

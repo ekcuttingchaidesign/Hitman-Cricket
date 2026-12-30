@@ -45,9 +45,9 @@
  * straight to the classic innings — which is what production wants, and what
  * `?mode=SURVIVE` is still there to override for anyone testing.
  *
- * `VITE_HOME_ORIGIN` is the game's own domain, `https://hitmancricket.in`. Set,
- * the old Vercel address sends every visitor there and carries their player
- * across with them (`src/game/move-house.ts`); unset, nothing moves.
+ * `VITE_HOME_ORIGIN` is which of the game's addresses is home. Set, every other
+ * one sends its visitors there and carries their player across with them
+ * (`src/game/move-house.ts`); unset, or not one of ours, nothing moves.
  */
 interface ImportMetaEnv {
   readonly VITE_BOARD_API?: string;

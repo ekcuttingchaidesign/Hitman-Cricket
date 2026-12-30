@@ -17,13 +17,17 @@ const INDIA = 5.5 * 3600_000;
 export const RECAP_FROM = Date.UTC(RECAP_YEAR, 11, 1) - INDIA;
 export const RECAP_UNTIL = Date.UTC(RECAP_YEAR + 1, 0, 1) - INDIA;
 /**
- * Whether the doors open for players at all in December. They open only for a
- * player whose own year the store holds and has earned a recap (`hasYear` in
- * `recap-api.ts`, `recapEarned` below): the story waits for it at PLAY and the
- * card goes up when it arrives, so nobody is told their recap is here and opens
- * it on nothing.
+ * Whether the doors open for players at all in December. Shut on 30 December
+ * 2026, the owner's word: the notice of the game's new name took the card's
+ * place on Choose a mode and the story's at PLAY (`rename.ts`). Everything
+ * behind them is kept for next December, and `?recapdoor=` still opens them.
+ *
+ * On, they open only for a player whose own year the store holds and has
+ * earned a recap (`hasYear` in `recap-api.ts`, `recapEarned` below): the story
+ * waits for it at PLAY and the card goes up when it arrives, so nobody is told
+ * their recap is here and opens it on nothing.
  */
-export const RECAP_LIVE = true;
+export const RECAP_LIVE: boolean = false;
 
 /**
  * The line a year has to cross, and when it is judged (`RECAP_LINE`,
